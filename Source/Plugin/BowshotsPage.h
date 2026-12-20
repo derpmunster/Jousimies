@@ -4,7 +4,7 @@
 
     The Bowshots page (like TapparSAW's Axechops page):
       - the phrase list, filtered by mood and role
-      - On, Hold, Play / Pause / Stop (only Play starts a phrase), Save as MIDI,
+      - On, Hold, Play / Pause / Stop (for trying a phrase out without a key), Save as MIDI,
         and a "drag me" tile that drops the phrase into the host as MIDI
       - the pass that plays now, drawn as a piano roll with a playhead
       - key, scale, speed, octave, swing, loose, swell and length

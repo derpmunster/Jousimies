@@ -157,6 +157,9 @@ void JousimiesProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         }
     };
 
+    if (isStandalone())   // the computer keyboard plays notes too
+        keyboardState.processNextMidiBuffer (midi, 0, numSamples, true);
+
     int cursor = 0;
     for (const auto meta : midi)
     {

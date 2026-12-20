@@ -23,11 +23,11 @@
       - Flair varies every pass a little - Fills, Variations, Re-bows and
         Breaths on the bars you choose - from a seed, so the same song plays
         the same way every time.
-      - Play / Pause / Stop (Jousimies' own rule: only Play starts a phrase,
-        never a key, so nothing plays until you ask for it). Keys you hold
-        only choose the chord; with none held it stays on the last chord the
-        keys chose (A at first), or the fixed Key. Pause keeps the place,
-        Stop goes back to the start.
+      - On: a key you hold plays the phrase in that key's chord, and letting go
+        stops it (Hold keeps it going). Off: keys play the synth as usual.
+      - Play / Pause / Stop try a phrase out without a key, whether Bowshots is
+        on or off: it plays in the last chord the keys chose (A at first), or
+        the fixed Key. Pause keeps the place, Stop goes back to the start.
       - Save as MIDI (BowshotsMidi.h).
       - Every generated note follows the leading key's per-note expression
         (MPE / FL slides and pitch, pressure, timbre, pan, volume).
@@ -277,7 +277,8 @@ struct BowEvent
 /**
     Plays Bowshots phrases at control rate. Nothing here touches voices: the
     engine performs the BowEvents it returns, in its normal 16-voice pool.
-    Held keys wait silently while Bowshots is on (as with an arpeggiator).
+    While Bowshots is on, held keys play the phrase instead of their own note
+    (as with an arpeggiator).
 */
 class BowshotsPlayer
 {
@@ -298,6 +299,7 @@ public:
     // Keys (only while Bowshots is on).
     void keyDown (int32_t key, int note, float velocity, bool holdOn) noexcept
     {
+        if (run.deck == kDeckPause) { run.deck = kDeckStop; run.kept = -1; }   // a key always plays: never left paused and silent
         if (holdOn)   // a new chord replaces the held one
         {
             bool anyDown = false;
@@ -323,6 +325,12 @@ public:
     }
 
     bool isHeldKey (int32_t key) const noexcept { for (int i = 0; i < heldCount; ++i) if (held[(size_t) i].key == key) return true; return false; }
+    /** A key that is physically down (a chord kept by Hold after its keys went up does not count). */
+    bool isDownKey (int32_t key) const noexcept { for (int i = 0; i < heldCount; ++i) if (held[(size_t) i].key == key && held[(size_t) i].down) return true; return false; }
+    /** While Bowshots is off the keys play the synth; the last one still sets the chord Play tries the phrase in. */
+    void hintKey (int note) noexcept { run.keyRoot = ((note % 12) + 12) % 12; run.keyMinor = -1; }
+    /** Bowshots was switched off: its keys go back to the synth. A phrase started with Play goes on. */
+    void keysOff (Events& ev, int& count) noexcept { heldCount = 0; if (run.deck != kDeckPlay) { release (ev, count); run.running = false; run.kept = -1; } }
     /** The key that leads: its per-note expression is passed to every note Bowshots plays. */
     bool isLeaderKey (int32_t key) const noexcept { return leader >= 0 && leader < heldCount && held[(size_t) leader].key == key; }
 
@@ -356,8 +364,12 @@ public:
         {
             const int ask = deckAsk; deckAsk = -1;
             if (ask == kDeckPlay) run.deck = kDeckPlay;
-            else if (ask == kDeckPause) { if (run.deck == kDeckPlay) run.deck = kDeckPause; }
-            else { run.deck = kDeckStop; run.kept = -1; }
+            else if (ask == kDeckPause) { if (run.running) run.deck = kDeckPause; }
+            else
+            {
+                run.deck = kDeckStop; run.kept = -1;
+                for (int i = heldCount - 1; i >= 0; --i) if (! held[(size_t) i].down) forget (i);   // Stop lets go of a chord kept by Hold too
+            }
         }
 
         // ---- follow the song ------------------------------------------------------------
@@ -401,7 +413,13 @@ private:
         notes[(size_t) j] = notes[(size_t) --sounding];
     }
     void release (Events& ev, int& count) noexcept { while (sounding > 0) endNote (sounding - 1, ev, count); line = -1; }
-    void off (Events& ev, int& count) noexcept { release (ev, count); run = Run{}; position = -1.0f; was = false; }
+    void off (Events& ev, int& count) noexcept
+    {
+        release (ev, count);
+        const int root = run.keyRoot, minor = run.keyMinor;
+        run = Run{}; run.keyRoot = root; run.keyMinor = minor;   // the last chord is remembered for Play
+        position = -1.0f; was = false;
+    }
 
     // Without a song to follow, a phrase starts at its first note, so a key sounds at once even when the phrase opens with a rest.
     double first() noexcept { run.count = buildBowPass (live, 0, pass.data(), kBowMost); run.loop = 0; run.next = 0; return run.count ? pass[0].at : 0; }
@@ -409,7 +427,8 @@ private:
 
     void due (Events& ev, int& count) noexcept
     {
-        if (! live.on) { if (was) off (ev, count); return; }
+        if (! live.on) heldCount = 0;                                   // off: the keys belong to the synth
+        if (! live.on && run.deck == kDeckStop) { if (was) off (ev, count); return; }
         was = true;
 
         if (! live.hold) for (int i = heldCount - 1; i >= 0; --i) if (! held[(size_t) i].down) forget (i);   // Hold was switched off
@@ -437,18 +456,21 @@ private:
         run.rootPc = live.key >= 0 ? live.key : run.keyRoot;
         run.minor = run.keyMinor;
 
-        // Only Play starts the phrase: a key never does. Pause keeps the place, Stop goes back to the start.
+        // On: a held key (or a chord kept by Hold) plays the phrase. Play tries it out without a key, on or off.
+        // Pause keeps the place, Stop goes back to the start.
         const double len = bowPassBeats (live);
-        if (run.deck != kDeckPlay)
+        const bool keyed = live.on && n > 0 && run.deck != kDeckPause;
+        if (run.deck != kDeckPlay && ! keyed)
         {
             if (run.running && run.deck == kDeckPause && ! run.synced) run.kept = run.beat;
+            if (run.deck != kDeckPause) run.kept = -1;
             release (ev, count); run.running = false;
             position = run.deck == kDeckPause && run.kept >= 0 ? (float) (run.kept - std::floor (run.kept / len) * len) : -1.0f;
             return;
         }
 
         bool joining = false;
-        if (! run.running)   // Play starts at the first note, or goes on where Pause left it
+        if (! run.running)   // starts at the first note, or goes on where Pause left it
         {
             run.running = true; run.loop = LONG_MIN;
             if (run.synced || run.kept >= 0) joining = true;   // a chord still under way sounds at once

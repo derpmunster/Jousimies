@@ -6,12 +6,14 @@ Freeware analog strings / pads / choir synth: native FL Studio plugin, VST3 and 
 - `Source/DSP/` the engine, plain C++20 with no JUCE, so any wrapper can use it. Every note is addressed by its own `NoteKey`; there is no global pitch-bend path (a hard requirement).
 - `Source/Plugin/` the JUCE processor, parameters, presets and the three-page window (SYNTH / FX / BOWSHOTS).
 - `Source/FL/Jousimies_FL.cpp` the native FL Studio wrapper (Image-Line FL SDK): FL voices -> engine NoteKeys, FL's FinalLevels -> per-note bend, pan, volume, Mod X (brightness), Mod Y (pressure). It hosts the JUCE processor and window.
-- `Source/DSP/FxSuite.h`, `Bowshots*.h` contain code from TapparSAW (MIT, notice in LICENSE.txt). `tools/port_fx.py` regenerates FxSuite.h from a TapparSAW checkout.
-- `Tests/RenderTests.cpp` headless DSP tests; `Tests/FLHostTest.cpp` a stand-in FL host that loads the FL plugin (runs on Windows CI and on Linux).
+- `Source/DSP/FxSuite.h`, `Bowshots*.h` contain code from TapparSAW (MIT, notice in LICENSE.txt). `tools/port_fx.py` regenerates FxSuite.h from a TapparSAW checkout, so never edit FxSuite.h by hand: Jousimies' own additions to the effects go in `Source/DSP/FxExtras.h` (called through `FxHooks`).
+- `Tests/RenderTests.cpp` headless DSP tests; `Tests/FLHostTest.cpp` a stand-in FL host that loads the FL plugin (runs on Windows CI and on Linux). It ends with a ten-minute soak test (`JOUSIMIES_SOAK_MINUTES=1` shortens it while developing).
+- `tools/make_presets.py Presets` writes the factory presets; edit the script, not the `.preset` files.
 - `docs/` stage notes and INSTALL.txt (ships in the Windows zip).
 
 ## Rules that must hold
-- Parameters: only ever ADD new parameters at the END of `createParameterLayout()`. FL Studio stores automation and controller links by parameter position.
+- Parameters: only ever ADD new parameters at the END of `createParameterLayout()`. FL Studio stores automation and controller links by parameter position. The same goes for choice lists (vowels, mod sources and destinations) and the `FxParam` enum: new entries at the end only.
+- Bowshots: ON = a held key plays the phrase (Hold keeps it), OFF = keys play the synth. Play / Pause / Stop live only on the BOWSHOTS page and try a phrase out without a key.
 - The FL SDK headers are Image-Line's: fetched by `cmake/FetchFLSDK.cmake` into `third_party/flsdk/`, never committed.
 - Only MIT / BSD / JUCE-licence-compatible code (fonts: SIL OFL). Keep LICENSE.txt's third-party list current.
 - Look: Jukurit-inspired colours (navy, gold #FFD400, red #ED1D24, white), Barlow fonts (Resources/Fonts, embedded), the Sagittarius sign drawn as a path. Never use a team logo or artwork. Palette and fonts live in `Source/Plugin/JousimiesLookAndFeel.h`.

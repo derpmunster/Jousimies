@@ -25,14 +25,18 @@
 namespace jousimies::dsp
 {
 
-enum class ModSource : int { none = 0, lfo1, lfo2, modEnv, velocity, pressure, timbre, modWheel, keyTrack, random, count };
+enum class ModSource : int { none = 0, lfo1, lfo2, modEnv, velocity, pressure, timbre, modWheel, keyTrack, random,
+                             filterEnv, ampEnv, count };   // new entries only ever go at the end (presets store the index)
 enum class ModDest   : int { none = 0, cutoff, resonance, pitch, pan, volume, drift,
-                             vowelMorph, granularPosition, granularMix, ensembleMix, count };
+                             vowelMorph, granularPosition, granularMix, ensembleMix,
+                             xyX, xyY, count };
 
 inline constexpr const char* kModSourceNames[] = { "None", "LFO 1", "LFO 2", "Mod Env", "Velocity", "Pressure",
-                                                   "Slide (Timbre)", "Mod Wheel", "Key Track", "Random" };
+                                                   "Slide (Timbre)", "Mod Wheel", "Key Track", "Random",
+                                                   "Filter Env", "Amp Env" };
 inline constexpr const char* kModDestNames[]   = { "None", "Cutoff", "Resonance", "Pitch", "Pan", "Volume", "Drift",
-                                                   "Vowel Morph", "Gran Position", "Granular Mix", "Ensemble Mix" };
+                                                   "Vowel Morph", "Gran Position", "Granular Mix", "Ensemble Mix",
+                                                   "XY Ens-Gran", "XY Str-Choir" };
 
 constexpr int kNumModSources = (int) ModSource::count;
 constexpr int kNumModDests   = (int) ModDest::count;
@@ -64,6 +68,8 @@ constexpr float modDestScale (ModDest d) noexcept
         case ModDest::granularPosition: return 1.0f;
         case ModDest::granularMix:      return 0.4f;
         case ModDest::ensembleMix:      return 1.0f;
+        case ModDest::xyX:              return 1.0f;
+        case ModDest::xyY:              return 1.0f;
         case ModDest::none:
         case ModDest::count:
         default:                        return 0.0f;

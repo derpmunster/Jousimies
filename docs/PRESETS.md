@@ -50,7 +50,8 @@ check that it is clean and at a similar loudness. The WAVs land in the
 | Preset | Try |
 |---|---|
 | TEST Trance Gate Strings | Play the song and try the Pattern menu. |
-| TEST Bowshots Melancholy | Press Play in the Bowshots box, then hold a key. Add a major third to hear it turn major. |
-| TEST Bowshots Dark Pulse | Press Bowshots Play and play the song, then hold a key. |
+| TEST Bowshots Melancholy | Hold a key: the phrase plays in that key's chord (Hold is on, so it plays on; Stop on the BOWSHOTS page ends it). Add a major third to hear it turn major. |
+| TEST Bowshots Dark Pulse | Play the song and hold a key. |
+| TEST Vowel Envelope | Every note opens from a hum (MM) to A with the filter envelope. Try Volume Env and the Env Amt knob in the Choir box. |
 | TEST Mod Matrix Motion | Synced LFOs on cutoff, vowel and grain position. Pressure and slide act per note. |
 | TEST FX Chain | All effects in a custom order. Open the FX page to see it. |

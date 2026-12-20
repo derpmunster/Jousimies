@@ -191,15 +191,69 @@ private:
 };
 
 //==============================================================================
-// EQ: its curve over a live spectrum of the output. Drag the points.
+// EQ: its curve over a live spectrum of the output. Drag the points; add and remove bells.
 class FxPage::EqDisplay : public juce::Component, public juce::SettableTooltipClient
 {
 public:
+    // The points: low cut, low shelf, six bells (each can be removed), high shelf, high cut.
+    static constexpr int kNodes = 4 + fx::kNumEqBells, kFirstBell = 2;
+    static bool isBell (int node) noexcept { return node >= kFirstBell && node < kFirstBell + fx::kNumEqBells; }
+
+    struct Node { int freq, gain, width, on; const char* label; const char* name; };
+    static Node node (int k) noexcept
+    {
+        static const char* const bellLabels[fx::kNumEqBells] = { "1", "2", "3", "4", "5", "6" };
+        static const char* const bellNames[fx::kNumEqBells]  = { "BELL 1", "BELL 2", "BELL 3", "BELL 4", "BELL 5", "BELL 6" };
+        if (k == 0)          return { fx::ELoCut, -1, -1, -1, "LC", "LOW CUT" };
+        if (k == 1)          return { fx::ELoF, fx::ELoG, -1, -1, "L", "LOW SHELF" };
+        if (k == kNodes - 2) return { fx::EHiF, fx::EHiG, -1, -1, "H", "HIGH SHELF" };
+        if (k == kNodes - 1) return { fx::EHiCut, -1, -1, -1, "HC", "HIGH CUT" };
+        const int b = k - kFirstBell;
+        return { fx::eqBellF (b), fx::eqBellG (b), fx::eqBellQ (b), fx::eqBellOn (b), bellLabels[b], bellNames[b] };
+    }
+
     EqDisplay (JousimiesProcessor& p) : proc (p), state (p.getState()), window ((size_t) kFft), smooth ((size_t) kCols, -100.0f)
     {
         for (int i = 0; i < kFft; ++i)
             window[(size_t) i] = 0.5f - 0.5f * std::cos (2.0f * juce::MathConstants<float>::pi * (float) i / (float) (kFft - 1));
-        setTooltip ("Drag a point to set its frequency and gain. Mouse wheel on a bell sets its width. Double-click resets a point");
+        setTooltip ("Drag a point to set its frequency and gain. Double-click empty space to add a bell (up to six); "
+                    "double-click or right-click a bell to remove it. Mouse wheel on a bell sets its width");
+    }
+
+    std::function<void()> onSelectionChanged;
+
+    int  getSelected() const noexcept { return selected; }
+    bool isOn (int k) const           { const auto nd = node (k); return nd.on < 0 || value (nd.on) > 0.5f; }
+    int  countBells() const           { int n = 0; for (int b = 0; b < fx::kNumEqBells; ++b) n += isOn (kFirstBell + b) ? 1 : 0; return n; }
+
+    /** Adds a bell (the first one that is off) at a frequency and gain, and selects it. */
+    bool addBell (float hz, float gainDb)
+    {
+        for (int b = 0; b < fx::kNumEqBells; ++b)
+        {
+            const int k = kFirstBell + b;
+            if (isOn (k)) continue;
+            const auto nd = node (k);
+            setParameterValue (state, id (nd.freq), juce::jlimit (30.0f, 18000.0f, hz));
+            setParameterValue (state, id (nd.gain), juce::jlimit (-18.0f, 18.0f, gainDb));
+            setParameterValue (state, id (nd.width), 1.0f);
+            setParameterValue (state, id (nd.on), 1.0f);
+            select (k);
+            return true;
+        }
+        return false;
+    }
+
+    /** Removes a bell (switches it off). Shelves and cuts are set flat instead. */
+    void removeNode (int k)
+    {
+        if (k < 0 || k >= kNodes) return;
+        const auto nd = node (k);
+        if (isBell (k))               { setParameterValue (state, id (nd.on), 0.0f); if (selected == k) select (-1); }
+        else if (k == 0)              setParameterValue (state, id (nd.freq), 10.0f);      // low cut off
+        else if (k == kNodes - 1)     setParameterValue (state, id (nd.freq), 20000.0f);   // high cut off
+        else                          setParameterValue (state, id (nd.gain), 0.0f);
+        repaint();
     }
 
     void updateSpectrum()
@@ -222,6 +276,7 @@ public:
             auto& s = smooth[(size_t) c];
             s = db > s ? db : s + (db - s) * 0.18f;   // fast up, slow down
         }
+        if (selected >= 0 && ! isOn (selected)) select (-1);   // its bell was removed elsewhere (a preset, the host)
         repaint();
     }
 
@@ -245,6 +300,11 @@ public:
         {
             g.setColour (Colours::panelEdge.withAlpha (std::abs (db) < 0.1f ? 1.0f : 0.5f));
             g.drawHorizontalLine ((int) dbToY (db), r.getX(), r.getRight());
+            if (std::abs (db) > 0.1f)
+            {
+                g.setColour (Colours::dimText.withAlpha (0.7f));
+                g.drawText ((db > 0 ? "+" : "") + juce::String ((int) db), (int) r.getRight() - 26, (int) dbToY (db) - 11, 22, 10, juce::Justification::right);
+            }
         }
 
         // spectrum
@@ -262,9 +322,10 @@ public:
             g.fillPath (s);
         }
 
-        // curve
+        // curve: the suite's stages (cuts, shelves, bells 1 and 2), then bells 3 to 6
         float v[fx::kNumFxParams];
-        for (int i = 0; i < fx::kNumFxParams; ++i) v[i] = raw (state, fx::kFxParams[i].id);
+        for (int i = 0; i < fx::kNumFxParams; ++i) v[i] = value (i);
+        for (int b = 0; b < 2; ++b) if (v[fx::eqBellOn (b)] < 0.5f) v[fx::eqBellG (b)] = 0.0f;
         const float sr = (float) std::max (8000.0, proc.getSampleRate());
         fx::EqBand bands[fx::kEqBands]; int slots[fx::kEqBands];
         const int n = fx::eqStages (v, sr, bands, slots);
@@ -275,24 +336,55 @@ public:
             const float hz = (float) xToHz ((float) px / r.getWidth());
             float mag = 1.0f;
             for (int s = 0; s < n; ++s) mag *= bands[s].gainAt (hz, sr);
-            const float y = dbToY (juce::jlimit (-24.0f, 24.0f, 20.0f * std::log10 (std::max (1.0e-6f, mag))));
+            float db = 20.0f * std::log10 (std::max (1.0e-6f, mag));
+            for (int b = 2; b < fx::kNumEqBells; ++b)
+                if (v[fx::eqBellOn (b)] > 0.5f)
+                    db += dsp::FxExtras::bellDbAt (hz, v[fx::eqBellF (b)], v[fx::eqBellG (b)], v[fx::eqBellQ (b)]);
+            const float y = dbToY (juce::jlimit (-24.0f, 24.0f, db));
             if (px == 0) curve.startNewSubPath ((float) px, y); else curve.lineTo ((float) px, y);
         }
+        juce::Path fill (curve);
+        fill.lineTo (r.getRight(), dbToY (0.0f));
+        fill.lineTo (r.getX(), dbToY (0.0f));
+        fill.closeSubPath();
+        g.setColour ((on ? Colours::gold : Colours::dimText).withAlpha (0.10f));
+        g.fillPath (fill);
         g.setColour (on ? Colours::gold : Colours::dimText);
         g.strokePath (curve, juce::PathStrokeType (2.0f));
 
         // points
-        g.setFont (captionFont (9.0f, true));
+        g.setFont (captionFont (10.0f, true));
         for (int k = 0; k < kNodes; ++k)
         {
+            if (! isOn (k)) continue;
             const auto c = nodePos (k);
-            const auto dot = juce::Rectangle<float> (16.0f, 16.0f).withCentre (c);
-            g.setColour (k == picked ? Colours::gold : Colours::knobTop);
+            const bool lit = k == selected;
+            const auto dot = juce::Rectangle<float> (lit ? 20.0f : 17.0f, lit ? 20.0f : 17.0f).withCentre (c);
+            g.setColour (lit ? Colours::gold : Colours::knobTop);
             g.fillEllipse (dot);
             g.setColour (Colours::gold.withAlpha (0.9f));
             g.drawEllipse (dot, 1.0f);
-            g.setColour (k == picked ? Colours::background : Colours::text);
-            g.drawText (kLabels[k], dot.toNearestInt(), juce::Justification::centred);
+            g.setColour (lit ? Colours::background : Colours::text);
+            g.drawText (node (k).label, dot.toNearestInt(), juce::Justification::centred);
+        }
+
+        // the value of the point being dragged, next to it
+        if (dragging && selected >= 0)
+        {
+            const auto nd = node (selected);
+            juce::String text = hzText (value (nd.freq));
+            if (nd.gain >= 0) text << "   " << juce::String (value (nd.gain), 1) << " dB";
+            const auto c = nodePos (selected);
+            auto box = juce::Rectangle<float> (118.0f, 18.0f).withCentre ({ c.x, c.y - 24.0f });
+            if (box.getY() < 2.0f) box.setY (c.y + 14.0f);
+            box.setX (juce::jlimit (2.0f, r.getRight() - box.getWidth() - 2.0f, box.getX()));
+            g.setColour (Colours::panel.withAlpha (0.95f));
+            g.fillRoundedRectangle (box, 4.0f);
+            g.setColour (Colours::gold);
+            g.drawRoundedRectangle (box, 4.0f, 1.0f);
+            g.setColour (Colours::text);
+            g.setFont (captionFont (11.0f, true));
+            g.drawText (text, box.toNearestInt(), juce::Justification::centred);
         }
 
         g.setColour (Colours::panelEdge);
@@ -301,98 +393,117 @@ public:
 
     void mouseDown (const juce::MouseEvent& e) override
     {
-        picked = -1;
-        float best = 14.0f;
-        for (int k = 0; k < kNodes; ++k)
+        const int hit = nodeAt (e.position, 14.0f);
+        if (e.mods.isPopupMenu())   // right-click: remove a bell
         {
-            const float d = nodePos (k).getDistanceFrom (e.position);
-            if (d < best) { best = d; picked = k; }
+            if (hit >= 0 && isBell (hit)) removeNode (hit);
+            return;
         }
-        if (picked >= 0)
-            for (auto* id : { kNodes_[picked].freq, kNodes_[picked].gain })
-                if (id != nullptr) if (auto* p = state.getParameter (id)) p->beginChangeGesture();
+        select (hit);
+        dragging = hit >= 0;
+        if (dragging)
+        {
+            const auto nd = node (hit);
+            for (int q : { nd.freq, nd.gain })
+                if (q >= 0) if (auto* p = state.getParameter (id (q))) p->beginChangeGesture();
+        }
         repaint();
     }
 
     void mouseDrag (const juce::MouseEvent& e) override
     {
-        if (picked < 0) return;
-        const auto& nd = kNodes_[picked];
+        if (! dragging || selected < 0) return;
+        const auto nd = node (selected);
         setRaw (nd.freq, (float) xToHz (juce::jlimit (0.0f, 1.0f, e.position.x / (float) getWidth())));
-        if (nd.gain != nullptr)
+        if (nd.gain >= 0)
             setRaw (nd.gain, juce::jlimit (-18.0f, 18.0f, yToDb (e.position.y)));
         repaint();
     }
 
     void mouseUp (const juce::MouseEvent&) override
     {
-        if (picked >= 0)
-            for (auto* id : { kNodes_[picked].freq, kNodes_[picked].gain })
-                if (id != nullptr) if (auto* p = state.getParameter (id)) p->endChangeGesture();
-        picked = -1;
+        if (dragging && selected >= 0)
+        {
+            const auto nd = node (selected);
+            for (int q : { nd.freq, nd.gain })
+                if (q >= 0) if (auto* p = state.getParameter (id (q))) p->endChangeGesture();
+        }
+        dragging = false;
         repaint();
     }
 
     void mouseDoubleClick (const juce::MouseEvent& e) override
     {
-        for (int k = 0; k < kNodes; ++k)
-            if (nodePos (k).getDistanceFrom (e.position) < 14.0f)
-            {
-                if (k == 0)      setParameterValue (state, kNodes_[k].freq, 10.0f);      // low cut off
-                else if (k == 5) setParameterValue (state, kNodes_[k].freq, 20000.0f);   // high cut off
-                else             setParameterValue (state, kNodes_[k].gain, 0.0f);
-            }
+        if (e.mods.isPopupMenu()) return;
+        const int hit = nodeAt (e.position, 14.0f);
+        if (hit >= 0) removeNode (hit);
+        else          addBell ((float) xToHz (juce::jlimit (0.0f, 1.0f, e.position.x / (float) getWidth())), yToDb (e.position.y));
         repaint();
     }
 
     void mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w) override
     {
-        for (int k = 2; k <= 3; ++k)
-            if (nodePos (k).getDistanceFrom (e.position) < 30.0f)
-            {
-                const char* id = k == 2 ? fx::kFxParams[fx::E1Q].id : fx::kFxParams[fx::E2Q].id;
-                setParameterValue (state, id, juce::jlimit (0.3f, 12.0f, raw (state, id) * std::exp (w.deltaY * 1.5f)));
-                repaint();
-                return;
-            }
+        const int hit = nodeAt (e.position, 30.0f, true);
+        if (hit < 0) return;
+        const char* q = id (node (hit).width);
+        setParameterValue (state, q, juce::jlimit (0.3f, 12.0f, raw (state, q) * std::exp (w.deltaY * 1.5f)));
+        select (hit);
+        repaint();
     }
 
 private:
-    struct Node { const char* freq; const char* gain; };
-    static constexpr int kNodes = 6, kFft = 4096, kCols = 140;
-    inline static const char* const kLabels[kNodes] = { "LC", "L", "1", "2", "H", "HC" };
-    inline static const Node kNodes_[kNodes] = {
-        { fx::kFxParams[fx::ELoCut].id, nullptr },
-        { fx::kFxParams[fx::ELoF].id,   fx::kFxParams[fx::ELoG].id },
-        { fx::kFxParams[fx::E1F].id,    fx::kFxParams[fx::E1G].id },
-        { fx::kFxParams[fx::E2F].id,    fx::kFxParams[fx::E2G].id },
-        { fx::kFxParams[fx::EHiF].id,   fx::kFxParams[fx::EHiG].id },
-        { fx::kFxParams[fx::EHiCut].id, nullptr },
-    };
+    static constexpr int kFft = 4096, kCols = 140;
+
+    static const char* id (int param) noexcept { return fx::kFxParams[param].id; }
+    float value (int param) const              { return raw (state, id (param)); }
 
     static double xToHz (float x) { return 20.0 * std::pow (1000.0, (double) x); }
     static float  hzToX (float hz) { return (float) (std::log (hz / 20.0) / std::log (1000.0)); }
     float dbToY (float db) const { const float h = (float) getHeight(); return h * 0.5f - db / 24.0f * (h * 0.5f - 10.0f); }
     float yToDb (float y) const  { const float h = (float) getHeight(); return (h * 0.5f - y) / (h * 0.5f - 10.0f) * 24.0f; }
+    static juce::String hzText (float hz) { return hz >= 1000.0f ? juce::String (hz / 1000.0f, 2) + " kHz" : juce::String ((int) std::lround (hz)) + " Hz"; }
 
     juce::Point<float> nodePos (int k) const
     {
-        const auto& nd = kNodes_[k];
-        const float x = juce::jlimit (8.0f, (float) getWidth() - 8.0f, hzToX (raw (state, nd.freq)) * (float) getWidth());
-        const float y = nd.gain != nullptr ? dbToY (raw (state, nd.gain)) : dbToY (0.0f);
+        const auto nd = node (k);
+        const float x = juce::jlimit (8.0f, (float) getWidth() - 8.0f, hzToX (value (nd.freq)) * (float) getWidth());
+        const float y = nd.gain >= 0 ? dbToY (value (nd.gain)) : dbToY (0.0f);
         return { x, y };
     }
 
-    void setRaw (const char* id, float value)
+    /** The nearest point that is on, within `reach` pixels (-1 = none). */
+    int nodeAt (juce::Point<float> at, float reach, bool bellsOnly = false) const
     {
-        if (auto* p = state.getParameter (id))
-            p->setValueNotifyingHost (p->convertTo0to1 (value));
+        int hit = -1;
+        float best = reach;
+        for (int k = 0; k < kNodes; ++k)
+        {
+            if (! isOn (k) || (bellsOnly && ! isBell (k))) continue;
+            const float d = nodePos (k).getDistanceFrom (at);
+            if (d < best || (k == selected && d < reach && d <= best + 0.5f)) { best = d; hit = k; }
+        }
+        return hit;
+    }
+
+    void select (int k)
+    {
+        if (selected == k) return;
+        selected = k;
+        if (onSelectionChanged) onSelectionChanged();
+        repaint();
+    }
+
+    void setRaw (int param, float v)
+    {
+        if (auto* p = state.getParameter (id (param)))
+            p->setValueNotifyingHost (p->convertTo0to1 (v));
     }
 
     JousimiesProcessor& proc;
     APVTS& state;
     std::vector<float> window, smooth;
-    int picked = -1;
+    int selected = -1;
+    bool dragging = false;
 };
 
 //==============================================================================
@@ -488,7 +599,7 @@ FxPage::FxPage (JousimiesProcessor& p) : processor (p), state (p.getState())
     onToggle (*distPanel, fx::FxDistort);
     box (*distPanel, fx::DistType, "");
     distCurve = &distPanel->add<DistCurve> (state);
-    for (int q : { fx::DistDrive, fx::DistTone, fx::DistMix }) knob (*distPanel, q);
+    for (int q : { fx::DistDrive, fx::DistTone, fx::DistMix, fx::DistGain }) knob (*distPanel, q);   // Level: so more drive need not mean more volume
 
     phPanel = &makePanel ("Phaser");
     onToggle (*phPanel, fx::FxPhaser);
@@ -497,7 +608,12 @@ FxPage::FxPage (JousimiesProcessor& p) : processor (p), state (p.getState())
     chPanel = &makePanel ("Chorus");
     onToggle (*chPanel, fx::FxChorus);
     box (*chPanel, fx::ChType, "");
-    for (int q : { fx::ChRate, fx::ChDepth, fx::ChMix }) knob (*chPanel, q);
+    for (int q : { fx::ChRate, fx::ChDepth, fx::ChMix, fx::ChNoise }) knob (*chPanel, q);
+    {
+        auto& gate = chPanel->add<Toggle> (state, fx::kFxParams[fx::ChGate].id, "NOISE GATE");
+        gate.setTooltip ("Noise: the hiss of the bucket-brigade chips in the old chorus units. With the gate on, the hiss stops when the sound does");
+        items[chPanel].push_back (&gate);
+    }
 
     dlPanel = &makePanel ("Delay");
     onToggle (*dlPanel, fx::FxDelay);
@@ -513,8 +629,19 @@ FxPage::FxPage (JousimiesProcessor& p) : processor (p), state (p.getState())
     eqPanel = &makePanel ("EQ");
     onToggle (*eqPanel, fx::FxEq);
     eqDisplay = &eqPanel->add<EqDisplay> (processor);
-    for (int q : { fx::ELoCut, fx::ELoF, fx::ELoG, fx::E1F, fx::E1G, fx::E1Q, fx::E2F, fx::E2G, fx::E2Q, fx::EHiF, fx::EHiG, fx::EHiCut })
-        knob (*eqPanel, q);
+    eqDisplay->onSelectionChanged = [this] { showEqPoint(); };
+    eqPointName.setFont (captionFont (15.0f, true));
+    eqPointName.setColour (juce::Label::textColourId, Colours::gold);
+    eqHint.setFont (captionFont (12.0f));
+    eqHint.setColour (juce::Label::textColourId, Colours::dimText);
+    eqHint.setJustificationType (juce::Justification::topLeft);
+    eqAdd.setTooltip ("Add a bell at 1 kHz (up to six). Double-clicking empty space in the picture adds one right there");
+    eqRemove.setTooltip ("Remove the selected bell. Double-clicking or right-clicking a bell in the picture does the same");
+    eqAdd.onClick    = [this] { eqDisplay->addBell (1000.0f, 0.0f); };
+    eqRemove.onClick = [this] { eqDisplay->removeNode (eqDisplay->getSelected()); };
+    for (auto* c : std::initializer_list<juce::Component*> { &eqPointName, &eqHint, &eqAdd, &eqRemove })
+        eqPanel->addAndMakeVisible (*c);
+    showEqPoint();
 
     compPanel = &makePanel ("Compressor  (3 bands)");
     onToggle (*compPanel, fx::FxComp);
@@ -522,13 +649,12 @@ FxPage::FxPage (JousimiesProcessor& p) : processor (p), state (p.getState())
     styleCombo (*compStyleBox);
     for (int i = 0; i < (int) std::size (fx::kCompStyles); ++i)
         compStyleBox->addItem (fx::kCompStyles[i].name, i + 1);
-    compStyleBox->setTextWhenNothingSelected ("Style...");
-    compStyleBox->setTooltip ("Ready-made compressor settings");
+    compStyleBox->setTextWhenNothingSelected ("Custom");
+    compStyleBox->setTooltip ("Ready-made compressor settings. The box shows the style in use, or Custom once you change a knob");
     compStyleBox->onChange = [this]
     {
         const int id = compStyleBox->getSelectedId();
         if (id > 0) applyCompStyle (id - 1);
-        compStyleBox->setSelectedId (0, juce::dontSendNotification);
     };
     for (int q : { fx::CPush, fx::CMix, fx::CLow, fx::CHigh, fx::CKnee, fx::COut })
         compGlobal.push_back (&compPanel->add<Knob> (state, fx::kFxParams[q].id, fx::kFxParams[q].caption, false));
@@ -558,6 +684,56 @@ void FxPage::applyCompStyle (int index)
     setParameterValue (state, fx::kFxOnIds[fx::FxComp], 1.0f);
 }
 
+/** The style whose 24 settings are the ones in use now, or -1 (Custom). */
+int FxPage::currentCompStyle() const
+{
+    for (int i = 0; i < (int) std::size (fx::kCompStyles); ++i)
+    {
+        bool same = true;
+        for (int k = 0; k < 24 && same; ++k)
+        {
+            const auto& info = fx::kFxParams[fx::CPush + k];
+            same = std::abs (raw (state, info.id) - fx::kCompStyles[i].v[k]) <= 0.004f * (info.hi - info.lo);
+        }
+        if (same) return i;
+    }
+    return -1;
+}
+
+/** The knobs under the EQ picture belong to the point that is selected there. */
+void FxPage::showEqPoint()
+{
+    eqPointKnobs.clear();
+    const int k = eqDisplay->getSelected();
+    if (k >= 0)
+    {
+        const auto nd = EqDisplay::node (k);
+        auto add = [this] (int param, const char* caption)
+        {
+            if (param < 0) return;
+            eqPointKnobs.push_back (std::make_unique<Knob> (state, fx::kFxParams[param].id, caption, false));
+            eqPanel->addAndMakeVisible (*eqPointKnobs.back());
+        };
+        add (nd.freq, "Frequency");
+        add (nd.gain, "Gain");
+        add (nd.width, "Width");
+        eqPointName.setText (nd.name, juce::dontSendNotification);
+    }
+    eqPointName.setVisible (k >= 0);
+    eqHint.setVisible (k < 0);
+    updateEqButtons();
+    if (compMeters != nullptr) resized();   // not while the page is still being built
+}
+
+void FxPage::updateEqButtons()
+{
+    const int k = eqDisplay->getSelected(), bells = eqDisplay->countBells();
+    eqAdd.setEnabled (bells < fx::kNumEqBells);
+    eqRemove.setEnabled (k >= 0 && EqDisplay::isBell (k));
+    const juce::String hint = "Click a point to set it exactly with knobs.\nDouble-click empty space to add a bell: " + juce::String (bells) + " of " + juce::String (fx::kNumEqBells) + " in use.";
+    if (eqHint.getText() != hint) eqHint.setText (hint, juce::dontSendNotification);
+}
+
 void FxPage::visibilityChanged()
 {
     if (isVisible()) startTimerHz (30);
@@ -573,7 +749,13 @@ void FxPage::timerCallback()
     strip->repaint();
     if (distCurve->needsRepaint()) distCurve->repaint();
     eqDisplay->updateSpectrum();
+    updateEqButtons();
     compMeters->repaint();
+    if (! compStyleBox->isPopupActive())   // the box names the style in use
+    {
+        const int style = currentCompStyle();
+        if (compStyleBox->getSelectedId() != style + 1) compStyleBox->setSelectedId (style + 1, juce::dontSendNotification);
+    }
 }
 
 void FxPage::resized()
@@ -600,7 +782,7 @@ void FxPage::resized()
         c.removeFromTop (6);
         distCurve->setBounds (c.removeFromTop (130));
         c.removeFromTop (6);
-        grid (it, 1, it.size(), c, 3, c.getHeight());
+        grid (it, 1, it.size(), c, 4, c.getHeight());
     }
     {
         auto c = phPanel->content().withTrimmedTop (6);
@@ -612,8 +794,12 @@ void FxPage::resized()
         auto c = chPanel->content();
         auto& it = items[chPanel];
         it[0]->setBounds (c.removeFromTop (30));
-        c.removeFromTop (10);
-        grid (it, 1, it.size(), c.removeFromTop (110), 3, 110);
+        c.removeFromTop (6);
+        grid (it, 1, 4, c.removeFromTop (108), 3, 108);          // Rate, Depth, Mix
+        c.removeFromTop (4);
+        auto noise = c.removeFromTop (108);
+        it[4]->setBounds (noise.removeFromLeft (noise.getWidth() / 3));   // Noise
+        it[5]->setBounds (noise.withSizeKeepingCentre (noise.getWidth() - 16, 24));   // Noise gate
     }
     {
         auto c = dlPanel->content();
@@ -639,11 +825,18 @@ void FxPage::resized()
     {
         auto c = eqPanel->content();
         auto& it = items[eqPanel];
-        eqDisplay->setBounds (c.removeFromTop (184));
-        c.removeFromTop (6);
-        const int rh = c.getHeight() / 2;
-        grid (it, 0, 6, c.removeFromTop (rh), 6, rh);
-        grid (it, 6, 12, c, 6, rh);
+        juce::ignoreUnused (it);
+        eqDisplay->setBounds (c.removeFromTop (c.getHeight() - 128));
+        c.removeFromTop (8);
+        auto side = c.removeFromLeft (104);
+        eqPointName.setBounds (side.removeFromTop (26));
+        eqHint.setBounds (side.withY (side.getY() - 26).withHeight (60).withWidth (c.getRight() - side.getX() - 150));
+        auto buttons = c.removeFromRight (140).withSizeKeepingCentre (136, 64);
+        eqAdd.setBounds (buttons.removeFromTop (28));
+        buttons.removeFromTop (8);
+        eqRemove.setBounds (buttons);
+        int x = c.getX();
+        for (auto& kn : eqPointKnobs) { kn->setBounds (x, c.getY(), 96, c.getHeight()); x += 100; }
     }
     {
         auto c = compPanel->content();

@@ -20,7 +20,7 @@
   <Param id="ampRelease" value="1.3"/>
   <Param id="velSens" value="0.35"/>
   <Param id="ensMix" value="0.85"/>
-  <Param id="ensRate" value="0.85"/>
+  <Param id="ensRate" value="0.47"/>
   <Param id="ensDepth" value="3.4"/>
   <Param id="mpeEnabled" value="1"/>
   <Param id="bendRange" value="48"/>

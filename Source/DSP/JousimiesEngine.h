@@ -32,11 +32,15 @@
 #include "Ensemble.h"
 #include "Formant.h"
 #include "FxSuite.h"
+#include "FxExtras.h"
 #include "Granular.h"
 #include "MasterBus.h"
 #include "PerNoteVoice.h"
 #include "TranceGate.h"
 #include <array>
+#include <atomic>
+#include <cmath>
+#include <limits>
 
 namespace jousimies::dsp
 {
@@ -59,6 +63,11 @@ struct LayerParams
     float vowelLfoDepth    = 0.5f;    // 0..1
     float choirAir         = 0.35f;   // 0..1 air-grain amount
     float choirToneHz      = 6000.0f; // lowpass on the choir layer
+    // An envelope opens the vowel (towards vowel B, or back with a negative amount). The choir's
+    // filter is one for all notes, as in a string machine, so it follows the envelope of the
+    // notes that sound: the highest one at any moment.
+    int   vowelEnvSource   = 0;       // 0 off, 1 filter envelope, 2 volume envelope, 3 mod envelope
+    float vowelEnvAmount   = 0.5f;    // -1..1
 
     // XY pad
     float xyX = 0.5f;   // 0 = ensemble, 1 = granular
@@ -80,10 +89,14 @@ struct EngineParameters
     MasterParams     master;
 };
 
+/** How often any engine in this process had to start itself clean (see JousimiesEngine::recover).
+    0 in a healthy run: the tests read it after long runs. */
+inline std::atomic<int>& engineRecoveryTotal() noexcept { static std::atomic<int> total { 0 }; return total; }
+
 class JousimiesEngine
 {
 public:
-    static constexpr int kNumVoices = 16;
+    static constexpr int kNumVoices = 32;
 
     void prepare (double sampleRate)
     {
@@ -101,6 +114,8 @@ public:
         saturation.prepare (sr);
         limiter.prepare (sr);
         effects.prepare (sr);
+        fxExtras.prepare (sr);
+        effects.hooks = &fxExtras;
         gate.prepare (sr);
         bowshots.reset();
         lfos[0].prepare (0x1F01u);
@@ -125,6 +140,7 @@ public:
         formant.reset();
         saturation.reset();
         limiter.reset();
+        fxExtras.reset();
         effects.flush();
         choirTone[0] = choirTone[1] = 0.0f;
     }
@@ -162,6 +178,7 @@ public:
             bowshots.keyDown (key, midiNote, velocity01, targets.bowshots.hold != 0);
             return;
         }
+        bowshots.hintKey (midiNote);
 
         startVoice (key, midiNote, velocity01, expr);
     }
@@ -252,6 +269,7 @@ public:
     {
         bowshots.reset();
         effects.flush();
+        fxExtras.reset();
         for (auto& v : voices) v.kill();
         ensemble.reset();
         choirEnsemble.reset();
@@ -259,6 +277,27 @@ public:
         airGrains.reset();
         formant.reset();
         gate.reset();
+    }
+
+    /** Everything that keeps sound starts clean. Notes that sound stop; the settings stay. */
+    void recover() noexcept
+    {
+        ++recoveries;
+        engineRecoveryTotal().fetch_add (1, std::memory_order_relaxed);
+        for (auto& v : voices) v.hardReset();
+        effects.flush();
+        fxExtras.reset();
+        ensemble.reset();
+        choirEnsemble.reset();
+        granular.reset();
+        airGrains.reset();
+        formant.reset();
+        gate.reset();
+        saturation.reset();
+        limiter.reset();
+        choirTone[0] = choirTone[1] = 0.0f;
+        vowelEnv = 0.0f;
+        applyTargets (true);
     }
 
     //==============================================================================
@@ -275,6 +314,18 @@ public:
             float* l = left + pos;
             float* r = right + pos;
             const float dt = (float) n / sr;
+
+            // Safety net: a sample that is not a number would stay in the delays and filters for
+            // good. The limiter turns it into silence, so nothing would show at the output: the
+            // synth would just be quiet until it is reloaded. So the buses are checked along the
+            // way, and a bad one starts everything clean (this block is silent, the next one plays).
+            auto clean = [] (const float* a, const float* b, int count) noexcept
+            {
+                float sum = 0.0f;
+                for (int i = 0; i < count; ++i) sum += a[i] * 0.0f + b[i] * 0.0f;   // 0 for numbers, not-a-number otherwise
+                return std::isfinite (sum);
+            };
+            auto startClean = [&] { recover(); std::fill (l, l + n, 0.0f); std::fill (r, r + n, 0.0f); };
 
             // ---- Global modulation -----------------------------------------------
             GlobalModState g;
@@ -308,7 +359,7 @@ public:
                     {
                         bowshots.forEachDownKey ([this] (int32_t k, int note, float vel) { startVoice (k, note, vel, {}); });
                         int count = 0;
-                        bowshots.stopAll (bowEvents, count);
+                        bowshots.keysOff (bowEvents, count);
                         performBowEvents (count);
                     }
                     bowWasOn = bowOn;
@@ -334,7 +385,8 @@ public:
             }
 
             // ---- Layer levels from the XY pad -------------------------------------
-            const float x = clampf (L.xyX, 0.0f, 1.0f), y = clampf (L.xyY, 0.0f, 1.0f);
+            const float x = clampf (L.xyX + globalMod[(size_t) ModDest::xyX], 0.0f, 1.0f);
+            const float y = clampf (L.xyY + globalMod[(size_t) ModDest::xyY], 0.0f, 1.0f);
             const float choirTarget   = L.choirOn ? std::sin (y * kPi * 0.5f) : 0.0f;
             const float stringsTarget = L.choirOn ? std::max (0.15f, std::cos (y * kPi * 0.5f)) : 1.0f;
             const float granTarget    = clampf (L.granularMix * std::min (1.0f, 2.0f * x)
@@ -365,6 +417,8 @@ public:
                           choirActive ? cl : nullptr, choirActive ? cr : nullptr, n);
 
             for (int i = 0; i < n; ++i) { l[i] *= kVoiceMixGain; r[i] *= kVoiceMixGain; }
+            if (faultForTest) { l[0] = r[0] = std::numeric_limits<float>::quiet_NaN(); faultForTest = false; }
+            if (! clean (l, r, n) || ! clean (cl, cr, n)) { startClean(); continue; }     // the voices
 
             // ---- Engine B: ensemble on the string body ---------------------------
             EnsembleParams ens = targets.ensemble;
@@ -400,7 +454,23 @@ public:
                 FormantParams fp;
                 fp.vowelA = L.vowelA;
                 fp.vowelB = L.vowelB;
+                // The vowel envelope: the highest envelope among the notes that sound.
+                float envNow = 0.0f;
+                if (L.vowelEnvSource > 0)
+                {
+                    const auto src = L.vowelEnvSource == 1 ? ModSource::filterEnv : L.vowelEnvSource == 2 ? ModSource::ampEnv : ModSource::modEnv;
+                    for (auto& v : voices)
+                        if (v.isActive()) envNow = std::max (envNow, v.getSourceValues()[(size_t) src]);
+                }
+                vowelEnv += (envNow - vowelEnv) * (1.0f - std::exp (-dt / 0.012f));
+                // The highest note that still sounds opens the choir's body (see Formant.h).
+                float topPitch = -1.0f;
+                for (auto& v : voices)
+                    if (v.isActive() && v.getSourceValues()[(size_t) ModSource::ampEnv] > 0.05f) topPitch = std::max (topPitch, v.getCurrentPitch());
+                fp.topNoteHz = topPitch >= 0.0f ? 440.0f * std::exp2 ((topPitch - 69.0f) / 12.0f) : 0.0f;
+                fp.seconds   = dt;
                 fp.morph  = clampf (morph + 0.5f * L.vowelLfoDepth * std::sin (kTwoPi * vowelLfoPhase)
+                                    + (L.vowelEnvSource > 0 ? L.vowelEnvAmount * vowelEnv : 0.0f)
                                     + globalMod[(size_t) ModDest::vowelMorph], 0.0f, 1.0f);
                 currentVowelMorph = fp.morph;
                 formant.setParameters (fp);
@@ -439,12 +509,16 @@ public:
                 r[i] = r[i] * stringsGain + gr[i] * granSend * kGranularGain + cr[i] * choirGain;
             }
 
+            if (! clean (l, r, n)) { startClean(); continue; }                             // ensemble, grains, choir
+
             // ---- Trance gate -------------------------------------------------------
             gate.process (targets.gate, l, r, n, gateBeatPos, bpm);
 
             // ---- FX suite (order chosen by the user) -------------------------------
             effects.order.store (targets.fx.order, std::memory_order_relaxed);
             effects.process (l, r, n, targets.fx.v.data(), (double) bpm);
+
+            if (! clean (l, r, n)) { startClean(); continue; }                             // gate, effects
 
             // ---- Master bus --------------------------------------------------------
             saturation.process (l, r, n);
@@ -453,8 +527,15 @@ public:
             for (int i = 0; i < n; ++i) { l[i] *= out; r[i] *= out; }
 
             limiter.process (l, r, n, targets.master.ceilingDb);
+
+            if (! clean (l, r, n)) startClean();                                           // saturation, limiter
         }
     }
+
+    /** How often the safety net had to start the engine clean (0 in a healthy run; tests check it). */
+    int getRecoveryCount() const noexcept { return recoveries; }
+    /** For the tests only: puts one not-a-number into the voice bus of the next block. */
+    void injectFaultForTest() noexcept { faultForTest = true; }
 
     //==============================================================================
     // Introspection (UI, tests).
@@ -477,7 +558,7 @@ public:
         holds it as a key. Wrappers that own their voices (FL Studio) hand a note back once false. */
     bool isKeyAlive (NoteKey key) const noexcept
     {
-        return getVoiceForKey (key) != nullptr || bowshots.isHeldKey (key);
+        return getVoiceForKey (key) != nullptr || bowshots.isDownKey (key);
     }
 
     const std::array<PerNoteVoice, kNumVoices>& getVoices() const noexcept { return voices; }
@@ -562,6 +643,7 @@ private:
     BowshotsPlayer::Events bowEvents {};
     bool bowWasOn = false;
     fx::Effects effects;
+    FxExtras fxExtras;
     double freeBeats = 0.0;
     EngineParameters targets;
     uint64_t ageCounter = 0;
@@ -569,7 +651,9 @@ private:
     float bpm = 120.0f, modWheel = 0.0f;
     double ppq = 0.0;
     bool playing = false;
-    float vowelLfoPhase = 0.0f, currentVowelMorph = 0.5f;
+    float vowelLfoPhase = 0.0f, currentVowelMorph = 0.5f, vowelEnv = 0.0f;
+    int recoveries = 0;
+    bool faultForTest = false;
 
     LinearSmoother sCutoff, sRes, sSaw, sSub, sDetune, sDrift, sFenv, sOutGain,
                    sStrings, sChoir, sGranSend, sAir, sMorph, sChoirTone;

@@ -219,6 +219,8 @@ public:
         sources[(size_t) ModSource::modWheel] = g.modWheel;
         sources[(size_t) ModSource::keyTrack] = clampf (((float) note - 60.0f) / 48.0f, -1.0f, 1.0f);
         sources[(size_t) ModSource::random]   = randomValue;
+        sources[(size_t) ModSource::filterEnv] = engine.getFilterEnvLevel();
+        sources[(size_t) ModSource::ampEnv]    = engine.getLevel();
 
         ModDestValues mod {};
         for (const auto& slot : mp.matrix)

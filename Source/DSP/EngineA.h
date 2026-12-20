@@ -30,7 +30,8 @@ struct EngineAParams
     float sawLevel           = 1.0f;    // 0..1
     float subLevel           = 0.35f;   // 0..1
     float detuneCents        = 6.0f;    // each saw is offset by +/- this amount
-    float driftAmount        = 0.5f;    // 0..1 -> up to +/- 4 cents of random walk
+    float driftAmount        = 0.5f;    // 0..1 -> +/- 2 cents at the default, +/- 12 at full, and the
+                                        //         filter and level of every voice wander with it
     float cutoffHz           = 3500.0f;
     float resonance          = 0.1f;    // 0..1 of self-oscillation (UI limits to 0..0.2)
     float keyTrack           = 0.5f;    // 0..1
@@ -129,6 +130,7 @@ public:
             saw2.setPhase (rng.nextUnipolar());
             sub .setPhase (rng.nextUnipolar());
             filter.reset();
+            bodyPrimed = choirPrimed = false;
             driftCommon.randomiseStart();
             driftSaw1.randomiseStart();
             driftSaw2.randomiseStart();
@@ -146,7 +148,8 @@ public:
     }
 
     void kill() noexcept         { ampEnv.kill(); }
-    void hardReset() noexcept    { ampEnv.reset(); filtEnv.reset(); filter.reset(); }
+    void hardReset() noexcept    { ampEnv.reset(); filtEnv.reset(); filter.reset(); bodyPrimed = choirPrimed = false; choirZ1 = choirZ2 = 0.0f; }
+    float getFilterEnvLevel() const noexcept { return filtEnv.getLevel(); }
 
     bool  isActive() const noexcept     { return ampEnv.isActive(); }
     bool  isReleasing() const noexcept  { return ampEnv.isReleasing(); }
@@ -167,11 +170,20 @@ public:
         filtEnv.setParameters (p.filtAttack, p.filtDecay, p.filtSustain, p.filtRelease);
 
         // ---- Pitch (control rate) -------------------------------------------------
-        const float driftCents = 4.0f * clampf (p.driftAmount, 0.0f, 1.0f);
+        // Drift: up to the default it is the gentle +/- 2 cents of a healthy instrument; past
+        // it the walk widens quickly to +/- 12 cents (an old machine that needs a service).
+        const float drift = clampf (p.driftAmount, 0.0f, 1.0f);
+        const float over  = std::max (0.0f, drift - 0.5f);
+        const float driftCents = 4.0f * drift + 32.0f * over * over;
         const float dc = driftCommon.next();
-        const float cents1 = -p.detuneCents + driftCents * (0.75f * dc + 0.25f * driftSaw1.next());
-        const float cents2 =  p.detuneCents + driftCents * (0.75f * dc + 0.25f * driftSaw2.next());
-        const float centsS =                  driftCents * (0.75f * dc + 0.25f * driftSub.next());
+        const float d1 = driftSaw1.next(), d2 = driftSaw2.next(), ds = driftSub.next();
+        const float cents1 = -p.detuneCents + driftCents * (0.75f * dc + 0.25f * d1);
+        const float cents2 =  p.detuneCents + driftCents * (0.75f * dc + 0.25f * d2);
+        const float centsS =                  driftCents * (0.75f * dc + 0.25f * ds);
+        // The same walks move each voice's filter (up to +/- 0.4 octave) and level (+/- 1.5 dB)
+        // a little: no two notes of a chord sit still together, which is the life in old strings.
+        const float cutoffWander = drift * drift * 0.4f * ds;
+        const float levelWander  = 1.0f + drift * drift * 0.17f * d1;
 
         const float f1 = midiNoteToHz (m.pitchNote + cents1 * 0.01f);
         const float f2 = midiNoteToHz (m.pitchNote + cents2 * 0.01f);
@@ -189,8 +201,32 @@ public:
                             + fenv * p.filterEnvOctaves
                             + velocity * p.velocityToCutoff * p.velocitySens
                             + m.cutoffOctaves
-                            + cutoffTolerance;
-        filter.setBlockTarget (p.cutoffHz * std::exp2 (octaves), p.resonance, n);
+                            + cutoffTolerance + cutoffWander;
+
+        // A wide sweet spot for the Cutoff knob:
+        //  - the filter never closes below the note itself (a soft floor at 0.8 x its pitch), so
+        //    the lowest settings give a soft, round tone instead of silence;
+        //  - a dark sound is quieter to the ear than a bright one of the same level, so the level
+        //    comes up gently as the filter closes (1.6 dB per octave below 4 kHz, +8 dB at most).
+        const float noteHz  = midiNoteToHz (m.pitchNote);
+        const float wanted  = p.cutoffHz * std::exp2 (octaves);
+        const float floorHz = 0.8f * noteHz;
+        const float fc      = std::min (sr * 0.45f, std::sqrt (wanted * wanted + floorHz * floorHz));
+        filter.setBlockTarget (fc, p.resonance, n);
+        const float darkOctaves = clampf (std::log2 (4000.0f / fc), 0.0f, 5.0f);
+        const float bodyTarget  = dbToGain (1.6f * darkOctaves) * levelWander;
+        if (! bodyPrimed) { body = bodyTarget; bodyPrimed = true; }
+        const float bodyStep = (bodyTarget - body) / (float) n;
+
+        // The choir's source follows the same filter, a good octave above it, so the Cutoff knob
+        // and the filter envelope shape the choir as they shape the strings.
+        if (choirL != nullptr)
+        {
+            const float g = std::tan (kPi * std::min (sr * 0.45f, fc * 2.5f) / sr);
+            if (! choirPrimed) { choirG = g; choirPrimed = true; choirZ1 = choirZ2 = 0.0f; }
+            choirGStep = (g - choirG) / (float) n;
+        }
+        else choirPrimed = false;
 
         // ---- Audio rate -----------------------------------------------------------
         const float sawGain = p.sawLevel;
@@ -204,14 +240,21 @@ public:
             const float saws = saw1.process() + saw2.process();
             float x = saws * sawGain + sub.process() * subGain;
             x *= 0.3f;                              // keep the ladder's tanh in its soft region
-            const float y = filter.process (x) * 1.6f * env;
+            body += bodyStep;
+            const float y = filter.process (x) * 1.6f * env * body;
 
             outL[i] += y * m.gainL;
             outR[i] += y * m.gainR;
 
             if (choirL != nullptr)
             {
-                const float c = saws * 0.5f * env;  // saws only: the sub muddies the vowels
+                // saws only (the sub muddies the vowels), through a 12 dB lowpass that follows the filter
+                choirG += choirGStep;
+                const float a1 = 1.0f / (1.0f + choirG * (choirG + 1.4142f)), a2 = choirG * a1, a3 = choirG * a2;
+                const float v3 = saws - choirZ2, v1 = a1 * choirZ1 + a2 * v3, v2 = choirZ2 + a2 * choirZ1 + a3 * v3;
+                choirZ1 = 2.0f * v1 - choirZ1;
+                choirZ2 = 2.0f * v2 - choirZ2;
+                const float c = v2 * 0.5f * env * levelWander;
                 choirL[i] += c * m.gainL;
                 choirR[i] += c * m.gainR;
             }
@@ -223,6 +266,9 @@ private:
     float velocity = 1.0f;
     float cutoffTolerance = 0.0f;
     float debugFreq = 0.0f;
+    float body = 1.0f;                       // level lift for dark settings (and the drift's level walk)
+    bool  bodyPrimed = false, choirPrimed = false;
+    float choirG = 0.1f, choirGStep = 0.0f, choirZ1 = 0.0f, choirZ2 = 0.0f;   // the choir source's lowpass
 
     PolyBlepSaw saw1, saw2;
     PolyBlepSquare sub;

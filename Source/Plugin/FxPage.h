@@ -39,6 +39,9 @@ private:
     void timerCallback() override;
     Panel& makePanel (const juce::String& title);
     void applyCompStyle (int index);
+    int  currentCompStyle() const;
+    void showEqPoint();
+    void updateEqButtons();
 
     JousimiesProcessor& processor;
     APVTS& state;
@@ -53,6 +56,9 @@ private:
     EqDisplay* eqDisplay = nullptr;
     CompMeters* compMeters = nullptr;
     juce::ComboBox* compStyleBox = nullptr;
+    juce::Label eqPointName, eqHint;                       // under the EQ picture: the selected point ...
+    std::vector<std::unique_ptr<Knob>> eqPointKnobs;       // ... its knobs (frequency, gain, width) ...
+    juce::TextButton eqAdd { "+ ADD BELL" }, eqRemove { "REMOVE BELL" };   // ... and adding / removing bells
     std::array<std::vector<juce::Component*>, 3> bandKnobs;
     std::vector<juce::Component*> compGlobal;
 

@@ -1,0 +1,100 @@
+# Towards 0.4.0
+
+0.4.0 is built from the owner's test notes on 0.3.1 (sound, features, window). It comes in three steps.
+Each step is a Windows build to try.
+
+| Step | Contents | Status |
+|---|---|---|
+| 0.3.9 | Engine and fixes | done |
+| next | Bigger window, drawn envelopes, Strings panel, new font, preset browser | to do |
+| 0.4.0 | Voicing pass, 900 presets, 1,200 Bowshots sequences | to do |
+
+## 0.3.9: what changed, by test note
+
+### Sound
+
+| Test note | What was done |
+|---|---|
+| Chords distort when Cutoff is low | The cause was not the filter. Every note passes through two shared saturating stages, the ensemble's wet path and the tape stage, and a chord intermodulates there: about -30 dB of rubbish under a low chord. Both stages now work with far more headroom. Measured with two tones: ensemble -66 dB, tape -60 dB (render test 17). |
+| Very small sweet spot for the cutoff | A note's filter never closes below about 0.8 x its own pitch, so a low Cutoff no longer silences the top of the keyboard, and the level a dark setting loses is given back (up to 8 dB). |
+| The filter envelope should cover the choir | The choir's source now runs through a 12 dB filter that follows the same cutoff and envelope, per note. |
+| Vowel morph shaped by the filter or volume envelope | New: Vowel envelope (Off / Filter Env / Volume Env / Mod Env) and Env Amt in the Choir box. The formant filter is one for all notes, as in a string machine, so it follows the highest envelope among the notes that sound. |
+| More vowels, a more pronounced change | Ten vowels: A E I O U plus AE, OE, Y, ER and MM (a hum). The upper formants are narrower (1.1 x the tables instead of 1.4 x), so each vowel is clearly itself. |
+| Choirs are much quieter than everything else | A bank of bandpasses alone lets a note through only where a harmonic meets a formant: single notes differed by 20 dB along the keyboard. There is now a "body" under the formants that follows the first formant and the highest note. A chord is within 3 dB of the strings on every vowel, and single notes stay within about 9 dB of each other from C2 to C6 (render test 9b). |
+| The ensemble phases too fast | The Rate knob now runs from 0.05 to 1.2 Hz (default 0.4), the fast shimmer slows down with it, and every preset's rate was cut to about half. |
+| Drift more pronounced at max | 2 cents at the default, 12 cents at full (was 4), and at full the filter and the level wander a little too. |
+| Saturation: more at both extremes | Cleaner at zero, 30 dB of drive at full (was 12), and the loudness changes by only about 2 dB over the whole knob. |
+| Voice limit 32 | Done. |
+| Presets with LFOs on the XY pad | The mod matrix has two new destinations, XY Ens-Gran and XY Str-Choir, and two new sources, Filter Env and Amp Env. The presets that use them come with the 900. |
+
+### Bowshots
+
+On: a key you hold plays the phrase in that key's chord, and letting go stops it (Hold keeps it going
+until the next chord or Stop). Off: keys play the synth as usual. Play / Pause / Stop are only on the
+BOWSHOTS page and try a phrase out without a key, whether Bowshots is on or off: in the last chord you
+played, the chosen key, or A. A key pressed while paused plays at once, so the synth is never left
+paused and silent.
+
+### FX
+
+- Distortion: Level (-24 to +12 dB), so drive need not mean volume.
+- Chorus: Noise (the hiss of bucket-brigade chips) and a noise gate that shuts it when the sound stops.
+- EQ: six bells instead of two. Double-click empty space adds one, double-click or right-click removes it.
+  The knobs under the picture belong to the selected point; the value shows while you drag.
+- Compressor: the box names the style in use, or Custom.
+
+These live in `Source/DSP/FxExtras.h`, called from the suite through a small hook, so `FxSuite.h` can
+still be regenerated from TapparSAW.
+
+### FL Studio
+
+- Right-click on any control: FL's own menu for that parameter (Edit events, Create automation clip,
+  Link to controller ...), then Reset to default. VST3 hosts that offer a menu get theirs.
+- "The synth went completely quiet until I reloaded it": 6,000 rounds of random notes, slides and
+  parameter moves through the FL plugin never reproduced it (the last 1,500 ran with the new
+  counters: the engine never had to restart itself). One cause was Bowshots being on and waiting for Play, which the new Bowshots rule
+  removes. Looking for others turned up a way the engine could go quiet for good: one sample that is
+  not a number, anywhere before the limiter, stays in the delays and filters, and the limiter turns
+  it into plain silence, so the output looked healthy while nothing could be heard until a reload.
+  Nothing was found that produces such a sample, but the engine now checks its buses along the way
+  (after the voices, after the layers, after the effects, after the limiter) and starts clean within
+  one control block if it ever sees one (render test 6b puts one in on purpose). The FL plugin also
+  takes back a note slot that FL never lets go of (with all 128 lost, no note could start), and a
+  late "kill" from FL can no longer end a newer note that reuses the slot.
+- The long-session test is automatic now: the stand-in FL host plays ten minutes of chords, slides,
+  parameter moves and Bowshots through the FL plugin in about half a minute and checks that nothing
+  hangs, goes quiet, blows up or piles up. It runs on every Windows build.
+- Mod X and Mod Y in the piano roll: they are in the control lane at the bottom of the piano roll
+  (the lane's menu > Note Mod X / Note Mod Y), not in the note properties.
+
+### Standalone
+
+Notes from the computer keyboard, laid out like FL Studio's typing keyboard (Z row and Q row), with
+Page Up / Page Down for the octave.
+
+### For projects made with 0.3.1
+
+Saved projects and presets open as before: they store real values. Automation clips and controller
+links store a knob's position instead, so ones made in 0.3.1 for Ensemble Rate, Vowel A / B or a mod
+matrix source or destination now land on other values (the rate's range grew, and those lists got
+longer). Saturation reads 0 to 12 without "dB": its range is the same, the drive behind it is not.
+
+## Tests on 0.3.9
+
+- Render tests: all pass (see `docs/v039_test_output.txt`). New: 9b choir level, 17 clean chords,
+  and 30 Bowshots checks for the new rule.
+- FL stand-in host: all pass, with the 48-note steal test for 32 voices, the new Bowshots rule, the
+  host that never lets go of notes, and the ten-minute soak (4,111 notes, none refused, peak -0.1 dB).
+- CPU on the build machine: 5 % of one core for 16 voices with the ensemble, 10 % with everything on.
+
+## Still to do for 0.4.0
+
+- Window: bigger, with drawn, editable envelopes on the right (Amp / Filter / Vowel / Mod), a Strings
+  panel of named macros, a new font, more room for visual editing on FX and BOWSHOTS.
+- Preset browser like TapparSAW's: category, genre and character filters, search, favourites, own
+  categories, expansion packs, presets loaded from and saved to a file.
+- Voicing: less bass and low mids in the strings, more organic and less alike, livelier choirs.
+- 900 presets (180 each for Trance, House, Ambient, Cinematic and Pop; a third classic, a third classic
+  that morphs, a sixth unique, a sixth experimental).
+- 1,200 Bowshots sequences (200 classical, 200 cinematic, 100 jazz, 100 soul, 100 gospel, 200 trance,
+  200 house, 100 hip-hop).

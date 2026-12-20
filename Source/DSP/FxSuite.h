@@ -264,8 +264,12 @@ inline int eqStages(const float* v, float sr, EqBand* b, int* slots) { // "slots
 
 constexpr int kNumFx13 = 6; // the effects that have a mix knob
 
+// Jousimies' own additions (FxExtras.h) are called after each effect: they are not part of TapparSAW's suite.
+struct FxHooks { virtual ~FxHooks() = default; virtual void after(int effect, float* L, float* R, int n, const float* v, float mix) noexcept = 0; };
+
 class Effects {
 public:
+    FxHooks* hooks = nullptr;
     std::atomic<uint32_t> order{packOrder(kFxDefault)};
     Compressor comp;
     static float curveAt(int type, float drive, float x) { // what a distortion does to a level, for the picture: -1..1 in, about -1..1 out
@@ -316,7 +320,7 @@ public:
         const uint32_t want = order; const bool change = want != packOrder(now); if (change && !any) settle();
         for (uint8_t f : now) {
             if (f == FxComp) { comp.process(L, R, n, v, v[CMix] > 0 || mx[f] > 0, mx[f]); continue; }
-            if (mx[f] <= 0) continue;
+            if (mx[f] <= 0) { if (hooks) hooks->after(f, L, R, n, v, 0); continue; }
             switch (f) {
                 case FxDistort: distort(L, R, n, (int)v[DistType], v[DistDrive], v[DistTone], mx[f]); break;
                 case FxPhaser: phase(L, R, n, v[PhRate], v[PhDepth], v[PhFeed], v[PhPan], mx[f]); break;
@@ -325,6 +329,7 @@ public:
                 case FxEq: equalize(L, R, n, v, mx[f]); break;
                 default: reverb(L, R, n, v[RvSize], v[RvDecay], v[RvDamp], v[RvAir], mx[f]);
             }
+            if (hooks) hooks->after(f, L, R, n, v, mx[f]);
         }
         if (change || dip < 1) { // a new order takes over in a 5 ms dip, so it never clicks
             const float d = n / (.005f * sr), next = std::clamp(dip + (change ? -d : d), 0.f, 1.f); for (int i = 0; i < n; ++i) { const float g = dip + (next - dip) * (i + 1) / n; L[i] *= g; R[i] *= g; } dip = next; if (change && dip <= 0) now = unpackOrder(want);

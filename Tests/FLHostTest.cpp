@@ -5,8 +5,9 @@
     A stand-in for FL Studio. It loads the native FL plugin (Jousimies_x64.dll,
     or the .so on Linux) the way FL does, plays voices into it and checks what
     comes back: pitch, a slide on one note of a chord, per-note pan, notes
-    handed back to FL, voice stealing, Bowshots (waits for Play), parameters, saved state and,
-    on Windows, the window inside a parent window.
+    handed back to FL, voice stealing, Bowshots (a held key plays the phrase), a host that never
+    lets go of a note, ten minutes of playing (the soak test), parameters, saved state and, on
+    Windows, the window inside a parent window and FL's menu on a right-click.
 
       JousimiesFLHostTest <path to the plugin> [folder for a window picture]
 
@@ -18,6 +19,7 @@
 */
 #ifdef _WIN32
  #define NOMINMAX
+ #define _CRT_SECURE_NO_WARNINGS
  #include <windows.h>
  #include <objidl.h>
  #include <mmsystem.h>
@@ -26,15 +28,19 @@
  #include <dlfcn.h>
 #endif
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
 #include "fp_plugclass.h"
 
 static TFruityPlug* plug = nullptr;
-static int kills = 0, changes = 0, hints = 0, dirtyCalls = 0, resized = 0;
+static int kills = 0, changes = 0, hints = 0, dirtyCalls = 0, resized = 0, menuAsked = 0, menuParam = -1;
+static bool deafHost = false;   // a host that is told a note is over and never answers
 static std::vector<intptr_t> killedTags;
 static std::vector<TVoiceHandle> handles (512, 0);
 
@@ -45,6 +51,12 @@ struct Host final : TFruityPlugHost
         if (id == FHD_GetMixingTime && index == 0) { ((TFPTime*) value)->t = 0; ((TFPTime*) value)->t2 = 0; }
         if (id == FHD_SetDirty) ++dirtyCalls;
         if (id == FHD_EditorResized) ++resized;
+        if (id == FHD_GetParamMenuEntry)   // FL's own entries for a parameter (as in TapparSAW's FakeHost)
+        {
+            static TParamMenuEntry e[4] = { { (char*) "Edit events", 0 }, { (char*) "-", 0 }, { (char*) "Create automation clip", 0 }, { (char*) "Link to controller...", 0 } };
+            ++menuAsked; menuParam = (int) index;
+            return value >= 0 && value < 4 ? (intptr_t) &e[value] : 0;
+        }
         return 0;
     }
     void _stdcall OnParamChanged (TPluginTag, int, int) override { ++changes; }
@@ -55,6 +67,7 @@ struct Host final : TFruityPlugHost
     {
         ++kills;
         killedTags.push_back (tag);
+        if (deafHost) return;
         if (killHandle && tag >= 0 && tag < (intptr_t) handles.size() && handles[(size_t) tag] > 0)
             plug->Voice_Kill (handles[(size_t) tag]);
         if (tag >= 0 && tag < (intptr_t) handles.size()) handles[(size_t) tag] = -1;
@@ -234,6 +247,12 @@ int main (int argc, char** argv)
     auto make = (Create) dlsym (lib, "CreatePlugInstance");
 #endif
     if (! make) { std::printf ("CreatePlugInstance is not exported\n"); return 2; }
+    using Count = int (*) (int);
+#ifdef _WIN32
+    auto safetyNets = (Count) GetProcAddress (lib, "JousimiesSafetyNetCount");
+#else
+    auto safetyNets = (Count) dlsym (lib, "JousimiesSafetyNetCount");
+#endif
 
     Host host {};
     host.HostVersion = 26002000;
@@ -301,21 +320,20 @@ int main (int argc, char** argv)
         render (400);
     }
 
-    // 4) 40 notes at once: the engine plays 16, every note still goes back to FL
+    // 4) 48 notes at once: the engine plays 32, every note still goes back to FL
     {
         const int k0 = kills;
-        for (int k = 0; k < 40; ++k) { on (100 + k, 4800.f + 50.f * (float) k, 0, 0.3f); if (k % 4 == 0) render (1); }
+        for (int k = 0; k < 48; ++k) { on (100 + k, 3600.f + 100.f * (float) k, 0, 0.3f); if (k % 4 == 0) render (1); }
         render (20);
         const int stolen = kills - k0;
-        std::printf ("      %d of 40 notes handed back while held (stolen by newer ones)\n", stolen);
-        check (stolen >= 40 - 16 - 2, "the oldest notes make room for new ones");
-        for (int k = 0; k < 40; ++k) off (100 + k);
+        std::printf ("      %d of 48 notes handed back while held (stolen by newer ones)\n", stolen);
+        check (stolen >= 48 - 32 - 2, "the oldest notes make room for new ones (32 voices)");
+        for (int k = 0; k < 48; ++k) off (100 + k);
         render (500);
-        check (kills - k0 == 40, "all 40 notes are handed back in the end");
+        check (kills - k0 == 48, "all 48 notes are handed back in the end");
     }
 
-    // 5) Bowshots: a key alone never starts it (only its Play button does, which a host
-    //    cannot press), and the key stays with FL while Bowshots uses it for the chord
+    // 5) Bowshots: on, a held key plays the phrase and stays with FL; letting go stops it
     {
         setp ("Bowshots", 1); setp ("Bowshots Hold", 0);
         const int k0 = kills; const size_t from = outL.size();
@@ -323,12 +341,127 @@ int main (int argc, char** argv)
         render (300);
         const double e = energy (outL, from, outL.size());
         std::printf ("      Bowshots energy %.4f\n", e);
-        check (e < 1e-3, "holding a key with Bowshots on plays nothing until Play is pressed");
+        check (e > 1e-2, "holding a key with Bowshots on plays the phrase");
         check (kills == k0, "the held key is not handed back while Bowshots uses it");
         off (5);
-        render (500);
+        render (800);
         check (kills == k0 + 1, "letting go hands the key back");
+        const size_t quiet = outL.size();
+        render (200);
+        check (energy (outL, quiet, outL.size()) < 1e-4, "and the phrase stops");
+
+        // Hold: the phrase goes on after the key, which FL gets back all the same
+        setp ("Bowshots Hold", 1);
+        on (5, 4800);
+        render (200);
+        off (5);
+        render (600);
+        const size_t held = outL.size();
+        render (300);
+        check (kills == k0 + 2, "with Hold the released key still goes back to FL");
+        check (energy (outL, held, outL.size()) > 1e-2, "with Hold the phrase plays on after the key");
+        setp ("Bowshots", 0); setp ("Bowshots Hold", 0);
+        render (1500);
+        const size_t after = outL.size();
+        render (200);
+        check (energy (outL, after, outL.size()) < 1e-4, "switching Bowshots off ends it");
+    }
+
+    check (safetyNets != nullptr && safetyNets (0) == 0 && safetyNets (1) == 0, "so far no safety net was needed (no engine restart, no note slot taken back)");
+
+    // 5b) A host that never answers "this note is over": its slots must come back by themselves,
+    //     or after 128 such notes nothing could ever play again (silence until the plugin is reloaded).
+    {
+        deafHost = true;
+        for (int k = 0; k < 150; ++k) { on (200 + k, 6000.f + 100.f * (float) (k % 12)); render (2); off (200 + k); render (2); }
+        const TVoiceHandle stale = handles[200];
+        render (470);   // 2.5 s: longer than the two seconds a handed-back note may wait
+        deafHost = false;
+        const size_t from = outL.size();
+        const TVoiceHandle fresh = on (400, 6000);
+        if (stale > 0) plug->Voice_Kill (stale);   // the host wakes up late: that handle must not end the new note
+        render (300);
+        const double e = energy (outL, from, outL.size());
+        std::printf ("      new note after 150 unanswered ones: handle %s, energy %.4f, %d slots taken back\n", fresh > 0 ? "given" : "refused", e, safetyNets ? safetyNets (1) : -1);
+        check (fresh > 0 && e > 1e-2, "notes still play after 150 notes the host never let go of");
+        off (400);
+        render (400);
+        for (int k = 0; k < 150; ++k) handles[(size_t) (200 + k)] = -1;
+    }
+
+    // 5c) The soak test: ten minutes of playing (chords, slides, parameter moves, presets), faster
+    //     than real time. Nothing may hang, go silent, blow up or pile up.
+    {
+        const int restarts0 = safetyNets ? safetyNets (0) : 0, takenBack0 = safetyNets ? safetyNets (1) : 0;
+        double minutes = 10.0;
+        if (const char* m = std::getenv ("JOUSIMIES_SOAK_MINUTES")) minutes = std::max (0.2, std::atof (m));   // a shorter run while developing
+        const int k0 = kills;
+        uint32_t seed = 12345;
+        auto rnd = [&seed] { seed = seed * 1664525u + 1013904223u; return (float) (seed >> 8) / 16777216.0f; };
+        static const char* const moved[] = { "Cutoff", "Resonance", "Ensemble Mix", "Granular Mix", "Vowel Morph", "Drift", "Saturation", "XY Ensemble-Granular", "XY Strings-Choir" };
+        setp ("Choir", 1); setp ("Ensemble Mix", 0.7f); setp ("Granular Mix", 0.3f); setp ("Drift", 0.4f); setp ("Attack", 0.2f);
+        int tag = 0, started = 0, refused = 0, silentBlocks = 0, blocks = 0;
+        bool bowOn = false;
+        double peak = 0; bool finite = true;
+        std::vector<int> held;
+        const int total = (int) (minutes * 60.0 * 1000.0 / 250.0);
+        const auto t0 = std::chrono::steady_clock::now();
+        double firstQuarter = 0, lastQuarter = 0;
+        for (int step = 0; step < total; ++step)   // one step = 47 blocks = 250 ms of sound
+        {
+            if (rnd() < 0.55f || held.empty())   // a chord of one to five notes
+            {
+                const int root = 36 + (int) (rnd() * 36.0f), count = 1 + (int) (rnd() * 4.99f);
+                for (int c = 0; c < count; ++c)
+                {
+                    static const int chord[5] = { 0, 3, 7, 10, 14 };
+                    tag = 10 + (tag + 1) % 480;
+                    if (handles[(size_t) tag] > 0) continue;   // still sounding from earlier
+                    const TVoiceHandle h = on (tag, 100.f * (float) (root + chord[c]), rnd() * 0.6f - 0.3f, 0.3f + 0.6f * rnd());
+                    ++started; if (h <= 0) ++refused; else held.push_back (tag);
+                }
+            }
+            if (rnd() < 0.5f && ! held.empty())   // let some go
+            {
+                const size_t n = 1 + (size_t) (rnd() * (float) held.size() * 0.7f);
+                for (size_t c = 0; c < n && ! held.empty(); ++c) { off (held.front()); held.erase (held.begin()); }
+            }
+            if (rnd() < 0.3f && ! held.empty())    // a slide on one note
+                voices[held.back()].FinalLevels.Pitch += (rnd() - 0.5f) * 400.0f;
+            if (rnd() < 0.2f) setp (moved[(size_t) (rnd() * 8.99f)], rnd());
+            if (step % 240 == 239) { bowOn = (step / 240) % 2 == 0; setp ("Bowshots", bowOn ? 1.0f : 0.0f); }   // every other minute with Bowshots on
+
+            const size_t from = outL.size();
+            const auto b0 = std::chrono::steady_clock::now();
+            render (47);
+            const double cost = std::chrono::duration<double> (std::chrono::steady_clock::now() - b0).count();
+            if (step < total / 4) firstQuarter += cost; else if (step >= total - total / 4) lastQuarter += cost;
+            double e = 0;
+            for (size_t i = from; i < outL.size(); ++i)
+            {
+                const double a = std::max (std::abs ((double) outL[i]), std::abs ((double) outR[i]));
+                if (! std::isfinite (outL[i]) || ! std::isfinite (outR[i])) finite = false;
+                peak = std::max (peak, a); e += a * a;
+            }
+            if (! bowOn) { ++blocks; if (! held.empty() && e < 1e-9) ++silentBlocks; }   // (a phrase has rests of its own)
+            outL.resize (from); outR.resize (from);   // ten minutes of sound need not be kept
+        }
+        for (int t : held) off (t);
         setp ("Bowshots", 0);
+        render (2250);   // 12 s for the tails
+        int stillHeld = 0;
+        for (int t = 10; t < 500; ++t) if (handles[(size_t) t] > 0) ++stillHeld;
+        const double seconds = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
+        std::printf ("      %.0f minutes of playing in %.1f s (%.1f%% of one core): %d notes, %d refused, peak %.2f dB, %d of %d steps silent with keys down, %d notes not handed back; cost last quarter / first quarter %.2f\n",
+                     minutes, seconds, 100.0 * seconds / (minutes * 60.0), started, refused, 20.0 * std::log10 (std::max (1e-9, peak)), silentBlocks, blocks, stillHeld, lastQuarter / std::max (1e-9, firstQuarter));
+        check (finite && peak <= 1.0, "soak: the output stays finite and under full scale for the whole time");
+        check (refused == 0, "soak: FL is never refused a note");
+        check (silentBlocks <= blocks / 50, "soak: it never goes quiet while keys are down");
+        check (stillHeld == 0 && kills - k0 >= started - refused, "soak: every note is handed back to FL in the end (nothing hangs)");
+        check (lastQuarter < 1.6 * firstQuarter + 0.5, "soak: the last minutes cost no more than the first (nothing piles up)");
+        check (safetyNets != nullptr && safetyNets (0) == restarts0 && safetyNets (1) == takenBack0, "soak: no safety net was needed (no engine restart, no note slot taken back)");
+        setp ("Choir", 0); setp ("Ensemble Mix", 0); setp ("Granular Mix", 0); setp ("Drift", 0); setp ("Attack", 0);
+        setp ("Cutoff", 0.6f); setp ("Resonance", 0.1f); setp ("Vowel Morph", 0.5f); setp ("Saturation", 0.2f); setp ("XY Ensemble-Granular", 0.5f); setp ("XY Strings-Choir", 0.5f);
     }
 
     // 6) saved state
@@ -363,6 +496,22 @@ int main (int argc, char** argv)
         check (ok, "the Jousimies window opens inside FL's frame");
         if (argc > 2 && ok) shot ((HWND) plug->EditorHandle, std::string (argv[2]) + "/fl_window.bmp");
         on (6, 6000); render (40); pump (200); off (6); render (300);   // play while it is open
+
+        // 8b) a right-click on a control asks FL for that parameter's menu (Edit events, Create automation clip ...)
+        if (ok)
+        {
+            const HWND w = (HWND) plug->EditorHandle;
+            const int y = (int) (r.bottom * 175 / 880);   // the row of large knobs on the SYNTH page (the window is designed at 1440 x 880)
+            for (int x = (int) (r.right * 400 / 1440); x < (int) (r.right * 1400 / 1440) && menuAsked == 0; x += std::max (4, (int) (r.right / 120)))
+            {
+                PostMessageA (w, WM_MOUSEMOVE, 0, MAKELPARAM (x, y));
+                PostMessageA (w, WM_RBUTTONDOWN, MK_RBUTTON, MAKELPARAM (x, y));
+                PostMessageA (w, WM_RBUTTONUP, 0, MAKELPARAM (x, y));
+                pump (60);
+            }
+            std::printf ("      right-click: FL asked %d times, for parameter %d\n", menuAsked, menuParam);
+            check (menuAsked > 0 && menuParam >= 0 && menuParam < plug->Info->NumParams, "a right-click on a knob asks FL for that parameter's menu");
+        }
         plug->Dispatcher (FPD_ShowEditor, 0, 0);
         pump (200);
         check (plug->EditorHandle == 0, "and closes again");

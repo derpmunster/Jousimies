@@ -114,6 +114,10 @@ namespace ParamIDs
     inline constexpr auto spread       = "spread";
     inline constexpr auto saturation   = "saturation";
     inline constexpr auto outputGain   = "outputGain";
+
+    // Added in 0.4.0 (at the end of the layout)
+    inline constexpr auto vowelEnvSrc  = "vowelEnvSrc";
+    inline constexpr auto vowelEnvAmt  = "vowelEnvAmt";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -141,7 +145,8 @@ private:
 
     std::atomic<float> *granMix, *grainSize, *granPitch, *granDensity, *granSpread,
                        *choirOn, *vowelA, *vowelB, *vowelMorph, *vowelLfoRate, *vowelLfoDepth, *choirAir,
-                       *choirTone, *choirVibrato, *xyX, *xyY, *modEnvA, *modEnvD, *modEnvS, *modEnvR;
+                       *choirTone, *choirVibrato, *xyX, *xyY, *modEnvA, *modEnvD, *modEnvS, *modEnvR,
+                       *vowelEnvSrc, *vowelEnvAmt;
     std::array<std::atomic<float>*, 2> lfoShape {}, lfoRate {}, lfoSync {}, lfoDiv {};
     std::array<std::atomic<float>*, dsp::kNumModSlots> modSrc {}, modDst {}, modAmt {};
 

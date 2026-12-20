@@ -57,6 +57,10 @@ public:
     juce::AudioProcessorValueTreeState& getState() noexcept     { return apvts; }
     PresetManager& getPresetManager() noexcept                  { return presetManager; }
 
+    /** Notes played on the computer's keyboard in the standalone app (see the editor). */
+    juce::MidiKeyboardState& getKeyboardState() noexcept        { return keyboardState; }
+    bool isStandalone() const noexcept                          { return wrapperType == wrapperType_Standalone; }
+
     /** Thread-safe: requested from the UI, executed on the audio thread. */
     void requestPanic() noexcept                                { panicRequested.store (true); }
     int  getNumActiveVoices() const noexcept                    { return activeVoices.load(); }
@@ -102,11 +106,20 @@ public:
         Bowshots shows a "TO PIANO ROLL" button when it is set. Message thread. */
     std::function<bool (const std::vector<dsp::BowMidiEvent>&)> sendToPianoRoll;
 
-    static constexpr const char* kVersionString = "0.3.1";
+    /** Set by a wrapper whose host has its own menu for a parameter that JUCE does not know of
+        (FL Studio's native plugins: Edit events, Create automation clip, Link to controller ...).
+        `hostParameterMenu` lists the entries for one parameter; `hostParameterMenuChosen` tells
+        the host which one was picked (its place in that list). Message thread. */
+    struct HostMenuItem { juce::String text; bool enabled = true, ticked = false, separator = false; };
+    std::function<std::vector<HostMenuItem> (int parameterIndex)> hostParameterMenu;
+    std::function<void (int parameterIndex, int item)> hostParameterMenuChosen;
+
+    static constexpr const char* kVersionString = "0.3.9";
     static constexpr const char* kFxOrderProperty = "fxOrder";
 
 private:
     juce::AudioProcessorValueTreeState apvts;
+    juce::MidiKeyboardState keyboardState;
     ParameterReader params;
     PresetManager presetManager;
 

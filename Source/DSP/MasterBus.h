@@ -7,7 +7,8 @@
     Tape saturation
       Asymmetric tanh soft-clip (slight bias adds the even harmonics tape is
       known for), DC blocker, and a high-frequency softening that deepens with
-      drive. Default drive is ~2.5 dB: warmth, not distortion.
+      drive. The default (2.5) is clean warmth: big chords do not intermodulate.
+      The top of the knob is real grit.
 
     Soft limiter
       Stereo-linked, 1.5 ms look-ahead peak limiter with smooth attack and a
@@ -57,19 +58,23 @@ public:
 
     void process (float* left, float* right, int n) noexcept
     {
-        const float driveDb = driveSmoother.next();
-        const float g       = dbToGain (driveDb);
-        const float makeup  = 1.0f / std::sqrt (g);       // keeps loudness roughly level
-        const float biasOut = fastTanh (kBias);
+        // The knob (0..12) reaches further than its number: clean up to about 3, warm in the
+        // middle, real grit at the top (30 dB into the curve at 12).
+        const float knob    = driveSmoother.next();
+        const float driveDb = 30.0f * std::pow (clampf (knob / 12.0f, 0.0f, 1.0f), 1.5f);
+        const float g       = dbToGain (driveDb) * kHeadroom;      // gain into the curve
+        const float makeup  = dbToGain (kMakeupSlope * driveDb);   // small signals come up a little; peaks are held
+        const float bias    = kBias * std::min (1.0f, driveDb / 12.0f);   // the asymmetry (even harmonics) comes in with the drive
+        const float biasOut = fastTanh (bias);
 
-        // Tape HF loss: ~18 kHz at 0 dB drive down to ~11 kHz at 12 dB.
-        const float hfHz = 18000.0f - 580.0f * driveDb;
+        // Tape HF loss: ~18 kHz at 0 down to ~11 kHz at 12.
+        const float hfHz = 18000.0f - 580.0f * knob;
         const float a = 1.0f - std::exp (-kTwoPi * std::min (hfHz, sr * 0.45f) / sr);
 
         for (int i = 0; i < n; ++i)
         {
-            float l = (fastTanh (left[i]  * g + kBias) - biasOut) * makeup;
-            float r = (fastTanh (right[i] * g + kBias) - biasOut) * makeup;
+            float l = (fastTanh (left[i]  * g + bias) - biasOut) / g * makeup;
+            float r = (fastTanh (right[i] * g + bias) - biasOut) / g * makeup;
             l = dc[0].process (l);
             r = dc[1].process (r);
             lpL += a * (l - lpL);
@@ -81,6 +86,11 @@ public:
 
 private:
     static constexpr float kBias = 0.08f;
+    // Headroom before the curve bends. The whole mix passes here, so at the default drive a
+    // loud chord must stay clean: a bent curve mixes the notes into sum and difference tones,
+    // a growl that is plain to hear when the filter is low. (0.3.1 ran the curve at full scale.)
+    static constexpr float kHeadroom = 0.1f;
+    static constexpr float kMakeupSlope = 0.09f;   // dB of level per dB of drive
     float sr = 48000.0f;
     DcBlocker dc[2];
     float lpL = 0.0f, lpR = 0.0f;

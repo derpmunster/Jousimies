@@ -1,4 +1,4 @@
-JOUSIMIES 0.3.1 - INSTALLING ON WINDOWS
+JOUSIMIES 0.3.9 - INSTALLING ON WINDOWS
 =======================================
 
 Jousimies is freeware. There is no installer, no activation and no account.
@@ -33,6 +33,8 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
       release velocity gives a longer release.
   Bowshots: the "TO PIANO ROLL" button puts the phrase into this channel's
   piano roll, at the start of the pattern.
+  Right-click any knob, box or switch for FL Studio's own menu: Edit events,
+  Create automation clip, Link to controller and so on.
 
 
 2) VST3  (any VST3 host)
@@ -46,6 +48,60 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
 -----------------
   "Standalone\Jousimies.exe" runs on its own. Choose the MIDI input and audio
   output under Options. No installation needed: it can live on a USB stick.
+
+  You can play it from the computer keyboard, laid out like FL Studio's
+  typing keyboard:
+      Z S X D C V G B H N J M , L .     one octave from C (S D G H J are the black keys)
+      Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P the next octave
+      Page Up / Page Down               move both an octave up or down
+  Click the window once first if the keys do nothing.
+
+
+WHAT IS NEW IN 0.3.9  (the first step towards 0.4.0: engine and fixes)
+------------------------------------------------------------------------
+  Sound
+    - Chords no longer distort when Cutoff is low.
+    - Cutoff has a much wider sweet spot: a note never closes below its own
+      pitch, and darker settings keep their level.
+    - The choir now goes through the filter and its envelope too.
+    - Vowel envelope (Choir box): the filter, volume or mod envelope opens
+      the vowel from A towards B on every note. Preset: TEST Vowel Envelope.
+    - Ten vowels instead of five (new: AE, OE, Y, ER and a hum, MM), and a
+      morph changes the sound more clearly.
+    - The choir is as loud as the strings, on every vowel and from the
+      bottom of the keyboard to the top.
+    - The ensemble moves more slowly (the Rate knob now reaches 0.05 Hz, and
+      every preset was slowed down).
+    - Drift goes much further at full; Saturation is cleaner at zero and
+      stronger at full, without getting much louder.
+    - 32 voices instead of 16.
+  Bowshots
+    - ON: holding a key plays the phrase in that key's chord. Letting go
+      stops it (HOLD keeps it going). OFF: keys play the synth as usual.
+    - Play / Pause / Stop are only on the BOWSHOTS page now, for trying a
+      phrase out without a key, whether Bowshots is on or off.
+  FX
+    - Distortion: a Level knob, so more drive need not mean more volume.
+    - Chorus: a Noise knob (the hiss of the old chorus units) and a noise
+      gate.
+    - EQ: up to six bells. Double-click empty space to add one, double-click
+      or right-click a bell to remove it. The knobs under the picture belong
+      to the point you clicked.
+    - Compressor: the box shows the style in use (or Custom).
+  FL Studio
+    - Right-click on any control opens FL Studio's menu for it.
+    - "Silent until reloaded": the engine now notices if it has gone quiet
+      from an internal fault and restarts itself at once, and the plugin
+      takes back notes FL Studio never lets go of.
+  Standalone
+    - Play from the computer keyboard (see above).
+  Mod matrix
+    - New sources: Filter Env and Amp Env. New destinations: the XY pad's
+      two directions (for example LFO 1 -> XY Str-Choir).
+
+  Still to come in 0.4.0: the bigger window with drawn envelopes, the
+  Strings panel, a new font, the preset browser, 900 presets and 1,200
+  Bowshots sequences.
 
 
 Removing Jousimies: delete the files you copied. Nothing else is installed.

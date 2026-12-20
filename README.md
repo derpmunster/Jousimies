@@ -6,10 +6,11 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 
 > *Jousi* is Finnish for "bow", and a *jousimies* is an archer.
 
-Status: **Stage 2** (version 0.3.1). All three engines, the trance gate, the FX
-suite and Bowshots work. Presets and Bowshots phrases are test material only for
-now. See [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
-[docs/STAGE1_NOTES.md](docs/STAGE1_NOTES.md).
+Status: **version 0.3.9**, the first step from Stage 2 towards 0.4.0. All three engines,
+the trance gate, the FX suite and Bowshots work. Presets and Bowshots phrases are test
+material only for now. See [docs/V04_NOTES.md](docs/V04_NOTES.md) for what changed since
+0.3.1, and [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
+[docs/STAGE1_NOTES.md](docs/STAGE1_NOTES.md) for the stages before it.
 
 | Stage | Contents | Status |
 |---|---|---|
@@ -20,14 +21,14 @@ now. See [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
 ## Signal flow
 
 ```
-Bowshots (optional): Play + held keys (the chord) -> phrase player -> notes for the voices
-16 x PerNoteVoice (Engine A: 2 saws + sub, drift random walk, 24 dB ladder, ADSRs,
+Bowshots (optional): held keys (the chord) -> phrase player -> notes for the voices
+32 x PerNoteVoice (Engine A: 2 saws + sub, drift random walk, 24 dB ladder, ADSRs,
                    own per-note bend / pressure / timbre / pan)
    |-- string body bus --> BBD Ensemble (Engine B) --+--> Layer A: strings
    |                                                 +--> Layer B: granular pad send
    |                                                       (-12 st, 200-500 ms, 4 kHz LP, 0-40 %)
-   '-- bright choir bus --> BBD Ensemble --> Formant filter (Engine C: A-E-I-O-U morph,
-                                             vowel LFO, delayed vibrato) + air grains --> Layer C: choir
+   '-- bright choir bus --> BBD Ensemble --> Formant filter (Engine C: ten vowels, morph,
+                                             vowel LFO and envelope, delayed vibrato) + air grains --> Layer C: choir
 Layers A + B + C --> Trance gate (16 patterns) --> FX suite (7 effects, user order)
                  --> Tape saturation --> Output --> Soft limiter (-0.1 dBFS)
 
@@ -53,6 +54,8 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
   TranceGate.h       trance gate and its patterns
   FxParams.h         FX suite parameter table and effect order
   FxSuite.h          FX suite DSP, ported from TapparSAW (MIT)
+  FxExtras.h         Jousimies' own additions to the suite: distortion level, chorus hiss
+                     and gate, EQ bells 3 to 6
   Bowshots.h         Bowshots phrase builder (Flair) and player
   BowshotsLibrary.h  Bowshots phrases (test phrases for now)
   BowshotsMidi.h     Bowshots to standard MIDI file

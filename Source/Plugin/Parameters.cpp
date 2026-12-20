@@ -118,7 +118,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 
     // ---- Engine B: BBD ensemble ---------------------------------------------------
     addFloat (ensMix,   "Ensemble Mix",   Range (0.0f, 1.0f), 0.5f, percent());
-    addFloat (ensRate,  "Ensemble Rate",  Range (0.3f, 1.2f), 0.6f, withLabel ("Hz", 2));
+    addFloat (ensRate,  "Ensemble Rate",  skewed (0.05f, 1.2f, 0.4f), 0.4f, withLabel ("Hz", 2));
     addFloat (ensDepth, "Ensemble Depth", Range (1.0f, 4.0f), 2.5f, withLabel ("ms", 2));
 
     // ---- Per-note expression ------------------------------------------------------
@@ -140,7 +140,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     addFloat (granSpread,  "Granular Drift",   Range (0.1f, 1.5f),   0.6f,  seconds());
 
     // ---- Engine C: formant choir --------------------------------------------------
-    const juce::StringArray vowels { "A", "E", "I", "O", "U" };
+    juce::StringArray vowels;
+    for (auto* n : dsp::kVowelNames) vowels.add (n);
     p.push_back (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { choirOn, 1 }, "Choir", false));
     p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { vowelA, 1 },  "Vowel A", vowels, 0));
     p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { vowelB, 1 },  "Vowel B", vowels, 3));
@@ -245,11 +246,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         if (f != dsp::fx::FxEq)
             p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { dsp::fx::kFxOnIds[f], 1 },
                                                                      juce::String (dsp::fx::kFxNames[f]) + " On", false));
-    for (int i = 0; i < dsp::fx::kNumFxParams; ++i)
+    auto addFx = [&] (int i)
     {
         const auto& info = dsp::fx::kFxParams[i];
         const juce::ParameterID pid { info.id, 1 };
-        if (i == dsp::fx::EOn)
+        if (info.choices == dsp::fx::kOffOnNames)
         {
             p.push_back (std::make_unique<juce::AudioParameterBool> (pid, info.name, info.def > 0.5f));
         }
@@ -264,12 +265,22 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
             const Range range = info.kind == dsp::fx::FxKind::log ? logRange (info.lo, info.hi) : Range (info.lo, info.hi);
             addFloat (info.id, info.name, range, info.def, fxAttr (info));
         }
-    }
+    };
+    for (int i = 0; i < dsp::fx::kNumFxParamsV1; ++i)
+        addFx (i);
 
     // ---- Master -------------------------------------------------------------------
     addFloat (spread,     "Stereo Spread", Range (0.0f, 1.0f),    0.3f, percent());
-    addFloat (saturation, "Saturation",    Range (0.0f, 12.0f),   2.5f, withLabel ("dB", 1));
+    addFloat (saturation, "Saturation",    Range (0.0f, 12.0f),   2.5f, withLabel ("", 1));   // an amount, 0 to 12 (it was dB of drive up to 0.3.1)
     addFloat (outputGain, "Output",        Range (-24.0f, 6.0f),  0.0f, withLabel ("dB", 1));
+
+    // ==== Added in 0.4.0. From here on, new parameters only ever go at the END: FL Studio ====
+    // ==== stores automation and controller links by a parameter's position in this list.  ====
+    for (int i = dsp::fx::kNumFxParamsV1; i < dsp::fx::kNumFxParams; ++i)
+        addFx (i);
+    p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { vowelEnvSrc, 1 }, "Vowel Envelope",
+                                                               juce::StringArray { "Off", "Filter Env", "Volume Env", "Mod Env" }, 0));
+    addFloat (vowelEnvAmt, "Vowel Envelope Amount", Range (-1.0f, 1.0f), 0.5f, percent());
 
     return { p.begin(), p.end() };
 }
@@ -294,6 +305,7 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     timbreCutoff = get (s, ParamIDs::timbreCutoff); vibratoRate = get (s, ParamIDs::vibratoRate);
     spread   = get (s, ParamIDs::spread);     saturation = get (s, ParamIDs::saturation);
     outputGain = get (s, ParamIDs::outputGain);
+    vowelEnvSrc = get (s, ParamIDs::vowelEnvSrc); vowelEnvAmt = get (s, ParamIDs::vowelEnvAmt);
 
     using namespace ParamIDs;
     granMix = get (s, ParamIDs::granMix);       grainSize = get (s, ParamIDs::grainSize);
@@ -399,13 +411,15 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.granularDensity = granDensity->load();
     L.granularSpread  = granSpread->load();
     L.choirOn         = choirOn->load() > 0.5f;
-    L.vowelA          = (dsp::Vowel) juce::jlimit (0, 4, choice (vowelA));
-    L.vowelB          = (dsp::Vowel) juce::jlimit (0, 4, choice (vowelB));
+    L.vowelA          = (dsp::Vowel) juce::jlimit (0, dsp::kNumVowels - 1, choice (vowelA));
+    L.vowelB          = (dsp::Vowel) juce::jlimit (0, dsp::kNumVowels - 1, choice (vowelB));
     L.vowelMorph      = vowelMorph->load();
     L.vowelLfoRateHz  = vowelLfoRate->load();
     L.vowelLfoDepth   = vowelLfoDepth->load();
     L.choirAir        = choirAir->load();
     L.choirToneHz     = choirTone->load();
+    L.vowelEnvSource  = choice (vowelEnvSrc);
+    L.vowelEnvAmount  = vowelEnvAmt->load();
     L.xyX             = xyX->load();
     L.xyY             = xyY->load();
     e.choirVibratoCents = choirVibrato->load();
@@ -471,6 +485,9 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     for (int f = 0; f < dsp::fx::kNumFx; ++f)
         if (dsp::fx::kFxMixParam[f] >= 0 && fxOn[(size_t) f]->load() < 0.5f)
             out.fx.v[(size_t) dsp::fx::kFxMixParam[f]] = 0.0f;
+    for (int bell = 0; bell < 2; ++bell)   // a bell of the suite that is switched off does nothing
+        if (out.fx.v[(size_t) dsp::fx::eqBellOn (bell)] < 0.5f)
+            out.fx.v[(size_t) dsp::fx::eqBellG (bell)] = 0.0f;
 }
 
 } // namespace jousimies

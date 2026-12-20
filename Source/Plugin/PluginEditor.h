@@ -71,8 +71,8 @@ public:
 
 private:
     int index;
-    juce::ComboBox src, dst;
-    juce::Slider amount;
+    ParamCombo src, dst;
+    ParamSlider amount;
     std::unique_ptr<APVTS::ComboBoxAttachment> srcAtt, dstAtt;
     std::unique_ptr<APVTS::SliderAttachment> amtAtt;
 };
@@ -86,6 +86,14 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+
+    // The standalone app plays notes from the computer keyboard, laid out like FL Studio's
+    // typing keyboard: Z S X D C V G B H N J M , L . for one octave and Q 2 W 3 E R 5 T 6 Y 7 U
+    // I 9 O 0 P for the next. Page Up / Page Down move both by an octave.
+    bool keyPressed (const juce::KeyPress&) override;
+    bool keyStateChanged (bool isKeyDown) override;
+    void focusOfChildComponentChanged (FocusChangeType) override;
+    void visibilityChanged() override;
 
     static constexpr int kDesignWidth  = 1440;
     static constexpr int kDesignHeight = 880;
@@ -124,7 +132,7 @@ private:
     // Header
     juce::ComboBox presetBox;
     juce::TextButton prevButton { "<" }, nextButton { ">" }, saveButton { "SAVE" }, panicButton { "PANIC" };
-    juce::ToggleButton mpeToggle { "MPE" };
+    ParamToggle mpeToggle { "MPE" };
     std::unique_ptr<APVTS::ButtonAttachment> mpeAttachment;
     juce::Label voiceLabel;
 
@@ -138,9 +146,16 @@ private:
     XYPad* xyPad = nullptr;
     GateGrid* gateGrid = nullptr;
     juce::ComboBox* gatePatternBox = nullptr;
-    juce::TextButton bowPlay { "PLAY" }, bowPause { "PAUSE" }, bowStop { "STOP" };   // in the Bowshots panel
     std::vector<Panel*> rowB, rowC;
     void applyGatePattern (int index);   // index == kNumGatePatterns -> random
+
+    // Computer keyboard (standalone only): which note each key holds now (-1 = up).
+    struct PcKey { int keyCode; int semitone; };
+    static const std::array<PcKey, 32> kPcKeys;
+    std::array<int, 32> pcNote;
+    int  pcOctave = 3;            // the octave of the Z row: C3 = MIDI note 48
+    bool pcKeyboard = false;
+    void releasePcKeys();
 
     std::unique_ptr<juce::AlertWindow> saveDialog;
     juce::TooltipWindow tooltips { this, 600 };

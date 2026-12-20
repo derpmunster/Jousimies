@@ -225,13 +225,14 @@ public:
         if (auto* p = s.getParameter (id))
         {
             slider.setDoubleClickReturnValue (true, p->convertFrom0to1 (p->getDefaultValue()));
-            slider.setTooltip (p->getName (64) + " (double-click to reset)");
+            slider.setTooltip (p->getName (64) + " (double-click to reset, right-click for the menu)");
+            slider.setMenuParameter (p);
         }
     }
     void resized() override { slider.setBounds (getLocalBounds().reduced (3, 4)); }
 
 private:
-    juce::Slider slider;
+    ParamSlider slider;
     std::unique_ptr<APVTS::SliderAttachment> attachment;
 };
 
@@ -262,15 +263,20 @@ BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.get
 
     // ---- Play ----------------------------------------------------------------------------
     playPanel = &makePanel ("Bowshots");
-    playItems.push_back (&playPanel->add<Toggle> (state, bowOn, "BOWSHOTS ON"));
-    playItems.push_back (&playPanel->add<Toggle> (state, bowLatch, "HOLD"));
+    auto& onToggle   = playPanel->add<Toggle> (state, bowOn, "BOWSHOTS ON");
+    auto& holdToggle = playPanel->add<Toggle> (state, bowLatch, "HOLD");
+    onToggle.setTooltip ("On: a key you hold plays the phrase in that key's chord, and letting go stops it. Off: keys play the synth as usual");
+    holdToggle.setTooltip ("Hold: the phrase keeps playing after you let go, until the next chord or Stop");
+    playItems.push_back (&onToggle);
+    playItems.push_back (&holdToggle);
     for (auto* b : { &playButton, &pauseButton, &stopButton, &saveButton })
         playPanel->addAndMakeVisible (*b);
-    playButton.setTooltip ("Start the phrase. Bowshots only plays after you press Play: keys you hold choose the chord, and without them it plays in the last chord, the chosen key or A");
-    pauseButton.setTooltip ("Stop the sound and keep the place: Play goes on from there");
-    stopButton.setTooltip ("Stop the phrase and go back to its start. Nothing plays until you press Play again");
+    // Play / Pause / Stop try a phrase out without a key, whether Bowshots is on or off.
+    playButton.setTooltip ("Try the phrase out without holding a key, whether Bowshots is on or off. It plays in the last chord you played, the chosen key or A, until Stop");
+    pauseButton.setTooltip ("Stop the sound and keep the place: Play goes on from there. A key you press plays again at once");
+    stopButton.setTooltip ("Stop the phrase and go back to its start. It also lets go of a chord kept by Hold");
     saveButton.setTooltip ("Save the phrase as a MIDI file, as it plays now: key, scale, swing, speed, and with Flair four passes of it");
-    playButton.onClick  = [this] { setParameterValue (state, ParamIDs::bowOn, 1.0f); processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckPlay); };
+    playButton.onClick  = [this] { processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckPlay); };
     pauseButton.onClick = [this] { processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckPause); };
     stopButton.onClick  = [this] { processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckStop); };
     saveButton.onClick  = [this] { saveMidi(); };
@@ -404,15 +410,18 @@ void BowshotsPage::timerCallback()
     juce::String chord;
     chord << "ROOT " << pcs[(processor.getBowshotsRootPc() % 12 + 12) % 12] << (minor == 1 ? " (minor chord)" : minor == 0 ? " (major chord)" : "");
     const auto where = [pos] { return juce::String ("   BAR ") + juce::String ((int) (pos / 4.0f) + 1) + "   BEAT " + juce::String ((int) std::fmod (pos, 4.0f) + 1); };
+    const bool on = state.getRawParameterValue (ParamIDs::bowOn)->load() >= 0.5f;
     juce::String text;
-    if (state.getRawParameterValue (ParamIDs::bowOn)->load() < 0.5f)
-        text = "Bowshots is off. Press Play to switch it on and start";
-    else if (deck == dsp::BowshotsPlayer::kDeckPlay && pos >= 0.0f)
-        text << "PLAYING   " << chord << where();
-    else if (deck == dsp::BowshotsPlayer::kDeckPause)
+    if (deck == dsp::BowshotsPlayer::kDeckPause)
         text << "PAUSED" << (pos >= 0.0f ? where() : juce::String()) << "   " << chord << "   Play goes on from here";
+    else if (deck == dsp::BowshotsPlayer::kDeckPlay && pos >= 0.0f)
+        text << "TRYING OUT   " << chord << where() << "   Stop ends it";
+    else if (on && pos >= 0.0f)
+        text << "PLAYING   " << chord << where();
+    else if (on)
+        text << "ON   Hold a key and the phrase plays in that key's chord. Play tries it out without a key";
     else
-        text << "STOPPED   " << chord << "   Keys you hold choose the chord. Press Play to start";
+        text << "OFF   Keys play the synth as usual. Play tries the phrase out (" << chord << ")";
     status.setText (text, juce::dontSendNotification);
 }
 

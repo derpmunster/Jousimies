@@ -56,7 +56,8 @@ using jousimies::dsp::NoteKey;
 
 constexpr int   kScale  = 65536;     // FL's parameter values run 0..65536 (FromMIDI_Max)
 constexpr float kC5     = 6000.0f;   // FL sends pitch in cents relative to C5 (MIDI note 60)
-constexpr int   kSlots  = 128;       // FL notes followed at once; the engine plays 16 of them and steals
+constexpr int   kSlots  = 128;       // FL notes followed at once; the engine plays 32 of them and steals
+constexpr double kReclaimSeconds = 2.0;   // a note handed back that FL never lets go of is taken back after this long
 constexpr int   kChunk  = 256;       // samples per engine call
 constexpr NoteKey kKeyBase = 0x10000000;   // FL voice keys; below Bowshots' own (0x40000000)
 
@@ -72,6 +73,8 @@ float floatFromResult (intptr_t r) noexcept
 }
 
 thread_local bool changeFromHost = false;   // set while FL itself is changing a parameter
+
+std::atomic<int> slotsReclaimed { 0 };   // note slots taken back because the host never let go of them (0 with FL as it should be)
 
 //==============================================================================
 class FLPlugin final : public TFruityPlug,
@@ -96,13 +99,32 @@ public:
         gInfo.LongName = gInfo.ShortName = (char*) "Jousimies";
         gInfo.Flags = FPF_Type_FullGen;
         gInfo.NumParams = params.size();
-        gInfo.DefPoly = 0;   // the engine manages its own 16 voices
+        gInfo.DefPoly = 0;   // the engine manages its own 32 voices
         Info = &gInfo;
 
         processor->addListener (this);
         proc->getState().state.addListener (this);   // the FX order is not a parameter: FL hears of it as "dirty"
 
         proc->sendToPianoRoll = [this] (const std::vector<jousimies::dsp::BowMidiEvent>& ev) { return toPianoRoll (ev); };
+
+        // Right-click on a control: FL's own entries for that parameter (as TapparSAW does).
+        proc->hostParameterMenu = [this] (int index)
+        {
+            std::vector<JousimiesProcessor::HostMenuItem> items;
+            for (int n = 0; n < 100; ++n)
+            {
+                auto* e = (PParamMenuEntry) fl->Dispatcher (HostTag, FHD_GetParamMenuEntry, index, n);
+                if (e == nullptr || e->Name == nullptr) break;
+                JousimiesProcessor::HostMenuItem item;
+                item.text      = juce::String::fromUTF8 (e->Name);
+                item.separator = item.text == "-";
+                item.enabled   = (e->Flags & FHP_Disabled) == 0;
+                item.ticked    = (e->Flags & FHP_Checked) != 0;
+                items.push_back (item);
+            }
+            return items;
+        };
+        proc->hostParameterMenuChosen = [this] (int index, int item) { fl->Dispatcher (HostTag, FHD_ParamMenu, index, item); };
 
         prepare (44100.0);
         fl->Dispatcher (HostTag, FHD_WantMIDIInput, 0, 1);          // live controllers: the mod wheel
@@ -115,6 +137,8 @@ public:
         proc->getState().state.removeListener (this);
         processor->removeListener (this);
         proc->sendToPianoRoll = nullptr;
+        proc->hostParameterMenu = nullptr;
+        proc->hostParameterMenuChosen = nullptr;
     }
 
     //==============================================================================
@@ -266,8 +290,21 @@ public:
                 Lock l (m);
                 auto& engine = proc->getEngine();
                 for (auto& s : slots)
-                    if (s.params != nullptr && ! s.dying)
-                        follow (s);
+                {
+                    if (s.params == nullptr) continue;
+                    if (! s.dying) { follow (s); continue; }
+
+                    // Safety net: FL answers Voice_Kill by calling ours back, which frees the slot. Should
+                    // that call ever not come, the slot would be lost for good, and with all of them lost
+                    // no note could start. So a slot that waited this long is taken back here.
+                    s.dyingFor += n;
+                    if ((double) s.dyingFor > kReclaimSeconds * proc->getSampleRate())
+                    {
+                        if (! s.released) engine.noteOff (s.key, 0.5f);
+                        s = {};
+                        slotsReclaimed.fetch_add (1);
+                    }
+                }
 
                 engine.render (L, R, n);
                 proc->endExternalBlock (L, R, n);
@@ -317,12 +354,13 @@ public:
                     s.initVol = std::max (1.0e-3f, p->InitLevels.Vol);
                     s.key     = kKeyBase + (NoteKey) (((++generation & 0x3FFFFu) << 7) | (uint32_t) i);
                     s.order   = ++orderCounter;
+                    s.serial  = generation & 0x3FFFFu;
 
                     jousimies::dsp::NoteExpression e;
                     read (s, e.pitchBendSemis, e.pan, e.volume, e.timbre, e.pressure);
                     s.bend = e.pitchBendSemis; s.pan = e.pan; s.gain = e.volume; s.timbre = e.timbre; s.pressure = e.pressure;
                     proc->getEngine().noteOn (s.key, s.note, velocity, e);
-                    return (TVoiceHandle) (i + 1);
+                    return (TVoiceHandle) (((intptr_t) s.serial << 8) | (intptr_t) (i + 1));   // a handle from an earlier note in this slot no longer fits
                 }
 
                 // Every slot is taken: hand the oldest note back to FL, then try again.
@@ -346,14 +384,14 @@ public:
         {
             Lock l (m);
             if (! valid (h)) return;
-            tag = slots[(size_t) h - 1].tag;
+            tag = slotOf (h).tag;
         }
         float rel = floatFromResult (fl->Voice_ProcessEvent (tag, FPV_GetRelVelocity, 0, 0));   // the note's release velocity
         if (! (rel > 0.0f && rel <= 1.0f)) rel = 0.5f;
 
         Lock l (m);
         if (! valid (h)) return;
-        auto& s = slots[(size_t) h - 1];
+        auto& s = slotOf (h);
         if (! s.released)
         {
             s.released = true;
@@ -365,7 +403,7 @@ public:
     {
         Lock l (m);
         if (! valid (h)) return;
-        auto& s = slots[(size_t) h - 1];
+        auto& s = slotOf (h);
         if (! s.released)
             proc->getEngine().noteOff (s.key, 0.5f);   // FL let go of a note that still sounded: let it ring out
         s = {};
@@ -401,7 +439,8 @@ private:
         int note = 60;
         float initVol = 0.8f;
         bool released = false, dying = false;
-        uint32_t order = 0;
+        int dyingFor = 0;                // samples since it was handed back to FL
+        uint32_t order = 0, serial = 0;  // serial: part of the handle FL holds
         float bend = 0.0f, pan = 0.0f, gain = 1.0f, timbre = 0.5f, pressure = 0.0f;   // as last sent
     };
 
@@ -436,7 +475,13 @@ private:
         return -1;
     }
 
-    bool valid (TVoiceHandle h) const noexcept { return h >= 1 && h <= kSlots && slots[(size_t) h - 1].params != nullptr; }
+    // A voice handle is the slot's number (1..128) in the low byte and the note's serial above it.
+    bool valid (TVoiceHandle h) const noexcept
+    {
+        const intptr_t i = (h & 0xFF) - 1;
+        return h > 0 && i >= 0 && i < kSlots && slots[(size_t) i].params != nullptr && (intptr_t) slots[(size_t) i].serial == (h >> 8);
+    }
+    Slot& slotOf (TVoiceHandle h) noexcept { return slots[(size_t) ((h & 0xFF) - 1)]; }
     int toInt (int index) const noexcept { return (int) std::lround (params[index]->getValue() * (float) kScale); }
 
     void prepare (double sampleRate)
@@ -542,6 +587,17 @@ private:
 } // namespace
 
 //==============================================================================
+// For the tests: how often a safety net was needed since the library was loaded.
+// which = 0: an engine started itself clean after a not-a-number; 1: a note slot was taken back.
+#if JUCE_WINDOWS
+extern "C" __declspec (dllexport) int JousimiesSafetyNetCount (int which)
+#else
+extern "C" __attribute__ ((visibility ("default"))) int JousimiesSafetyNetCount (int which)
+#endif
+{
+    return which == 0 ? jousimies::dsp::engineRecoveryTotal().load() : slotsReclaimed.load();
+}
+
 #if JUCE_WINDOWS
 extern "C" __declspec (dllexport) TFruityPlug* _stdcall CreatePlugInstance (TFruityPlugHost* host, TPluginTag tag)
 {

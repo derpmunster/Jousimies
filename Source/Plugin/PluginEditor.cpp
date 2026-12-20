@@ -9,6 +9,47 @@ namespace jousimies
 {
 
 //==============================================================================
+void showParameterMenu (juce::Component& control, juce::RangedAudioParameter& parameter)
+{
+    juce::PopupMenu menu;
+    auto* editor = control.findParentComponentOfClass<juce::AudioProcessorEditor>();
+    auto* owner  = editor != nullptr ? dynamic_cast<JousimiesProcessor*> (editor->getAudioProcessor()) : nullptr;
+    const int index = parameter.getParameterIndex();
+
+    if (owner != nullptr && owner->hostParameterMenu)          // the native FL Studio plugin: FL's own entries
+    {
+        const auto items = owner->hostParameterMenu (index);
+        for (int i = 0; i < (int) items.size(); ++i)
+        {
+            const auto& item = items[(size_t) i];
+            if (item.separator) { menu.addSeparator(); continue; }
+            menu.addItem (item.text, item.enabled, item.ticked,
+                          [safe = juce::Component::SafePointer<juce::AudioProcessorEditor> (editor), index, i]
+                          {
+                              if (safe == nullptr) return;
+                              if (auto* p = dynamic_cast<JousimiesProcessor*> (safe->getAudioProcessor()))
+                                  if (p->hostParameterMenuChosen) p->hostParameterMenuChosen (index, i);
+                          });
+        }
+    }
+    else if (editor != nullptr)                                // VST3 and other hosts that offer a menu
+    {
+        if (auto* context = editor->getHostContext())
+            if (auto hostMenu = context->getContextMenuForParameter (&parameter))
+                menu = hostMenu->getEquivalentPopupMenu();
+    }
+
+    if (menu.getNumItems() > 0) menu.addSeparator();
+    menu.addItem ("Reset " + parameter.getName (64) + " to default", [&parameter]
+    {
+        parameter.beginChangeGesture();
+        parameter.setValueNotifyingHost (parameter.getDefaultValue());
+        parameter.endChangeGesture();
+    });
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&control).withMousePosition());
+}
+
+//==============================================================================
 Knob::Knob (APVTS& state, const juce::String& paramID, const juce::String& captionText, bool isLarge)
     : caption (captionText), large (isLarge)
 {
@@ -25,7 +66,8 @@ Knob::Knob (APVTS& state, const juce::String& paramID, const juce::String& capti
     if (auto* p = state.getParameter (paramID))
     {
         slider.setDoubleClickReturnValue (true, p->convertFrom0to1 (p->getDefaultValue()));
-        slider.setTooltip (p->getName (64) + " (double-click to reset)");
+        slider.setTooltip (p->getName (64) + " (double-click to reset, right-click for the menu)");
+        slider.setMenuParameter (p);
     }
 }
 
@@ -51,6 +93,7 @@ ChoiceBox::ChoiceBox (APVTS& state, const juce::String& paramID, const juce::Str
     if (auto* p = dynamic_cast<juce::AudioParameterChoice*> (state.getParameter (paramID)))
         box.addItemList (p->choices, 1);
     attachment = std::make_unique<APVTS::ComboBoxAttachment> (state, paramID, box);
+    box.setMenuParameter (state.getParameter (paramID));
 }
 
 void ChoiceBox::resized()
@@ -74,6 +117,7 @@ Toggle::Toggle (APVTS& state, const juce::String& paramID, const juce::String& c
     button.setButtonText (captionText);
     addAndMakeVisible (button);
     attachment = std::make_unique<APVTS::ButtonAttachment> (state, paramID, button);
+    button.setMenuParameter (state.getParameter (paramID));
 }
 
 //==============================================================================
@@ -270,6 +314,9 @@ ModSlotRow::ModSlotRow (APVTS& s, int i) : index (i)
     srcAtt = std::make_unique<APVTS::ComboBoxAttachment> (s, ParamIDs::modSrc (i), src);
     dstAtt = std::make_unique<APVTS::ComboBoxAttachment> (s, ParamIDs::modDst (i), dst);
     amtAtt = std::make_unique<APVTS::SliderAttachment>   (s, ParamIDs::modAmt (i), amount);
+    src.setMenuParameter (s.getParameter (ParamIDs::modSrc (i)));
+    dst.setMenuParameter (s.getParameter (ParamIDs::modDst (i)));
+    amount.setMenuParameter (s.getParameter (ParamIDs::modAmt (i)));
 }
 
 void ModSlotRow::resized()
@@ -305,6 +352,10 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
 
     canvas.addAndMakeVisible (synthPage);
     synthPage.setInterceptsMouseClicks (false, true);
+
+    pcNote.fill (-1);
+    pcKeyboard = processor.isStandalone();
+    if (pcKeyboard) setWantsKeyboardFocus (true);
     fxPage  = std::make_unique<FxPage> (processor);
     bowPage = std::make_unique<BowshotsPage> (processor);
     canvas.addChildComponent (*fxPage);
@@ -335,7 +386,12 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     rows[choirPanel].push_back (&choirPanel->add<Toggle> (state, choirOn, "CHOIR ON"));
     rows[choirPanel].push_back (&choirPanel->add<ChoiceBox> (state, vowelA, "Vowel A"));
     rows[choirPanel].push_back (&choirPanel->add<ChoiceBox> (state, vowelB, "Vowel B"));
-    knobs (*choirPanel, { { vowelLfoRate, "Vowel LFO" }, { vowelLfoDepth, "LFO Depth" }, { choirVibrato, "Vibrato" },
+    {
+        auto& envBox = choirPanel->add<ChoiceBox> (state, vowelEnvSrc, "Vowel envelope");
+        envBox.setTooltip ("An envelope opens the vowel from A towards B on every note: the filter envelope, the volume envelope or the mod envelope. Env Amt sets how far (left of the middle: from B back towards A)");
+        rows[choirPanel].push_back (&envBox);
+    }
+    knobs (*choirPanel, { { vowelEnvAmt, "Env Amt" }, { vowelLfoRate, "Vowel LFO" }, { vowelLfoDepth, "LFO Depth" }, { choirVibrato, "Vibrato" },
                           { choirAir, "Air" }, { choirTone, "Tone" } });
 
     granPanel = &makePanel ("Granular  (Engine C - pad send)");
@@ -398,20 +454,16 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
                          { gateDepth, "Depth" }, { gateAttack, "Attack" }, { gateRelease, "Release" } });
 
     bowPanel = &makePanel ("Bowshots");
-    rows[bowPanel].push_back (&bowPanel->add<Toggle> (state, bowOn, "ON"));
-    rows[bowPanel].push_back (&bowPanel->add<Toggle> (state, bowLatch, "HOLD"));
+    auto& bowOnToggle   = bowPanel->add<Toggle> (state, bowOn, "ON");
+    auto& bowHoldToggle = bowPanel->add<Toggle> (state, bowLatch, "HOLD");
+    rows[bowPanel].push_back (&bowOnToggle);
+    rows[bowPanel].push_back (&bowHoldToggle);
     rows[bowPanel].push_back (&bowPanel->add<ChoiceBox> (state, bowPhrase, "Phrase"));
     rows[bowPanel].push_back (&bowPanel->add<ChoiceBox> (state, bowRate, "Speed"));
     knobs (*bowPanel, { { bowSwell, "Swell" }, { bowLegato, "Length" }, { bowOctave, "Octave" } });
-    // Play / Pause / Stop: Bowshots only plays after Play, never from a key alone.
-    for (auto* b : { &bowPlay, &bowPause, &bowStop })
-        bowPanel->addAndMakeVisible (*b);
-    bowPlay.setTooltip ("Start the phrase. Bowshots only plays after you press Play: keys you hold choose the chord");
-    bowPause.setTooltip ("Stop the sound and keep the place: Play goes on from there");
-    bowStop.setTooltip ("Stop the phrase and go back to its start. Nothing plays until you press Play again");
-    bowPlay.onClick  = [this] { setParameterValue (state, ParamIDs::bowOn, 1.0f); processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckPlay); };
-    bowPause.onClick = [this] { processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckPause); };
-    bowStop.onClick  = [this] { processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckStop); };
+    // On: a key you hold plays the phrase. Play / Pause / Stop for trying a phrase out are on the BOWSHOTS page.
+    bowOnToggle.setTooltip ("On: a key you hold plays the phrase in that key's chord, and letting go stops it. Off: keys play the synth as usual");
+    bowHoldToggle.setTooltip ("Hold: the phrase keeps playing after you let go, until the next chord or Stop on the BOWSHOTS page");
 
     rowC = { lfoPanel[0], lfoPanel[1], &modEnv, matrixPanel, gatePanel, bowPanel };
 
@@ -438,6 +490,7 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     canvas.addAndMakeVisible (mpeToggle);
     mpeToggle.setTooltip ("MPE: per-note pitch bend (+/-48 st), pressure and slide on channels 2-16");
     mpeAttachment = std::make_unique<APVTS::ButtonAttachment> (state, mpeEnabled, mpeToggle);
+    mpeToggle.setMenuParameter (state.getParameter (mpeEnabled));
 
     canvas.addAndMakeVisible (voiceLabel);
     voiceLabel.setJustificationType (juce::Justification::centredRight);
@@ -454,7 +507,7 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     }
     tabSynth.setTooltip ("Strings, choir, granular, modulation, trance gate");
     tabFx.setTooltip ("Distortion, phaser, chorus, delay, reverb, EQ and compressor, in any order");
-    tabBow.setTooltip ("Bowshots: swells, progressions and harmonic sequences in the key you hold, in time with the song. Nothing plays until you press Play");
+    tabBow.setTooltip ("Bowshots: swells, progressions and harmonic sequences in the key you hold, in time with the song. Switch it on and hold a key, or try a phrase out with Play here");
     tabSynth.onClick = [this] { showPage (0); };
     tabFx.onClick    = [this] { showPage (1); };
     tabBow.onClick   = [this] { showPage (2); };
@@ -470,8 +523,80 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     startTimerHz (15);
 }
 
+//==============================================================================
+// The computer keyboard (standalone app).
+// (No ; and / as in FL Studio: on a Finnish or German keyboard they are Shift + another note key.)
+const std::array<JousimiesEditor::PcKey, 32> JousimiesEditor::kPcKeys = { {
+    { 'Z', 0 }, { 'S', 1 }, { 'X', 2 }, { 'D', 3 }, { 'C', 4 }, { 'V', 5 }, { 'G', 6 }, { 'B', 7 }, { 'H', 8 }, { 'N', 9 }, { 'J', 10 }, { 'M', 11 },
+    { ',', 12 }, { 'L', 13 }, { '.', 14 },
+    { 'Q', 12 }, { '2', 13 }, { 'W', 14 }, { '3', 15 }, { 'E', 16 }, { 'R', 17 }, { '5', 18 }, { 'T', 19 }, { '6', 20 }, { 'Y', 21 }, { '7', 22 }, { 'U', 23 },
+    { 'I', 24 }, { '9', 25 }, { 'O', 26 }, { '0', 27 }, { 'P', 28 }
+} };
+
+bool JousimiesEditor::keyPressed (const juce::KeyPress& key)
+{
+    if (! pcKeyboard) return false;
+    if (key == juce::KeyPress::pageUpKey || key == juce::KeyPress::pageDownKey)
+    {
+        releasePcKeys();
+        pcOctave = juce::jlimit (0, 7, pcOctave + (key == juce::KeyPress::pageUpKey ? 1 : -1));
+        return true;
+    }
+    const auto mods = key.getModifiers();
+    if (mods.isCommandDown() || mods.isCtrlDown() || mods.isAltDown()) return false;
+    for (auto& k : kPcKeys)
+        if (key.getKeyCode() == k.keyCode || key.getKeyCode() == juce::CharacterFunctions::toLowerCase ((juce::juce_wchar) k.keyCode))
+            return true;   // a note key: keyStateChanged plays it, and nothing else should act on it
+    return false;
+}
+
+bool JousimiesEditor::keyStateChanged (bool)
+{
+    if (! pcKeyboard) return false;
+    const auto mods = juce::ModifierKeys::getCurrentModifiers();
+    const bool blocked = mods.isCommandDown() || mods.isCtrlDown() || mods.isAltDown();
+    bool used = false;
+    auto& keys = processor.getKeyboardState();
+    for (size_t i = 0; i < kPcKeys.size(); ++i)
+    {
+        const bool down = ! blocked && juce::KeyPress::isKeyCurrentlyDown (kPcKeys[i].keyCode);
+        if (down == (pcNote[i] >= 0)) continue;
+        used = true;
+        if (down)
+        {
+            const int note = 12 * (pcOctave + 1) + kPcKeys[i].semitone;
+            if (note > 127) continue;
+            pcNote[i] = note;
+            keys.noteOn (1, note, 0.8f);
+        }
+        else
+        {
+            keys.noteOff (1, pcNote[i], 0.5f);
+            pcNote[i] = -1;
+        }
+    }
+    return used;
+}
+
+void JousimiesEditor::releasePcKeys()
+{
+    for (auto& n : pcNote)
+        if (n >= 0) { processor.getKeyboardState().noteOff (1, n, 0.5f); n = -1; }
+}
+
+void JousimiesEditor::focusOfChildComponentChanged (FocusChangeType)
+{
+    if (pcKeyboard && ! hasKeyboardFocus (true)) releasePcKeys();   // no note hangs when the window loses the keyboard
+}
+
+void JousimiesEditor::visibilityChanged()
+{
+    if (pcKeyboard && isShowing()) grabKeyboardFocus();
+}
+
 JousimiesEditor::~JousimiesEditor()
 {
+    releasePcKeys();
     setLookAndFeel (nullptr);
     if (--openWindows == 0)   // the last window closes
         juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
@@ -553,7 +678,7 @@ void JousimiesEditor::layoutCanvas()
     saveButton .setBounds (W - 236, 20, 66, 30);
     panicButton.setBounds (W - 160, 20, 140, 30);
     mpeToggle  .setBounds (W - 600, 52, 80, 22);
-    voiceLabel .setBounds (W - 260, 52, 240, 22);
+    voiceLabel .setBounds (W - 510, 52, 490, 22);
     tabSynth   .setBounds (560, 20, 80, 30);
     tabFx      .setBounds (644, 20, 60, 30);
     tabBow     .setBounds (708, 20, 112, 30);
@@ -587,15 +712,16 @@ void JousimiesEditor::layoutCanvas()
     choirPanel->setBounds (stripX, stripY, choirW, stripH);
     {
         auto c = choirPanel->content();
-        auto col = c.removeFromLeft (120).reduced (0, 4);
+        auto col = c.removeFromLeft (126);
         auto& items = rows[choirPanel];
-        items[0]->setBounds (col.removeFromTop (24));
-        col.removeFromTop (6);
-        items[1]->setBounds (col.removeFromTop (40));
-        col.removeFromTop (6);
-        items[2]->setBounds (col.removeFromTop (40));
-        c.removeFromLeft (10);
-        rowOfWidgets (items, 3, items.size(), c);
+        items[0]->setBounds (choirPanel->getWidth() - 112, 2, 106, 20);   // CHOIR ON: in the title bar, like the effects
+        items[1]->setBounds (col.removeFromTop (38));
+        col.removeFromTop (3);
+        items[2]->setBounds (col.removeFromTop (38));
+        col.removeFromTop (3);
+        items[3]->setBounds (col.removeFromTop (38));
+        c.removeFromLeft (8);
+        rowOfWidgets (items, 4, items.size(), c);
     }
     granPanel->setBounds (stripX + choirW + gap, stripY, W - margin - (stripX + choirW + gap), stripH);
     rowOfWidgets (rows[granPanel], 0, rows[granPanel].size(), granPanel->content());
@@ -679,17 +805,11 @@ void JousimiesEditor::layoutCanvas()
             auto top = c.removeFromTop (24);
             it[0]->setBounds (top.removeFromLeft (top.getWidth() / 2));
             it[1]->setBounds (top);
-            c.removeFromTop (4);
-            auto deck = c.removeFromTop (24);
-            const int bw = deck.getWidth() / 3;
-            bowPlay.setBounds (deck.removeFromLeft (bw).reduced (2, 0));
-            bowPause.setBounds (deck.removeFromLeft (bw).reduced (2, 0));
-            bowStop.setBounds (deck.reduced (2, 0));
-            c.removeFromTop (4);
-            it[2]->setBounds (c.removeFromTop (40));
-            c.removeFromTop (4);
-            it[3]->setBounds (c.removeFromTop (40));
-            c.removeFromTop (4);
+            c.removeFromTop (8);
+            it[2]->setBounds (c.removeFromTop (42));
+            c.removeFromTop (8);
+            it[3]->setBounds (c.removeFromTop (42));
+            c.removeFromTop (8);
             rowOfWidgets (it, 4, it.size(), c);
         }
     }
@@ -698,14 +818,11 @@ void JousimiesEditor::layoutCanvas()
 //==============================================================================
 void JousimiesEditor::timerCallback()
 {
-    juce::String status = "VOICES " + juce::String (processor.getNumActiveVoices()) + " / 16";
+    juce::String status = "VOICES " + juce::String (processor.getNumActiveVoices()) + " / " + juce::String (dsp::JousimiesEngine::kNumVoices);
     const float bow = processor.getBowshotsPosition();
     if (bow >= 0.0f) status = "BOWSHOTS BAR " + juce::String ((int) (bow / 4.0f) + 1) + "   " + status;
+    if (pcKeyboard) status = "PC KEYS  Z-M AND Q-P  FROM C" + juce::String (pcOctave) + "  (PAGE UP / DOWN)      " + status;
     voiceLabel.setText (status, juce::dontSendNotification);
-
-    const int deck = processor.getBowshotsDeck();
-    bowPlay.setToggleState (deck == dsp::BowshotsPlayer::kDeckPlay, juce::dontSendNotification);
-    bowPause.setToggleState (deck == dsp::BowshotsPlayer::kDeckPause, juce::dontSendNotification);
 
     gateGrid->setPlayingStep (processor.getNumActiveVoices() > 0 ? processor.getGateStep() : -1);
 

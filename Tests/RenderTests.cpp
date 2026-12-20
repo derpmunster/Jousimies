@@ -33,6 +33,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <limits>
 #include <filesystem>
 #include <cstdio>
 #include <fstream>
@@ -121,8 +122,9 @@ EngineParameters loadPreset (const std::string& name, uint32_t* fxOrderOut = nul
     L.granularPitch = value ("granPitch", L.granularPitch);   L.granularDensity = value ("granDensity", L.granularDensity);
     L.granularSpread = value ("granSpread", L.granularSpread);
     L.choirOn = value ("choirOn", 0) > 0.5f;
-    L.vowelA = (Vowel) std::clamp (ivalue ("vowelA", (int) L.vowelA), 0, 4);
-    L.vowelB = (Vowel) std::clamp (ivalue ("vowelB", (int) L.vowelB), 0, 4);
+    L.vowelA = (Vowel) std::clamp (ivalue ("vowelA", (int) L.vowelA), 0, kNumVowels - 1);
+    L.vowelB = (Vowel) std::clamp (ivalue ("vowelB", (int) L.vowelB), 0, kNumVowels - 1);
+    L.vowelEnvSource = std::clamp (ivalue ("vowelEnvSrc", 0), 0, 3);   L.vowelEnvAmount = value ("vowelEnvAmt", 0.5f);
     L.vowelMorph = value ("vowelMorph", L.vowelMorph);       L.vowelLfoRateHz = value ("vowelLfoRate", L.vowelLfoRateHz);
     L.vowelLfoDepth = value ("vowelLfoDepth", L.vowelLfoDepth); L.choirAir = value ("choirAir", L.choirAir);
     L.choirToneHz = value ("choirTone", L.choirToneHz);       L.xyX = value ("xyX", L.xyX);  L.xyY = value ("xyY", L.xyY);
@@ -167,6 +169,8 @@ EngineParameters loadPreset (const std::string& name, uint32_t* fxOrderOut = nul
     for (int fxi = 0; fxi < fx::kNumFx; ++fxi)
         if (fx::kFxMixParam[fxi] >= 0 && value (fx::kFxOnIds[fxi], 0.0f) < 0.5f)
             p.fx.v[(size_t) fx::kFxMixParam[fxi]] = 0.0f;
+    for (int bell = 0; bell < 2; ++bell)
+        if (p.fx.v[(size_t) fx::eqBellOn (bell)] < 0.5f) p.fx.v[(size_t) fx::eqBellG (bell)] = 0.0f;
     {
         const auto at = text.find ("fxOrder=\"");
         p.fx.order = at != std::string::npos ? (uint32_t) std::stoul (text.substr (at + 9)) : fx::packOrder (fx::kFxDefault);
@@ -227,6 +231,15 @@ double estimateFrequency (const std::vector<float>& x, size_t from, size_t to)
 }
 
 double centsBetween (double f, double ref) { return 1200.0 * std::log2 (f / ref); }
+
+/** RMS of `x` between two times in seconds. */
+double rms (const std::vector<float>& x, double fromSeconds, double toSeconds)
+{
+    const size_t a = std::min (x.size(), (size_t) (fromSeconds * kSampleRate)), b = std::min (x.size(), (size_t) (toSeconds * kSampleRate));
+    double sum = 0.0;
+    for (size_t i = a; i < b; ++i) sum += (double) x[i] * (double) x[i];
+    return b > a ? std::sqrt (sum / (double) (b - a)) : 0.0;
+}
 
 } // namespace
 
@@ -390,7 +403,7 @@ int main (int argc, char** argv)
             sumProd += a * b; sumA += a * a; sumB += b * b;
         });
         const double corr = sumProd / std::sqrt (sumA * sumB + 1e-12);
-        check (maxAbs <= 4.05, "drift stays within +/-4 cents (max " + std::to_string (maxAbs) + ")");
+        check (maxAbs <= 12.05 && maxAbs > 4.0, "drift at full reaches past +/-4 cents and stays within +/-12 (max " + std::to_string (maxAbs) + ")");
         check (maxDiff > 1.0, "two voices drift apart (max difference " + std::to_string (maxDiff) + " cents)");
         check (std::abs (corr) < 0.8, "voice drifts are uncorrelated - not a shared LFO (corr " + std::to_string (corr) + ")");
     }
@@ -402,22 +415,23 @@ int main (int argc, char** argv)
         e.prepare (kSampleRate);
         e.setParameters (solinaPreset(), true);
         std::vector<float> L, R;
-        for (int i = 0; i < 24; ++i)
+        const int played = JousimiesEngine::kNumVoices + JousimiesEngine::kNumVoices / 2;
+        for (int i = 0; i < played; ++i)
         {
-            e.noteOn (1000 + i, 36 + i * 2, 0.8f);
+            e.noteOn (1000 + i, 36 + i, 0.8f);
             render (e, 0.05, L, R);
         }
         render (e, 0.2, L, R);
-        check (e.getNumActiveVoices() == 16, "polyphony capped at 16 voices (" + std::to_string (e.getNumActiveVoices()) + ")");
+        check (e.getNumActiveVoices() == JousimiesEngine::kNumVoices, "polyphony capped at " + std::to_string (JousimiesEngine::kNumVoices) + " voices (" + std::to_string (e.getNumActiveVoices()) + ")");
         bool newestPresent = true;
-        for (int i = 8; i < 24; ++i) newestPresent &= (e.getVoiceForKey (1000 + i) != nullptr);
-        check (newestPresent, "the 16 newest notes are the ones sounding (last-note priority)");
+        for (int i = played - JousimiesEngine::kNumVoices; i < played; ++i) newestPresent &= (e.getVoiceForKey (1000 + i) != nullptr);
+        check (newestPresent, "the " + std::to_string (JousimiesEngine::kNumVoices) + " newest notes are the ones sounding (last-note priority)");
 
         // No click from stealing: largest sample-to-sample jump stays small.
         float maxJump = 0.0f;
         for (size_t i = 1; i < L.size(); ++i) maxJump = std::max (maxJump, std::abs (L[i] - L[i - 1]));
         check (maxJump < 0.25f, "no hard discontinuities while stealing (max step " + std::to_string (maxJump) + ")");
-        writeWav (outDir + "/05_voice_stealing_24_notes.wav", L, R);
+        writeWav (outDir + "/05_voice_stealing.wav", L, R);
     }
 
     //==========================================================================
@@ -518,6 +532,44 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
+    std::printf ("\n9b) Choir level: against the strings, from vowel to vowel and along the keyboard\n");
+    {
+        auto level = [] (const EngineParameters& p, std::initializer_list<int> notes, double seconds)
+        {
+            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true);
+            int key = 1;
+            for (int n : notes) e.noteOn (key++, n, 0.8f);
+            std::vector<float> L, R;
+            render (e, seconds, L, R);
+            return 20.0 * std::log10 (std::max (1e-9, rms (L, 0.6, seconds)));
+        };
+        EngineParameters p;
+        p.fx = {};
+        p.layers.xyX = 0.0f; p.layers.xyY = 0.0f;
+        const double strings = level (p, { 48, 55, 60, 63, 67, 70 }, 2.5);
+        p.layers.choirOn = true; p.layers.xyY = 1.0f; p.layers.vowelLfoDepth = 0.0f;
+        double lo = 1e9, hi = -1e9;
+        for (int v = 0; v < kNumVowels; ++v)
+        {
+            p.layers.vowelA = p.layers.vowelB = (Vowel) v;
+            const double d = level (p, { 48, 55, 60, 63, 67, 70 }, 2.5) - strings;
+            lo = std::min (lo, d); hi = std::max (hi, d);
+        }
+        check (lo > -1.0 && hi < 7.0 && hi - lo < 4.0,
+               "a chord on the choir is as loud as on the strings, whichever of the " + std::to_string (kNumVowels) + " vowels (" + std::to_string (lo) + " to " + std::to_string (hi) + " dB against the strings)");
+
+        double worst = 0.0;
+        for (Vowel v : { Vowel::A, Vowel::I, Vowel::MM })
+        {
+            p.layers.vowelA = p.layers.vowelB = v;
+            double mn = 1e9, mx = -1e9;
+            for (int n = 36; n <= 84; n += 4) { const double d = level (p, { n }, 1.2); mn = std::min (mn, d); mx = std::max (mx, d); }
+            worst = std::max (worst, mx - mn);
+        }
+        check (worst < 11.0, "single notes from C2 to C6 stay within " + std::to_string (worst) + " dB of each other on A, I and MM (0.3.1: about 20 dB)");
+    }
+
+    //==========================================================================
     std::printf ("\n10) Choir vibrato: silent for 300 ms, then about +/-8 cents\n");
     {
         auto p = choirOnly (Vowel::A);
@@ -592,18 +644,17 @@ int main (int argc, char** argv)
             return out;
         };
 
-        {   // a) a key alone never starts it; Play does, in the held key's chord; the key itself stays silent
+        {   // a) On: a held key plays the phrase at once, in that key's chord; the key itself stays silent
             const auto p = bowPreset();
             JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
-            e.noteOn (1, 48, 0.9f);
             std::vector<float> L, R;
-            render (e, 0.3, L, R);
-            check (bowNotesNow (e).empty() && e.getVoiceForKey (1) == nullptr && e.getBowshotsPosition() < 0.0f && e.getBowshotsRootPc() == 0,
-                   "holding C3 alone plays nothing (Bowshots waits for Play) but chooses C");
-            e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
+            render (e, 0.2, L, R);
+            check (bowNotesNow (e).empty() && e.getBowshotsPosition() < 0.0f, "On with no key held: nothing plays");
+            e.noteOn (1, 48, 0.9f);
             render (e, 0.1, L, R);
-            check (bowNotesNow (e) == expectedAt (p.bowshots, 0, -1, 0.0), "Play with C3 held plays the phrase's first chord in C (" + std::to_string (bowNotesNow (e).size()) + " notes)");
-            check (e.getVoiceForKey (1) == nullptr, "the held key waits silently (Bowshots plays instead)");
+            check (bowNotesNow (e) == expectedAt (p.bowshots, 0, -1, 0.0) && e.getBowshotsRootPc() == 0,
+                   "On: holding C3 plays the phrase's first chord in C at once, without Play (" + std::to_string (bowNotesNow (e).size()) + " notes)");
+            check (e.getVoiceForKey (1) == nullptr && e.isKeyAlive (1), "the held key itself stays silent (Bowshots plays instead)");
 
             // c) the leading key's per-note bend reaches every note
             e.setNotePitchBend (1, 2.0f);
@@ -614,20 +665,21 @@ int main (int argc, char** argv)
                 { ++count; allBent &= std::abs (v.getCurrentPitch() - (float) v.getNote() - 2.0f) < 0.02f; }
             check (count > 0 && allBent, "a per-note bend on the held key moves all " + std::to_string (count) + " phrase notes by +2 st");
 
-            // d) letting go does not stop it: it plays on in the last chord until Stop
+            // d) letting go stops it; the next key starts it again from the first chord
             e.noteOff (1);
             render (e, 0.3, L, R);
-            check (! bowNotesNow (e).empty() && e.getBowshotsPosition() >= 0.0f && e.getBowshotsRootPc() == 0,
-                   "letting go of the key does not stop the phrase (it plays on in C)");
-            e.setBowshotsDeck (BowshotsPlayer::kDeckStop);
-            render (e, 0.3, L, R);
-            check (bowNotesNow (e).empty() && e.getBowshotsPosition() < 0.0f, "Stop ends it");
+            check (bowNotesNow (e).empty() && e.getBowshotsPosition() < 0.0f && ! e.isKeyAlive (1), "letting go of the key stops the phrase");
+            e.noteOn (2, 50, 0.9f);
+            render (e, 0.1, L, R);
+            check (bowNotesNow (e) == expectedAt (p.bowshots, 2, -1, 0.0), "the next key (D3) starts the phrase again from its first chord, in D");
+            e.noteOff (2);
+            render (e, 2.0, L, R);
+            check (e.getNumActiveVoices() == 0, "after the last key everything dies away (no stuck notes)");
         }
         {   // b) a held major third turns the minor phrase major (Mixolydian)
             const auto p = bowPreset();
             JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
             e.noteOn (1, 48, 0.9f); e.noteOn (2, 52, 0.9f);
-            e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
             std::vector<float> L, R;
             render (e, 0.1, L, R);
             const auto now = bowNotesNow (e);
@@ -640,17 +692,16 @@ int main (int argc, char** argv)
             for (auto& v : e.getVoices()) if (v.isActive() && v.getKey() >= BowshotsPlayer::kKeyBase) unbent &= std::abs (v.getCurrentPitch() - (float) v.getNote()) < 0.02f;
             check (unbent, "a bend on a higher held key does not move the phrase (the lowest key leads)");
         }
-        {   // e) Hold keeps the chord, and Pause / Stop still work while a chord is held
+        {   // e) Hold keeps the chord after the key goes up; Pause / Play / Stop work on it
             auto p = bowPreset(); p.bowshots.hold = 1;
             JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
-            e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
             e.noteOn (1, 48, 0.9f);
             std::vector<float> L, R;
             render (e, 0.1, L, R);
             e.noteOff (1);
             render (e, 2.5, L, R);
             check (! bowNotesNow (e).empty() && e.getBowshotsPosition() > 4.0f, "with Hold the phrase keeps playing after the key is released (now at beat " + std::to_string (e.getBowshotsPosition()) + ")");
-            check (e.isKeyAlive (1), "with Hold the released key stays in the chord");
+            check (! e.isKeyAlive (1), "with Hold the released key is handed back to the host (Bowshots keeps the chord, not the key)");
 
             e.setBowshotsDeck (BowshotsPlayer::kDeckPause);
             render (e, 0.3, L, R);
@@ -664,26 +715,33 @@ int main (int argc, char** argv)
 
             e.setBowshotsDeck (BowshotsPlayer::kDeckStop);
             render (e, 1.0, L, R);
-            check (bowNotesNow (e).empty() && e.getBowshotsPosition() < 0.0f, "Stop ends it even with a chord held");
+            check (bowNotesNow (e).empty() && e.getBowshotsPosition() < 0.0f, "Stop ends it, and lets go of the chord Hold kept");
             e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
             render (e, 0.05, L, R);
-            check (bowNotesNow (e) == expectedAt (p.bowshots, 0, -1, 0.0), "after Stop, Play starts again from the first chord");
+            check (bowNotesNow (e) == expectedAt (p.bowshots, 0, -1, 0.0), "after Stop, Play starts again from the first chord, in the last chord played (C)");
+
+            // a key pressed while paused always plays (the synth is never left paused and silent)
+            e.setBowshotsDeck (BowshotsPlayer::kDeckPause);
+            render (e, 0.2, L, R);
+            check (bowNotesNow (e).empty(), "paused again: silent");
+            e.noteOn (3, 53, 0.9f);
+            render (e, 0.1, L, R);
+            check (bowNotesNow (e) == expectedAt (p.bowshots, 5, -1, 0.0), "a key pressed while paused plays at once (F3: the phrase from its first chord, in F)");
         }
-        {   // f) following the song: joining at beat 5 plays bar 2's chord at once
+        {   // f) following the song: a key pressed at beat 5 joins bar 2's chord at once
             const auto p = bowPreset();
             JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 5.0, true);
-            e.noteOn (1, 48, 0.9f);
             std::vector<float> L0, R0;
             render (e, 0.05, L0, R0);
             check (bowNotesNow (e).empty(), "the song playing does not start Bowshots by itself");
-            e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
             e.setTransport (120.0, 5.0, true);
+            e.noteOn (1, 48, 0.9f);
             std::vector<float> L, R;
             render (e, 0.05, L, R);
             check (bowNotesNow (e) == expectedAt (p.bowshots, 0, -1, 5.0) && std::abs (e.getBowshotsPosition() - 5.1f) < 0.05f,
-                   "with the song at beat 5, the chord under way (bar 2) joins in at once, in time");
+                   "with the song at beat 5, a key joins the chord under way (bar 2) at once, in time");
         }
-        {   // g) Play with no key: the phrase plays in A
+        {   // g) Play / Stop try the phrase out with no key, Bowshots on
             const auto p = bowPreset();
             JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
             e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
@@ -693,6 +751,46 @@ int main (int argc, char** argv)
             e.setBowshotsDeck (BowshotsPlayer::kDeckStop);
             render (e, 0.1, L, R);
             check (bowNotesNow (e).empty(), "Stop ends it");
+        }
+        {   // i) Off: keys play the synth as usual, and Play / Pause / Stop still try the phrase out
+            auto p = bowPreset(); p.bowshots.on = 0;
+            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            std::vector<float> L, R;
+            e.noteOn (1, 50, 0.9f);
+            render (e, 0.2, L, R);
+            check (e.getVoiceForKey (1) != nullptr && bowNotesNow (e).empty() && rms (L, 0.05, 0.2) > 1e-3,
+                   "Off: a key plays its own note and no phrase");
+            e.noteOff (1);
+            render (e, 0.5, L, R);
+            e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
+            render (e, 0.1, L, R);
+            check (bowNotesNow (e) == expectedAt (p.bowshots, 2, -1, 0.0), "Off: Play tries the phrase out, in the last key played (D)");
+            e.noteOn (2, 60, 0.9f);
+            render (e, 0.1, L, R);
+            check (e.getVoiceForKey (2) != nullptr && ! bowNotesNow (e).empty(), "Off: keys keep playing the synth while the phrase is tried out");
+            e.noteOff (2);
+            e.setBowshotsDeck (BowshotsPlayer::kDeckPause);
+            render (e, 0.3, L, R);
+            check (bowNotesNow (e).empty() && e.getBowshotsPosition() >= 0.0f, "Off: Pause keeps the place");
+            e.setBowshotsDeck (BowshotsPlayer::kDeckStop);
+            render (e, 0.3, L, R);
+            check (bowNotesNow (e).empty() && e.getBowshotsPosition() < 0.0f, "Off: Stop ends it");
+        }
+        {   // j) switching Bowshots off while a key is down: the key plays as a plain note; on again: it leads a phrase
+            auto p = bowPreset();
+            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            std::vector<float> L, R;
+            e.noteOn (1, 48, 0.9f);
+            render (e, 0.2, L, R);
+            p.bowshots.on = 0; e.setParameters (p);
+            render (e, 0.2, L, R);
+            check (bowNotesNow (e).empty() && e.getVoiceForKey (1) != nullptr, "switching Off with a key down: the phrase stops and the key plays its own note");
+            p.bowshots.on = 1; e.setParameters (p);
+            render (e, 0.2, L, R);
+            check (! bowNotesNow (e).empty() && e.isKeyAlive (1), "switching On with a key down: the key leads a phrase again");
+            e.noteOff (1);
+            render (e, 2.0, L, R);
+            check (e.getNumActiveVoices() == 0 && ! e.isKeyAlive (1), "and letting go ends everything");
         }
         {   // h) MIDI export
             BowSettings s; s.on = 1; s.phrase = 1; s.flair = 1;
@@ -832,6 +930,31 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
+    std::printf ("\n6b) Safety net: a sample that is not a number\n");
+    {
+        JousimiesEngine e;
+        e.prepare (kSampleRate);
+        auto p = solinaPreset();
+        e.setParameters (p, true);
+        e.noteOn (1, 60, 0.8f);
+        std::vector<float> L, R;
+        render (e, 0.5, L, R);
+        check (e.getRecoveryCount() == 0, "a healthy run never trips the safety net");
+        e.injectFaultForTest();   // one bad sample into the voice bus: it would live on in the ensemble, the delays and the reverb
+        render (e, 0.1, L, R);
+        const int tripped = e.getRecoveryCount();
+        bool finite = true;
+        for (size_t i = 0; i < L.size(); ++i) finite &= std::isfinite (L[i]) && std::isfinite (R[i]);
+        e.noteOn (2, 64, 0.8f);
+        const size_t from = L.size();
+        render (e, 0.5, L, R);
+        for (size_t i = from; i < L.size(); ++i) finite &= std::isfinite (L[i]) && std::isfinite (R[i]);
+        check (tripped > 0 && finite, "a not-a-number in the chain never reaches the output (the engine started clean " + std::to_string (tripped) + " time)");
+        check (rms (L, (double) from / kSampleRate + 0.1, (double) L.size() / kSampleRate) > 1e-3 && e.getRecoveryCount() == tripped,
+               "and the next note plays as usual: no reload needed");
+    }
+
+    //==========================================================================
     std::printf ("\n16) Every factory preset: the same 4-chord phrase (Cm Ab Eb Bb, 2 s each, then 4 s of tail)\n");
     {
         std::vector<std::string> names;
@@ -908,16 +1031,61 @@ int main (int argc, char** argv)
             for (int c = 0; c < 4; ++c)
                 for (size_t i = (size_t) (c * 2.0 * kSampleRate); i < (size_t) ((c * 2.0 + 0.4) * kSampleRate); ++i)
                     onsets += 0.5 * ((double) L[i] * L[i] + (double) R[i] * R[i]);
-            const double rms = std::max (std::sqrt (sum / (double) (b - a)), std::sqrt (onsets / (4 * 0.4 * kSampleRate)));
+            const double level = std::max (std::sqrt (sum / (double) (b - a)), std::sqrt (onsets / (4 * 0.4 * kSampleRate)));
             const double tailRms = std::sqrt (tail / kSampleRate);
             const double bright = kSampleRate / (2.0 * 3.14159265) * std::sqrt (diff / std::max (1e-12, ll));
             const double corr = lr / std::sqrt (std::max (1e-12, ll * rr));
-            const double peakDb = 20 * std::log10 (std::max (1e-9f, peak)), rmsDb = 20 * std::log10 (std::max (1e-9, rms));
+            const double peakDb = 20 * std::log10 (std::max (1e-9f, peak)), rmsDb = 20 * std::log10 (std::max (1e-9, level));
             std::printf ("  %-28s %8.1f %8.1f %8.1f %9.0f %6.2f\n", name.c_str(), peakDb, rmsDb, 20 * std::log10 (std::max (1e-9, tailRms)), bright, corr);
             writeWav (outDir + "/presets/" + name + ".wav", L, R);
             check (finite && peak <= dbToGain (-0.1f) + 1e-6f && rmsDb > -30.0 && rmsDb < -9.0,
                    name + ": clean and in level (peak " + std::to_string ((int) std::lround (peakDb)) + " dB, rms " + std::to_string ((int) std::lround (rmsDb)) + " dB)");
         }
+    }
+
+    std::printf ("\n17) Chords stay clean: intermodulation in the stages every note passes through\n");
+    {
+        // Two tones (300 Hz + 400 Hz, 0.7 peak together: a loud chord on the string bus)
+        // through the ensemble and the tape stage. A bent curve here mixes the notes into
+        // sum and difference tones (100, 200, 500, 700 Hz): the growl heard on chords with
+        // the filter low, where no bright harmonics cover it.
+        const int n = 1 << 16, warm = 24000;
+        auto measure = [&] (bool ensembleOn, bool tapeOn)
+        {
+            Ensemble ens; ens.prepare ((float) kSampleRate);
+            EnsembleParams ep; ep.mix = 0.7f; ens.setParameters (ep, true);
+            TapeSaturation tape; tape.prepare ((float) kSampleRate); tape.setDrive (2.5f, true);
+            std::vector<float> L ((size_t) (n + warm)), R ((size_t) (n + warm));
+            for (size_t i = 0; i < L.size(); ++i)
+                L[i] = R[i] = 0.35f * (float) (std::sin (kTwoPi * 300.0 * (double) i / kSampleRate) + std::sin (kTwoPi * 400.0 * (double) i / kSampleRate));
+            for (int pos = 0; pos < (int) L.size(); pos += kControlBlock)
+            {
+                const int m = std::min (kControlBlock, (int) L.size() - pos);
+                if (ensembleOn) ens.process (L.data() + pos, R.data() + pos, m);
+                if (tapeOn) tape.process (L.data() + pos, R.data() + pos, m);
+            }
+            auto band = [&] (double centre)   // Hann-windowed power within +/-25 Hz
+            {
+                double sum = 0;
+                for (double f = centre - 25; f <= centre + 25; f += 1.0)
+                {
+                    double re = 0, im = 0;
+                    for (int i = 0; i < n; ++i)
+                    {
+                        const double w = 0.5 - 0.5 * std::cos (kTwoPi * i / (n - 1)), ph = kTwoPi * f * i / kSampleRate;
+                        re += L[(size_t) (warm + i)] * w * std::cos (ph); im += L[(size_t) (warm + i)] * w * std::sin (ph);
+                    }
+                    sum += re * re + im * im;
+                }
+                return sum;
+            };
+            const double tones = band (300) + band (400), products = band (100) + band (200) + band (500) + band (700);
+            return 10 * std::log10 (products / tones);
+        };
+        const double ensImd = measure (true, false), tapeImd = measure (false, true), bothImd = measure (true, true);
+        std::printf ("  intermodulation: ensemble %.1f dB, tape (2.5 dB drive) %.1f dB, both %.1f dB\n", ensImd, tapeImd, bothImd);
+        check (ensImd < -50.0 && tapeImd < -50.0 && bothImd < -45.0,
+               "a loud chord stays clean through the ensemble and the tape stage (0.3.1: about -30 dB)");
     }
 
     std::printf ("\n%s (%d failure%s)\n", failures == 0 ? "ALL TESTS PASSED" : "TESTS FAILED", failures, failures == 1 ? "" : "s");
