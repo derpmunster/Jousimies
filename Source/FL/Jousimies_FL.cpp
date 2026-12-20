@@ -23,6 +23,7 @@
     MIT licence, Copyright (c) 2026 the TapparSAW author.
   ==============================================================================
 */
+#define JUCE_GUI_BASICS_INCLUDE_SCOPED_THREAD_DPI_AWARENESS_SETTER 1   // as JUCE's own plugin wrappers do
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "../Plugin/PluginProcessor.h"
