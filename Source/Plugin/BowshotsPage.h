@@ -36,6 +36,8 @@ public:
 
     /** The phrase as a Standard MIDI File, as it plays now (Flair on: four passes). */
     static std::vector<uint8_t> currentPhraseAsMidi (JousimiesProcessor&, juce::String& nameOut);
+    /** The phrase as it plays now (key, scale, swing, speed; four passes with Flair), in beats. */
+    static std::vector<dsp::BowMidiEvent> currentPhraseNotes (JousimiesProcessor&, juce::String& nameOut);
 
 private:
     void timerCallback() override;
@@ -51,7 +53,7 @@ private:
     juce::ComboBox moodFilter, roleFilter;
     std::unique_ptr<PhraseList> list;
     juce::TextButton playButton { "PLAY" }, pauseButton { "PAUSE" }, stopButton { "STOP" }, saveButton { "SAVE AS MIDI..." },
-                     seedButton { "NEW SEED" };
+                     seedButton { "NEW SEED" }, pianoRollButton { "TO PIANO ROLL" };
     std::unique_ptr<MidiDragTile> dragTile;
     juce::Label status;
     std::unique_ptr<PhraseRoll> roll;

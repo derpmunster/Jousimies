@@ -29,10 +29,13 @@ Third-party components
   * JUCE (https://juce.com) - used under the JUCE 8 Starter licence.
   * VST is a registered trademark of Steinberg Media Technologies GmbH.
     The VST 3 SDK is licensed under the MIT license (VST 3.8 and later).
-  * FL Studio is a trademark of Image-Line Software.
-  * The FX suite (Source/DSP/FxSuite.h) and the Bowshots phrase builder and
-    player (Source/DSP/Bowshots.h, Source/DSP/BowshotsMidi.h) contain code
-    from TapparSAW, used under the MIT license below.
+  * FL Studio is a trademark of Image-Line Software. The native FL Studio
+    plugin is built with Image-Line's FL Studio plugin SDK headers, which are
+    fetched at build time and are not part of the Jousimies source.
+  * The FX suite (Source/DSP/FxSuite.h), the Bowshots phrase builder and
+    player (Source/DSP/Bowshots.h, Source/DSP/BowshotsMidi.h) and parts of the
+    FL Studio wrapper (Source/FL/Jousimies_FL.cpp, Tests/FLHostTest.cpp)
+    contain code from TapparSAW, used under the MIT license below.
 
 TapparSAW - MIT License
 -----------------------

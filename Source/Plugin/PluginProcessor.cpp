@@ -68,14 +68,8 @@ bool JousimiesProcessor::isBusesLayoutSupported (const BusesLayout& layouts) con
     return out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
 }
 
-void JousimiesProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+void JousimiesProcessor::startBlock (double bpm, double ppq, bool isPlaying) noexcept
 {
-    juce::ScopedNoDenormals noDenormals;
-
-    const int numSamples = buffer.getNumSamples();
-    if (buffer.getNumChannels() < 1 || numSamples == 0)
-        return;
-
     // ---- Parameters ----------------------------------------------------------------
     params.read (engineParams);
     engineParams.fx.order = fxOrder.load();
@@ -90,6 +84,39 @@ void JousimiesProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         engine.setBowshotsDeck (deck);
 
     // ---- Host tempo / position (LFO sync, trance gate, Bowshots) -------------------
+    engine.setTransport (bpm, ppq, isPlaying);
+    hostBpm.store (bpm);
+}
+
+void JousimiesProcessor::finishBlock (const float* left, const float* right, int numSamples) noexcept
+{
+    activeVoices.store (engine.getNumActiveVoices());
+    gateStep.store (engine.getGateStep());
+    vowelMorph.store (engine.getCurrentVowelMorph());
+    bowPosition.store (engine.getBowshotsPosition());
+    bowDeck.store (engine.getBowshotsDeck());
+    bowRootPc.store (engine.getBowshotsRootPc());
+    bowMinor.store (engine.getBowshotsChordMinor());
+    bowPass.store ((int) std::min (2000000000L, engine.getBowshotsPass()));
+
+    // Feed the EQ's live spectrum (mono sum of the output).
+    int w = scopeWrite.load (std::memory_order_relaxed);
+    for (int i = 0; i < numSamples; ++i)
+    {
+        scope[(size_t) w] = right != nullptr ? 0.5f * (left[i] + right[i]) : left[i];
+        w = (w + 1) % kScopeSize;
+    }
+    scopeWrite.store (w, std::memory_order_release);
+}
+
+void JousimiesProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+{
+    juce::ScopedNoDenormals noDenormals;
+
+    const int numSamples = buffer.getNumSamples();
+    if (buffer.getNumChannels() < 1 || numSamples == 0)
+        return;
+
     {
         double bpm = 120.0, ppq = 0.0;
         bool isPlaying = false;
@@ -102,8 +129,7 @@ void JousimiesProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
                 isPlaying = pos->getIsPlaying();
             }
         }
-        engine.setTransport (bpm, ppq, isPlaying);
-        hostBpm.store (bpm);
+        startBlock (bpm, ppq, isPlaying);
     }
 
     // ---- Render, splitting the block at every MIDI event (sample accurate) ---------
@@ -144,25 +170,7 @@ void JousimiesProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     for (int ch = 2; ch < buffer.getNumChannels(); ++ch)
         buffer.clear (ch, 0, numSamples);
 
-    activeVoices.store (engine.getNumActiveVoices());
-    gateStep.store (engine.getGateStep());
-    vowelMorph.store (engine.getCurrentVowelMorph());
-    bowPosition.store (engine.getBowshotsPosition());
-    bowDeck.store (engine.getBowshotsDeck());
-    bowRootPc.store (engine.getBowshotsRootPc());
-    bowMinor.store (engine.getBowshotsChordMinor());
-    bowPass.store ((int) std::min (2000000000L, engine.getBowshotsPass()));
-
-    // Feed the EQ's live spectrum (mono sum of the output).
-    {
-        int w = scopeWrite.load (std::memory_order_relaxed);
-        for (int i = 0; i < numSamples; ++i)
-        {
-            scope[(size_t) w] = right != nullptr ? 0.5f * (left[i] + right[i]) : left[i];
-            w = (w + 1) % kScopeSize;
-        }
-        scopeWrite.store (w, std::memory_order_release);
-    }
+    finishBlock (left, right, numSamples);
 }
 
 //==============================================================================

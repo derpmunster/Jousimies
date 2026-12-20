@@ -473,6 +473,13 @@ public:
         return nullptr;
     }
 
+    /** True while a key still has a use: a voice is playing it (held or releasing), or Bowshots
+        holds it as a key. Wrappers that own their voices (FL Studio) hand a note back once false. */
+    bool isKeyAlive (NoteKey key) const noexcept
+    {
+        return getVoiceForKey (key) != nullptr || bowshots.isHeldKey (key);
+    }
+
     const std::array<PerNoteVoice, kNumVoices>& getVoices() const noexcept { return voices; }
     float getCurrentVowelMorph() const noexcept { return currentVowelMorph; }
     int   getGateStep() const noexcept            { return gate.getCurrentStep(); }

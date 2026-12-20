@@ -1,7 +1,8 @@
 name: build
-# Builds and tests Jousimies for Windows on every push, and by hand (Actions > build > Run workflow).
+# Builds and tests Jousimies for Windows on every push, and by hand (Actions > build > Run workflow):
+# the native FL Studio plugin, the VST3 and the standalone app.
 # The repository is public, so GitHub's standard runners cost nothing.
-# Download the result from the run's page, under "Artifacts".
+# Download the result from the run's page, under "Artifacts" (Jousimies-<version>-Windows).
 on:
   push:
   workflow_dispatch:
@@ -19,18 +20,23 @@ jobs:
         run: cmake --build build --config Release --parallel
       - name: Render tests
         run: build\Release\JousimiesRenderTests.exe renders
+      - name: FL Studio stand-in host test
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          build\Release\JousimiesFLHostTest.exe build\fl\Jousimies\Jousimies_x64.dll shots
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Package
         shell: pwsh
         run: |
           $v = (Select-String -Path CMakeLists.txt -Pattern 'project \(Jousimies VERSION ([0-9.]+)').Matches[0].Groups[1].Value
           $name = "Jousimies-$v-Windows"
           $a = "build/Jousimies_artefacts/Release"
-          New-Item -ItemType Directory -Force "$name/VST3", "$name/Standalone" | Out-Null
+          New-Item -ItemType Directory -Force "$name/FL Studio/Jousimies", "$name/VST3", "$name/Standalone" | Out-Null
+          Copy-Item "build/fl/Jousimies/Jousimies_x64.dll" "$name/FL Studio/Jousimies/"
           Copy-Item -Recurse "$a/VST3/Jousimies.vst3" "$name/VST3/"
           Copy-Item "$a/Standalone/Jousimies.exe" "$name/Standalone/"
-          if (Test-Path "build/fl/Jousimies") { Copy-Item -Recurse "build/fl/Jousimies" "$name/FL Studio/Jousimies" }
-          Copy-Item LICENSE.txt, README.md "$name/"
-          if (Test-Path docs/INSTALL.txt) { Copy-Item docs/INSTALL.txt "$name/" }
+          Copy-Item LICENSE.txt, docs/INSTALL.txt "$name/"
           "NAME=$name" >> $env:GITHUB_ENV
       - uses: actions/upload-artifact@v4
         with:
@@ -40,5 +46,7 @@ jobs:
         if: always()
         with:
           name: test-renders
-          path: renders
+          path: |
+            renders
+            shots
           if-no-files-found: ignore

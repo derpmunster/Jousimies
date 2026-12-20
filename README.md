@@ -15,7 +15,7 @@ now. See [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
 |---|---|---|
 | 1 | Engine A (VA strings), triple BBD ensemble, per-note voices / MPE, master bus | done |
 | 2 | Granular pad send, formant choir, LFOs, mod matrix, XY pad, trance gate, FX suite, Bowshots | done |
-| 3 | FL Studio native build, VST3 Note Expression, installers, About page | planned |
+| 3 | FL Studio native build (Windows: done, built on GitHub), VST3 Note Expression, macOS, installers, About page | in progress |
 
 ## Signal flow
 
@@ -58,11 +58,17 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
   BowshotsMidi.h     Bowshots to standard MIDI file
   JousimiesEngine.h  voice allocation, signal chain, NoteKey API
 Source/Midi/       MidiExpressionRouter: MIDI / MPE -> per-note engine calls
+Source/FL/         native FL Studio plugin (FL SDK voices -> engine NoteKeys), hosts the JUCE processor + window
 Source/Plugin/     JUCE processor, parameters, presets, UI
 Presets/           factory .preset files (XML, real units)
 Tests/             headless render + behaviour tests (no JUCE needed)
 tools/             make_presets.py (writes Presets/), port_fx.py (re-ports the TapparSAW FX)
 ```
+
+## Download
+
+Every push is built and tested on GitHub: open the latest run under **Actions > build** and download
+`Jousimies-<version>-Windows` from its Artifacts. Install steps: [docs/INSTALL.txt](docs/INSTALL.txt).
 
 ## Building
 
@@ -76,7 +82,11 @@ cmake -B build -A x64
 cmake --build build --config Release
 ```
 
-Outputs, in `build\Jousimies_artefacts\Release\`:
+Outputs:
+
+- `build\fl\Jousimies\Jousimies_x64.dll`: the native FL Studio plugin. See [docs/INSTALL.txt](docs/INSTALL.txt).
+
+In `build\Jousimies_artefacts\Release\`:
 
 - `Standalone\Jousimies.exe`: portable, no installer needed. The static MSVC runtime is linked, so no redistributable is required.
 - `VST3\Jousimies.vst3`: copy it to `C:\Program Files\Common Files\VST3\`.
@@ -113,7 +123,7 @@ in the engine. A bend sent for one note can only reach that note's voice.
 | MPE controllers, Bitwig, Ableton, Logic, Cubase MPE | member-channel bend (±48 st), pressure, CC74 | Stage 1 |
 | Polyphonic aftertouch (incl. FL "Send MOD X as poly AT") | pressure of that note | Stage 1 |
 | VST3 Note Expression (Cubase, Studio One, Bitwig) | tuning, volume, pan, brightness, pressure | Stage 3 (needs JUCE wrapper patch) |
-| FL Studio slide notes / per-note pan, release, Mod X/Y | FL native plugin SDK voice API | Stage 3 (FL native build) |
+| FL Studio slide notes / per-note pitch, pan, volume, release, Mod X/Y, Channel Pitch | FL native plugin: each FL voice is a NoteKey, its FinalLevels are followed while it sounds | Windows: done (`Source/FL`) |
 
 ## License
 

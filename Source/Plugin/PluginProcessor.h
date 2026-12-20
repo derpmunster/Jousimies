@@ -11,6 +11,8 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "../DSP/JousimiesEngine.h"
+#include "../DSP/BowshotsMidi.h"
+#include <functional>
 #include "../Midi/MidiExpressionRouter.h"
 #include "Parameters.h"
 #include "PresetManager.h"
@@ -85,6 +87,21 @@ public:
     void copySpectrumInput (float* dest, int n) const noexcept;
     static constexpr int kScopeSize = 4096;
 
+    //==============================================================================
+    // For wrappers that are not JUCE plugin formats: the native FL Studio plugin (Source/FL).
+    // They own the voices and drive the engine directly, from their render callback and under
+    // their own lock, instead of calling processBlock:
+    //   beginExternalBlock() -> engine note / expression calls -> engine.render() -> endExternalBlock()
+    void beginExternalBlock (double bpm, double ppq, bool isPlaying) noexcept  { startBlock (bpm, ppq, isPlaying); }
+    void endExternalBlock (const float* left, const float* right, int numSamples) noexcept { finishBlock (left, right, numSamples); }
+    dsp::JousimiesEngine& getEngine() noexcept                  { return engine; }
+    /** Controller messages from a live MIDI input (mod wheel, MPE setup ...). Notes do not come this way. */
+    void handleExternalMidi (const juce::MidiMessage& m) noexcept { router.handle (m); }
+
+    /** Set by a wrapper whose host can take notes into its own sequencer (FL Studio's piano roll).
+        Bowshots shows a "TO PIANO ROLL" button when it is set. Message thread. */
+    std::function<bool (const std::vector<dsp::BowMidiEvent>&)> sendToPianoRoll;
+
     static constexpr const char* kVersionString = "0.3.0 (Stage 2)";
     static constexpr const char* kFxOrderProperty = "fxOrder";
 
@@ -109,6 +126,8 @@ private:
     std::array<float, kScopeSize> scope {};
     std::atomic<int> scopeWrite { 0 };
 
+    void startBlock (double bpm, double ppq, bool isPlaying) noexcept;
+    void finishBlock (const float* left, const float* right, int numSamples) noexcept;
     void syncFxOrderFromState();
     void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override;
     void valueTreeRedirected (juce::ValueTree&) override { syncFxOrderFromState(); }

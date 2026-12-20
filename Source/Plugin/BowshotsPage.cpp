@@ -274,6 +274,18 @@ BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.get
     saveButton.onClick  = [this] { saveMidi(); };
     dragTile = std::make_unique<MidiDragTile> (processor);
     playPanel->addAndMakeVisible (*dragTile);
+    if (processor.sendToPianoRoll)   // only where the host takes notes (FL Studio's native plugin)
+    {
+        pianoRollButton.setTooltip ("Put the phrase into this channel's piano roll, at the start of the pattern, as it plays now (four passes with Flair)");
+        pianoRollButton.onClick = [this]
+        {
+            juce::String name;
+            const auto notes = currentPhraseNotes (processor, name);
+            if (processor.sendToPianoRoll)
+                processor.sendToPianoRoll (notes);
+        };
+        playPanel->addAndMakeVisible (pianoRollButton);
+    }
     status.setColour (juce::Label::textColourId, Colours::dimText);
     status.setJustificationType (juce::Justification::centredRight);
     playPanel->addAndMakeVisible (status);
@@ -337,7 +349,7 @@ Panel& BowshotsPage::makePanel (const juce::String& title)
     return *panels.back();
 }
 
-std::vector<uint8_t> BowshotsPage::currentPhraseAsMidi (JousimiesProcessor& proc, juce::String& nameOut)
+std::vector<dsp::BowMidiEvent> BowshotsPage::currentPhraseNotes (JousimiesProcessor& proc, juce::String& nameOut)
 {
     dsp::EngineParameters ep;
     proc.readParameters (ep);
@@ -346,7 +358,12 @@ std::vector<uint8_t> BowshotsPage::currentPhraseAsMidi (JousimiesProcessor& proc
     const int root = rootFor (proc, s);
     static const char* const pcs[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
     nameOut = juce::String (info.name) + " - " + pcs[(root % 12 + 12) % 12];
-    const auto events = dsp::bowNotes (s, root, proc.getBowshotsChordMinor(), s.flair ? 4 : 1);
+    return dsp::bowNotes (s, root, proc.getBowshotsChordMinor(), s.flair ? 4 : 1);
+}
+
+std::vector<uint8_t> BowshotsPage::currentPhraseAsMidi (JousimiesProcessor& proc, juce::String& nameOut)
+{
+    const auto events = currentPhraseNotes (proc, nameOut);
     return dsp::bowMidiFile (events, proc.getHostBpm(), nameOut.toStdString());
 }
 
@@ -414,17 +431,23 @@ void BowshotsPage::resized()
     {
         auto c = playPanel->content().withTrimmedTop (2);
         auto row = c.removeFromTop (32);
-        playItems[0]->setBounds (row.removeFromLeft (150));
-        playItems[1]->setBounds (row.removeFromLeft (90));
-        row.removeFromLeft (10);
+        const bool roll = pianoRollButton.isVisible();
+        playItems[0]->setBounds (row.removeFromLeft (roll ? 140 : 150));
+        playItems[1]->setBounds (row.removeFromLeft (roll ? 80 : 90));
+        row.removeFromLeft (roll ? 6 : 10);
         for (auto* b : { &playButton, &pauseButton, &stopButton })
         {
-            b->setBounds (row.removeFromLeft (80).reduced (2, 0));
+            b->setBounds (row.removeFromLeft (roll ? 72 : 80).reduced (2, 0));
         }
-        row.removeFromLeft (16);
-        saveButton.setBounds (row.removeFromLeft (150).reduced (2, 0));
-        row.removeFromLeft (8);
-        dragTile->setBounds (row.removeFromLeft (120).reduced (2, 0));
+        row.removeFromLeft (roll ? 10 : 16);
+        saveButton.setBounds (row.removeFromLeft (roll ? 130 : 150).reduced (2, 0));
+        row.removeFromLeft (roll ? 6 : 8);
+        dragTile->setBounds (row.removeFromLeft (roll ? 104 : 120).reduced (2, 0));
+        if (roll)
+        {
+            row.removeFromLeft (6);
+            pianoRollButton.setBounds (row.removeFromLeft (128).reduced (2, 0));
+        }
         c.removeFromTop (6);
         status.setBounds (c.removeFromTop (24));
     }

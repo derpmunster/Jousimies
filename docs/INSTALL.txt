@@ -1,0 +1,52 @@
+JOUSIMIES 0.3.0 - INSTALLING ON WINDOWS
+=======================================
+
+Jousimies is freeware. There is no installer, no activation and no account.
+It never goes online.
+
+This folder holds three versions. Use the one you need.
+
+
+1) FL STUDIO NATIVE PLUGIN  (recommended in FL Studio)
+------------------------------------------------------
+Only the native version gets FL Studio's per-note slides, per-note pitch,
+pan, volume, release and Mod X / Mod Y from the piano roll.
+
+  1. Close FL Studio.
+  2. Copy the folder "FL Studio\Jousimies" (it holds Jousimies_x64.dll) into
+     FL Studio's generator folder, so that you end up with:
+
+       C:\Program Files\Image-Line\FL Studio <version>\Plugins\Fruity\Generators\Jousimies\Jousimies_x64.dll
+
+     Windows asks for permission because it is under Program Files.
+  3. Start FL Studio. Open Options > Manage plugins and press "Find installed
+     plugins" (Start scan). Jousimies appears under Generators.
+     Tick its star to add it to your plugin database / favourites.
+  4. Add it to the Channel rack like any other instrument.
+
+  In the piano roll:
+    - Slide notes and per-note pitch bend only the note they belong to.
+    - Mod X (shown as "Mod X (brightness)") changes the note's brightness.
+    - Mod Y (shown as "Mod Y (pressure)") opens the note's filter and adds
+      vibrato, like aftertouch.
+    - Note pan, velocity and release velocity work per note. A slower
+      release velocity gives a longer release.
+  Bowshots: the "TO PIANO ROLL" button puts the phrase into this channel's
+  piano roll, at the start of the pattern.
+
+
+2) VST3  (any VST3 host)
+------------------------
+  Copy "VST3\Jousimies.vst3" to  C:\Program Files\Common Files\VST3\
+  In FL Studio the VST3 works too, but FL gives VST plugins per-note velocity
+  only (no slides). Use the native version above in FL Studio.
+
+
+3) STANDALONE APP
+-----------------
+  "Standalone\Jousimies.exe" runs on its own. Choose the MIDI input and audio
+  output under Options. No installation needed: it can live on a USB stick.
+
+
+Removing Jousimies: delete the files you copied. Nothing else is installed.
+See LICENSE.txt for the licence.

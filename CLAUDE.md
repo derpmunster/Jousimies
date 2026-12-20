@@ -1,0 +1,26 @@
+# Jousimies
+
+Freeware analog strings / pads / choir synth: native FL Studio plugin, VST3 and Windows standalone (macOS VST3/AU later). JUCE 8.0.10, CMake, C++20. 100% synthesis, no samples. No DRM, activation, network access or telemetry, ever.
+
+## Where things are
+- `Source/DSP/` the engine, plain C++20 with no JUCE, so any wrapper can use it. Every note is addressed by its own `NoteKey`; there is no global pitch-bend path (a hard requirement).
+- `Source/Plugin/` the JUCE processor, parameters, presets and the three-page window (SYNTH / FX / BOWSHOTS).
+- `Source/FL/Jousimies_FL.cpp` the native FL Studio wrapper (Image-Line FL SDK): FL voices -> engine NoteKeys, FL's FinalLevels -> per-note bend, pan, volume, Mod X (brightness), Mod Y (pressure). It hosts the JUCE processor and window.
+- `Source/DSP/FxSuite.h`, `Bowshots*.h` contain code from TapparSAW (MIT, notice in LICENSE.txt). `tools/port_fx.py` regenerates FxSuite.h from a TapparSAW checkout.
+- `Tests/RenderTests.cpp` headless DSP tests; `Tests/FLHostTest.cpp` a stand-in FL host that loads the FL plugin (runs on Windows CI and on Linux).
+- `docs/` stage notes and INSTALL.txt (ships in the Windows zip).
+
+## Rules that must hold
+- Parameters: only ever ADD new parameters at the END of `createParameterLayout()`. FL Studio stores automation and controller links by parameter position.
+- The FL SDK headers are Image-Line's: fetched by `cmake/FetchFLSDK.cmake` into `third_party/flsdk/`, never committed.
+- Only MIT / BSD / JUCE-licence-compatible code. Keep LICENSE.txt's third-party list current.
+- The repository is public: no secrets or personal details. Commit as `derpmunster <44649858+derpmunster@users.noreply.github.com>`.
+- Every push builds and tests Windows on GitHub Actions (`.github/workflows/build.yml`); the artifact `Jousimies-<version>-Windows` is what the owner installs.
+
+## Quick checks (Linux)
+```
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DJUCE_DIR=/path/to/JUCE
+cmake --build build
+./build/JousimiesRenderTests /tmp/renders
+DISPLAY=:97 ./build/JousimiesFLHostTest build/fl/Jousimies/Jousimies_x64.so    # needs Xvfb
+```

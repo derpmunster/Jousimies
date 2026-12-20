@@ -30,6 +30,7 @@ endif()
 
 option (JOUSIMIES_BUILD_TESTS  "Build the headless DSP test-bench" ON)
 option (JOUSIMIES_BUILD_PLUGIN "Build the plugin / standalone targets" ON)
+option (JOUSIMIES_BUILD_FL     "Build the native FL Studio plugin (fetches Image-Line's SDK headers)" ON)
 
 # ---- JUCE ----------------------------------------------------------------------
 if (JOUSIMIES_BUILD_PLUGIN)
@@ -103,6 +104,55 @@ if (JOUSIMIES_BUILD_PLUGIN)
             juce::juce_recommended_config_flags
             juce::juce_recommended_lto_flags
             juce::juce_recommended_warning_flags)
+endif()
+
+# ---- Native FL Studio plugin ---------------------------------------------------
+# A DLL that FL Studio loads as one of its own generators: FL hands it every note as a voice,
+# with slides, per-note pan, volume, release and Mod X/Y. It is built from the same shared code
+# as the VST3 (the JUCE processor, its window and presets) plus Source/FL/Jousimies_FL.cpp.
+# Install: the folder build/fl/Jousimies goes to
+#   <FL Studio>/Plugins/Fruity/Generators/Jousimies/Jousimies_x64.dll
+if (JOUSIMIES_BUILD_PLUGIN AND JOUSIMIES_BUILD_FL)
+    include (cmake/FetchFLSDK.cmake)
+
+    add_library (Jousimies_FL SHARED
+        Source/FL/Jousimies_FL.cpp
+        "${JOUSIMIES_FLSDK_DIR}/fp_plugclass.cpp")
+
+    # Like JUCE's own format targets: the shared code's include paths, then the shared code itself.
+    target_include_directories (Jousimies_FL PRIVATE
+        "${JOUSIMIES_FLSDK_DIR}"
+        Source
+        $<TARGET_PROPERTY:Jousimies,INCLUDE_DIRECTORIES>)
+    target_link_libraries (Jousimies_FL PRIVATE Jousimies)
+
+    set_target_properties (Jousimies_FL PROPERTIES
+        PREFIX ""
+        OUTPUT_NAME Jousimies_x64                  # the name FL Studio looks for (on Apple Silicon too)
+        POSITION_INDEPENDENT_CODE TRUE
+        CXX_VISIBILITY_PRESET hidden
+        VISIBILITY_INLINES_HIDDEN TRUE)
+    foreach (kind LIBRARY RUNTIME)
+        set_target_properties (Jousimies_FL PROPERTIES ${kind}_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/fl/Jousimies$<0:>")
+    endforeach()
+
+    if (MSVC)   # the SDK's own source expects the Windows types to be there already
+        set_source_files_properties ("${JOUSIMIES_FLSDK_DIR}/fp_plugclass.cpp" PROPERTIES
+            COMPILE_OPTIONS "/FIwindows.h;/FImmsystem.h;/FImmreg.h")
+        target_compile_definitions (Jousimies_FL PRIVATE NOMINMAX)
+    else()
+        set_source_files_properties ("${JOUSIMIES_FLSDK_DIR}/fp_plugclass.cpp" PROPERTIES COMPILE_OPTIONS "-w")
+    endif()
+
+    # A stand-in for FL Studio that loads the DLL the way FL does and checks it (ctest, CI).
+    add_executable (JousimiesFLHostTest Tests/FLHostTest.cpp)
+    target_include_directories (JousimiesFLHostTest PRIVATE "${JOUSIMIES_FLSDK_DIR}")
+    if (WIN32)
+        target_link_libraries (JousimiesFLHostTest PRIVATE ole32 user32 gdi32)
+    else()
+        target_link_libraries (JousimiesFLHostTest PRIVATE ${CMAKE_DL_LIBS})
+    endif()
+    add_dependencies (JousimiesFLHostTest Jousimies_FL)
 endif()
 
 # ---- Headless test-bench (DSP only, no JUCE) -----------------------------------
