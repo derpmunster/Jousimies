@@ -75,7 +75,13 @@ if (JOUSIMIES_BUILD_PLUGIN)
         MICROPHONE_PERMISSION_ENABLED FALSE)
 
     file (GLOB JOUSIMIES_PRESET_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Presets/*.preset")
-    juce_add_binary_data (JousimiesData SOURCES ${JOUSIMIES_PRESET_FILES})
+    # Fonts: Barlow and Barlow Condensed (SIL Open Font License 1.1, Resources/Fonts/OFL.txt)
+    set (JOUSIMIES_FONT_FILES
+        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/Barlow-Medium.ttf"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/Barlow-SemiBold.ttf"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/BarlowCondensed-SemiBold.ttf"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/BarlowCondensed-Bold.ttf")
+    juce_add_binary_data (JousimiesData SOURCES ${JOUSIMIES_PRESET_FILES} ${JOUSIMIES_FONT_FILES})
 
     target_sources (Jousimies PRIVATE
         Source/Plugin/PluginProcessor.cpp

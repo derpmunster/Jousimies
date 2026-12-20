@@ -53,11 +53,13 @@ private:
         const bool current = index == currentPhrase();
         if (current)
         {
-            g.setColour (Colours::amber.withAlpha (0.22f));
+            g.setColour (Colours::navy);
             g.fillRect (0, 0, w, h);
+            g.setColour (Colours::gold);
+            g.fillRect (0, 0, 3, h);
         }
         const auto& info = dsp::kBowPhrases[index];
-        g.setColour (current ? Colours::cream : Colours::cream.withAlpha (0.8f));
+        g.setColour (current ? Colours::text : Colours::text.withAlpha (0.8f));
         g.setFont (captionFont (13.0f, current));
         g.drawText (info.name, 10, 0, w - 160, h, juce::Justification::centredLeft);
         g.setColour (Colours::dimText);
@@ -135,13 +137,13 @@ public:
             const float x0 = xOf (n.at), x1 = std::max (x0 + 3.0f, xOf (n.at + n.len));
             const float y = r.getBottom() - (float) (n.note - lo + 1) * rowH;
             const bool sounding = position >= (float) n.at && position < (float) (n.at + n.len);
-            g.setColour ((sounding ? Colours::cream : Colours::amber).withAlpha (0.45f + 0.55f * n.vel));
+            g.setColour ((sounding ? Colours::text : Colours::gold).withAlpha (0.45f + 0.55f * n.vel));
             g.fillRoundedRectangle (x0, y + 1.0f, x1 - x0 - 1.0f, std::max (2.0f, rowH - 2.0f), 2.0f);
         }
 
         if (position >= 0.0f)
         {
-            g.setColour (Colours::copper);
+            g.setColour (Colours::red);
             g.drawLine (xOf (position), r.getY(), xOf (position), r.getBottom(), 2.0f);
         }
 
@@ -181,9 +183,9 @@ public:
         auto r = getLocalBounds().toFloat().reduced (0.5f);
         g.setColour (Colours::knobTop);
         g.fillRoundedRectangle (r, 4.0f);
-        g.setColour (Colours::amber.withAlpha (0.8f));
+        g.setColour (Colours::gold.withAlpha (0.8f));
         g.drawRoundedRectangle (r, 4.0f, 1.0f);
-        g.setColour (Colours::cream);
+        g.setColour (Colours::text);
         g.setFont (captionFont (12.0f, true));
         g.drawText ("DRAG MIDI", getLocalBounds(), juce::Justification::centred);
     }
@@ -327,7 +329,7 @@ BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.get
         auto& name = flairNames[(size_t) i];
         name.setText (dsp::kFlairParts[i], juce::dontSendNotification);
         name.setFont (captionFont (13.0f, true));
-        name.setColour (juce::Label::textColourId, Colours::cream);
+        name.setColour (juce::Label::textColourId, Colours::text);
         flairPanel->addAndMakeVisible (name);
         flairRows[(size_t) i].push_back (&flairPanel->add<BarSlider> (state, bowFlairEvery (i)));
         flairRows[(size_t) i].push_back (&flairPanel->add<BarSlider> (state, bowFlairLen (i)));

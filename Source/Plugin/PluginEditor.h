@@ -111,7 +111,7 @@ private:
 
     JousimiesProcessor& processor;
     APVTS& state;
-    JousimiesLookAndFeel lnf;
+    juce::SharedResourcePointer<JousimiesLookAndFeel> lnf;   // one for all open windows; also the default, so menus and tool tips match
     Canvas canvas { *this };
 
     // Pages: SYNTH (everything below the header), FX, BOWSHOTS. Each covers the whole canvas.

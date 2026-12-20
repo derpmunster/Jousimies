@@ -59,8 +59,9 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
   JousimiesEngine.h  voice allocation, signal chain, NoteKey API
 Source/Midi/       MidiExpressionRouter: MIDI / MPE -> per-note engine calls
 Source/FL/         native FL Studio plugin (FL SDK voices -> engine NoteKeys), hosts the JUCE processor + window
-Source/Plugin/     JUCE processor, parameters, presets, UI
-Presets/           factory .preset files (XML, real units)
+Source/Plugin/     JUCE processor, parameters, presets, UI (look: JousimiesLookAndFeel.h)
+Presets/           factory .preset files (XML, real units); docs/PRESETS.md describes them
+Resources/Fonts/   Barlow and Barlow Condensed (SIL OFL 1.1), embedded in the plugin
 Tests/             headless render + behaviour tests (no JUCE needed)
 tools/             make_presets.py (writes Presets/), port_fx.py (re-ports the TapparSAW FX)
 ```

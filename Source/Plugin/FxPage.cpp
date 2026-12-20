@@ -80,12 +80,12 @@ public:
             const bool lit = effectIsOn (state, f), grabbed = grab == f;
             g.setColour (grabbed ? Colours::knobTop : Colours::panel);
             g.fillRoundedRectangle (r, 5.0f);
-            g.setColour (grabbed ? Colours::amber : Colours::panelEdge);
+            g.setColour (grabbed ? Colours::gold : Colours::panelEdge);
             g.drawRoundedRectangle (r.reduced (0.5f), 5.0f, grabbed ? 2.0f : 1.0f);
             const auto lamp = juce::Rectangle<float> (10.0f, 10.0f).withCentre ({ r.getX() + 16.0f, r.getCentreY() });
-            g.setColour (lit ? Colours::amber : Colours::panelEdge);
+            g.setColour (lit ? Colours::gold : Colours::panelEdge);
             g.fillEllipse (lamp);
-            g.setColour (lit ? Colours::cream : Colours::dimText);
+            g.setColour (lit ? Colours::text : Colours::dimText);
             g.drawText (juce::String (fx::kFxNames[f]).toUpperCase(), r.withTrimmedLeft (28.0f).toNearestInt(), juce::Justification::centredLeft);
             if (i < fx::kNumFx - 1)
             {
@@ -181,7 +181,7 @@ public:
             const juce::Point<float> pt (r.getX() + r.getWidth() * (float) i / 120.0f, r.getCentreY() - y / 1.3f * r.getHeight() * 0.5f);
             if (i == 0) p.startNewSubPath (pt); else p.lineTo (pt);
         }
-        g.setColour (Colours::amber);
+        g.setColour (Colours::gold);
         g.strokePath (p, juce::PathStrokeType (1.6f));
     }
 
@@ -258,7 +258,7 @@ public:
             }
             s.lineTo (r.getRight(), r.getBottom());
             s.closeSubPath();
-            g.setColour (Colours::copper.withAlpha (0.22f));
+            g.setColour (Colours::red.withAlpha (0.22f));
             g.fillPath (s);
         }
 
@@ -278,7 +278,7 @@ public:
             const float y = dbToY (juce::jlimit (-24.0f, 24.0f, 20.0f * std::log10 (std::max (1.0e-6f, mag))));
             if (px == 0) curve.startNewSubPath ((float) px, y); else curve.lineTo ((float) px, y);
         }
-        g.setColour (on ? Colours::amber : Colours::dimText);
+        g.setColour (on ? Colours::gold : Colours::dimText);
         g.strokePath (curve, juce::PathStrokeType (2.0f));
 
         // points
@@ -287,11 +287,11 @@ public:
         {
             const auto c = nodePos (k);
             const auto dot = juce::Rectangle<float> (16.0f, 16.0f).withCentre (c);
-            g.setColour (k == picked ? Colours::amber : Colours::knobTop);
+            g.setColour (k == picked ? Colours::gold : Colours::knobTop);
             g.fillEllipse (dot);
-            g.setColour (Colours::amber.withAlpha (0.9f));
+            g.setColour (Colours::gold.withAlpha (0.9f));
             g.drawEllipse (dot, 1.0f);
-            g.setColour (k == picked ? Colours::background : Colours::cream);
+            g.setColour (k == picked ? Colours::background : Colours::text);
             g.drawText (kLabels[k], dot.toNearestInt(), juce::Justification::centred);
         }
 
@@ -442,17 +442,17 @@ public:
             auto lr = r.reduced (4.0f).withHeight ((r.getHeight() - 8.0f) * 0.5f - 2.0f);
             g.setColour (Colours::panelEdge);
             g.fillRect (lr);
-            g.setColour (Colours::amber.withAlpha (0.8f));
+            g.setColour (Colours::gold.withAlpha (0.8f));
             g.fillRect (lr.withWidth (lr.getWidth() * level));
 
             auto mr = lr.translated (0.0f, lr.getHeight() + 4.0f);
             g.setColour (Colours::panelEdge);
             g.fillRect (mr);
             const float cx = mr.getCentreX(), len = mr.getWidth() * 0.5f * std::abs (moved) / 24.0f;
-            g.setColour (moved < 0 ? Colours::copper : Colours::cream.withAlpha (0.8f));
+            g.setColour (moved < 0 ? Colours::red : Colours::text.withAlpha (0.8f));
             g.fillRect (moved < 0 ? juce::Rectangle<float> (cx - len, mr.getY(), len, mr.getHeight())
                                   : juce::Rectangle<float> (cx, mr.getY(), len, mr.getHeight()));
-            g.setColour (Colours::cream.withAlpha (0.85f));
+            g.setColour (Colours::text.withAlpha (0.85f));
             g.setFont (captionFont (9.0f));
             g.drawText (juce::String (moved, 1) + " dB", mr.toNearestInt(), juce::Justification::centred);
         }

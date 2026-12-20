@@ -102,7 +102,7 @@ public:
         Bowshots shows a "TO PIANO ROLL" button when it is set. Message thread. */
     std::function<bool (const std::vector<dsp::BowMidiEvent>&)> sendToPianoRoll;
 
-    static constexpr const char* kVersionString = "0.3.0 (Stage 2)";
+    static constexpr const char* kVersionString = "0.3.1";
     static constexpr const char* kFxOrderProperty = "fxOrder";
 
 private:

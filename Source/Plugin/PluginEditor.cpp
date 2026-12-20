@@ -38,7 +38,7 @@ void Knob::resized()
 
 void Knob::paint (juce::Graphics& g)
 {
-    g.setColour (Colours::cream.withAlpha (large ? 0.95f : 0.8f));
+    g.setColour (Colours::text.withAlpha (large ? 0.95f : 0.8f));
     g.setFont (captionFont (large ? 14.0f : 11.0f, large));
     g.drawText (caption.toUpperCase(), getLocalBounds().removeFromTop (large ? 22 : 16), juce::Justification::centred);
 }
@@ -63,7 +63,7 @@ void ChoiceBox::resized()
 void ChoiceBox::paint (juce::Graphics& g)
 {
     if (caption.isEmpty()) return;
-    g.setColour (Colours::cream.withAlpha (0.8f));
+    g.setColour (Colours::text.withAlpha (0.8f));
     g.setFont (captionFont (11.0f));
     g.drawText (caption.toUpperCase(), getLocalBounds().removeFromTop (15), juce::Justification::centredLeft);
 }
@@ -81,13 +81,18 @@ void Panel::paint (juce::Graphics& g)
 {
     auto r = getLocalBounds().toFloat().reduced (0.5f);
     g.setColour (Colours::panel);
-    g.fillRoundedRectangle (r, 6.0f);
+    g.fillRoundedRectangle (r, 5.0f);
     g.setColour (Colours::panelEdge);
-    g.drawRoundedRectangle (r, 6.0f, 1.0f);
+    g.drawRoundedRectangle (r, 5.0f, 1.0f);
 
-    g.setColour (Colours::amber.withAlpha (0.85f));
-    g.setFont (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)).withExtraKerningFactor (0.2f));
-    g.drawText (title.toUpperCase(), getLocalBounds().removeFromTop (22).reduced (10, 0), juce::Justification::centredLeft);
+    // Title in gold with a short red-and-gold tick in front, like a jersey stripe.
+    auto head = getLocalBounds().removeFromTop (22).reduced (10, 0).toFloat();
+    g.setColour (Colours::red);
+    g.fillRect (head.getX(), head.getCentreY() - 5.0f, 3.0f, 10.0f);
+    g.setColour (Colours::gold);
+    g.fillRect (head.getX() + 4.0f, head.getCentreY() - 5.0f, 3.0f, 10.0f);
+    g.setFont (Fonts::caption (12.0f, true).withExtraKerningFactor (0.12f));
+    g.drawText (title.toUpperCase(), head.withTrimmedLeft (12.0f).toNearestInt(), juce::Justification::centredLeft);
 }
 
 //==============================================================================
@@ -104,13 +109,21 @@ void XYPad::paint (juce::Graphics& g)
     g.setColour (Colours::background);
     g.fillRoundedRectangle (pad, 6.0f);
 
-    // Faint "strings" grid: the bow motif in the pad.
-    g.setColour (Colours::panelEdge.withAlpha (0.8f));
+    // Faint "strings" grid, and the Sagittarius sign as a large decal behind it.
+    g.setColour (Colours::panelEdge.withAlpha (0.7f));
     for (int i = 1; i < 8; ++i)
     {
         const float yy = pad.getY() + pad.getHeight() * (float) i / 8.0f;
         g.drawLine (pad.getX() + 6.0f, yy, pad.getRight() - 6.0f, yy, 0.6f);
     }
+    {
+        const float side = juce::jmin (pad.getWidth(), pad.getHeight()) * 0.62f;
+        const auto decal = juce::Rectangle<float> (side, side).withCentre (pad.getCentre());
+        drawSagittarius (g, decal, Colours::gold.withAlpha (0.07f), side * 0.075f);
+        g.setColour (Colours::red.withAlpha (0.10f));
+        g.drawEllipse (decal.expanded (side * 0.18f), 2.0f);
+    }
+    g.setColour (Colours::panelEdge);
     g.drawRoundedRectangle (pad, 6.0f, 1.0f);
 
     const float vx = px->getValue();
@@ -118,16 +131,16 @@ void XYPad::paint (juce::Graphics& g)
     const bool choir = choirOn->getValue() > 0.5f;
     const juce::Point<float> dot (pad.getX() + vx * pad.getWidth(), pad.getBottom() - vy * pad.getHeight());
 
-    g.setColour (Colours::amber.withAlpha (0.25f));
+    g.setColour (Colours::gold.withAlpha (0.25f));
     g.drawLine (dot.x, pad.getY(), dot.x, pad.getBottom(), 1.0f);
     g.drawLine (pad.getX(), dot.y, pad.getRight(), dot.y, 1.0f);
 
     for (int i = 3; i >= 1; --i)
     {
-        g.setColour (Colours::amber.withAlpha (0.12f * (float) (4 - i)));
+        g.setColour (Colours::gold.withAlpha (0.12f * (float) (4 - i)));
         g.fillEllipse (juce::Rectangle<float> (14.0f * (float) i, 14.0f * (float) i).withCentre (dot));
     }
-    g.setColour (Colours::amber);
+    g.setColour (Colours::gold);
     g.fillEllipse (juce::Rectangle<float> (12.0f, 12.0f).withCentre (dot));
 
     g.setFont (captionFont (10.5f, true));
@@ -209,9 +222,9 @@ void GateGrid::paint (juce::Graphics& g)
         g.fillRoundedRectangle (cell, 2.0f);
 
         auto bar = cell.withTrimmedTop (cell.getHeight() * (1.0f - level));
-        juce::Colour c = (i % 4 == 0) ? Colours::copper : Colours::amber;
-        if (! inRange || ! on) c = c.withSaturation (0.2f).withAlpha (0.5f);
-        if (i == playingStep && on) c = Colours::cream;
+        juce::Colour c = (i % 4 == 0) ? Colours::red : Colours::gold;
+        if (! inRange || ! on) c = Colours::dimText.withAlpha (i % 4 == 0 ? 0.55f : 0.4f);
+        if (i == playingStep && on) c = Colours::text;
         g.setColour (c);
         g.fillRoundedRectangle (bar, 2.0f);
     }
@@ -248,7 +261,7 @@ ModSlotRow::ModSlotRow (APVTS& s, int i) : index (i)
 
     amount.setSliderStyle (juce::Slider::LinearBar);
     amount.setTextBoxStyle (juce::Slider::NoTextBox, true, 0, 0);
-    amount.setColour (juce::Slider::trackColourId, Colours::amber.withAlpha (0.7f));
+    amount.setColour (juce::Slider::trackColourId, Colours::gold.withAlpha (0.7f));
     amount.setColour (juce::Slider::backgroundColourId, Colours::background);
     amount.setDoubleClickReturnValue (true, 0.0);
     amount.setTooltip ("Modulation amount (double-click for 0)");
@@ -279,10 +292,14 @@ void ModSlotRow::paint (juce::Graphics& g)
 }
 
 //==============================================================================
+static int openWindows = 0;   // message thread only: every window shares one look-and-feel
+
 JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     : AudioProcessorEditor (p), processor (p), state (p.getState())
 {
-    setLookAndFeel (&lnf);
+    if (openWindows++ == 0)   // the first open window: menus, tool tips and dialogs use the same look
+        juce::LookAndFeel::setDefaultLookAndFeel (&lnf.get());
+    setLookAndFeel (&lnf.get());
     addAndMakeVisible (canvas);
     using namespace ParamIDs;
 
@@ -415,6 +432,7 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     nextButton.onClick  = [this] { stepPreset (+1); };
     saveButton.onClick  = [this] { savePresetDialog(); };
     panicButton.onClick = [this] { processor.requestPanic(); };
+    panicButton.setColour (juce::TextButton::buttonColourId, Colours::red.darker (0.45f));
     panicButton.setTooltip ("Stop all sound immediately");
 
     canvas.addAndMakeVisible (mpeToggle);
@@ -455,6 +473,8 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
 JousimiesEditor::~JousimiesEditor()
 {
     setLookAndFeel (nullptr);
+    if (--openWindows == 0)   // the last window closes
+        juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
 }
 
 Panel& JousimiesEditor::makePanel (const juce::String& title)
@@ -491,31 +511,35 @@ void JousimiesEditor::paintCanvas (juce::Graphics& g)
 {
     g.fillAll (Colours::background);
 
-    // ---- Logo: a bow drawn over strings ("jousi" = bow, "jousimies" = archer) ----
-    const float x0 = 28.0f, x1 = 250.0f, yStr = 56.0f;
-    g.setColour (Colours::panelEdge);
-    for (int i = 0; i < 4; ++i)
-        g.drawLine (x0, yStr + (float) i * 3.0f, x1 + 20.0f, yStr + (float) i * 3.0f, 0.8f);
+    // ---- Header band: team navy, with a red and a gold stripe under it ----------------
+    const float W = (float) kDesignWidth;
+    g.setGradientFill (juce::ColourGradient (Colours::header, 0.0f, 0.0f, Colours::background, 0.0f, 74.0f, false));
+    g.fillRect (0.0f, 0.0f, W, 74.0f);
+    g.setColour (Colours::red);
+    g.fillRect (0.0f, 74.0f, W, 3.0f);
+    g.setColour (Colours::gold);
+    g.fillRect (0.0f, 78.0f, W, 2.0f);
 
-    juce::Path bow;
-    bow.startNewSubPath (x0 + 4.0f, yStr + 2.0f);
-    bow.quadraticTo ((x0 + x1) * 0.5f, yStr - 14.0f, x1, yStr + 6.0f);
-    g.setColour (Colours::copper);
-    g.strokePath (bow, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    g.setColour (Colours::cream.withAlpha (0.6f));
-    g.drawLine (x0 + 4.0f, yStr + 2.0f, x1, yStr + 6.0f, 0.8f);
+    // ---- Logo: the Sagittarius badge ("jousimies" = the archer, Sagittarius) ---------
+    const auto badge = juce::Rectangle<float> (20.0f, 9.0f, 58.0f, 58.0f);
+    g.setColour (Colours::navy);
+    g.fillEllipse (badge);
+    g.setColour (Colours::gold);
+    g.drawEllipse (badge.reduced (1.5f), 3.0f);
+    g.setColour (Colours::red);
+    g.drawEllipse (badge.reduced (5.5f), 1.5f);
+    drawSagittarius (g, badge.reduced (17.0f), Colours::text, 4.0f);
 
-    g.setColour (Colours::cream);
-    g.setFont (juce::Font (juce::FontOptions (30.0f, juce::Font::bold)).withExtraKerningFactor (0.32f));
-    g.drawText ("JOUSIMIES", juce::Rectangle<int> (28, 8, 300, 38), juce::Justification::centredLeft);
+    g.setColour (Colours::text);
+    g.setFont (Fonts::caption (36.0f, true).withExtraKerningFactor (0.22f));
+    g.drawText ("JOUSIMIES", juce::Rectangle<int> (92, 10, 300, 40), juce::Justification::centredLeft);
+    g.setColour (Colours::gold);
+    g.setFont (Fonts::caption (12.0f, true).withExtraKerningFactor (0.14f));
+    g.drawText ("STRINGS  /  PADS  /  CHOIR", juce::Rectangle<int> (94, 48, 170, 16), juce::Justification::centredLeft);
 
     g.setColour (Colours::dimText);
-    g.setFont (juce::Font (juce::FontOptions (11.0f)).withExtraKerningFactor (0.15f));
-    g.drawText ("ANALOG STRINGS / PADS / CHOIR", juce::Rectangle<int> (300, 16, 250, 16), juce::Justification::centredLeft);
-    g.drawText (juce::String ("FREEWARE  -  V") + JousimiesProcessor::kVersionString, juce::Rectangle<int> (300, 34, 250, 16), juce::Justification::centredLeft);
-
-    g.setColour (Colours::panelEdge);
-    g.drawLine (20.0f, 80.0f, (float) kDesignWidth - 20.0f, 80.0f, 1.0f);
+    g.setFont (Fonts::caption (12.0f).withExtraKerningFactor (0.1f));
+    g.drawText (juce::String ("FREEWARE  -  V") + JousimiesProcessor::kVersionString, juce::Rectangle<int> (268, 48, 140, 16), juce::Justification::centredLeft);
 }
 
 void JousimiesEditor::layoutCanvas()
@@ -746,7 +770,7 @@ void JousimiesEditor::savePresetDialog()
     saveDialog->addTextEditor ("name", processor.getPresetManager().getCurrentName());
     saveDialog->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey));
     saveDialog->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
-    saveDialog->setLookAndFeel (&lnf);
+    saveDialog->setLookAndFeel (&lnf.get());
 
     saveDialog->enterModalState (true, juce::ModalCallbackFunction::create ([this] (int result)
     {

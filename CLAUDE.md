@@ -13,7 +13,8 @@ Freeware analog strings / pads / choir synth: native FL Studio plugin, VST3 and 
 ## Rules that must hold
 - Parameters: only ever ADD new parameters at the END of `createParameterLayout()`. FL Studio stores automation and controller links by parameter position.
 - The FL SDK headers are Image-Line's: fetched by `cmake/FetchFLSDK.cmake` into `third_party/flsdk/`, never committed.
-- Only MIT / BSD / JUCE-licence-compatible code. Keep LICENSE.txt's third-party list current.
+- Only MIT / BSD / JUCE-licence-compatible code (fonts: SIL OFL). Keep LICENSE.txt's third-party list current.
+- Look: Jukurit-inspired colours (navy, gold #FFD400, red #ED1D24, white), Barlow fonts (Resources/Fonts, embedded), the Sagittarius sign drawn as a path. Never use a team logo or artwork. Palette and fonts live in `Source/Plugin/JousimiesLookAndFeel.h`.
 - The repository is public: no secrets or personal details. Commit as `derpmunster <44649858+derpmunster@users.noreply.github.com>`.
 - Every push builds and tests Windows on GitHub Actions (`.github/workflows/build.yml`); the artifact `Jousimies-<version>-Windows` is what the owner installs.
 

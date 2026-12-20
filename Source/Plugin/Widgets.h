@@ -15,10 +15,7 @@
 namespace jousimies
 {
 
-inline juce::Font captionFont (float size, bool bold = false)
-{
-    return juce::Font (juce::FontOptions (size, bold ? juce::Font::bold : juce::Font::plain)).withExtraKerningFactor (0.08f);
-}
+inline juce::Font captionFont (float size, bool bold = false) { return Fonts::caption (size, bold); }
 
 inline void styleCombo (juce::ComboBox& b)
 {
