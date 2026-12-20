@@ -34,7 +34,7 @@ Jousimies render tests (Stage 1 + 2)
   [PASS] peak -0.100000 dBFS <= -0.1 dBFS
 
 7) CPU: 16 voices + ensemble + master
-  20 s of audio rendered in 0.675 s -> 3.37% of one core
+  20 s of audio rendered in 0.896 s -> 4.48% of one core
   [PASS] 16 voices under 15% of one core on this machine
 
 8) Granular layer: grains transposed -12 st
@@ -92,10 +92,11 @@ Jousimies render tests (Stage 1 + 2)
   [PASS] pitch sweeps 240.000175 cents peak to peak (expected 240)
 
 15) CPU: 16 voices + choir + granular + gate + all 7 effects
-  20 s of audio rendered in 1.064 s -> 5.32% of one core
+  20 s of audio rendered in 1.369 s -> 6.84% of one core
   [PASS] everything on, 16 voices: under 20% of one core on this machine
 
 16) Every factory preset: the same 4-chord phrase (Cm Ab Eb Bb, 2 s each, then 4 s of tail)
+  [PASS] all 22 factory presets are clean XML with a name, category and order
   preset                        peak dB   rms dB  tail dB bright Hz   corr
   Analog Brass Swell               -4.9    -17.5   -122.8       584   0.93
   [PASS] Analog Brass Swell: clean and in level (peak -5 dB, rms -18 dB)

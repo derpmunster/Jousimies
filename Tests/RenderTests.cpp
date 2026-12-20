@@ -840,6 +840,34 @@ int main (int argc, char** argv)
         std::sort (names.begin(), names.end());
         std::filesystem::create_directories (outDir + "/presets");
 
+        // The plugin reads presets with JUCE's XML parser, which drops a preset with a bare
+        // '&' or '<' in an attribute (0.3.1 lost two presets and garbled a menu heading).
+        // Check each file is clean XML text and has the header attributes the menu needs.
+        {
+            int clean = 0;
+            for (const auto& name : names)
+            {
+                std::ifstream f (std::string (JOUSIMIES_PRESET_DIR) + "/" + name + ".preset");
+                const std::string text ((std::istreambuf_iterator<char> (f)), std::istreambuf_iterator<char>());
+                bool ok = text.find ("<JousimiesPreset name=\"") != std::string::npos
+                       && text.find (" category=\"") != std::string::npos && text.find (" order=\"") != std::string::npos;
+                for (size_t i = text.find ('&'); ok && i != std::string::npos; i = text.find ('&', i + 1))
+                {
+                    const std::string rest = text.substr (i, 6);
+                    ok = rest.rfind ("&amp;", 0) == 0 || rest.rfind ("&lt;", 0) == 0 || rest.rfind ("&gt;", 0) == 0
+                      || rest.rfind ("&quot;", 0) == 0 || rest.rfind ("&apos;", 0) == 0 || rest.rfind ("&#", 0) == 0;
+                }
+                // Inside the opening tag, '<' may only start it.
+                const size_t tagStart = text.find ("<JousimiesPreset"), tagEnd = text.find ('>', tagStart);
+                if (ok && tagStart != std::string::npos && tagEnd != std::string::npos)
+                    ok = text.substr (tagStart + 1, tagEnd - tagStart - 1).find ('<') == std::string::npos;
+                if (! ok) std::printf ("  !! %s is not clean XML (escape & < > and quotes)\n", name.c_str());
+                clean += ok ? 1 : 0;
+            }
+            check (clean == (int) names.size() && names.size() >= 22,
+                   "all " + std::to_string (names.size()) + " factory presets are clean XML with a name, category and order");
+        }
+
         const int chords[4][4] = { { 48, 51, 55, 60 }, { 44, 48, 51, 56 }, { 51, 55, 58, 63 }, { 46, 50, 53, 58 } };
         std::printf ("  %-28s %8s %8s %8s %9s %6s\n", "preset", "peak dB", "rms dB", "tail dB", "bright Hz", "corr");
         for (const auto& name : names)

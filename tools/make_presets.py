@@ -1,6 +1,12 @@
 # Usage: python3 tools/make_presets.py Presets
 # Writes the factory .preset files (real units; missing parameters use their defaults).
 import sys, os
+from xml.sax.saxutils import escape
+
+def attr(text):
+    """Text made safe for an XML attribute: & < > and quotes escaped (JUCE refuses a bare &)."""
+    return escape(str(text), {'"': '&quot;'})
+
 out = sys.argv[1]
 base = dict(sawLevel=1.0, subLevel=0.25, detune=6.0, drift=0.5, cutoff=3500, resonance=0.08, keyTrack=0.4, filterEnvAmt=0.8,
    fAttack=0.3, fDecay=0.8, fSustain=0.5, fRelease=1.2, ampAttack=0.25, ampDecay=0.3, ampSustain=0.8, ampRelease=1.0,
@@ -146,8 +152,8 @@ for name, d in P.items():
     vals = dict(base); vals.update(d["p"])
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<!-- Jousimies factory preset. Freeware - free to use, free to share. -->',
-             f'<JousimiesPreset name="{name}" category="{d["category"]}" order="{d["order"]}" version="1"' + (f' fxOrder="{d["order_fx"]}"' if "order_fx" in d else ''),
-             f'                 description="{d["desc"]}">']
+             f'<JousimiesPreset name="{attr(name)}" category="{attr(d["category"])}" order="{d["order"]}" version="1"' + (f' fxOrder="{d["order_fx"]}"' if "order_fx" in d else ''),
+             f'                 description="{attr(d["desc"])}">']
     for k, v in vals.items():
         lines.append(f'  <Param id="{k}" value="{v}"/>')
     lines.append('</JousimiesPreset>')

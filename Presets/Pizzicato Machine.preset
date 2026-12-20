@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Pizzicato Machine" category="Keys & Plucks" order="9" version="1"
+<JousimiesPreset name="Pizzicato Machine" category="Keys &amp; Plucks" order="9" version="1"
                  description="Plucked strings: a snappy filter envelope, no sustain, a dotted-eighth echo. Play it hard or soft.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.2"/>

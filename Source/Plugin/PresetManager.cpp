@@ -4,6 +4,7 @@
   ==============================================================================
 */
 #include "PresetManager.h"
+#include <map>
 #include "BinaryData.h"
 #include "../DSP/FxParams.h"
 
@@ -37,15 +38,24 @@ void PresetManager::refresh()
         }
     }
 
-    // Stable order: by the numeric "order" attribute if present, else by name.
-    std::stable_sort (presets.begin(), presets.end(), [] (const Preset& a, const Preset& b)
+    // Grouped by category, so every heading in the menu appears once. A category sits
+    // where its first preset's "order" puts it; inside a category, presets follow their
+    // own "order". The < > buttons step through the same order as the menu.
+    std::map<juce::String, int> orderOf, categoryRank;
+    for (const auto& p : presets)
     {
-        auto orderOf = [] (const Preset& p)
-        {
-            if (auto x = juce::parseXML (p.xml)) return x->getIntAttribute ("order", 999);
-            return 999;
-        };
-        return orderOf (a) < orderOf (b);
+        int order = 999;
+        if (auto x = juce::parseXML (p.xml)) order = x->getIntAttribute ("order", 999);
+        orderOf[p.name] = order;
+        auto [it, isNew] = categoryRank.emplace (p.category, order);
+        if (! isNew) it->second = std::min (it->second, order);
+    }
+    std::stable_sort (presets.begin(), presets.end(), [&] (const Preset& a, const Preset& b)
+    {
+        const int ca = categoryRank[a.category], cb = categoryRank[b.category];
+        if (ca != cb) return ca < cb;
+        if (a.category != b.category) return a.category < b.category;
+        return orderOf[a.name] < orderOf[b.name];
     });
 
     // ---- User presets ------------------------------------------------------------

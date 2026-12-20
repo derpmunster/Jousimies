@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Analog Brass Swell" category="Brass & Leads" order="11" version="1"
+<JousimiesPreset name="Analog Brass Swell" category="Brass &amp; Leads" order="11" version="1"
                  description="Saw brass: the filter opens slowly behind each note, so chords swell. Harder notes are brighter; pressure opens it further.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.3"/>
