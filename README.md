@@ -72,7 +72,7 @@ automatically, or pass `-DJUCE_DIR=/path/to/JUCE` to use a local copy.
 ### Windows (Visual Studio 2022)
 
 ```bat
-cmake -B build -G "Visual Studio 17 2022" -A x64
+cmake -B build -A x64
 cmake --build build --config Release
 ```
 
