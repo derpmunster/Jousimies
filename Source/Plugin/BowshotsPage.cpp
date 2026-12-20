@@ -431,19 +431,19 @@ void BowshotsPage::resized()
     {
         auto c = playPanel->content().withTrimmedTop (2);
         auto row = c.removeFromTop (32);
-        const bool roll = pianoRollButton.isVisible();
-        playItems[0]->setBounds (row.removeFromLeft (roll ? 140 : 150));
-        playItems[1]->setBounds (row.removeFromLeft (roll ? 80 : 90));
-        row.removeFromLeft (roll ? 6 : 10);
+        const bool withRoll = pianoRollButton.isVisible();
+        playItems[0]->setBounds (row.removeFromLeft (withRoll ? 140 : 150));
+        playItems[1]->setBounds (row.removeFromLeft (withRoll ? 80 : 90));
+        row.removeFromLeft (withRoll ? 6 : 10);
         for (auto* b : { &playButton, &pauseButton, &stopButton })
         {
-            b->setBounds (row.removeFromLeft (roll ? 72 : 80).reduced (2, 0));
+            b->setBounds (row.removeFromLeft (withRoll ? 72 : 80).reduced (2, 0));
         }
-        row.removeFromLeft (roll ? 10 : 16);
-        saveButton.setBounds (row.removeFromLeft (roll ? 130 : 150).reduced (2, 0));
-        row.removeFromLeft (roll ? 6 : 8);
-        dragTile->setBounds (row.removeFromLeft (roll ? 104 : 120).reduced (2, 0));
-        if (roll)
+        row.removeFromLeft (withRoll ? 10 : 16);
+        saveButton.setBounds (row.removeFromLeft (withRoll ? 130 : 150).reduced (2, 0));
+        row.removeFromLeft (withRoll ? 6 : 8);
+        dragTile->setBounds (row.removeFromLeft (withRoll ? 104 : 120).reduced (2, 0));
+        if (withRoll)
         {
             row.removeFromLeft (6);
             pianoRollButton.setBounds (row.removeFromLeft (128).reduced (2, 0));
