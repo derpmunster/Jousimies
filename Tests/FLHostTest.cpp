@@ -235,6 +235,7 @@ static void shot (HWND w, const std::string& path)   // a 24-bit BMP of the wind
 
 int main (int argc, char** argv)
 {
+    std::setvbuf (stdout, nullptr, _IONBF, 0);   // every line shows at once, also if a check should crash
     if (argc < 2) { std::printf ("usage: JousimiesFLHostTest <plugin> [picture folder]\n"); return 2; }
     using Create = TFruityPlug* (_stdcall*) (TFruityPlugHost*, TPluginTag);
 #ifdef _WIN32

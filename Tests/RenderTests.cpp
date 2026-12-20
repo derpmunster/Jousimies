@@ -250,6 +250,7 @@ int main (int argc, char** argv)
         std::error_code ec;
         std::filesystem::create_directories (outDir, ec);
     }
+    std::setvbuf (stdout, nullptr, _IONBF, 0);   // every line shows at once, also if a test should crash
     std::printf ("Jousimies render tests (Stage 1 + 2)\n");
 
     //==========================================================================

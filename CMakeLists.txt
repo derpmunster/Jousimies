@@ -168,6 +168,8 @@ if (JOUSIMIES_BUILD_TESTS)
         JOUSIMIES_PRESET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Presets")
     if (MSVC)
         target_compile_options (JousimiesRenderTests PRIVATE /W4)
+        # The tests keep many engines as locals of main(): more than Windows' 1 MB default stack.
+        target_link_options (JousimiesRenderTests PRIVATE /STACK:33554432)
     else()
         target_compile_options (JousimiesRenderTests PRIVATE -Wall -Wextra -O2)
     endif()
