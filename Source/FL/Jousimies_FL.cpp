@@ -49,8 +49,6 @@
  #define S_OK 0
 #endif
 
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter();
-
 namespace
 {
 using jousimies::JousimiesProcessor;
@@ -317,7 +315,7 @@ public:
                     s.tag     = tag;
                     s.note    = juce::jlimit (0, 127, (int) std::lround ((kC5 + p->InitLevels.Pitch) / 100.0f));
                     s.initVol = std::max (1.0e-3f, p->InitLevels.Vol);
-                    s.key     = kKeyBase + ((++generation & 0x3FFFF) << 7) + i;
+                    s.key     = kKeyBase + (NoteKey) (((++generation & 0x3FFFFu) << 7) | (uint32_t) i);
                     s.order   = ++orderCounter;
 
                     jousimies::dsp::NoteExpression e;
@@ -423,11 +421,12 @@ private:
         float bend, pan, gain, timbre, pressure;
         read (s, bend, pan, gain, timbre, pressure);
         auto& e = proc->getEngine();
-        if (bend != s.bend)         { s.bend = bend;         e.setNotePitchBend (s.key, bend); }
-        if (pan != s.pan)           { s.pan = pan;           e.setNotePan (s.key, pan); }
-        if (gain != s.gain)         { s.gain = gain;         e.setNoteVolume (s.key, gain); }
-        if (timbre != s.timbre)     { s.timbre = timbre;     e.setNoteTimbre (s.key, timbre); }
-        if (pressure != s.pressure) { s.pressure = pressure; e.setNotePressure (s.key, pressure); }
+        auto differs = [] (float a, float b) { return std::abs (a - b) > 1.0e-6f; };
+        if (differs (bend, s.bend))         { s.bend = bend;         e.setNotePitchBend (s.key, bend); }
+        if (differs (pan, s.pan))           { s.pan = pan;           e.setNotePan (s.key, pan); }
+        if (differs (gain, s.gain))         { s.gain = gain;         e.setNoteVolume (s.key, gain); }
+        if (differs (timbre, s.timbre))     { s.timbre = timbre;     e.setNoteTimbre (s.key, timbre); }
+        if (differs (pressure, s.pressure)) { s.pressure = pressure; e.setNotePressure (s.key, pressure); }
     }
 
     int freeSlot() const noexcept
