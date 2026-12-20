@@ -6,7 +6,7 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 
 > *Jousi* is Finnish for "bow", and a *jousimies* is an archer.
 
-Status: **Stage 2** (version 0.3.0). All three engines, the trance gate, the FX
+Status: **Stage 2** (version 0.3.1). All three engines, the trance gate, the FX
 suite and Bowshots work. Presets and Bowshots phrases are test material only for
 now. See [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
 [docs/STAGE1_NOTES.md](docs/STAGE1_NOTES.md).

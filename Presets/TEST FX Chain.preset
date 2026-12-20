@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="TEST FX Chain" category="Feature Tests" order="9" version="1" fxOrder="70607136"
+<JousimiesPreset name="TEST FX Chain" category="Feature Tests" order="94" version="1" fxOrder="70607136"
                  description="FX showcase: tape distortion, Jove 4 chorus, phaser, EQ and glue compressor, then ping-pong delay and an airy reverb - in a custom order (see the FX page).">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.25"/>

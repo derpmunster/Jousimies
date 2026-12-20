@@ -71,6 +71,8 @@ Bowshots is built on the Axechops player and its Flair builder, reshaped for swe
 
 ## Test presets
 
+The full list, including the 12 presets added in 0.3.1, is in `docs/PRESETS.md`.
+
 | Preset | What to try |
 |---|---|
 | Solina Strings 77 | The plain string machine: Engine A and the ensemble. |

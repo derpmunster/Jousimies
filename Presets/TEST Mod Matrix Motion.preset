@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="TEST Mod Matrix Motion" category="Feature Tests" order="8" version="1"
+<JousimiesPreset name="TEST Mod Matrix Motion" category="Feature Tests" order="93" version="1"
                  description="Mod matrix showcase: synced LFOs on cutoff, vowel and grain position; mod env pitch swoop; pressure / slide per note.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.25"/>

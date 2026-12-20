@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="TEST Trance Gate Strings" category="Feature Tests" order="6" version="1"
+<JousimiesPreset name="TEST Trance Gate Strings" category="Feature Tests" order="90" version="1"
                  description="Trance gate showcase: 1/16 pattern with swing, synced to the host tempo.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.3"/>

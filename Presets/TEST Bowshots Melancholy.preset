@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="TEST Bowshots Melancholy" category="Feature Tests" order="7" version="1"
-                 description="Bowshots showcase: hold one key - chords swell in through a i-VI-III-VII progression. Hold and Flair are on; hold a minor or major third to change the mood.">
+<JousimiesPreset name="TEST Bowshots Melancholy" category="Feature Tests" order="91" version="1"
+                 description="Bowshots showcase: press Play in the Bowshots box, then hold one key - chords swell in through a i-VI-III-VII progression. Hold and Flair are on; hold a minor or major third to change the mood.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.25"/>
   <Param id="detune" value="6.0"/>

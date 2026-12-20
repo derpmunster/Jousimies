@@ -34,7 +34,7 @@ Jousimies render tests (Stage 1 + 2)
   [PASS] peak -0.100000 dBFS <= -0.1 dBFS
 
 7) CPU: 16 voices + ensemble + master
-  20 s of audio rendered in 0.700 s -> 3.50% of one core
+  20 s of audio rendered in 0.675 s -> 3.37% of one core
   [PASS] 16 voices under 15% of one core on this machine
 
 8) Granular layer: grains transposed -12 st
@@ -52,13 +52,22 @@ Jousimies render tests (Stage 1 + 2)
   [PASS] 16 ready-made gate patterns
 
 12) Bowshots
-  [PASS] holding C3 plays the phrase's first chord in C (4 notes)
+  [PASS] holding C3 alone plays nothing (Bowshots waits for Play) but chooses C
+  [PASS] Play with C3 held plays the phrase's first chord in C (4 notes)
   [PASS] the held key waits silently (Bowshots plays instead)
   [PASS] a per-note bend on the held key moves all 4 phrase notes by +2 st
-  [PASS] without Hold, letting go stops the phrase
+  [PASS] letting go of the key does not stop the phrase (it plays on in C)
+  [PASS] Stop ends it
   [PASS] C + E held: the chord turns major (E4 instead of Eb4)
   [PASS] a bend on a higher held key does not move the phrase (the lowest key leads)
   [PASS] with Hold the phrase keeps playing after the key is released (now at beat 5.199333)
+  [PASS] with Hold the released key stays in the chord
+  [PASS] Pause silences it with the chord held, and keeps the place (beat 5.200000)
+  [PASS] while paused nothing plays and the place stays
+  [PASS] Play goes on from where Pause left it (beat 5.299333, 4 notes)
+  [PASS] Stop ends it even with a chord held
+  [PASS] after Stop, Play starts again from the first chord
+  [PASS] the song playing does not start Bowshots by itself
   [PASS] with the song at beat 5, the chord under way (bar 2) joins in at once, in time
   [PASS] Play with no key held plays the phrase in A
   [PASS] Stop ends it
@@ -83,7 +92,54 @@ Jousimies render tests (Stage 1 + 2)
   [PASS] pitch sweeps 240.000175 cents peak to peak (expected 240)
 
 15) CPU: 16 voices + choir + granular + gate + all 7 effects
-  20 s of audio rendered in 1.136 s -> 5.68% of one core
+  20 s of audio rendered in 1.064 s -> 5.32% of one core
   [PASS] everything on, 16 voices: under 20% of one core on this machine
+
+16) Every factory preset: the same 4-chord phrase (Cm Ab Eb Bb, 2 s each, then 4 s of tail)
+  preset                        peak dB   rms dB  tail dB bright Hz   corr
+  Analog Brass Swell               -4.9    -17.5   -122.8       584   0.93
+  [PASS] Analog Brass Swell: clean and in level (peak -5 dB, rms -18 dB)
+  Analog Choir Pad                 -8.0    -21.6    -84.4       584  -0.08
+  [PASS] Analog Choir Pad: clean and in level (peak -8 dB, rms -22 dB)
+  Angel Choir                      -8.2    -21.6    -54.7       695   0.29
+  [PASS] Angel Choir: clean and in level (peak -8 dB, rms -22 dB)
+  Cello Section                    -7.0    -20.2    -87.3       399   0.76
+  [PASS] Cello Section: clean and in level (peak -7 dB, rms -20 dB)
+  Dark Choir                       -5.5    -20.1    -71.2       426   0.19
+  [PASS] Dark Choir: clean and in level (peak -5 dB, rms -20 dB)
+  Expressive Lead                  -6.6    -18.0    -71.1       536   0.85
+  [PASS] Expressive Lead: clean and in level (peak -7 dB, rms -18 dB)
+  Frozen Cathedral                 -6.6    -19.2    -35.1       756   0.63
+  [PASS] Frozen Cathedral: clean and in level (peak -7 dB, rms -19 dB)
+  Glass Pad                        -6.5    -18.7    -52.3       962   0.76
+  [PASS] Glass Pad: clean and in level (peak -7 dB, rms -19 dB)
+  Monk Drone                       -7.2    -19.9    -47.5       391   0.56
+  [PASS] Monk Drone: clean and in level (peak -7 dB, rms -20 dB)
+  Omni Strings 79                  -8.0    -20.1   -106.4       833   0.05
+  [PASS] Omni Strings 79: clean and in level (peak -8 dB, rms -20 dB)
+  Phased Strings 76                -8.7    -21.1    -85.2       773   0.32
+  [PASS] Phased Strings 76: clean and in level (peak -9 dB, rms -21 dB)
+  Pizzicato Machine                -7.3    -26.7   -180.0       724   0.71
+  [PASS] Pizzicato Machine: clean and in level (peak -7 dB, rms -27 dB)
+  Pumping Pad                      -5.3    -18.5   -112.5       587   0.61
+  [PASS] Pumping Pad: clean and in level (peak -5 dB, rms -18 dB)
+  Solina Strings 77                -9.8    -22.3   -180.0       827   0.40
+  [PASS] Solina Strings 77: clean and in level (peak -10 dB, rms -22 dB)
+  Synthex Silk                     -8.2    -21.0    -79.3       709   0.20
+  [PASS] Synthex Silk: clean and in level (peak -8 dB, rms -21 dB)
+  TEST Bowshots Dark Pulse         -6.6    -17.0   -109.2       525   0.70
+  [PASS] TEST Bowshots Dark Pulse: clean and in level (peak -7 dB, rms -17 dB)
+  TEST Bowshots Melancholy         -8.5    -21.6    -74.0       671   0.28
+  [PASS] TEST Bowshots Melancholy: clean and in level (peak -8 dB, rms -22 dB)
+  TEST FX Chain                    -5.7    -18.4    -74.9       718   0.63
+  [PASS] TEST FX Chain: clean and in level (peak -6 dB, rms -18 dB)
+  TEST Mod Matrix Motion           -9.1    -23.6   -123.5       614   0.65
+  [PASS] TEST Mod Matrix Motion: clean and in level (peak -9 dB, rms -24 dB)
+  TEST Trance Gate Strings         -8.5    -25.7   -101.1       684   0.56
+  [PASS] TEST Trance Gate Strings: clean and in level (peak -9 dB, rms -26 dB)
+  Vapor Strings                    -8.0    -21.0    -87.0       598   0.47
+  [PASS] Vapor Strings: clean and in level (peak -8 dB, rms -21 dB)
+  Worn Tape Pad                    -5.7    -18.7    -95.8       470   0.32
+  [PASS] Worn Tape Pad: clean and in level (peak -6 dB, rms -19 dB)
 
 ALL TESTS PASSED (0 failures)

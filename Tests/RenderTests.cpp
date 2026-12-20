@@ -30,7 +30,9 @@
 #include "../Source/DSP/JousimiesEngine.h"
 #include "../Source/DSP/BowshotsMidi.h"
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <cstdio>
 #include <fstream>
@@ -827,6 +829,67 @@ int main (int argc, char** argv)
         const double load = 100.0 * secs / 20.0;
         std::printf ("  20 s of audio rendered in %.3f s -> %.2f%% of one core\n", secs, load);
         check (load < 20.0, "everything on, 16 voices: under 20% of one core on this machine");
+    }
+
+    //==========================================================================
+    std::printf ("\n16) Every factory preset: the same 4-chord phrase (Cm Ab Eb Bb, 2 s each, then 4 s of tail)\n");
+    {
+        std::vector<std::string> names;
+        for (auto& f : std::filesystem::directory_iterator (JOUSIMIES_PRESET_DIR))
+            if (f.path().extension() == ".preset") names.push_back (f.path().stem().string());
+        std::sort (names.begin(), names.end());
+        std::filesystem::create_directories (outDir + "/presets");
+
+        const int chords[4][4] = { { 48, 51, 55, 60 }, { 44, 48, 51, 56 }, { 51, 55, 58, 63 }, { 46, 50, 53, 58 } };
+        std::printf ("  %-28s %8s %8s %8s %9s %6s\n", "preset", "peak dB", "rms dB", "tail dB", "bright Hz", "corr");
+        for (const auto& name : names)
+        {
+            auto p = loadPreset (name);
+            p.bowshots.on = 0;   // Bowshots waits for Play anyway; this renders the sound itself
+            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, true);
+            std::vector<float> L, R;
+            NoteKey key = 1;
+            for (int c = 0; c < 4; ++c)
+            {
+                for (int n = 0; n < 4; ++n) e.noteOn (key + n, chords[c][n], 0.6f + 0.08f * (float) n);
+                render (e, 2.0, L, R);
+                for (int n = 0; n < 4; ++n) e.noteOff (key + n);
+                key += 4;
+            }
+            const size_t tailFrom = L.size();
+            render (e, 4.0, L, R);
+
+            bool finite = true; float peak = 0.0f;
+            double sum = 0, diff = 0, lr = 0, ll = 0, rr = 0, tail = 0;
+            const size_t a = (size_t) (0.5 * kSampleRate), b = tailFrom;
+            for (size_t i = 0; i < L.size(); ++i)
+            {
+                finite &= std::isfinite (L[i]) && std::isfinite (R[i]);
+                peak = std::max (peak, std::max (std::abs (L[i]), std::abs (R[i])));
+                if (i >= a && i < b)
+                {
+                    sum += 0.5 * ((double) L[i] * L[i] + (double) R[i] * R[i]);
+                    const double d = (double) L[i] - L[i - 1];
+                    diff += d * d;
+                    lr += (double) L[i] * R[i]; ll += (double) L[i] * L[i]; rr += (double) R[i] * R[i];
+                }
+                if (i >= L.size() - (size_t) kSampleRate) tail += 0.5 * ((double) L[i] * L[i] + (double) R[i] * R[i]);
+            }
+            // Plucks fade within a chord, so the level is the louder of: the whole held part, or the first 0.4 s of each chord.
+            double onsets = 0;
+            for (int c = 0; c < 4; ++c)
+                for (size_t i = (size_t) (c * 2.0 * kSampleRate); i < (size_t) ((c * 2.0 + 0.4) * kSampleRate); ++i)
+                    onsets += 0.5 * ((double) L[i] * L[i] + (double) R[i] * R[i]);
+            const double rms = std::max (std::sqrt (sum / (double) (b - a)), std::sqrt (onsets / (4 * 0.4 * kSampleRate)));
+            const double tailRms = std::sqrt (tail / kSampleRate);
+            const double bright = kSampleRate / (2.0 * 3.14159265) * std::sqrt (diff / std::max (1e-12, ll));
+            const double corr = lr / std::sqrt (std::max (1e-12, ll * rr));
+            const double peakDb = 20 * std::log10 (std::max (1e-9f, peak)), rmsDb = 20 * std::log10 (std::max (1e-9, rms));
+            std::printf ("  %-28s %8.1f %8.1f %8.1f %9.0f %6.2f\n", name.c_str(), peakDb, rmsDb, 20 * std::log10 (std::max (1e-9, tailRms)), bright, corr);
+            writeWav (outDir + "/presets/" + name + ".wav", L, R);
+            check (finite && peak <= dbToGain (-0.1f) + 1e-6f && rmsDb > -30.0 && rmsDb < -9.0,
+                   name + ": clean and in level (peak " + std::to_string ((int) std::lround (peakDb)) + " dB, rms " + std::to_string ((int) std::lround (rmsDb)) + " dB)");
+        }
     }
 
     std::printf ("\n%s (%d failure%s)\n", failures == 0 ? "ALL TESTS PASSED" : "TESTS FAILED", failures, failures == 1 ? "" : "s");

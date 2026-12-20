@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="TEST Bowshots Dark Pulse" category="Feature Tests" order="10" version="1"
-                 description="Bowshots showcase: a swung, syncopated i - bII push in Phrygian that locks to the song. Press Play in your DAW and hold a key.">
+<JousimiesPreset name="TEST Bowshots Dark Pulse" category="Feature Tests" order="92" version="1"
+                 description="Bowshots showcase: a swung, syncopated i - bII push in Phrygian that locks to the song. Press Play in the Bowshots box and in your DAW, then hold a key.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.35"/>
   <Param id="detune" value="6.0"/>
