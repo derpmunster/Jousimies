@@ -1,0 +1,103 @@
+/*
+  ==============================================================================
+    Jousimies - BowshotsMidi.h
+
+    Bowshots phrases as notes and as Standard MIDI Files, for "Save as MIDI"
+    and for dragging a phrase into the host. Ported from TapparSAW 1.10.1
+    engine/ChopMidi.h (MIT, Copyright (c) 2026 the TapparSAW author).
+  ==============================================================================
+*/
+#pragma once
+
+#include <string>
+#include <vector>
+#include "Bowshots.h"
+
+#if defined(__clang__)
+ #pragma clang diagnostic push
+ #pragma clang diagnostic ignored "-Wconversion"
+ #pragma clang diagnostic ignored "-Wsign-conversion"
+ #pragma clang diagnostic ignored "-Wshorten-64-to-32"
+ #pragma clang diagnostic ignored "-Wold-style-cast"
+#elif defined(__GNUC__)
+ #pragma GCC diagnostic push
+ #pragma GCC diagnostic ignored "-Wconversion"
+ #pragma GCC diagnostic ignored "-Wsign-conversion"
+ #pragma GCC diagnostic ignored "-Wold-style-cast"
+ #pragma GCC diagnostic ignored "-Wuseless-cast"
+#elif defined(_MSC_VER)
+ #pragma warning(push)
+ #pragma warning(disable: 4244 4267)
+#endif
+
+namespace jousimies::dsp
+{
+
+struct BowMidiEvent { double at, len; int note; float vel; };   // beats, MIDI note, 0..1
+
+// `passes` passes of the chosen phrase from the start of the song, as Bowshots would play them from a key of pitch class
+// rootPc (with a held chord of the other kind if chordMinor is 0 or 1). Flair, swing, speed, octave and Length included.
+inline std::vector<BowMidiEvent> bowNotes (const BowSettings& s, int rootPc, int chordMinor = -1, int passes = 1)
+{
+    std::vector<BowMidiEvent> out; std::vector<BowNote> buf ((size_t) kBowMost);
+    const int index = std::clamp ((int) s.phrase, 0, kNumBowPhrases - 1); const BowInfo& info = kBowPhrases[index];
+    const double len = bowPassBeats (s), end = len * passes; const int scale = bowScaleFor (s, info.scale, chordMinor);
+    const int root = bowRootNote (info.role, s.key >= 0 ? s.key : rootPc) + 12 * s.octave;
+    for (int p = 0; p < passes; ++p)
+    {
+        const int n = buildBowPass (s, p, buf.data(), kBowMost);
+        for (int i = 0; i < n; ++i)
+        {
+            const double at = p * len + buf[(size_t) i].at;
+            out.push_back ({ at, std::max (1 / 96., std::min ((double) buf[(size_t) i].len * s.length, end - at)),
+                             std::clamp (root + bowSemis (buf[(size_t) i].deg, scale, buf[(size_t) i].alt), 0, 127), buf[(size_t) i].vel });
+        }
+    }
+    return out;
+}
+
+// One pass (number `pass`) as notes, in beats from the start of that pass - for drawing the phrase.
+inline std::vector<BowMidiEvent> bowPassNotes (const BowSettings& s, int rootPc, int chordMinor, long pass)
+{
+    std::vector<BowMidiEvent> out; std::vector<BowNote> buf ((size_t) kBowMost);
+    const int index = std::clamp ((int) s.phrase, 0, kNumBowPhrases - 1); const BowInfo& info = kBowPhrases[index];
+    const int scale = bowScaleFor (s, info.scale, chordMinor), root = bowRootNote (info.role, s.key >= 0 ? s.key : rootPc) + 12 * s.octave;
+    const int n = buildBowPass (s, std::max (0L, pass), buf.data(), kBowMost);
+    for (int i = 0; i < n; ++i)
+        out.push_back ({ buf[(size_t) i].at, buf[(size_t) i].len * s.length, std::clamp (root + bowSemis (buf[(size_t) i].deg, scale, buf[(size_t) i].alt), 0, 127), buf[(size_t) i].vel });
+    return out;
+}
+
+// A type 0 file at 96 ticks a beat on channel 1, with the tempo and the phrase's name.
+inline std::vector<uint8_t> bowMidiFile (const std::vector<BowMidiEvent>& ev, double bpm, const std::string& name)
+{
+    struct E { long t; int order; uint8_t a, b, c; }; std::vector<E> es; const int q = 96;
+    for (const auto& e : ev)
+    {
+        const long on = std::lround (e.at * q), off = std::max (on + 1, std::lround ((e.at + e.len) * q));
+        const uint8_t v = (uint8_t) std::clamp ((int) std::lround (e.vel * 127), 1, 127);
+        es.push_back ({ on, 1, 0x90, (uint8_t) e.note, v }); es.push_back ({ off, 0, 0x80, (uint8_t) e.note, 0 });
+    }
+    std::stable_sort (es.begin(), es.end(), [] (const E& x, const E& y) { return x.t != y.t ? x.t < y.t : x.order < y.order; });   // a note ends before the same note starts again
+    std::vector<uint8_t> trk;
+    auto var = [&] (unsigned long v) { uint8_t b[5]; int n = 0; do { b[n++] = (uint8_t) (v & 127); v >>= 7; } while (v); while (n--) trk.push_back ((uint8_t) (b[n] | (n ? 128 : 0))); };
+    const std::string nm = name.substr (0, 120); var (0); trk.insert (trk.end(), { 0xFF, 0x03, (uint8_t) nm.size() }); trk.insert (trk.end(), nm.begin(), nm.end());
+    const unsigned long us = (unsigned long) std::lround (60000000.0 / std::clamp (bpm, 20.0, 999.0));
+    var (0); trk.insert (trk.end(), { 0xFF, 0x51, 0x03, (uint8_t) (us >> 16), (uint8_t) (us >> 8), (uint8_t) us });
+    var (0); trk.insert (trk.end(), { 0xFF, 0x58, 0x04, 4, 2, 24, 8 });
+    long now = 0; for (const E& e : es) { var ((unsigned long) (e.t - now)); now = e.t; trk.insert (trk.end(), { e.a, e.b, e.c }); }
+    var (0); trk.insert (trk.end(), { 0xFF, 0x2F, 0x00 });
+    std::vector<uint8_t> f { 'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, (uint8_t) q, 'M', 'T', 'r', 'k' }; const uint32_t n = (uint32_t) trk.size();
+    f.insert (f.end(), { (uint8_t) (n >> 24), (uint8_t) (n >> 16), (uint8_t) (n >> 8), (uint8_t) n }); f.insert (f.end(), trk.begin(), trk.end());
+    return f;
+}
+
+} // namespace jousimies::dsp
+
+#if defined(__clang__)
+ #pragma clang diagnostic pop
+#elif defined(__GNUC__)
+ #pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+ #pragma warning(pop)
+#endif

@@ -1,0 +1,571 @@
+/*
+  ==============================================================================
+    Jousimies - JousimiesEngine.h
+
+    Top-level, host-independent synth engine.
+
+      16 x PerNoteVoice (Engine A)
+         |-- string body bus --> BBD Ensemble (Engine B) --+--> Layer A: strings
+         |                                                 +--> Layer B: granular pad send
+         |                                                       (-12 st, 4 kHz LP, 0-40 %)
+         '-- bright choir bus --> BBD Ensemble (Engine B) --> Formant filter
+                                     (Engine C)            --> + "air" grains --> Layer C: choir
+      Layers A + B + C --> Trance gate --> FX suite (7 effects, user order)
+                       --> Tape saturation --> Output --> Soft limiter (-0.1 dBFS)
+
+    Bowshots (optional) sits in front of the voices: held keys drive a phrase
+    player that generates the notes (see Bowshots.h).
+
+    XY pad: X = Ensemble <-> Granular, Y = Strings <-> Choir (when Choir is on).
+
+    Voice allocation
+      - 16 voices, newest note always gets a voice (last-note priority).
+      - Stealing order: the quietest releasing voice first, otherwise the oldest
+        held voice. Stolen voices fade out in ~3 ms before the new note starts.
+
+    Threading: call everything from the audio thread. No allocation after prepare().
+  ==============================================================================
+*/
+#pragma once
+
+#include "Bowshots.h"
+#include "Ensemble.h"
+#include "Formant.h"
+#include "FxSuite.h"
+#include "Granular.h"
+#include "MasterBus.h"
+#include "PerNoteVoice.h"
+#include "TranceGate.h"
+#include <array>
+
+namespace jousimies::dsp
+{
+
+struct LayerParams
+{
+    // Granular pad send
+    float granularMix      = 0.15f;   // 0 .. 0.4 send level
+    float grainSeconds     = 0.35f;   // 0.2 .. 0.5
+    float granularPitch    = -12.0f;  // semitones
+    float granularDensity  = 6.0f;    // overlap 2 .. 8
+    float granularSpread   = 0.6f;    // position range in seconds
+
+    // Formant choir
+    bool  choirOn          = false;
+    Vowel vowelA           = Vowel::A;
+    Vowel vowelB           = Vowel::O;
+    float vowelMorph       = 0.5f;    // 0..1 between vowel A and vowel B
+    float vowelLfoRateHz   = 0.1f;    // 0.05 .. 0.2
+    float vowelLfoDepth    = 0.5f;    // 0..1
+    float choirAir         = 0.35f;   // 0..1 air-grain amount
+    float choirToneHz      = 6000.0f; // lowpass on the choir layer
+
+    // XY pad
+    float xyX = 0.5f;   // 0 = ensemble, 1 = granular
+    float xyY = 0.5f;   // 0 = strings,  1 = choir
+};
+
+/** Raw (unsmoothed) parameter targets, written by the host wrapper once per block. */
+struct EngineParameters
+{
+    EngineAParams    engineA;
+    ExpressionParams expression;
+    ModulationParams modulation;
+    std::array<LfoParams, 2> lfo;
+    EnsembleParams   ensemble;
+    LayerParams      layers;
+    TranceGateParams gate;
+    BowSettings      bowshots;
+    fx::FxParameters fx;
+    MasterParams     master;
+};
+
+class JousimiesEngine
+{
+public:
+    static constexpr int kNumVoices = 16;
+
+    void prepare (double sampleRate)
+    {
+        sr = (float) sampleRate;
+        const float controlRate = sr / (float) kControlBlock;
+
+        for (int i = 0; i < kNumVoices; ++i)
+            voices[(size_t) i].prepare (sr, i);
+
+        ensemble.prepare (sr);
+        choirEnsemble.prepare (sr);
+        granular.prepare (sr, 0x6A0001u);
+        airGrains.prepare (sr, 0x6A0002u);
+        formant.prepare (sr);
+        saturation.prepare (sr);
+        limiter.prepare (sr);
+        effects.prepare (sr);
+        gate.prepare (sr);
+        bowshots.reset();
+        lfos[0].prepare (0x1F01u);
+        lfos[1].prepare (0x1F02u);
+
+        for (auto* s : { &sCutoff, &sRes, &sSaw, &sSub, &sDetune, &sDrift, &sFenv, &sOutGain,
+                         &sStrings, &sChoir, &sGranSend, &sAir, &sMorph, &sChoirTone })
+            s->prepare (controlRate, 0.03f);
+
+        choirTone[0] = choirTone[1] = 0.0f;
+        newestVoice = nullptr;
+        applyTargets (true);
+    }
+
+    void reset()
+    {
+        for (auto& v : voices) v.hardReset();
+        ensemble.reset();
+        choirEnsemble.reset();
+        granular.reset();
+        airGrains.reset();
+        formant.reset();
+        saturation.reset();
+        limiter.reset();
+        effects.flush();
+        choirTone[0] = choirTone[1] = 0.0f;
+    }
+
+    int getLatencySamples() const noexcept { return limiter.getLatencySamples(); }
+
+    /** Sets new parameter targets; continuous values are smoothed internally.
+        snap = true jumps straight to the new values (after prepare / while silent). */
+    void setParameters (const EngineParameters& p, bool snap = false) noexcept
+    {
+        targets = p;
+        applyTargets (snap);
+    }
+
+    /** Host tempo / position, once per host block, before render(). */
+    void setTransport (double bpmIn, double ppqAtBlockStart, bool isPlaying) noexcept
+    {
+        bpm = (float) std::min (999.0, std::max (20.0, bpmIn));
+        ppq = ppqAtBlockStart;
+        playing = isPlaying;
+    }
+
+    void setModWheel (float value01) noexcept { modWheel = clampf (value01, 0.0f, 1.0f); }
+
+    //==============================================================================
+    // Note & per-note expression API. NoteKey is host-defined (see PerNoteVoice.h).
+
+    void noteOn (NoteKey key, int midiNote, float velocity01, const NoteExpression& expr = {}) noexcept
+    {
+        if (! playing && getNumActiveVoices() == 0)
+            freeBeats = 0.0;   // gate starts from step 1 when playing into silence
+
+        if (targets.bowshots.on)
+        {
+            bowshots.keyDown (key, midiNote, velocity01, targets.bowshots.hold != 0);
+            return;
+        }
+
+        startVoice (key, midiNote, velocity01, expr);
+    }
+
+    void noteOff (NoteKey key, float releaseVelocity01 = 0.5f) noexcept
+    {
+        if (bowshots.keyUp (key, targets.bowshots.hold != 0))
+            return;
+        releaseVoice (key, releaseVelocity01);
+    }
+
+    // Per-note expression. The key that leads Bowshots (the lowest held key)
+    // passes its expression on to every note the phrase is currently playing.
+    void setNotePitchBend (NoteKey key, float semitones) noexcept { forKey (key, [=] (PerNoteVoice& v) { v.setPitchBend (semitones); }); }
+    void setNotePressure  (NoteKey key, float value01) noexcept   { forKey (key, [=] (PerNoteVoice& v) { v.setPressure (value01); }); }
+    void setNoteTimbre    (NoteKey key, float value01) noexcept   { forKey (key, [=] (PerNoteVoice& v) { v.setTimbre (value01); }); }
+    void setNotePan       (NoteKey key, float panBipolar) noexcept { forKey (key, [=] (PerNoteVoice& v) { v.setPan (panBipolar); }); }
+    void setNoteVolume    (NoteKey key, float gain) noexcept      { forKey (key, [=] (PerNoteVoice& v) { v.setVolume (gain); }); }
+
+private:
+    template <typename Fn> void forKey (NoteKey key, Fn&& fn) noexcept
+    {
+        if (bowshots.isHeldKey (key))
+        {
+            if (bowshots.isLeaderKey (key))
+                bowshots.forEachSoundingKey ([&] (int32_t k) { if (auto* v = findVoice (k)) fn (*v); });
+            return;
+        }
+        if (auto* v = findVoice (key)) fn (*v);
+    }
+
+    void startVoice (NoteKey key, int midiNote, float velocity01, const NoteExpression& expr) noexcept
+    {
+        ++ageCounter;
+
+        if (auto* v = findVoice (key))   // same key re-used: retrigger in place
+        {
+            v->start (key, midiNote, velocity01, expr, ageCounter);
+            newestVoice = v;
+            return;
+        }
+
+        for (auto& v : voices)
+        {
+            if (! v.isActive())
+            {
+                v.start (key, midiNote, velocity01, expr, ageCounter);
+                newestVoice = &v;
+                return;
+            }
+        }
+
+        // All voices busy: steal (last-note priority - the new note always wins).
+        PerNoteVoice* victim = nullptr;
+
+        for (auto& v : voices)   // 1) quietest releasing voice
+            if (v.isReleasing() && (victim == nullptr || v.getLevel() < victim->getLevel()))
+                victim = &v;
+
+        if (victim == nullptr)   // 2) oldest held voice
+            for (auto& v : voices)
+                if (victim == nullptr || v.getAge() < victim->getAge())
+                    victim = &v;
+
+        victim->steal (key, midiNote, velocity01, expr, ageCounter);
+        newestVoice = victim;
+    }
+
+    void releaseVoice (NoteKey key, float releaseVelocity01) noexcept
+    {
+        if (auto* v = findVoice (key, true))
+            v->release (releaseVelocity01);
+    }
+
+public:
+    void allNotesOff() noexcept
+    {
+        int count = 0;
+        bowshots.stopAll (bowEvents, count);
+        for (auto& v : voices) if (v.isHeld()) v.release();
+    }
+
+    /** Bowshots Play / Pause / Stop (0 stop, 1 play, 2 pause). Audio thread. */
+    void setBowshotsDeck (int deck) noexcept { bowshots.requestDeck (deck); }
+
+    /** Panic: fast-fade every voice and clear all delay / grain buffers. */
+    void panic() noexcept
+    {
+        bowshots.reset();
+        effects.flush();
+        for (auto& v : voices) v.kill();
+        ensemble.reset();
+        choirEnsemble.reset();
+        granular.reset();
+        airGrains.reset();
+        formant.reset();
+        gate.reset();
+    }
+
+    //==============================================================================
+    void render (float* left, float* right, int numSamples) noexcept
+    {
+        std::fill (left, left + numSamples, 0.0f);
+        std::fill (right, right + numSamples, 0.0f);
+
+        const auto& L = targets.layers;
+
+        for (int pos = 0; pos < numSamples; pos += kControlBlock)
+        {
+            const int n = std::min (kControlBlock, numSamples - pos);
+            float* l = left + pos;
+            float* r = right + pos;
+            const float dt = (float) n / sr;
+
+            // ---- Global modulation -----------------------------------------------
+            GlobalModState g;
+            for (size_t i = 0; i < 2; ++i)
+            {
+                const auto& lp = targets.lfo[i];
+                const float v = (lp.sync && playing) ? lfos[i].locked (lp, ppq) : lfos[i].advance (lp, dt, bpm);
+                (i == 0 ? g.lfo1 : g.lfo2) = v;
+            }
+            g.modWheel = modWheel;
+            const double blockBeats = (double) dt * (double) bpm / 60.0;
+            const double gateBeatPos = playing ? ppq : freeBeats;
+            ppq += blockBeats;
+            freeBeats += blockBeats;
+
+            // ---- Bowshots phrase player --------------------------------------------
+            {
+                const bool bowOn = targets.bowshots.on != 0;
+                if (bowOn != bowWasOn)
+                {
+                    if (bowOn)   // keys already down join in as Bowshots keys
+                    {
+                        for (auto& v : voices)
+                            if (v.isActive() && v.isHeld() && v.getKey() >= 0 && v.getKey() < BowshotsPlayer::kKeyBase)
+                            {
+                                bowshots.keyDown (v.getKey(), v.getNote(), 0.8f, false);
+                                v.release();
+                            }
+                    }
+                    else         // keys still down play as plain notes again
+                    {
+                        bowshots.forEachDownKey ([this] (int32_t k, int note, float vel) { startVoice (k, note, vel, {}); });
+                        int count = 0;
+                        bowshots.stopAll (bowEvents, count);
+                        performBowEvents (count);
+                    }
+                    bowWasOn = bowOn;
+                }
+                performBowEvents (bowshots.advance (targets.bowshots, playing, gateBeatPos, blockBeats, bowEvents));
+            }
+
+            ModDestValues globalMod {};
+            {
+                const ModSourceValues* voiceSrc = (newestVoice != nullptr && newestVoice->isActive())
+                                                    ? &newestVoice->getSourceValues() : nullptr;
+                for (const auto& slot : targets.modulation.matrix)
+                {
+                    if (slot.source == ModSource::none || slot.dest == ModDest::none || isPerVoiceDest (slot.dest))
+                        continue;
+                    float src = 0.0f;
+                    if (slot.source == ModSource::lfo1)          src = g.lfo1;
+                    else if (slot.source == ModSource::lfo2)     src = g.lfo2;
+                    else if (slot.source == ModSource::modWheel) src = g.modWheel;
+                    else if (voiceSrc != nullptr)                src = (*voiceSrc)[(size_t) slot.source];
+                    globalMod[(size_t) slot.dest] += src * slot.amount * modDestScale (slot.dest);
+                }
+            }
+
+            // ---- Layer levels from the XY pad -------------------------------------
+            const float x = clampf (L.xyX, 0.0f, 1.0f), y = clampf (L.xyY, 0.0f, 1.0f);
+            const float choirTarget   = L.choirOn ? std::sin (y * kPi * 0.5f) : 0.0f;
+            const float stringsTarget = L.choirOn ? std::max (0.15f, std::cos (y * kPi * 0.5f)) : 1.0f;
+            const float granTarget    = clampf (L.granularMix * std::min (1.0f, 2.0f * x)
+                                                + globalMod[(size_t) ModDest::granularMix], 0.0f, 0.4f);
+            sStrings.setTarget (stringsTarget);
+            sChoir.setTarget (choirTarget);
+            sGranSend.setTarget (granTarget);
+
+            const float stringsGain = sStrings.next();
+            const float choirGain   = sChoir.next();
+            const float granSend    = sGranSend.next();
+            const bool  choirActive = choirGain > 1.0e-4f || choirTarget > 0.0f;
+            g.choirAmount = choirGain;
+
+            // ---- Engine A: voices --------------------------------------------------
+            EngineAParams a = targets.engineA;
+            a.cutoffHz         = std::exp2 (sCutoff.next());   // smoothed in log domain
+            a.resonance        = sRes.next();
+            a.sawLevel         = sSaw.next();
+            a.subLevel         = sSub.next();
+            a.detuneCents      = sDetune.next();
+            a.driftAmount      = sDrift.next();
+            a.filterEnvOctaves = sFenv.next();
+
+            float cl[kControlBlock] = {}, cr[kControlBlock] = {};
+            for (auto& v : voices)
+                v.render (a, targets.expression, targets.modulation, g, l, r,
+                          choirActive ? cl : nullptr, choirActive ? cr : nullptr, n);
+
+            for (int i = 0; i < n; ++i) { l[i] *= kVoiceMixGain; r[i] *= kVoiceMixGain; }
+
+            // ---- Engine B: ensemble on the string body ---------------------------
+            EnsembleParams ens = targets.ensemble;
+            ens.mix = clampf (ens.mix * std::min (1.0f, 2.0f * (1.0f - x)) + globalMod[(size_t) ModDest::ensembleMix], 0.0f, 1.0f);
+            ensemble.setParameters (ens);
+            ensemble.process (l, r, n);
+
+            // ---- Layer B: granular pad send (always records, plays when > 0) ------
+            float gl[kControlBlock] = {}, gr[kControlBlock] = {};
+            GranularParams gp;
+            gp.grainSeconds    = L.grainSeconds;
+            gp.pitchSemis      = L.granularPitch;
+            gp.overlap         = L.granularDensity;
+            gp.positionSeconds = L.granularSpread;
+            gp.positionMod     = globalMod[(size_t) ModDest::granularPosition];
+            gp.lowpassHz       = 4000.0f;
+            granular.setParameters (gp);
+            granular.process (l, r, gl, gr, n, granSend > 1.0e-4f);
+
+            // ---- Layer C: formant choir ------------------------------------------
+            const float morph     = sMorph.next();
+            const float airAmount = sAir.next();
+            const float toneHz    = sChoirTone.next();
+            if (choirActive)
+            {
+                for (int i = 0; i < n; ++i) { cl[i] *= kVoiceMixGain; cr[i] *= kVoiceMixGain; }
+
+                choirEnsemble.setParameters (ens);
+                choirEnsemble.process (cl, cr, n);
+
+                vowelLfoPhase += L.vowelLfoRateHz * dt;
+                vowelLfoPhase -= std::floor (vowelLfoPhase);
+                FormantParams fp;
+                fp.vowelA = L.vowelA;
+                fp.vowelB = L.vowelB;
+                fp.morph  = clampf (morph + 0.5f * L.vowelLfoDepth * std::sin (kTwoPi * vowelLfoPhase)
+                                    + globalMod[(size_t) ModDest::vowelMorph], 0.0f, 1.0f);
+                currentVowelMorph = fp.morph;
+                formant.setParameters (fp);
+                formant.process (cl, cr, n);
+
+                // Air: short grains of the choir itself, scattered in pitch and time.
+                float al[kControlBlock] = {}, ar[kControlBlock] = {};
+                GranularParams ap;
+                ap.grainSeconds = 0.17f;  ap.sizeJitter = 0.45f;   // ~100 - 250 ms
+                ap.pitchSemis = 0.0f;     ap.scatterCents = 14.0f;
+                ap.overlap = 5.0f;        ap.positionSeconds = 0.25f;
+                ap.stereoWidth = 1.0f;    ap.lowpassHz = 9000.0f;
+                airGrains.setParameters (ap);
+                airGrains.process (cl, cr, al, ar, n, airAmount > 1.0e-3f);
+
+                const float aTone = 1.0f - std::exp (-kTwoPi * toneHz / sr);
+                for (int i = 0; i < n; ++i)
+                {
+                    const float vl = cl[i] + al[i] * airAmount;
+                    const float vr = cr[i] + ar[i] * airAmount;
+                    choirTone[0] += aTone * (vl - choirTone[0]);
+                    choirTone[1] += aTone * (vr - choirTone[1]);
+                    cl[i] = choirTone[0];
+                    cr[i] = choirTone[1];
+                }
+            }
+            else
+            {
+                currentVowelMorph = clampf (morph, 0.0f, 1.0f);
+            }
+
+            // ---- Layer mix ---------------------------------------------------------
+            for (int i = 0; i < n; ++i)
+            {
+                l[i] = l[i] * stringsGain + gl[i] * granSend * kGranularGain + cl[i] * choirGain;
+                r[i] = r[i] * stringsGain + gr[i] * granSend * kGranularGain + cr[i] * choirGain;
+            }
+
+            // ---- Trance gate -------------------------------------------------------
+            gate.process (targets.gate, l, r, n, gateBeatPos, bpm);
+
+            // ---- FX suite (order chosen by the user) -------------------------------
+            effects.order.store (targets.fx.order, std::memory_order_relaxed);
+            effects.process (l, r, n, targets.fx.v.data(), (double) bpm);
+
+            // ---- Master bus --------------------------------------------------------
+            saturation.process (l, r, n);
+
+            const float out = sOutGain.next();
+            for (int i = 0; i < n; ++i) { l[i] *= out; r[i] *= out; }
+
+            limiter.process (l, r, n, targets.master.ceilingDb);
+        }
+    }
+
+    //==============================================================================
+    // Introspection (UI, tests).
+    int getNumActiveVoices() const noexcept
+    {
+        int count = 0;
+        for (auto& v : voices) count += v.isActive() ? 1 : 0;
+        return count;
+    }
+
+    const PerNoteVoice* getVoiceForKey (NoteKey key) const noexcept
+    {
+        for (auto& v : voices)
+            if (v.isActive() && v.getKey() == key)
+                return &v;
+        return nullptr;
+    }
+
+    const std::array<PerNoteVoice, kNumVoices>& getVoices() const noexcept { return voices; }
+    float getCurrentVowelMorph() const noexcept { return currentVowelMorph; }
+    int   getGateStep() const noexcept            { return gate.getCurrentStep(); }
+    /** Beats into the Bowshots pass that plays now, or -1. */
+    float getBowshotsPosition() const noexcept    { return bowshots.getPosition(); }
+    int   getBowshotsDeck() const noexcept        { return bowshots.getDeck(); }
+    long  getBowshotsPass() const noexcept        { return bowshots.getPassIndex(); }
+    int   getBowshotsRootPc() const noexcept      { return bowshots.getRootPc(); }
+    int   getBowshotsChordMinor() const noexcept  { return bowshots.getChordMinor(); }
+    /** Compressor meters (UI): per band input level and gain change in dB. */
+    const fx::Compressor& getCompressor() const noexcept { return effects.comp; }
+    /** Hear one compressor band by itself (-1 = all). Safe from any thread. */
+    void setCompressorSolo (int band) noexcept { effects.comp.solo.store (band); }
+
+private:
+    void performBowEvents (int numEvents) noexcept
+    {
+        for (int e = 0; e < numEvents; ++e)
+        {
+            const auto& ev = bowEvents[(size_t) e];
+            if (ev.type == BowEvent::Type::noteOn)       startVoice (ev.key, ev.note, ev.value, {});
+            else if (ev.type == BowEvent::Type::noteOff) releaseVoice (ev.key, ev.value);
+            else if (auto* v = findVoice (ev.key))       v->setVolume (ev.value);
+        }
+    }
+
+    PerNoteVoice* findVoice (NoteKey key, bool heldOnly = false) noexcept
+    {
+        for (auto& v : voices)
+            if (v.isActive() && v.getKey() == key && (! heldOnly || v.isHeld()))
+                return &v;
+        return nullptr;
+    }
+
+    void applyTargets (bool snap) noexcept
+    {
+        const auto& a = targets.engineA;
+        const auto& L = targets.layers;
+        const std::pair<LinearSmoother*, float> pairs[] = {
+            { &sCutoff, std::log2 (std::max (20.0f, a.cutoffHz)) }, { &sRes, a.resonance }, { &sSaw, a.sawLevel },
+            { &sSub, a.subLevel }, { &sDetune, a.detuneCents }, { &sDrift, a.driftAmount },
+            { &sFenv, a.filterEnvOctaves }, { &sOutGain, dbToGain (targets.master.outputGainDb) },
+            { &sAir, L.choirAir }, { &sMorph, L.vowelMorph }, { &sChoirTone, L.choirToneHz }
+        };
+
+        for (auto& [s, v] : pairs)
+        {
+            if (snap) s->reset (v);
+            else      s->setTarget (v);
+        }
+
+        if (snap)
+        {
+            const float y = clampf (L.xyY, 0.0f, 1.0f), x = clampf (L.xyX, 0.0f, 1.0f);
+            sChoir.reset (L.choirOn ? std::sin (y * kPi * 0.5f) : 0.0f);
+            sStrings.reset (L.choirOn ? std::max (0.15f, std::cos (y * kPi * 0.5f)) : 1.0f);
+            sGranSend.reset (clampf (L.granularMix * std::min (1.0f, 2.0f * x), 0.0f, 0.4f));
+            ensemble.setParameters (targets.ensemble, true);
+            choirEnsemble.setParameters (targets.ensemble, true);
+        }
+
+        saturation.setDrive (targets.master.driveDb, snap);
+    }
+
+    static constexpr float kVoiceMixGain = 0.3f;
+    static constexpr float kGranularGain = 1.6f;   // grains lose level to windowing and the 4 kHz LP
+
+    float sr = 48000.0f;
+    std::array<PerNoteVoice, kNumVoices> voices;
+    PerNoteVoice* newestVoice = nullptr;
+    Ensemble ensemble, choirEnsemble;
+    GranularLayer granular, airGrains;
+    FormantFilter formant;
+    float choirTone[2] = { 0.0f, 0.0f };
+    TapeSaturation saturation;
+    SoftLimiter limiter;
+    std::array<Lfo, 2> lfos;
+    TranceGate gate;
+    BowshotsPlayer bowshots;
+    BowshotsPlayer::Events bowEvents {};
+    bool bowWasOn = false;
+    fx::Effects effects;
+    double freeBeats = 0.0;
+    EngineParameters targets;
+    uint64_t ageCounter = 0;
+
+    float bpm = 120.0f, modWheel = 0.0f;
+    double ppq = 0.0;
+    bool playing = false;
+    float vowelLfoPhase = 0.0f, currentVowelMorph = 0.5f;
+
+    LinearSmoother sCutoff, sRes, sSaw, sSub, sDetune, sDrift, sFenv, sOutGain,
+                   sStrings, sChoir, sGranSend, sAir, sMorph, sChoirTone;
+};
+
+} // namespace jousimies::dsp

@@ -1,0 +1,89 @@
+Jousimies render tests (Stage 1 + 2)
+
+1) Solina chord render
+  [PASS] chord render has signal and respects -0.1 dBFS (peak -7.779959 dBFS)
+  [PASS] ensemble produces mono-compatible stereo width (L/R correlation 0.349698)
+
+1b) Vapor Strings + per-note pressure swell (listening examples)
+  [PASS] Vapor Strings renders (peak -7.628889 dBFS)
+
+2) Per-note pitch bend independence (FL-style slide on one chord note)
+  [PASS] C4 and G4 did not move while E4 slid (max deviation 0.000000 st)
+  [PASS] E4 reached +12 st (11.999992)
+
+3) +/-48 semitone per-note range, measured from audio
+  [PASS] bend +48.0 st ->  4186.01 Hz (expected  4186.01 Hz, -0.00 cents)
+  [PASS] bend +24.0 st ->  1046.50 Hz (expected  1046.50 Hz, -0.00 cents)
+  [PASS] bend  +7.0 st ->   392.00 Hz (expected   392.00 Hz, -0.00 cents)
+  [PASS] bend -12.0 st ->   130.81 Hz (expected   130.81 Hz, -0.01 cents)
+  [PASS] bend -36.0 st ->    32.70 Hz (expected    32.70 Hz, +0.03 cents)
+  [PASS] bend -48.0 st ->    16.35 Hz (expected    16.35 Hz, -0.03 cents)
+  [PASS] two voices on the same key bend in opposite directions simultaneously
+
+4) Analog drift: per-voice random walk
+  [PASS] drift stays within +/-4 cents (max 2.969482)
+  [PASS] two voices drift apart (max difference 3.940517 cents)
+  [PASS] voice drifts are uncorrelated - not a shared LFO (corr 0.264637)
+
+5) Voice allocation & stealing
+  [PASS] polyphony capped at 16 voices (16)
+  [PASS] the 16 newest notes are the ones sounding (last-note priority)
+  [PASS] no hard discontinuities while stealing (max step 0.128262)
+
+6) Limiter ceiling under abuse
+  [PASS] peak -0.100000 dBFS <= -0.1 dBFS
+
+7) CPU: 16 voices + ensemble + master
+  20 s of audio rendered in 0.700 s -> 3.50% of one core
+  [PASS] 16 voices under 15% of one core on this machine
+
+8) Granular layer: grains transposed -12 st
+  [PASS] 440 Hz in -> 220.043702 Hz out (expected 220 Hz)
+
+9) Formant choir: vowel A is brighter than vowel U
+  [PASS] energy above 1.2 kHz: A 0.066929 vs U 0.007957
+
+10) Choir vibrato: silent for 300 ms, then about +/-8 cents
+  [PASS] no vibrato in the first 280 ms (max 0.000000 cents)
+  [PASS] full vibrato after 1 s: 16.000439 cents peak to peak (expected ~16)
+
+11) Trance gate: alternating 1/16 steps
+  [PASS] open steps are 57.399873 dB louder than closed steps
+  [PASS] 16 ready-made gate patterns
+
+12) Bowshots
+  [PASS] holding C3 plays the phrase's first chord in C (4 notes)
+  [PASS] the held key waits silently (Bowshots plays instead)
+  [PASS] a per-note bend on the held key moves all 4 phrase notes by +2 st
+  [PASS] without Hold, letting go stops the phrase
+  [PASS] C + E held: the chord turns major (E4 instead of Eb4)
+  [PASS] a bend on a higher held key does not move the phrase (the lowest key leads)
+  [PASS] with Hold the phrase keeps playing after the key is released (now at beat 5.199333)
+  [PASS] with the song at beat 5, the chord under way (bar 2) joins in at once, in time
+  [PASS] Play with no key held plays the phrase in A
+  [PASS] Stop ends it
+  [PASS] Save as MIDI: a valid file with 98 notes over 4 passes (Flair on)
+  [PASS] Flair is repeatable: the same seed plays the same notes
+  [PASS] TEST Bowshots Melancholy renders (peak -8.397087 dBFS)
+  [PASS] TEST Bowshots Dark Pulse renders (peak -6.750023 dBFS)
+
+13) FX suite
+  [PASS] Distortion: active (difference 14.938266 dB re dry), finite, under the ceiling
+  [PASS] Phaser: active (difference -2.301538 dB re dry), finite, under the ceiling
+  [PASS] Chorus: active (difference 3.843608 dB re dry), finite, under the ceiling
+  [PASS] Delay: active (difference -9.432108 dB re dry), finite, under the ceiling
+  [PASS] Delay leaves a tail after the notes end
+  [PASS] Reverb: active (difference -1.014087 dB re dry), finite, under the ceiling
+  [PASS] Reverb leaves a tail after the notes end
+  [PASS] Compressor: active (difference 5.315945 dB re dry), finite, under the ceiling
+  [PASS] EQ: active (difference 4.109058 dB re dry), finite, under the ceiling
+  [PASS] changing the effect order 5 times while playing: no clicks (max step 0.070191)
+
+14) Mod matrix: LFO 1 -> pitch
+  [PASS] pitch sweeps 240.000175 cents peak to peak (expected 240)
+
+15) CPU: 16 voices + choir + granular + gate + all 7 effects
+  20 s of audio rendered in 1.136 s -> 5.68% of one core
+  [PASS] everything on, 16 voices: under 20% of one core on this machine
+
+ALL TESTS PASSED (0 failures)

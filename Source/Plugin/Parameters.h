@@ -1,0 +1,158 @@
+/*
+  ==============================================================================
+    Jousimies - Parameters.h
+
+    All automatable parameters (IDs are stable: presets and host automation
+    depend on them, never rename one). Values are stored in real units (Hz,
+    seconds, dB, cents) so .preset files are human-readable.
+  ==============================================================================
+*/
+#pragma once
+
+#include <juce_audio_processors/juce_audio_processors.h>
+#include "../DSP/JousimiesEngine.h"
+
+namespace jousimies
+{
+
+namespace ParamIDs
+{
+    // Engine A - oscillators
+    inline constexpr auto sawLevel     = "sawLevel";
+    inline constexpr auto subLevel     = "subLevel";
+    inline constexpr auto detune       = "detune";
+    inline constexpr auto drift        = "drift";
+    // Engine A - filter
+    inline constexpr auto cutoff       = "cutoff";
+    inline constexpr auto resonance    = "resonance";
+    inline constexpr auto keyTrack     = "keyTrack";
+    inline constexpr auto filterEnvAmt = "filterEnvAmt";
+    inline constexpr auto fAttack      = "fAttack";
+    inline constexpr auto fDecay       = "fDecay";
+    inline constexpr auto fSustain     = "fSustain";
+    inline constexpr auto fRelease     = "fRelease";
+    // Engine A - amp
+    inline constexpr auto ampAttack    = "ampAttack";
+    inline constexpr auto ampDecay     = "ampDecay";
+    inline constexpr auto ampSustain   = "ampSustain";
+    inline constexpr auto ampRelease   = "ampRelease";
+    inline constexpr auto velSens      = "velSens";
+    // Engine B - ensemble
+    inline constexpr auto ensMix       = "ensMix";
+    inline constexpr auto ensRate      = "ensRate";
+    inline constexpr auto ensDepth     = "ensDepth";
+    // Per-note expression
+    inline constexpr auto mpeEnabled   = "mpeEnabled";
+    inline constexpr auto bendRange    = "bendRange";
+    inline constexpr auto masterBend   = "masterBend";
+    inline constexpr auto atCutoff     = "atCutoff";
+    inline constexpr auto atVibrato    = "atVibrato";
+    inline constexpr auto timbreCutoff = "timbreCutoff";
+    inline constexpr auto vibratoRate  = "vibratoRate";
+    // Engine C - granular pad send
+    inline constexpr auto granMix      = "granMix";
+    inline constexpr auto grainSize    = "grainSize";
+    inline constexpr auto granPitch    = "granPitch";
+    inline constexpr auto granDensity  = "granDensity";
+    inline constexpr auto granSpread   = "granSpread";
+    // Engine C - formant choir
+    inline constexpr auto choirOn      = "choirOn";
+    inline constexpr auto vowelA       = "vowelA";
+    inline constexpr auto vowelB       = "vowelB";
+    inline constexpr auto vowelMorph   = "vowelMorph";
+    inline constexpr auto vowelLfoRate = "vowelLfoRate";
+    inline constexpr auto vowelLfoDepth= "vowelLfoDepth";
+    inline constexpr auto choirAir     = "choirAir";
+    inline constexpr auto choirTone    = "choirTone";
+    inline constexpr auto choirVibrato = "choirVibrato";
+    // XY pad
+    inline constexpr auto xyX          = "xyX";
+    inline constexpr auto xyY          = "xyY";
+    // Modulation (LFO n: "lfo1Shape" ..., matrix slot n: "mod1Src", "mod1Dst", "mod1Amt")
+    inline constexpr auto modEnvA      = "modEnvA";
+    inline constexpr auto modEnvD      = "modEnvD";
+    inline constexpr auto modEnvS      = "modEnvS";
+    inline constexpr auto modEnvR      = "modEnvR";
+    inline juce::String lfoShape (int i) { return "lfo" + juce::String (i + 1) + "Shape"; }
+    inline juce::String lfoRate  (int i) { return "lfo" + juce::String (i + 1) + "Rate"; }
+    inline juce::String lfoSync  (int i) { return "lfo" + juce::String (i + 1) + "Sync"; }
+    inline juce::String lfoDiv   (int i) { return "lfo" + juce::String (i + 1) + "Div"; }
+    inline juce::String modSrc   (int i) { return "mod" + juce::String (i + 1) + "Src"; }
+    inline juce::String modDst   (int i) { return "mod" + juce::String (i + 1) + "Dst"; }
+    inline juce::String modAmt   (int i) { return "mod" + juce::String (i + 1) + "Amt"; }
+    // Trance gate ("gateStep1" .. "gateStep16")
+    inline constexpr auto gateOn       = "gateOn";
+    inline constexpr auto gateDiv      = "gateDiv";
+    inline constexpr auto gateSteps    = "gateSteps";
+    inline constexpr auto gateDepth    = "gateDepth";
+    inline constexpr auto gateLength   = "gateLength";
+    inline constexpr auto gateSwing    = "gateSwing";
+    inline constexpr auto gateAttack   = "gateAttack";
+    inline constexpr auto gateRelease  = "gateRelease";
+    inline juce::String gateStep (int i) { return "gateStep" + juce::String (i + 1); }
+    // Bowshots
+    inline constexpr auto bowOn        = "bowOn";
+    inline constexpr auto bowPhrase    = "bowPhrase";
+    inline constexpr auto bowRate      = "bowRate";
+    inline constexpr auto bowSwell     = "bowSwell";
+    inline constexpr auto bowLegato    = "bowLegato";
+    inline constexpr auto bowOctave    = "bowOctave";
+    inline constexpr auto bowLatch     = "bowLatch";     // shown as "Hold" (keeps playing after you let go)
+    inline constexpr auto bowKey       = "bowKey";
+    inline constexpr auto bowScale     = "bowScale";
+    inline constexpr auto bowSwing     = "bowSwing";
+    inline constexpr auto bowLoose     = "bowLoose";
+    inline constexpr auto bowFlair     = "bowFlair";
+    inline constexpr auto bowSeed      = "bowSeed";
+    // Flair parts n = 1..4 (Fills, Variations, Re-bows, Breaths): "bowF1Every", "bowF1Len", "bowF1Pos", "bowF1Amt"
+    inline juce::String bowFlairEvery (int i) { return "bowF" + juce::String (i + 1) + "Every"; }
+    inline juce::String bowFlairLen   (int i) { return "bowF" + juce::String (i + 1) + "Len"; }
+    inline juce::String bowFlairPos   (int i) { return "bowF" + juce::String (i + 1) + "Pos"; }
+    inline juce::String bowFlairAmt   (int i) { return "bowF" + juce::String (i + 1) + "Amt"; }
+    // FX suite: IDs come from dsp::fx::kFxParams[].id and dsp::fx::kFxOnIds[]
+    // Master
+    inline constexpr auto spread       = "spread";
+    inline constexpr auto saturation   = "saturation";
+    inline constexpr auto outputGain   = "outputGain";
+}
+
+juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
+/** Caches raw parameter pointers so the audio thread can read them lock-free. */
+class ParameterReader
+{
+public:
+    explicit ParameterReader (juce::AudioProcessorValueTreeState& apvts);
+
+    /** Fills the engine parameter struct from the current parameter values. */
+    void read (dsp::EngineParameters& out) const noexcept;
+
+    bool mpeEnabled() const noexcept       { return mpe->load() > 0.5f; }
+    int  perNoteBendRange() const noexcept { return (int) std::lround (bend->load()); }
+    int  masterBendRange() const noexcept  { return (int) std::lround (masterBendRaw->load()); }
+
+private:
+    std::atomic<float>* get (juce::AudioProcessorValueTreeState& s, const juce::String& id);
+
+    std::atomic<float> *sawLevel, *subLevel, *detune, *drift, *cutoff, *resonance, *keyTrack, *filterEnvAmt,
+                       *fAttack, *fDecay, *fSustain, *fRelease, *ampAttack, *ampDecay, *ampSustain, *ampRelease,
+                       *velSens, *ensMix, *ensRate, *ensDepth, *mpe, *bend, *masterBendRaw, *atCutoff, *atVibrato,
+                       *timbreCutoff, *vibratoRate, *spread, *saturation, *outputGain;
+
+    std::atomic<float> *granMix, *grainSize, *granPitch, *granDensity, *granSpread,
+                       *choirOn, *vowelA, *vowelB, *vowelMorph, *vowelLfoRate, *vowelLfoDepth, *choirAir,
+                       *choirTone, *choirVibrato, *xyX, *xyY, *modEnvA, *modEnvD, *modEnvS, *modEnvR;
+    std::array<std::atomic<float>*, 2> lfoShape {}, lfoRate {}, lfoSync {}, lfoDiv {};
+    std::array<std::atomic<float>*, dsp::kNumModSlots> modSrc {}, modDst {}, modAmt {};
+
+    std::atomic<float> *gateOn, *gateDiv, *gateSteps, *gateDepth, *gateLength, *gateSwing, *gateAttack, *gateRelease;
+    std::array<std::atomic<float>*, dsp::kGateMaxSteps> gateStep {};
+    std::atomic<float> *bowOn, *bowPhrase, *bowRate, *bowSwell, *bowLegato, *bowOctave, *bowLatch,
+                       *bowKey, *bowScale, *bowSwing, *bowLoose, *bowFlair, *bowSeed;
+    std::array<std::atomic<float>*, 4> bowFEvery {}, bowFLen {}, bowFPos {}, bowFAmt {};
+
+    std::array<std::atomic<float>*, dsp::fx::kNumFxParams> fxValue {};
+    std::array<std::atomic<float>*, dsp::fx::kNumFx> fxOn {};
+};
+
+} // namespace jousimies

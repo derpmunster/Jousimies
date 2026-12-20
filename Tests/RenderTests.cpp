@@ -1,0 +1,800 @@
+/*
+  ==============================================================================
+    Jousimies - RenderTests.cpp
+
+    Headless test-bench (Stage 1 + Stage 2). Builds against Source/DSP only (no JUCE, no
+    host), renders listening examples to WAV and checks the behaviour that
+    matters most:
+
+      1. Solina-style chord render (listening test).
+      2. Per-note pitch bend independence: one note of a chord slides +12 st
+         like an FL Studio slide note; the other notes must not move at all.
+      3. +/-48 semitone per-note range, verified from the rendered audio.
+      4. Analog drift: two voices on the same note wander independently and stay
+         inside +/-4 cents (plus detune).
+      5. Voice stealing: 24 notes into 16 voices, newest notes always sound.
+      6. Limiter ceiling: output never exceeds -0.1 dBFS.
+      7. CPU: 16 voices + ensemble + master, realtime factor.
+      Stage 2:
+      8. Granular layer transposes -12 st.          9. Formant choir: A is brighter than U.
+     10. Choir vibrato is delayed, then +/-8 cents. 11. Trance gate: on/off steps, > 30 dB apart.
+     12. Bowshots: notes, major/minor from a held third, leading key's expression,
+         Hold, song sync (joining a chord under way), Play with no key, MIDI export.
+     13. FX suite: every effect is active and safe; reordering does not click.
+     14. LFO -> pitch through the mod matrix.     15. CPU with everything on.
+
+    Usage: JousimiesRenderTests [outputDir]
+  ==============================================================================
+*/
+
+#include "../Source/DSP/JousimiesEngine.h"
+#include "../Source/DSP/BowshotsMidi.h"
+
+#include <chrono>
+#include <filesystem>
+#include <cstdio>
+#include <fstream>
+#include <functional>
+#include <iterator>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+using namespace jousimies::dsp;
+
+namespace
+{
+constexpr double kSampleRate = 48000.0;
+int failures = 0;
+
+void check (bool ok, const std::string& what)
+{
+    std::printf ("  [%s] %s\n", ok ? "PASS" : "FAIL", what.c_str());
+    if (! ok) ++failures;
+}
+
+/** Minimal 32-bit float stereo WAV writer (keeps the tests dependency-free). */
+void writeWav (const std::string& path, const std::vector<float>& l, const std::vector<float>& r)
+{
+    std::ofstream f (path, std::ios::binary);
+    auto u32 = [&] (uint32_t v) { f.write (reinterpret_cast<const char*> (&v), 4); };
+    auto u16 = [&] (uint16_t v) { f.write (reinterpret_cast<const char*> (&v), 2); };
+    const uint32_t frames = (uint32_t) l.size(), dataBytes = frames * 2 * 4;
+    f.write ("RIFF", 4); u32 (36 + dataBytes); f.write ("WAVE", 4);
+    f.write ("fmt ", 4); u32 (16); u16 (3); u16 (2); u32 ((uint32_t) kSampleRate);
+    u32 ((uint32_t) kSampleRate * 8); u16 (8); u16 (32);
+    f.write ("data", 4); u32 (dataBytes);
+    for (uint32_t i = 0; i < frames; ++i) { f.write ((const char*) &l[i], 4); f.write ((const char*) &r[i], 4); }
+}
+
+#ifndef JOUSIMIES_PRESET_DIR
+ #define JOUSIMIES_PRESET_DIR "Presets"
+#endif
+
+/** Loads a factory .preset file (real-unit values) into engine parameters, using
+    the same mapping as Source/Plugin/Parameters.cpp (ParameterReader::read).
+    Tiny ad-hoc parser so the test-bench needs no XML library. */
+EngineParameters loadPreset (const std::string& name, uint32_t* fxOrderOut = nullptr)
+{
+    std::ifstream f (std::string (JOUSIMIES_PRESET_DIR) + "/" + name + ".preset");
+    if (! f) { std::printf ("  !! cannot open preset %s\n", name.c_str()); ++failures; return {}; }
+    const std::string text ((std::istreambuf_iterator<char> (f)), std::istreambuf_iterator<char>());
+
+    std::map<std::string, float> values;
+    for (size_t pos = text.find ("<Param id=\""); pos != std::string::npos; pos = text.find ("<Param id=\"", pos + 1))
+    {
+        const size_t idStart = pos + 11, idEnd = text.find ('"', idStart);
+        const size_t v = text.find ("value=\"", idEnd);
+        values[text.substr (idStart, idEnd - idStart)] = std::stof (text.substr (v + 7));
+    }
+    auto value = [&] (const std::string& id, float fallback) { auto it = values.find (id); return it != values.end() ? it->second : fallback; };
+    auto ivalue = [&] (const std::string& id, int fallback) { return (int) std::lround (value (id, (float) fallback)); };
+
+    EngineParameters p;
+    auto& a = p.engineA;
+    a.sawLevel = value ("sawLevel", a.sawLevel);         a.subLevel = value ("subLevel", a.subLevel);
+    a.detuneCents = value ("detune", a.detuneCents);     a.driftAmount = value ("drift", a.driftAmount);
+    a.cutoffHz = value ("cutoff", a.cutoffHz);           a.resonance = value ("resonance", a.resonance);
+    a.keyTrack = value ("keyTrack", a.keyTrack);         a.filterEnvOctaves = value ("filterEnvAmt", a.filterEnvOctaves);
+    a.filtAttack = value ("fAttack", a.filtAttack);      a.filtDecay = value ("fDecay", a.filtDecay);
+    a.filtSustain = value ("fSustain", a.filtSustain);   a.filtRelease = value ("fRelease", a.filtRelease);
+    a.ampAttack = value ("ampAttack", a.ampAttack);      a.ampDecay = value ("ampDecay", a.ampDecay);
+    a.ampSustain = value ("ampSustain", a.ampSustain);   a.ampRelease = value ("ampRelease", a.ampRelease);
+    a.velocitySens = value ("velSens", a.velocitySens);
+    p.ensemble.mix = value ("ensMix", p.ensemble.mix);   p.ensemble.rateHz = value ("ensRate", p.ensemble.rateHz);
+    p.ensemble.depthMs = value ("ensDepth", p.ensemble.depthMs);
+    auto& e = p.expression;
+    e.pressureToCutoffOct = value ("atCutoff", e.pressureToCutoffOct);
+    e.pressureToVibratoCents = value ("atVibrato", e.pressureToVibratoCents);
+    e.timbreToCutoffOct = value ("timbreCutoff", e.timbreToCutoffOct);
+    e.vibratoRateHz = value ("vibratoRate", e.vibratoRateHz);
+    e.voiceSpread = value ("spread", e.voiceSpread);
+    e.choirVibratoCents = value ("choirVibrato", e.choirVibratoCents);
+    p.master.driveDb = value ("saturation", p.master.driveDb);
+    p.master.outputGainDb = value ("outputGain", p.master.outputGainDb);
+
+    auto& L = p.layers;
+    L.granularMix = value ("granMix", L.granularMix);         L.grainSeconds = value ("grainSize", L.grainSeconds);
+    L.granularPitch = value ("granPitch", L.granularPitch);   L.granularDensity = value ("granDensity", L.granularDensity);
+    L.granularSpread = value ("granSpread", L.granularSpread);
+    L.choirOn = value ("choirOn", 0) > 0.5f;
+    L.vowelA = (Vowel) std::clamp (ivalue ("vowelA", (int) L.vowelA), 0, 4);
+    L.vowelB = (Vowel) std::clamp (ivalue ("vowelB", (int) L.vowelB), 0, 4);
+    L.vowelMorph = value ("vowelMorph", L.vowelMorph);       L.vowelLfoRateHz = value ("vowelLfoRate", L.vowelLfoRateHz);
+    L.vowelLfoDepth = value ("vowelLfoDepth", L.vowelLfoDepth); L.choirAir = value ("choirAir", L.choirAir);
+    L.choirToneHz = value ("choirTone", L.choirToneHz);       L.xyX = value ("xyX", L.xyX);  L.xyY = value ("xyY", L.xyY);
+
+    for (int i = 0; i < 2; ++i)
+    {
+        const std::string n = "lfo" + std::to_string (i + 1);
+        auto& lp = p.lfo[(size_t) i];
+        lp.shape = (LfoShape) std::clamp (ivalue (n + "Shape", (int) lp.shape), 0, (int) LfoShape::count - 1);
+        lp.rateHz = value (n + "Rate", lp.rateHz);
+        lp.sync = value (n + "Sync", 0) > 0.5f;
+        lp.syncDiv = ivalue (n + "Div", lp.syncDiv);
+    }
+    auto& m = p.modulation;
+    m.modEnvAttack = value ("modEnvA", m.modEnvAttack);   m.modEnvDecay = value ("modEnvD", m.modEnvDecay);
+    m.modEnvSustain = value ("modEnvS", m.modEnvSustain); m.modEnvRelease = value ("modEnvR", m.modEnvRelease);
+    for (int i = 0; i < kNumModSlots; ++i)
+    {
+        const std::string n = "mod" + std::to_string (i + 1);
+        m.matrix[(size_t) i].source = (ModSource) std::clamp (ivalue (n + "Src", 0), 0, kNumModSources - 1);
+        m.matrix[(size_t) i].dest   = (ModDest)   std::clamp (ivalue (n + "Dst", 0), 0, kNumModDests - 1);
+        m.matrix[(size_t) i].amount = value (n + "Amt", 0.0f);
+    }
+
+    auto& gt = p.gate;
+    gt.on = value ("gateOn", 0) > 0.5f;            gt.division = ivalue ("gateDiv", gt.division);
+    gt.steps = ivalue ("gateSteps", gt.steps);     gt.depth = value ("gateDepth", gt.depth);
+    gt.length = value ("gateLength", gt.length);   gt.swing = value ("gateSwing", gt.swing);
+    gt.attackMs = value ("gateAttack", gt.attackMs); gt.releaseMs = value ("gateRelease", gt.releaseMs);
+    for (int i = 0; i < kGateMaxSteps; ++i) gt.levels[(size_t) i] = value ("gateStep" + std::to_string (i + 1), gt.levels[(size_t) i]);
+
+    auto& b = p.bowshots;
+    b.on = value ("bowOn", 0) > 0.5f ? 1 : 0;      b.phrase = ivalue ("bowPhrase", 0);
+    b.speed = ivalue ("bowRate", 1);               b.swell = value ("bowSwell", 0.6f);
+    b.length = value ("bowLegato", 0.95f);         b.octave = ivalue ("bowOctave", 0);
+    b.hold = value ("bowLatch", 0) > 0.5f ? 1 : 0; b.key = ivalue ("bowKey", 0) - 1;
+    b.scale = ivalue ("bowScale", 0);              b.swing = ivalue ("bowSwing", -1);
+    b.loose = value ("bowLoose", 0) > 0.5f ? 1 : 0; b.flair = value ("bowFlair", 0) > 0.5f ? 1 : 0;
+    b.seed = std::max (1, ivalue ("bowSeed", 1));
+
+    for (int i = 0; i < fx::kNumFxParams; ++i) p.fx.v[(size_t) i] = value (fx::kFxParams[i].id, fx::kFxParams[i].def);
+    for (int fxi = 0; fxi < fx::kNumFx; ++fxi)
+        if (fx::kFxMixParam[fxi] >= 0 && value (fx::kFxOnIds[fxi], 0.0f) < 0.5f)
+            p.fx.v[(size_t) fx::kFxMixParam[fxi]] = 0.0f;
+    {
+        const auto at = text.find ("fxOrder=\"");
+        p.fx.order = at != std::string::npos ? (uint32_t) std::stoul (text.substr (at + 9)) : fx::packOrder (fx::kFxDefault);
+        if (fxOrderOut != nullptr) *fxOrderOut = p.fx.order;
+    }
+    return p;
+}
+
+EngineParameters solinaPreset() { return loadPreset ("Solina Strings 77"); }
+
+/** A dry, clean, drift-free patch for measuring pitch from audio. */
+EngineParameters measurementPreset()
+{
+    EngineParameters p;
+    auto& a = p.engineA;
+    a.sawLevel = 1.0f; a.subLevel = 0.0f; a.detuneCents = 0.0f; a.driftAmount = 0.0f;
+    a.cutoffHz = 400.0f; a.keyTrack = 1.0f; a.filterEnvOctaves = 0.0f; a.resonance = 0.0f;
+    a.velocitySens = 0.0f; a.ampAttack = 0.005f; a.ampSustain = 1.0f;
+    p.ensemble.mix = 0.0f;
+    p.layers.granularMix = 0.0f;
+    p.master.driveDb = 0.0f;
+    p.expression.voiceSpread = 0.0f;
+    return p;
+}
+
+/** Renders `seconds` of audio, calling `onTick(timeSeconds)` every control block. */
+void render (JousimiesEngine& e, double seconds, std::vector<float>& L, std::vector<float>& R,
+             const std::function<void (double)>& onTick = {})
+{
+    const int total = (int) (seconds * kSampleRate);
+    const size_t start = L.size();
+    L.resize (start + (size_t) total);
+    R.resize (start + (size_t) total);
+
+    for (int pos = 0; pos < total; pos += kControlBlock)
+    {
+        const int n = std::min (kControlBlock, total - pos);
+        if (onTick) onTick ((double) (start + (size_t) pos) / kSampleRate);
+        e.render (L.data() + start + pos, R.data() + start + pos, n);
+    }
+}
+
+/** Frequency estimate from rising zero crossings with linear interpolation. */
+double estimateFrequency (const std::vector<float>& x, size_t from, size_t to)
+{
+    double first = -1, last = -1;
+    int crossings = 0;
+    for (size_t i = from + 1; i < to; ++i)
+    {
+        if (x[i - 1] < 0.0f && x[i] >= 0.0f)
+        {
+            const double t = (double) (i - 1) + (double) (-x[i - 1]) / (double) (x[i] - x[i - 1]);
+            if (first < 0) first = t; else ++crossings;
+            last = t;
+        }
+    }
+    return crossings > 0 ? kSampleRate * crossings / (last - first) : 0.0;
+}
+
+double centsBetween (double f, double ref) { return 1200.0 * std::log2 (f / ref); }
+
+} // namespace
+
+int main (int argc, char** argv)
+{
+    const std::string outDir = argc > 1 ? argv[1] : ".";
+    {
+        std::error_code ec;
+        std::filesystem::create_directories (outDir, ec);
+    }
+    std::printf ("Jousimies render tests (Stage 1 + 2)\n");
+
+    //==========================================================================
+    std::printf ("\n1) Solina chord render\n");
+    {
+        JousimiesEngine e;
+        e.prepare (kSampleRate);
+        e.setParameters (solinaPreset(), true);
+        std::vector<float> L, R;
+
+        // A slow progression: Cmaj7 -> Am9 -> Fmaj7 -> G6, each 3 s, then release.
+        const int chords[4][5] = { { 48, 55, 59, 64, 67 }, { 45, 52, 59, 60, 64 },
+                                   { 41, 48, 57, 60, 64 }, { 43, 50, 59, 62, 64 } };
+        NoteKey key = 1;
+        for (auto& chord : chords)
+        {
+            std::vector<NoteKey> keys;
+            for (int note : chord) { e.noteOn (key, note, 0.8f); keys.push_back (key++); }
+            render (e, 2.8, L, R);
+            for (auto k : keys) e.noteOff (k);
+            render (e, 0.2, L, R);
+        }
+        render (e, 2.5, L, R);
+
+        float peak = 0.0f;
+        for (size_t i = 0; i < L.size(); ++i) peak = std::max ({ peak, std::abs (L[i]), std::abs (R[i]) });
+        writeWav (outDir + "/01_solina_strings_77_chords.wav", L, R);
+        check (peak > 0.05f && peak <= dbToGain (-0.1f) + 1e-6f, "chord render has signal and respects -0.1 dBFS (peak " + std::to_string (20 * std::log10 (peak)) + " dBFS)");
+
+        // Stereo width from the ensemble: L/R correlation clearly below 1.
+        double sLR = 0, sLL = 0, sRR = 0;
+        for (size_t i = 0; i < L.size(); ++i) { sLR += L[i] * R[i]; sLL += L[i] * L[i]; sRR += R[i] * R[i]; }
+        const double corr = sLR / std::sqrt (sLL * sRR);
+        check (corr < 0.9 && corr > 0.0, "ensemble produces mono-compatible stereo width (L/R correlation " + std::to_string (corr) + ")");
+    }
+
+    //==========================================================================
+    std::printf ("\n1b) Vapor Strings + per-note pressure swell (listening examples)\n");
+    {
+        JousimiesEngine e;
+        e.prepare (kSampleRate);
+        e.setParameters (loadPreset ("Vapor Strings"), true);
+        std::vector<float> L, R;
+        const int chord[] = { 45, 52, 57, 60, 64 };
+        for (int i = 0; i < 5; ++i) e.noteOn (200 + i, chord[i], 0.7f);
+        // Top note (E4) gets an MPE-style pressure swell: brighter + vibrato, others untouched.
+        render (e, 7.0, L, R, [&] (double t)
+        {
+            const float pr = t < 2.0 ? 0.0f : (float) std::min (1.0, std::sin ((t - 2.0) / 4.0 * 3.14159));
+            e.setNotePressure (204, std::max (0.0f, pr));
+        });
+        for (int i = 0; i < 5; ++i) e.noteOff (200 + i);
+        render (e, 3.5, L, R);
+        writeWav (outDir + "/03_vapor_strings_pressure_swell_top_note.wav", L, R);
+        float peak = 0.0f;
+        for (float v : L) peak = std::max (peak, std::abs (v));
+        check (peak > 0.05f, "Vapor Strings renders (peak " + std::to_string (20 * std::log10 (peak)) + " dBFS)");
+    }
+
+    //==========================================================================
+    std::printf ("\n2) Per-note pitch bend independence (FL-style slide on one chord note)\n");
+    {
+        JousimiesEngine e;
+        e.prepare (kSampleRate);
+        e.setParameters (solinaPreset(), true);
+        std::vector<float> L, R;
+
+        e.noteOn (101, 60, 0.8f);   // C4  - must stay put
+        e.noteOn (102, 64, 0.8f);   // E4  - slides up an octave and back
+        e.noteOn (103, 67, 0.8f);   // G4  - must stay put
+
+        double maxDevOthers = 0.0, maxBend = 0.0;
+        render (e, 5.0, L, R, [&] (double t)
+        {
+            // Slide: 1.0 -> 2.0 s up to +12, hold, 3.0 -> 3.5 s back to 0
+            float bend = 0.0f;
+            if (t >= 1.0 && t < 2.0)      bend = (float) (12.0 * (t - 1.0));
+            else if (t >= 2.0 && t < 3.0) bend = 12.0f;
+            else if (t >= 3.0 && t < 3.5) bend = (float) (12.0 * (1.0 - (t - 3.0) / 0.5));
+            e.setNotePitchBend (102, bend);
+
+            if (auto* v1 = e.getVoiceForKey (101)) maxDevOthers = std::max (maxDevOthers, (double) std::abs (v1->getCurrentPitch() - 60.0f));
+            if (auto* v3 = e.getVoiceForKey (103)) maxDevOthers = std::max (maxDevOthers, (double) std::abs (v3->getCurrentPitch() - 67.0f));
+            if (auto* v2 = e.getVoiceForKey (102)) maxBend = std::max (maxBend, (double) v2->getCurrentPitch() - 64.0);
+        });
+        e.noteOff (101); e.noteOff (102); e.noteOff (103);
+        render (e, 2.0, L, R);
+        writeWav (outDir + "/02_per_note_slide_E4_up_octave.wav", L, R);
+
+        check (maxDevOthers == 0.0, "C4 and G4 did not move while E4 slid (max deviation " + std::to_string (maxDevOthers) + " st)");
+        check (std::abs (maxBend - 12.0) < 0.05, "E4 reached +12 st (" + std::to_string (maxBend) + ")");
+    }
+
+    //==========================================================================
+    std::printf ("\n3) +/-48 semitone per-note range, measured from audio\n");
+    {
+        for (float bend : { 48.0f, 24.0f, 7.0f, -12.0f, -36.0f, -48.0f })
+        {
+            JousimiesEngine e;
+            e.prepare (kSampleRate);
+            e.setParameters (measurementPreset(), true);
+            std::vector<float> L, R;
+            const int note = 60;
+            e.noteOn (7, note, 1.0f, NoteExpression { bend });
+            render (e, 0.6, L, R);
+
+            const double expected = 440.0 * std::pow (2.0, (note + bend - 69.0) / 12.0);
+            const double measured = estimateFrequency (L, (size_t) (0.2 * kSampleRate), L.size());
+            const double cents = centsBetween (measured, expected);
+            char buf[160];
+            std::snprintf (buf, sizeof buf, "bend %+5.1f st -> %8.2f Hz (expected %8.2f Hz, %+.2f cents)", bend, measured, expected, cents);
+            check (std::abs (cents) < 3.0, buf);
+        }
+
+        // Two notes, opposite bends at the same time.
+        JousimiesEngine e;
+        auto p = measurementPreset();
+        e.prepare (kSampleRate);
+        e.setParameters (p, true);
+        e.noteOn (1, 60, 1.0f);
+        e.noteOn (2, 60, 1.0f);
+        std::vector<float> L, R;
+        render (e, 0.3, L, R, [&] (double) { e.setNotePitchBend (1, 12.0f); e.setNotePitchBend (2, -12.0f); });
+        auto* v1 = e.getVoiceForKey (1);
+        auto* v2 = e.getVoiceForKey (2);
+        check (v1 && v2 && std::abs (v1->getCurrentPitch() - 72.0f) < 0.01f && std::abs (v2->getCurrentPitch() - 48.0f) < 0.01f,
+               "two voices on the same key bend in opposite directions simultaneously");
+    }
+
+    //==========================================================================
+    std::printf ("\n4) Analog drift: per-voice random walk\n");
+    {
+        JousimiesEngine e;
+        auto p = solinaPreset();
+        p.engineA.driftAmount = 1.0f;
+        p.engineA.detuneCents = 0.0f;
+        e.prepare (kSampleRate);
+        e.setParameters (p, true);
+        e.noteOn (1, 57, 1.0f);
+        e.noteOn (2, 57, 1.0f);
+        std::vector<float> L, R;
+        double maxAbs = 0.0, maxDiff = 0.0, sumProd = 0, sumA = 0, sumB = 0;
+        const double ref = 220.0;
+        render (e, 20.0, L, R, [&] (double)
+        {
+            if (e.getVoiceForKey (1)->getDebugFrequency() <= 0.0f) return;   // before first block
+            const double a = centsBetween (e.getVoiceForKey (1)->getDebugFrequency(), ref);
+            const double b = centsBetween (e.getVoiceForKey (2)->getDebugFrequency(), ref);
+            maxAbs  = std::max ({ maxAbs, std::abs (a), std::abs (b) });
+            maxDiff = std::max (maxDiff, std::abs (a - b));
+            sumProd += a * b; sumA += a * a; sumB += b * b;
+        });
+        const double corr = sumProd / std::sqrt (sumA * sumB + 1e-12);
+        check (maxAbs <= 4.05, "drift stays within +/-4 cents (max " + std::to_string (maxAbs) + ")");
+        check (maxDiff > 1.0, "two voices drift apart (max difference " + std::to_string (maxDiff) + " cents)");
+        check (std::abs (corr) < 0.8, "voice drifts are uncorrelated - not a shared LFO (corr " + std::to_string (corr) + ")");
+    }
+
+    //==========================================================================
+    std::printf ("\n5) Voice allocation & stealing\n");
+    {
+        JousimiesEngine e;
+        e.prepare (kSampleRate);
+        e.setParameters (solinaPreset(), true);
+        std::vector<float> L, R;
+        for (int i = 0; i < 24; ++i)
+        {
+            e.noteOn (1000 + i, 36 + i * 2, 0.8f);
+            render (e, 0.05, L, R);
+        }
+        render (e, 0.2, L, R);
+        check (e.getNumActiveVoices() == 16, "polyphony capped at 16 voices (" + std::to_string (e.getNumActiveVoices()) + ")");
+        bool newestPresent = true;
+        for (int i = 8; i < 24; ++i) newestPresent &= (e.getVoiceForKey (1000 + i) != nullptr);
+        check (newestPresent, "the 16 newest notes are the ones sounding (last-note priority)");
+
+        // No click from stealing: largest sample-to-sample jump stays small.
+        float maxJump = 0.0f;
+        for (size_t i = 1; i < L.size(); ++i) maxJump = std::max (maxJump, std::abs (L[i] - L[i - 1]));
+        check (maxJump < 0.25f, "no hard discontinuities while stealing (max step " + std::to_string (maxJump) + ")");
+        writeWav (outDir + "/05_voice_stealing_24_notes.wav", L, R);
+    }
+
+    //==========================================================================
+    std::printf ("\n6) Limiter ceiling under abuse\n");
+    {
+        JousimiesEngine e;
+        auto p = solinaPreset();
+        p.master.driveDb = 12.0f;
+        p.master.outputGainDb = 6.0f;
+        e.prepare (kSampleRate);
+        e.setParameters (p, true);
+        for (int i = 0; i < 16; ++i) e.noteOn (i + 1, 36 + i, 1.0f);
+        std::vector<float> L, R;
+        render (e, 2.0, L, R);
+        float peak = 0.0f;
+        for (size_t i = 0; i < L.size(); ++i) peak = std::max ({ peak, std::abs (L[i]), std::abs (R[i]) });
+        check (peak <= dbToGain (-0.1f) + 1e-6f, "peak " + std::to_string (20 * std::log10 (peak)) + " dBFS <= -0.1 dBFS");
+    }
+
+    //==========================================================================
+    std::printf ("\n7) CPU: 16 voices + ensemble + master\n");
+    {
+        JousimiesEngine e;
+        e.prepare (kSampleRate);
+        e.setParameters (solinaPreset(), true);
+        for (int i = 0; i < 16; ++i) e.noteOn (i + 1, 40 + i * 2, 0.8f);
+        std::vector<float> L (512), R (512);
+        const int blocks = (int) (20.0 * kSampleRate / 512);
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int b = 0; b < blocks; ++b) e.render (L.data(), R.data(), 512);
+        const double secs = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
+        const double load = 100.0 * secs / 20.0;
+        std::printf ("  20 s of audio rendered in %.3f s -> %.2f%% of one core\n", secs, load);
+        check (load < 15.0, "16 voices under 15% of one core on this machine");
+    }
+
+
+    //==========================================================================
+    std::printf ("\n8) Granular layer: grains transposed -12 st\n");
+    {
+        GranularLayer gr;
+        gr.prepare ((float) kSampleRate, 0x1234u);
+        GranularParams gp;
+        gp.pitchSemis = -12.0f; gp.scatterCents = 0.0f; gp.stereoWidth = 0.0f; gp.sizeJitter = 0.0f; gp.positionSeconds = 0.3f;
+        gr.setParameters (gp);
+        std::vector<float> outL;
+        double phase = 0.0;
+        for (int pos = 0; pos < (int) (3.0 * kSampleRate); pos += kControlBlock)
+        {
+            float inL[kControlBlock], inR[kControlBlock], oL[kControlBlock] = {}, oR[kControlBlock] = {};
+            for (int i = 0; i < kControlBlock; ++i) { inL[i] = inR[i] = 0.5f * (float) std::sin (phase); phase += 2.0 * 3.14159265358979 * 440.0 / kSampleRate; }
+            gr.process (inL, inR, oL, oR, kControlBlock, true);
+            outL.insert (outL.end(), oL, oL + kControlBlock);
+        }
+        const double fq = estimateFrequency (outL, (size_t) (1.0 * kSampleRate), outL.size());
+        check (std::abs (centsBetween (fq, 220.0)) < 15.0, "440 Hz in -> " + std::to_string (fq) + " Hz out (expected 220 Hz)");
+    }
+
+    //==========================================================================
+    auto choirOnly = [] (Vowel v)
+    {
+        auto p = measurementPreset();
+        p.engineA.cutoffHz = 9000.0f;
+        p.layers.choirOn = true; p.layers.xyY = 1.0f; p.layers.xyX = 0.0f;
+        p.layers.vowelA = v; p.layers.vowelB = v; p.layers.vowelMorph = 0.0f; p.layers.vowelLfoDepth = 0.0f;
+        p.layers.choirAir = 0.0f; p.layers.choirToneHz = 12000.0f;
+        return p;
+    };
+    auto highFraction = [] (const std::vector<float>& x, size_t from)
+    {
+        // energy above ~1.2 kHz (two one-pole highpasses) over total energy
+        const float a = 1.0f - std::exp (-2.0f * 3.14159265f * 1200.0f / (float) kSampleRate);
+        float lp1 = 0, lp2 = 0; double hi = 0, all = 0;
+        for (size_t i = 0; i < x.size(); ++i)
+        {
+            lp1 += a * (x[i] - lp1); const float h1 = x[i] - lp1;
+            lp2 += a * (h1 - lp2);   const float h2 = h1 - lp2;
+            if (i >= from) { hi += h2 * h2; all += x[i] * x[i]; }
+        }
+        return hi / std::max (1e-12, all);
+    };
+
+    std::printf ("\n9) Formant choir: vowel A is brighter than vowel U\n");
+    {
+        double frac[2] = {};
+        int k = 0;
+        for (Vowel v : { Vowel::A, Vowel::U })
+        {
+            JousimiesEngine e;
+            e.prepare (kSampleRate);
+            e.setParameters (choirOnly (v), true);
+            std::vector<float> L, R;
+            for (int n : { 48, 55, 60 }) e.noteOn (n, n, 0.9f);
+            render (e, 1.5, L, R);
+            frac[k++] = highFraction (L, (size_t) (0.5 * kSampleRate));
+        }
+        check (frac[0] > 1.5 * frac[1], "energy above 1.2 kHz: A " + std::to_string (frac[0]) + " vs U " + std::to_string (frac[1]));
+    }
+
+    //==========================================================================
+    std::printf ("\n10) Choir vibrato: silent for 300 ms, then about +/-8 cents\n");
+    {
+        auto p = choirOnly (Vowel::A);
+        p.expression.choirVibratoCents = 8.0f;
+        JousimiesEngine e;
+        e.prepare (kSampleRate);
+        e.setParameters (p, true);
+        e.noteOn (1, 57, 0.9f);
+        std::vector<float> L, R;
+        double earlyMax = 0.0, lateMin = 1e9, lateMax = -1e9;
+        render (e, 2.0, L, R, [&] (double t)
+        {
+            auto* v = e.getVoiceForKey (1);
+            if (v == nullptr || v->getDebugFrequency() <= 0.0f) return;
+            const double c = centsBetween (v->getDebugFrequency(), 220.0);
+            if (t > 0.02 && t < 0.28) earlyMax = std::max (earlyMax, std::abs (c));
+            if (t > 1.0) { lateMin = std::min (lateMin, c); lateMax = std::max (lateMax, c); }
+        });
+        check (earlyMax < 1.0, "no vibrato in the first 280 ms (max " + std::to_string (earlyMax) + " cents)");
+        check (lateMax - lateMin > 12.0 && lateMax - lateMin < 20.0, "full vibrato after 1 s: " + std::to_string (lateMax - lateMin) + " cents peak to peak (expected ~16)");
+    }
+
+    //==========================================================================
+    std::printf ("\n11) Trance gate: alternating 1/16 steps\n");
+    {
+        auto p = measurementPreset();
+        p.gate.on = true; p.gate.division = 2; p.gate.steps = 16; p.gate.depth = 1.0f; p.gate.length = 1.0f;
+        p.gate.swing = 0.0f; p.gate.attackMs = 1.0f; p.gate.releaseMs = 1.0f;
+        for (int i = 0; i < kGateMaxSteps; ++i) p.gate.levels[(size_t) i] = (i % 2 == 0) ? 1.0f : 0.0f;
+        JousimiesEngine e;
+        e.prepare (kSampleRate);
+        e.setParameters (p, true);
+        e.setTransport (120.0, 0.0, false);
+        e.noteOn (1, 60, 1.0f);
+        std::vector<float> L, R;
+        render (e, 2.0, L, R);
+        const size_t step = (size_t) (0.125 * kSampleRate);
+        double on = 0, off = 0; int nOn = 0, nOff = 0;
+        for (size_t k = 4; k < 15; ++k)
+        {
+            double s = 0;
+            const size_t a = k * step + step / 5, b = (k + 1) * step - step / 5;
+            for (size_t i = a; i < b; ++i) s += L[i] * L[i];
+            s = std::sqrt (s / (double) (b - a));
+            if (k % 2 == 0) { on += s; ++nOn; } else { off += s; ++nOff; }
+        }
+        const double ratioDb = 20.0 * std::log10 ((on / nOn) / std::max (1e-9, off / nOff));
+        check (ratioDb > 30.0, "open steps are " + std::to_string (ratioDb) + " dB louder than closed steps");
+        check (kNumGatePatterns >= 16, std::to_string (kNumGatePatterns) + " ready-made gate patterns");
+    }
+
+    //==========================================================================
+    std::printf ("\n12) Bowshots\n");
+    {
+        auto bowPreset = []
+        {
+            auto p = measurementPreset();
+            p.engineA.ampRelease = 0.05f;
+            p.bowshots.on = 1; p.bowshots.phrase = 0; p.bowshots.length = 1.0f; p.bowshots.swell = 0.5f;
+            return p;
+        };
+        auto bowNotesNow = [] (JousimiesEngine& e)
+        {
+            std::multiset<int> s;
+            for (auto& v : e.getVoices()) if (v.isActive() && v.isHeld() && v.getKey() >= BowshotsPlayer::kKeyBase) s.insert (v.getNote());
+            return s;
+        };
+        auto expectedAt = [] (const BowSettings& s, int rootPc, int minor, double beat)
+        {
+            std::multiset<int> out;
+            for (auto& n : bowPassNotes (s, rootPc, minor, 0)) if (n.at <= beat + 1e-6 && n.at + n.len > beat + 1e-6) out.insert (n.note);
+            return out;
+        };
+
+        {   // a) the first chord, from the held key; the key itself stays silent
+            const auto p = bowPreset();
+            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            e.noteOn (1, 48, 0.9f);
+            std::vector<float> L, R;
+            render (e, 0.1, L, R);
+            check (bowNotesNow (e) == expectedAt (p.bowshots, 0, -1, 0.0), "holding C3 plays the phrase's first chord in C (" + std::to_string (bowNotesNow (e).size()) + " notes)");
+            check (e.getVoiceForKey (1) == nullptr, "the held key waits silently (Bowshots plays instead)");
+
+            // c) the leading key's per-note bend reaches every note
+            e.setNotePitchBend (1, 2.0f);
+            render (e, 0.1, L, R);
+            bool allBent = true; int count = 0;
+            for (auto& v : e.getVoices())
+                if (v.isActive() && v.isHeld() && v.getKey() >= BowshotsPlayer::kKeyBase)
+                { ++count; allBent &= std::abs (v.getCurrentPitch() - (float) v.getNote() - 2.0f) < 0.02f; }
+            check (count > 0 && allBent, "a per-note bend on the held key moves all " + std::to_string (count) + " phrase notes by +2 st");
+
+            // d) without Hold, letting go stops the phrase
+            e.noteOff (1);
+            render (e, 0.3, L, R);
+            check (bowNotesNow (e).empty() && e.getBowshotsPosition() < 0.0f, "without Hold, letting go stops the phrase");
+        }
+        {   // b) a held major third turns the minor phrase major (Mixolydian)
+            const auto p = bowPreset();
+            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            e.noteOn (1, 48, 0.9f); e.noteOn (2, 52, 0.9f);
+            std::vector<float> L, R;
+            render (e, 0.1, L, R);
+            const auto now = bowNotesNow (e);
+            check (now == expectedAt (p.bowshots, 0, 0, 0.0) && now.count (64) == 1 && now.count (63) == 0, "C + E held: the chord turns major (E4 instead of Eb4)");
+
+            // only the lowest key leads: a bend on E does nothing
+            e.setNotePitchBend (2, 5.0f);
+            render (e, 0.05, L, R);
+            bool unbent = true;
+            for (auto& v : e.getVoices()) if (v.isActive() && v.getKey() >= BowshotsPlayer::kKeyBase) unbent &= std::abs (v.getCurrentPitch() - (float) v.getNote()) < 0.02f;
+            check (unbent, "a bend on a higher held key does not move the phrase (the lowest key leads)");
+        }
+        {   // e) Hold keeps it playing
+            auto p = bowPreset(); p.bowshots.hold = 1;
+            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            e.noteOn (1, 48, 0.9f);
+            std::vector<float> L, R;
+            render (e, 0.1, L, R);
+            e.noteOff (1);
+            render (e, 2.5, L, R);
+            check (! bowNotesNow (e).empty() && e.getBowshotsPosition() > 4.0f, "with Hold the phrase keeps playing after the key is released (now at beat " + std::to_string (e.getBowshotsPosition()) + ")");
+        }
+        {   // f) following the song: joining at beat 5 plays bar 2's chord at once
+            const auto p = bowPreset();
+            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 5.0, true);
+            e.noteOn (1, 48, 0.9f);
+            std::vector<float> L, R;
+            render (e, 0.05, L, R);
+            check (bowNotesNow (e) == expectedAt (p.bowshots, 0, -1, 5.0) && std::abs (e.getBowshotsPosition() - 5.1f) < 0.05f,
+                   "with the song at beat 5, the chord under way (bar 2) joins in at once, in time");
+        }
+        {   // g) Play with no key: the phrase plays in A
+            const auto p = bowPreset();
+            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
+            std::vector<float> L, R;
+            render (e, 0.1, L, R);
+            check (bowNotesNow (e) == expectedAt (p.bowshots, 9, -1, 0.0), "Play with no key held plays the phrase in A");
+            e.setBowshotsDeck (BowshotsPlayer::kDeckStop);
+            render (e, 0.1, L, R);
+            check (bowNotesNow (e).empty(), "Stop ends it");
+        }
+        {   // h) MIDI export
+            BowSettings s; s.on = 1; s.phrase = 1; s.flair = 1;
+            const auto ev = bowNotes (s, 0, -1, 4);
+            const auto file = bowMidiFile (ev, 120.0, "test");
+            int noteOns = 0;
+            for (size_t i = 0; i + 2 < file.size(); ++i) if (file[i] == 0x90) ++noteOns;
+            check (file.size() > 22 && file[0] == 'M' && file[1] == 'T' && file[2] == 'h' && file[3] == 'd' && noteOns >= (int) ev.size(),
+                   "Save as MIDI: a valid file with " + std::to_string (ev.size()) + " notes over 4 passes (Flair on)");
+            const auto again = bowNotes (s, 0, -1, 4);
+            bool same = again.size() == ev.size();
+            for (size_t i = 0; same && i < ev.size(); ++i) same = again[i].note == ev[i].note && std::abs (again[i].at - ev[i].at) < 1e-9;
+            check (same, "Flair is repeatable: the same seed plays the same notes");
+        }
+
+        // Listening examples (with the presets' FX).
+        for (auto [preset, file, playing, bpm] : { std::tuple<const char*, const char*, bool, double> { "TEST Bowshots Melancholy", "/10_bowshots_melancholy_hold_C3.wav", false, 90.0 },
+                                                    { "TEST Bowshots Dark Pulse", "/11_bowshots_dark_pulse_song_110bpm.wav", true, 110.0 } })
+        {
+            uint32_t order = 0;
+            auto p = loadPreset (preset, &order);
+            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (bpm, 0.0, playing);
+            std::vector<float> L, R;
+            render (e, 0.05, L, R);
+            e.noteOn (1, 48, 0.85f);
+            render (e, 15.0, L, R);
+            e.noteOff (1);
+            p.bowshots.on = 0; e.setParameters (p);   // Hold off -> let it ring out
+            render (e, 4.0, L, R);
+            float peak = 0.0f;
+            for (float v : L) peak = std::max (peak, std::abs (v));
+            writeWav (outDir + file, L, R);
+            check (peak > 0.05f && peak <= dbToGain (-0.1f) + 1e-6f, std::string (preset) + " renders (peak " + std::to_string (20 * std::log10 (peak)) + " dBFS)");
+        }
+    }
+
+    //==========================================================================
+    std::printf ("\n13) FX suite\n");
+    {
+        auto renderWith = [] (const EngineParameters& p, std::vector<float>& L, std::vector<float>& R, const std::function<void (double)>& tick = {})
+        {
+            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            for (int n : { 48, 55, 60, 64 }) e.noteOn (n, n, 0.8f);
+            render (e, 1.5, L, R, tick ? [&] (double t) { tick (t); e.setParameters (p); } : std::function<void (double)> {});
+            for (int n : { 48, 55, 60, 64 }) e.noteOff (n);
+            render (e, 2.0, L, R);
+        };
+        const auto dryP = solinaPreset();
+        std::vector<float> dryL, dryR;
+        renderWith (dryP, dryL, dryR);
+
+        const std::pair<int, std::vector<std::pair<int, float>>> setups[] = {
+            { fx::FxDistort, { { fx::DistMix, 1.0f }, { fx::DistDrive, 0.6f }, { fx::DistType, 7.0f } } },
+            { fx::FxPhaser,  { { fx::PhMix, 1.0f } } },
+            { fx::FxChorus,  { { fx::ChMix, 1.0f }, { fx::ChType, 5.0f } } },
+            { fx::FxDelay,   { { fx::DlMix, 0.5f }, { fx::DlFeed, 0.6f } } },
+            { fx::FxReverb,  { { fx::RvMix, 0.5f }, { fx::RvDecay, 4.0f } } },
+            { fx::FxComp,    { { fx::CMix, 1.0f }, { fx::CPush, 12.0f } } },
+            { fx::FxEq,      { { fx::E1G, 9.0f }, { fx::E1F, 1000.0f }, { fx::ELoCut, 200.0f } } },
+        };
+        for (auto& [effect, values] : setups)
+        {
+            auto p = dryP;
+            for (auto [param, v] : values) p.fx.v[(size_t) param] = v;
+            std::vector<float> L, R;
+            renderWith (p, L, R);
+            double diff = 0, ref = 0; bool finite = true; float peak = 0;
+            for (size_t i = 0; i < L.size(); ++i) { diff += (L[i] - dryL[i]) * (L[i] - dryL[i]); ref += dryL[i] * dryL[i]; finite &= std::isfinite (L[i]) && std::isfinite (R[i]); peak = std::max (peak, std::abs (L[i])); }
+            const double changeDb = 10.0 * std::log10 (diff / std::max (1e-12, ref));
+            check (finite && peak <= dbToGain (-0.1f) + 1e-6f && changeDb > -30.0,
+                   std::string (fx::kFxNames[effect]) + ": active (difference " + std::to_string (changeDb) + " dB re dry), finite, under the ceiling");
+            if (effect == fx::FxDelay || effect == fx::FxReverb)
+            {
+                double tail = 0, dryTail = 0;
+                for (size_t i = (size_t) (3.0 * kSampleRate); i < L.size(); ++i) { tail += L[i] * L[i]; dryTail += dryL[i] * dryL[i]; }
+                check (tail > 10.0 * dryTail, std::string (fx::kFxNames[effect]) + " leaves a tail after the notes end");
+            }
+        }
+
+        {   // reordering while playing does not click; the FX Chain preset renders
+            auto p = loadPreset ("TEST FX Chain");
+            std::vector<float> L, R;
+            int flips = 0;
+            renderWith (p, L, R, [&] (double t)
+            {
+                const int k = (int) (t / 0.25);
+                if (k != flips) { flips = k; fx::FxOrder o = fx::unpackOrder (p.fx.order); std::rotate (o.begin(), o.begin() + 1, o.end()); p.fx.order = fx::packOrder (o); }
+            });
+            float maxStep = 0.0f, peak = 0.0f;
+            for (size_t i = 1; i < L.size(); ++i) { maxStep = std::max (maxStep, std::abs (L[i] - L[i - 1])); peak = std::max (peak, std::abs (L[i])); }
+            check (maxStep < 0.2f, "changing the effect order " + std::to_string (flips) + " times while playing: no clicks (max step " + std::to_string (maxStep) + ")");
+
+            std::vector<float> L2, R2;
+            renderWith (loadPreset ("TEST FX Chain"), L2, R2);
+            writeWav (outDir + "/12_fx_chain.wav", L2, R2);
+        }
+    }
+
+    //==========================================================================
+    std::printf ("\n14) Mod matrix: LFO 1 -> pitch\n");
+    {
+        auto p = measurementPreset();
+        p.lfo[0].shape = LfoShape::sine; p.lfo[0].rateHz = 2.0f; p.lfo[0].sync = false;
+        p.modulation.matrix[0] = { ModSource::lfo1, ModDest::pitch, 0.05f };   // 0.05 x 24 st = +/-1.2 st
+        JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true);
+        e.noteOn (1, 60, 1.0f);
+        std::vector<float> L, R;
+        double lo = 1e9, hi = -1e9;
+        render (e, 2.0, L, R, [&] (double t)
+        {
+            auto* v = e.getVoiceForKey (1);
+            if (t < 0.2 || v == nullptr || v->getDebugFrequency() <= 0.0f) return;
+            const double c = centsBetween (v->getDebugFrequency(), 261.6256);
+            lo = std::min (lo, c); hi = std::max (hi, c);
+        });
+        check (hi - lo > 220.0 && hi - lo < 260.0, "pitch sweeps " + std::to_string (hi - lo) + " cents peak to peak (expected 240)");
+    }
+
+    //==========================================================================
+    std::printf ("\n15) CPU: 16 voices + choir + granular + gate + all 7 effects\n");
+    {
+        auto p = loadPreset ("TEST FX Chain");
+        p.layers.choirOn = true; p.layers.xyY = 0.6f; p.layers.granularMix = 0.3f; p.layers.xyX = 0.7f;
+        p.gate.on = true;
+        p.fx.v[(size_t) fx::PhMix] = 0.3f; p.fx.v[(size_t) fx::RvMix] = 0.3f;
+        JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true);
+        for (int i = 0; i < 16; ++i) e.noteOn (i + 1, 40 + i * 2, 0.8f);
+        std::vector<float> L (512), R (512);
+        const int blocks = (int) (20.0 * kSampleRate / 512);
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int b = 0; b < blocks; ++b) e.render (L.data(), R.data(), 512);
+        const double secs = std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count();
+        const double load = 100.0 * secs / 20.0;
+        std::printf ("  20 s of audio rendered in %.3f s -> %.2f%% of one core\n", secs, load);
+        check (load < 20.0, "everything on, 16 voices: under 20% of one core on this machine");
+    }
+
+    std::printf ("\n%s (%d failure%s)\n", failures == 0 ? "ALL TESTS PASSED" : "TESTS FAILED", failures, failures == 1 ? "" : "s");
+    return failures == 0 ? 0 : 1;
+}

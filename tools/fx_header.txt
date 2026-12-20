@@ -1,0 +1,92 @@
+/*
+  ==============================================================================
+    Jousimies - FxSuite.h
+
+    The integrated FX suite: seven effects in an order the user chooses -
+      Distortion (18 types, anti-aliased through antiderivatives, with Tone)
+      Phaser (with Pan), Chorus (Wide + 8 classic-circuit types),
+      Delay (synced or free, feedback filter with 7 types, 3 routings),
+      Reverb (Size, Decay, Damp, Air), 3-band Compressor, 6-band EQ.
+    Each effect is skipped while its mix is zero; a new order takes over
+    in a 5 ms dip so it never clicks.
+
+    PORTED FROM TAPPARSAW 1.10.1 (engine/Effects.h, engine/Compressor.h,
+    engine/Simd.h), used under the MIT licence:
+
+      MIT License
+      Copyright (c) 2026 the TapparSAW author
+
+      Permission is hereby granted, free of charge, to any person obtaining a
+      copy of this software and associated documentation files (the
+      "Software"), to deal in the Software without restriction, including
+      without limitation the rights to use, copy, modify, merge, publish,
+      distribute, sublicense, and/or sell copies of the Software, and to
+      permit persons to whom the Software is furnished to do so, subject to
+      the following conditions:
+
+      The above copyright notice and this permission notice shall be included
+      in all copies or substantial portions of the Software.
+
+      THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+      OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+      MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+      IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+      CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+      TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+      SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+    Changes for Jousimies: namespace, parameters come as a flat array
+    indexed by FxParam (FxParams.h) instead of TapparSAW's Patch, process()
+    accepts any block length, the order helpers moved to FxParams.h, and the
+    integer SIMD lanes and denormal guard (not used here) were left out.
+    The DSP itself is unchanged, so presets sound the same in both synths.
+
+    The code keeps TapparSAW's compact style, so the strict warning set used
+    for the rest of Jousimies is relaxed inside this one header.
+  ==============================================================================
+*/
+#pragma once
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <cmath>
+#include <complex>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <new>
+#include "DspUtils.h"
+#include "FxParams.h"
+
+#if defined(__clang__)
+ #pragma clang diagnostic push
+ #pragma clang diagnostic ignored "-Weverything"
+#elif defined(__GNUC__)
+ #pragma GCC diagnostic push
+ #pragma GCC diagnostic ignored "-Wshadow"
+ #pragma GCC diagnostic ignored "-Wfloat-equal"
+ #pragma GCC diagnostic ignored "-Wconversion"
+ #pragma GCC diagnostic ignored "-Wsign-conversion"
+ #pragma GCC diagnostic ignored "-Wfloat-conversion"
+ #pragma GCC diagnostic ignored "-Wdouble-promotion"
+ #pragma GCC diagnostic ignored "-Wswitch-enum"
+ #pragma GCC diagnostic ignored "-Wswitch-default"
+ #pragma GCC diagnostic ignored "-Wold-style-cast"
+ #pragma GCC diagnostic ignored "-Wuseless-cast"
+ #pragma GCC diagnostic ignored "-Wsign-compare"
+ #pragma GCC diagnostic ignored "-Wunused-parameter"
+ #pragma GCC diagnostic ignored "-Wunused-variable"
+ #pragma GCC diagnostic ignored "-Wimplicit-fallthrough"
+ #pragma GCC diagnostic ignored "-Wpedantic"
+ #pragma GCC diagnostic ignored "-Wcast-align"
+ #pragma GCC diagnostic ignored "-Wzero-as-null-pointer-constant"
+ #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
+ #pragma GCC diagnostic ignored "-Wredundant-decls"
+ #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+ #pragma GCC diagnostic ignored "-Wmisleading-indentation"
+#elif defined(_MSC_VER)
+ #pragma warning(push, 0)
+#endif
+

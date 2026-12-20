@@ -1,0 +1,44 @@
+name: build
+# Builds and tests Jousimies for Windows on every push, and by hand (Actions > build > Run workflow).
+# The repository is public, so GitHub's standard runners cost nothing.
+# Download the result from the run's page, under "Artifacts".
+on:
+  push:
+  workflow_dispatch:
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Render tests
+        run: build\Release\JousimiesRenderTests.exe renders
+      - name: Package
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path CMakeLists.txt -Pattern 'project \(Jousimies VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          $name = "Jousimies-$v-Windows"
+          $a = "build/Jousimies_artefacts/Release"
+          New-Item -ItemType Directory -Force "$name/VST3", "$name/Standalone" | Out-Null
+          Copy-Item -Recurse "$a/VST3/Jousimies.vst3" "$name/VST3/"
+          Copy-Item "$a/Standalone/Jousimies.exe" "$name/Standalone/"
+          if (Test-Path "build/fl/Jousimies") { Copy-Item -Recurse "build/fl/Jousimies" "$name/FL Studio/Jousimies" }
+          Copy-Item LICENSE.txt, README.md "$name/"
+          if (Test-Path docs/INSTALL.txt) { Copy-Item docs/INSTALL.txt "$name/" }
+          "NAME=$name" >> $env:GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-renders
+          path: renders
+          if-no-files-found: ignore

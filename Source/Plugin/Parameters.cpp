@@ -1,0 +1,476 @@
+/*
+  ==============================================================================
+    Jousimies - Parameters.cpp
+  ==============================================================================
+*/
+#include "Parameters.h"
+
+namespace jousimies
+{
+
+namespace
+{
+    using Range = juce::NormalisableRange<float>;
+    using Attr  = juce::AudioParameterFloatAttributes;
+
+    Range skewed (float lo, float hi, float centre, float step = 0.0f)
+    {
+        Range r (lo, hi, step);
+        r.setSkewForCentre (centre);
+        return r;
+    }
+
+    Attr withLabel (const juce::String& label, int decimals = 2)
+    {
+        return Attr().withLabel (label)
+                     .withStringFromValueFunction ([decimals, label] (float v, int)
+                     {
+                         return label.isEmpty() ? juce::String (v, decimals) : juce::String (v, decimals) + " " + label;
+                     });
+    }
+
+    Attr seconds()
+    {
+        return Attr().withLabel ("s").withStringFromValueFunction ([] (float v, int)
+        {
+            return v < 1.0f ? juce::String (juce::roundToInt (v * 1000.0f)) + " ms"
+                            : juce::String (v, 2) + " s";
+        });
+    }
+
+    Attr hertz()
+    {
+        return Attr().withLabel ("Hz").withStringFromValueFunction ([] (float v, int)
+        {
+            return v < 10.0f   ? juce::String (v, 2) + " Hz"
+                 : v < 100.0f  ? juce::String (v, 1) + " Hz"
+                 : v < 1000.0f ? juce::String (juce::roundToInt (v)) + " Hz"
+                               : juce::String (v / 1000.0f, 2) + " kHz";
+        });
+    }
+
+    Attr percent()
+    {
+        return Attr().withLabel ("%").withStringFromValueFunction ([] (float v, int)
+        {
+            return juce::String (juce::roundToInt (v * 100.0f)) + " %";
+        });
+    }
+
+    /** Exponential range (TapparSAW's "Log" kind): value = lo * (hi / lo) ^ normalised. */
+    Range logRange (float lo, float hi)
+    {
+        return Range (lo, hi,
+                      [] (float a, float b, float n) { return a * std::pow (b / a, n); },
+                      [] (float a, float b, float v) { return std::log (v / a) / std::log (b / a); },
+                      [] (float a, float b, float v) { return juce::jlimit (a, b, v); });
+    }
+
+    Attr fxAttr (const dsp::fx::FxParamInfo& info)
+    {
+        const juce::String unit (info.unit);
+        if (unit == "%")  return info.kind == dsp::fx::FxKind::bipolar
+                                   ? Attr().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return std::abs (v) < 0.005f ? juce::String ("C") : (v < 0 ? "L " : "R ") + juce::String (juce::roundToInt (std::abs (v) * 100.0f)); })
+                                   : percent();
+        if (unit == "Hz") return hertz();
+        if (unit == "ms") return Attr().withLabel ("ms").withStringFromValueFunction ([] (float v, int) { return v < 10.0f ? juce::String (v, 1) + " ms" : v < 1000.0f ? juce::String (juce::roundToInt (v)) + " ms" : juce::String (v / 1000.0f, 2) + " s"; });
+        if (unit == "s")  return Attr().withLabel ("s").withStringFromValueFunction ([] (float v, int) { return juce::String (v, v < 10.0f ? 2 : 1) + " s"; });
+        if (unit == ":1") return Attr().withLabel (":1").withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + ":1"; });
+        if (unit == "dB") return withLabel ("dB", 1);
+        return withLabel ("", 2);
+    }
+}
+
+juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
+{
+    using namespace ParamIDs;
+    std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
+
+    auto addFloat = [&p] (const juce::String& id, const juce::String& name, Range range, float def, Attr attr)
+    {
+        p.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id, 1 }, name, range, def, std::move (attr)));
+    };
+
+    // ---- Engine A: oscillators ----------------------------------------------------
+    addFloat (sawLevel, "Saw Level",   Range (0.0f, 1.0f),  1.0f,  percent());
+    addFloat (subLevel, "Sub Level",   Range (0.0f, 1.0f),  0.3f,  percent());
+    addFloat (detune,   "Detune",      Range (0.0f, 12.0f), 6.0f,  withLabel ("cents", 1));
+    addFloat (drift,    "Drift",       Range (0.0f, 1.0f),  0.5f,  percent());
+
+    // ---- Engine A: filter ---------------------------------------------------------
+    addFloat (cutoff,       "Cutoff",       skewed (40.0f, 18000.0f, 1500.0f), 3500.0f, hertz());
+    addFloat (resonance,    "Resonance",    Range (0.0f, 0.2f),  0.08f, withLabel ("", 3));
+    addFloat (keyTrack,     "Key Track",    Range (0.0f, 1.0f),  0.4f,  percent());
+    addFloat (filterEnvAmt, "Filter Env",   Range (0.0f, 5.0f),  1.0f,  withLabel ("oct", 2));
+    addFloat (fAttack,      "Filter Attack",  skewed (0.005f, 5.0f, 0.4f), 0.3f, seconds());
+    addFloat (fDecay,       "Filter Decay",   skewed (0.01f,  5.0f, 0.6f), 0.8f, seconds());
+    addFloat (fSustain,     "Filter Sustain", Range (0.0f, 1.0f), 0.5f, percent());
+    addFloat (fRelease,     "Filter Release", skewed (0.05f,  8.0f, 1.2f), 1.2f, seconds());
+
+    // ---- Engine A: amp ------------------------------------------------------------
+    // The brief asks for attack 80-800 ms and release 0.4-2 s on string patches;
+    // the knob ranges are wider so pads (4 s release) and plucks also work.
+    addFloat (ampAttack,  "Attack",   skewed (0.005f, 5.0f, 0.4f), 0.25f, seconds());
+    addFloat (ampDecay,   "Decay",    skewed (0.01f,  5.0f, 0.6f), 0.3f,  seconds());
+    addFloat (ampSustain, "Sustain",  Range (0.0f, 1.0f), 0.8f, percent());
+    addFloat (ampRelease, "Release",  skewed (0.05f,  8.0f, 1.2f), 1.0f,  seconds());
+    addFloat (velSens,    "Velocity", Range (0.0f, 1.0f), 0.4f, percent());
+
+    // ---- Engine B: BBD ensemble ---------------------------------------------------
+    addFloat (ensMix,   "Ensemble Mix",   Range (0.0f, 1.0f), 0.5f, percent());
+    addFloat (ensRate,  "Ensemble Rate",  Range (0.3f, 1.2f), 0.6f, withLabel ("Hz", 2));
+    addFloat (ensDepth, "Ensemble Depth", Range (1.0f, 4.0f), 2.5f, withLabel ("ms", 2));
+
+    // ---- Per-note expression ------------------------------------------------------
+    p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { mpeEnabled, 1 }, "MPE", true));
+    p.push_back (std::make_unique<juce::AudioParameterInt>  (juce::ParameterID { bendRange, 1 },  "Per-Note Bend Range", 1, 48, 48,
+                                                             juce::AudioParameterIntAttributes().withLabel ("st")));
+    p.push_back (std::make_unique<juce::AudioParameterInt>  (juce::ParameterID { masterBend, 1 }, "Master Bend Range", 0, 24, 2,
+                                                             juce::AudioParameterIntAttributes().withLabel ("st")));
+    addFloat (atCutoff,     "AT > Cutoff",    Range (0.0f, 4.0f),  1.5f,  withLabel ("oct", 2));
+    addFloat (atVibrato,    "AT > Vibrato",   Range (0.0f, 50.0f), 15.0f, withLabel ("cents", 1));
+    addFloat (timbreCutoff, "Slide > Cutoff", Range (0.0f, 3.0f),  1.0f,  withLabel ("oct", 2));
+    addFloat (vibratoRate,  "Vibrato Rate",   Range (3.0f, 8.0f),  5.0f,  withLabel ("Hz", 2));
+
+    // ---- Engine C: granular pad send ----------------------------------------------
+    addFloat (granMix,     "Granular Mix",     Range (0.0f, 0.4f),   0.15f, percent());
+    addFloat (grainSize,   "Grain Size",       Range (0.2f, 0.5f),   0.35f, seconds());
+    addFloat (granPitch,   "Granular Pitch",   Range (-24.0f, 12.0f, 1.0f), -12.0f, withLabel ("st", 0));
+    addFloat (granDensity, "Granular Density", Range (2.0f, 8.0f),   6.0f,  withLabel ("x", 1));
+    addFloat (granSpread,  "Granular Drift",   Range (0.1f, 1.5f),   0.6f,  seconds());
+
+    // ---- Engine C: formant choir --------------------------------------------------
+    const juce::StringArray vowels { "A", "E", "I", "O", "U" };
+    p.push_back (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { choirOn, 1 }, "Choir", false));
+    p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { vowelA, 1 },  "Vowel A", vowels, 0));
+    p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { vowelB, 1 },  "Vowel B", vowels, 3));
+    addFloat (vowelMorph,    "Vowel Morph",     Range (0.0f, 1.0f),    0.5f,  percent());
+    addFloat (vowelLfoRate,  "Vowel LFO Rate",  Range (0.05f, 0.2f),   0.1f,  withLabel ("Hz", 3));
+    addFloat (vowelLfoDepth, "Vowel LFO Depth", Range (0.0f, 1.0f),    0.5f,  percent());
+    addFloat (choirAir,      "Choir Air",       Range (0.0f, 1.0f),    0.35f, percent());
+    addFloat (choirTone,     "Choir Tone",      skewed (1000.0f, 12000.0f, 4000.0f), 6000.0f, hertz());
+    addFloat (choirVibrato,  "Choir Vibrato",   Range (0.0f, 20.0f),   8.0f,  withLabel ("cents", 1));
+
+    // ---- XY pad -------------------------------------------------------------------
+    addFloat (xyX, "XY Ensemble-Granular", Range (0.0f, 1.0f), 0.5f, percent());
+    addFloat (xyY, "XY Strings-Choir",     Range (0.0f, 1.0f), 0.5f, percent());
+
+    // ---- Modulation ---------------------------------------------------------------
+    juce::StringArray shapes, divisions, sources, dests;
+    for (auto* n : dsp::kLfoShapeNames)  shapes.add (n);
+    for (auto* n : dsp::kLfoSyncNames)   divisions.add (n);
+    for (auto* n : dsp::kModSourceNames) sources.add (n);
+    for (auto* n : dsp::kModDestNames)   dests.add (n);
+
+    for (int i = 0; i < 2; ++i)
+    {
+        const juce::String prefix = "LFO " + juce::String (i + 1) + " ";
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { lfoShape (i), 1 }, prefix + "Shape", shapes, 0));
+        p.push_back (std::make_unique<juce::AudioParameterFloat>  (juce::ParameterID { lfoRate (i), 1 },  prefix + "Rate",
+                                                                   skewed (0.01f, 20.0f, 1.0f), i == 0 ? 0.2f : 2.0f, withLabel ("Hz", 2)));
+        p.push_back (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { lfoSync (i), 1 },  prefix + "Sync", false));
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { lfoDiv (i), 1 },   prefix + "Division", divisions, 3));
+    }
+
+    addFloat (modEnvA, "Mod Env Attack",  skewed (0.001f, 8.0f, 0.5f), 0.5f, seconds());
+    addFloat (modEnvD, "Mod Env Decay",   skewed (0.01f,  8.0f, 1.0f), 1.0f, seconds());
+    addFloat (modEnvS, "Mod Env Sustain", Range (0.0f, 1.0f), 0.0f, percent());
+    addFloat (modEnvR, "Mod Env Release", skewed (0.01f,  8.0f, 1.0f), 1.0f, seconds());
+
+    for (int i = 0; i < dsp::kNumModSlots; ++i)
+    {
+        const juce::String prefix = "Mod " + juce::String (i + 1) + " ";
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { modSrc (i), 1 }, prefix + "Source", sources, 0));
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { modDst (i), 1 }, prefix + "Destination", dests, 0));
+        addFloat (modAmt (i), prefix + "Amount", Range (-1.0f, 1.0f), 0.0f, percent());
+    }
+
+    // ---- Trance gate ---------------------------------------------------------------
+    juce::StringArray gateDivs, phrases, bowRates, bowKeys, bowScales, flairPositions;
+    for (auto* n : dsp::kGateDivisionNames) gateDivs.add (n);
+    for (auto& ph : dsp::kBowPhrases)       phrases.add (ph.name);
+    for (auto* n : dsp::kBowSpeedNames)     bowRates.add (n);
+    for (auto* n : dsp::kBowKeyNames)       bowKeys.add (n);
+    bowScales.add ("As written");
+    for (auto* n : dsp::kBowScaleNames)     bowScales.add (n);
+    for (auto* n : dsp::kFlairPositions)    flairPositions.add (n);
+
+    p.push_back (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { gateOn, 1 },  "Gate", false));
+    p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { gateDiv, 1 }, "Gate Rate", gateDivs, 2));
+    p.push_back (std::make_unique<juce::AudioParameterInt>    (juce::ParameterID { gateSteps, 1 }, "Gate Steps", 1, dsp::kGateMaxSteps, 16));
+    addFloat (gateDepth,   "Gate Depth",   Range (0.0f, 1.0f),     1.0f,  percent());
+    addFloat (gateLength,  "Gate Length",  Range (0.05f, 1.0f),    0.6f,  percent());
+    addFloat (gateSwing,   "Gate Swing",   Range (0.0f, 0.5f),     0.0f,  percent());
+    addFloat (gateAttack,  "Gate Attack",  skewed (0.5f, 100.0f, 8.0f),  3.0f,  withLabel ("ms", 1));
+    addFloat (gateRelease, "Gate Release", skewed (1.0f, 500.0f, 50.0f), 40.0f, withLabel ("ms", 1));
+    {
+        const float defaults[] = { 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0 };
+        for (int i = 0; i < dsp::kGateMaxSteps; ++i)
+            addFloat (gateStep (i), "Gate Step " + juce::String (i + 1), Range (0.0f, 1.0f), defaults[i], percent());
+    }
+
+    // ---- Bowshots -----------------------------------------------------------------
+    p.push_back (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { bowOn, 1 },     "Bowshots", false));
+    p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { bowPhrase, 1 }, "Bowshots Phrase", phrases, 0));
+    p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { bowRate, 1 },   "Bowshots Speed", bowRates, 1));
+    addFloat (bowSwell,  "Bowshots Swell",  Range (0.0f, 1.0f),   0.6f,  percent());
+    addFloat (bowLegato, "Bowshots Length", Range (0.25f, 1.25f), 0.95f, percent());
+    p.push_back (std::make_unique<juce::AudioParameterInt>    (juce::ParameterID { bowOctave, 1 }, "Bowshots Octave", -2, 2, 0));
+    p.push_back (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { bowLatch, 1 },  "Bowshots Hold", false));
+    p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { bowKey, 1 },    "Bowshots Key", bowKeys, 0));
+    p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { bowScale, 1 },  "Bowshots Scale", bowScales, 0));
+    p.push_back (std::make_unique<juce::AudioParameterInt>    (juce::ParameterID { bowSwing, 1 },  "Bowshots Swing", -1, 100, -1,
+                     juce::AudioParameterIntAttributes().withStringFromValueFunction ([] (int v, int) { return v < 0 ? juce::String ("As written") : juce::String (v) + " %"; })));
+    p.push_back (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { bowLoose, 1 },  "Bowshots Loose", false));
+    p.push_back (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { bowFlair, 1 },  "Bowshots Flair", false));
+    p.push_back (std::make_unique<juce::AudioParameterInt>    (juce::ParameterID { bowSeed, 1 },   "Bowshots Flair Seed", 1, 9999, 1));
+    {
+        const dsp::BowSettings defaults;
+        for (int i = 0; i < 4; ++i)
+        {
+            const juce::String part = juce::String ("Bowshots ") + dsp::kFlairParts[i];
+            const auto& d = defaults.part[i];
+            p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { bowFlairEvery (i), 1 }, part + " Every", 0, 8, (int) d.every,
+                             juce::AudioParameterIntAttributes().withStringFromValueFunction ([] (int v, int) { return v == 0 ? juce::String ("Never") : v == 1 ? juce::String ("Every bar") : juce::String (v) + " bars"; })));
+            p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { bowFlairLen (i), 1 }, part + " Length", 1, 16, (int) d.len,
+                             juce::AudioParameterIntAttributes().withStringFromValueFunction ([] (int v, int) { return juce::String (v) + "/16"; })));
+            p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { bowFlairPos (i), 1 }, part + " Position", flairPositions, (int) d.pos));
+            p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { bowFlairAmt (i), 1 }, part + " Amount", 0, 100, (int) d.amount,
+                             juce::AudioParameterIntAttributes().withStringFromValueFunction ([] (int v, int) { return juce::String (v) + " %"; })));
+        }
+    }
+
+    // ---- FX suite (ported from TapparSAW; table in DSP/FxParams.h) ----------------
+    for (int f = 0; f < dsp::fx::kNumFx; ++f)
+        if (f != dsp::fx::FxEq)
+            p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { dsp::fx::kFxOnIds[f], 1 },
+                                                                     juce::String (dsp::fx::kFxNames[f]) + " On", false));
+    for (int i = 0; i < dsp::fx::kNumFxParams; ++i)
+    {
+        const auto& info = dsp::fx::kFxParams[i];
+        const juce::ParameterID pid { info.id, 1 };
+        if (i == dsp::fx::EOn)
+        {
+            p.push_back (std::make_unique<juce::AudioParameterBool> (pid, info.name, info.def > 0.5f));
+        }
+        else if (info.kind == dsp::fx::FxKind::choice)
+        {
+            juce::StringArray names;
+            for (int c = 0; c <= (int) info.hi && info.choices[c] != nullptr; ++c) names.add (info.choices[c]);
+            p.push_back (std::make_unique<juce::AudioParameterChoice> (pid, info.name, names, (int) info.def));
+        }
+        else
+        {
+            const Range range = info.kind == dsp::fx::FxKind::log ? logRange (info.lo, info.hi) : Range (info.lo, info.hi);
+            addFloat (info.id, info.name, range, info.def, fxAttr (info));
+        }
+    }
+
+    // ---- Master -------------------------------------------------------------------
+    addFloat (spread,     "Stereo Spread", Range (0.0f, 1.0f),    0.3f, percent());
+    addFloat (saturation, "Saturation",    Range (0.0f, 12.0f),   2.5f, withLabel ("dB", 1));
+    addFloat (outputGain, "Output",        Range (-24.0f, 6.0f),  0.0f, withLabel ("dB", 1));
+
+    return { p.begin(), p.end() };
+}
+
+//==============================================================================
+ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
+{
+    sawLevel = get (s, ParamIDs::sawLevel);   subLevel = get (s, ParamIDs::subLevel);
+    detune   = get (s, ParamIDs::detune);     drift    = get (s, ParamIDs::drift);
+    cutoff   = get (s, ParamIDs::cutoff);     resonance = get (s, ParamIDs::resonance);
+    keyTrack = get (s, ParamIDs::keyTrack);   filterEnvAmt = get (s, ParamIDs::filterEnvAmt);
+    fAttack  = get (s, ParamIDs::fAttack);    fDecay   = get (s, ParamIDs::fDecay);
+    fSustain = get (s, ParamIDs::fSustain);   fRelease = get (s, ParamIDs::fRelease);
+    ampAttack = get (s, ParamIDs::ampAttack); ampDecay = get (s, ParamIDs::ampDecay);
+    ampSustain = get (s, ParamIDs::ampSustain); ampRelease = get (s, ParamIDs::ampRelease);
+    velSens  = get (s, ParamIDs::velSens);
+    ensMix   = get (s, ParamIDs::ensMix);     ensRate  = get (s, ParamIDs::ensRate);
+    ensDepth = get (s, ParamIDs::ensDepth);
+    mpe      = get (s, ParamIDs::mpeEnabled); bend     = get (s, ParamIDs::bendRange);
+    masterBendRaw = get (s, ParamIDs::masterBend);
+    atCutoff = get (s, ParamIDs::atCutoff);   atVibrato = get (s, ParamIDs::atVibrato);
+    timbreCutoff = get (s, ParamIDs::timbreCutoff); vibratoRate = get (s, ParamIDs::vibratoRate);
+    spread   = get (s, ParamIDs::spread);     saturation = get (s, ParamIDs::saturation);
+    outputGain = get (s, ParamIDs::outputGain);
+
+    using namespace ParamIDs;
+    granMix = get (s, ParamIDs::granMix);       grainSize = get (s, ParamIDs::grainSize);
+    granPitch = get (s, ParamIDs::granPitch);   granDensity = get (s, ParamIDs::granDensity);
+    granSpread = get (s, ParamIDs::granSpread);
+    choirOn = get (s, ParamIDs::choirOn);       vowelA = get (s, ParamIDs::vowelA);
+    vowelB = get (s, ParamIDs::vowelB);         vowelMorph = get (s, ParamIDs::vowelMorph);
+    vowelLfoRate = get (s, ParamIDs::vowelLfoRate); vowelLfoDepth = get (s, ParamIDs::vowelLfoDepth);
+    choirAir = get (s, ParamIDs::choirAir);     choirTone = get (s, ParamIDs::choirTone);
+    choirVibrato = get (s, ParamIDs::choirVibrato);
+    xyX = get (s, ParamIDs::xyX);               xyY = get (s, ParamIDs::xyY);
+    modEnvA = get (s, ParamIDs::modEnvA);       modEnvD = get (s, ParamIDs::modEnvD);
+    modEnvS = get (s, ParamIDs::modEnvS);       modEnvR = get (s, ParamIDs::modEnvR);
+    for (int i = 0; i < 2; ++i)
+    {
+        lfoShape[(size_t) i] = get (s, ParamIDs::lfoShape (i));
+        lfoRate [(size_t) i] = get (s, ParamIDs::lfoRate (i));
+        lfoSync [(size_t) i] = get (s, ParamIDs::lfoSync (i));
+        lfoDiv  [(size_t) i] = get (s, ParamIDs::lfoDiv (i));
+    }
+    for (int i = 0; i < dsp::kNumModSlots; ++i)
+    {
+        modSrc[(size_t) i] = get (s, ParamIDs::modSrc (i));
+        modDst[(size_t) i] = get (s, ParamIDs::modDst (i));
+        modAmt[(size_t) i] = get (s, ParamIDs::modAmt (i));
+    }
+
+    gateOn = get (s, ParamIDs::gateOn);           gateDiv = get (s, ParamIDs::gateDiv);
+    gateSteps = get (s, ParamIDs::gateSteps);     gateDepth = get (s, ParamIDs::gateDepth);
+    gateLength = get (s, ParamIDs::gateLength);   gateSwing = get (s, ParamIDs::gateSwing);
+    gateAttack = get (s, ParamIDs::gateAttack);   gateRelease = get (s, ParamIDs::gateRelease);
+    for (int i = 0; i < dsp::kGateMaxSteps; ++i)
+        gateStep[(size_t) i] = get (s, ParamIDs::gateStep (i));
+    bowOn = get (s, ParamIDs::bowOn);             bowPhrase = get (s, ParamIDs::bowPhrase);
+    bowRate = get (s, ParamIDs::bowRate);         bowSwell = get (s, ParamIDs::bowSwell);
+    bowLegato = get (s, ParamIDs::bowLegato);     bowOctave = get (s, ParamIDs::bowOctave);
+    bowLatch = get (s, ParamIDs::bowLatch);
+    bowKey = get (s, ParamIDs::bowKey);           bowScale = get (s, ParamIDs::bowScale);
+    bowSwing = get (s, ParamIDs::bowSwing);       bowLoose = get (s, ParamIDs::bowLoose);
+    bowFlair = get (s, ParamIDs::bowFlair);       bowSeed = get (s, ParamIDs::bowSeed);
+    for (int i = 0; i < 4; ++i)
+    {
+        bowFEvery[(size_t) i] = get (s, ParamIDs::bowFlairEvery (i));
+        bowFLen  [(size_t) i] = get (s, ParamIDs::bowFlairLen (i));
+        bowFPos  [(size_t) i] = get (s, ParamIDs::bowFlairPos (i));
+        bowFAmt  [(size_t) i] = get (s, ParamIDs::bowFlairAmt (i));
+    }
+
+    for (int i = 0; i < dsp::fx::kNumFxParams; ++i)
+        fxValue[(size_t) i] = get (s, dsp::fx::kFxParams[i].id);
+    for (int f = 0; f < dsp::fx::kNumFx; ++f)
+        fxOn[(size_t) f] = get (s, dsp::fx::kFxOnIds[f]);
+}
+
+std::atomic<float>* ParameterReader::get (juce::AudioProcessorValueTreeState& s, const juce::String& id)
+{
+    auto* raw = s.getRawParameterValue (id);
+    jassert (raw != nullptr);
+    return raw;
+}
+
+void ParameterReader::read (dsp::EngineParameters& out) const noexcept
+{
+    auto& a = out.engineA;
+    a.sawLevel         = sawLevel->load();
+    a.subLevel         = subLevel->load();
+    a.detuneCents      = detune->load();
+    a.driftAmount      = drift->load();
+    a.cutoffHz         = cutoff->load();
+    a.resonance        = resonance->load();
+    a.keyTrack         = keyTrack->load();
+    a.filterEnvOctaves = filterEnvAmt->load();
+    a.filtAttack       = fAttack->load();
+    a.filtDecay        = fDecay->load();
+    a.filtSustain      = fSustain->load();
+    a.filtRelease      = fRelease->load();
+    a.ampAttack        = ampAttack->load();
+    a.ampDecay         = ampDecay->load();
+    a.ampSustain       = ampSustain->load();
+    a.ampRelease       = ampRelease->load();
+    a.velocitySens     = velSens->load();
+
+    out.ensemble.mix     = ensMix->load();
+    out.ensemble.rateHz  = ensRate->load();
+    out.ensemble.depthMs = ensDepth->load();
+
+    auto& e = out.expression;
+    e.pressureToCutoffOct    = atCutoff->load();
+    e.pressureToVibratoCents = atVibrato->load();
+    e.timbreToCutoffOct      = timbreCutoff->load();
+    e.vibratoRateHz          = vibratoRate->load();
+    e.voiceSpread            = spread->load();
+
+    out.master.driveDb      = saturation->load();
+    out.master.outputGainDb = outputGain->load();
+
+    auto choice = [] (std::atomic<float>* v) { return (int) std::lround (v->load()); };
+
+    auto& L = out.layers;
+    L.granularMix     = granMix->load();
+    L.grainSeconds    = grainSize->load();
+    L.granularPitch   = granPitch->load();
+    L.granularDensity = granDensity->load();
+    L.granularSpread  = granSpread->load();
+    L.choirOn         = choirOn->load() > 0.5f;
+    L.vowelA          = (dsp::Vowel) juce::jlimit (0, 4, choice (vowelA));
+    L.vowelB          = (dsp::Vowel) juce::jlimit (0, 4, choice (vowelB));
+    L.vowelMorph      = vowelMorph->load();
+    L.vowelLfoRateHz  = vowelLfoRate->load();
+    L.vowelLfoDepth   = vowelLfoDepth->load();
+    L.choirAir        = choirAir->load();
+    L.choirToneHz     = choirTone->load();
+    L.xyX             = xyX->load();
+    L.xyY             = xyY->load();
+    e.choirVibratoCents = choirVibrato->load();
+
+    for (size_t i = 0; i < 2; ++i)
+    {
+        auto& lp = out.lfo[i];
+        lp.shape   = (dsp::LfoShape) juce::jlimit (0, (int) dsp::LfoShape::count - 1, choice (lfoShape[i]));
+        lp.rateHz  = lfoRate[i]->load();
+        lp.sync    = lfoSync[i]->load() > 0.5f;
+        lp.syncDiv = choice (lfoDiv[i]);
+    }
+
+    auto& m = out.modulation;
+    m.modEnvAttack  = modEnvA->load();
+    m.modEnvDecay   = modEnvD->load();
+    m.modEnvSustain = modEnvS->load();
+    m.modEnvRelease = modEnvR->load();
+    for (size_t i = 0; i < (size_t) dsp::kNumModSlots; ++i)
+    {
+        m.matrix[i].source = (dsp::ModSource) juce::jlimit (0, dsp::kNumModSources - 1, choice (modSrc[i]));
+        m.matrix[i].dest   = (dsp::ModDest)   juce::jlimit (0, dsp::kNumModDests - 1,   choice (modDst[i]));
+        m.matrix[i].amount = modAmt[i]->load();
+    }
+
+    auto& gt = out.gate;
+    gt.on        = gateOn->load() > 0.5f;
+    gt.division  = choice (gateDiv);
+    gt.steps     = choice (gateSteps);
+    gt.depth     = gateDepth->load();
+    gt.length    = gateLength->load();
+    gt.swing     = gateSwing->load();
+    gt.attackMs  = gateAttack->load();
+    gt.releaseMs = gateRelease->load();
+    for (size_t i = 0; i < (size_t) dsp::kGateMaxSteps; ++i)
+        gt.levels[i] = gateStep[i]->load();
+
+    auto& b = out.bowshots;
+    b.on     = bowOn->load() > 0.5f ? 1 : 0;
+    b.phrase = juce::jlimit (0, dsp::kNumBowPhrases - 1, choice (bowPhrase));
+    b.speed  = juce::jlimit (0, 2, choice (bowRate));
+    b.swell  = bowSwell->load();
+    b.length = bowLegato->load();
+    b.octave = juce::jlimit (-2, 2, choice (bowOctave));
+    b.hold   = bowLatch->load() > 0.5f ? 1 : 0;
+    b.key    = juce::jlimit (0, 12, choice (bowKey)) - 1;        // 0 = held key -> -1
+    b.scale  = juce::jlimit (0, dsp::kBowScales, choice (bowScale));
+    b.swing  = juce::jlimit (-1, 100, choice (bowSwing));
+    b.loose  = bowLoose->load() > 0.5f ? 1 : 0;
+    b.flair  = bowFlair->load() > 0.5f ? 1 : 0;
+    b.seed   = juce::jmax (1, choice (bowSeed));
+    for (size_t i = 0; i < 4; ++i)
+    {
+        b.part[i].every  = juce::jlimit (0, 8, choice (bowFEvery[i]));
+        b.part[i].len    = juce::jlimit (1, 16, choice (bowFLen[i]));
+        b.part[i].pos    = juce::jlimit (0, 2, choice (bowFPos[i]));
+        b.part[i].amount = juce::jlimit (0, 100, choice (bowFAmt[i]));
+    }
+
+    // FX: values in real units; an effect that is switched off gets mix 0 (= bypassed).
+    for (size_t i = 0; i < (size_t) dsp::fx::kNumFxParams; ++i)
+        out.fx.v[i] = fxValue[i]->load();
+    for (int f = 0; f < dsp::fx::kNumFx; ++f)
+        if (dsp::fx::kFxMixParam[f] >= 0 && fxOn[(size_t) f]->load() < 0.5f)
+            out.fx.v[(size_t) dsp::fx::kFxMixParam[f]] = 0.0f;
+}
+
+} // namespace jousimies

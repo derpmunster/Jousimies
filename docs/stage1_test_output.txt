@@ -1,0 +1,40 @@
+Jousimies Stage 1 render tests
+
+1) Solina chord render
+  [PASS] chord render has signal and respects -0.1 dBFS (peak -7.765147 dBFS)
+  [PASS] ensemble produces mono-compatible stereo width (L/R correlation 0.348754)
+
+1b) Vapor Strings + per-note pressure swell (listening examples)
+  [PASS] Vapor Strings renders (peak -8.424776 dBFS)
+
+2) Per-note pitch bend independence (FL-style slide on one chord note)
+  [PASS] C4 and G4 did not move while E4 slid (max deviation 0.000000 st)
+  [PASS] E4 reached +12 st (11.999992)
+
+3) +/-48 semitone per-note range, measured from audio
+  [PASS] bend +48.0 st ->  4186.01 Hz (expected  4186.01 Hz, -0.00 cents)
+  [PASS] bend +24.0 st ->  1046.50 Hz (expected  1046.50 Hz, -0.00 cents)
+  [PASS] bend  +7.0 st ->   392.00 Hz (expected   392.00 Hz, -0.00 cents)
+  [PASS] bend -12.0 st ->   130.81 Hz (expected   130.81 Hz, -0.01 cents)
+  [PASS] bend -36.0 st ->    32.70 Hz (expected    32.70 Hz, +0.03 cents)
+  [PASS] bend -48.0 st ->    16.35 Hz (expected    16.35 Hz, -0.03 cents)
+  [PASS] two voices on the same key bend in opposite directions simultaneously
+
+4) Analog drift: per-voice random walk
+  [PASS] drift stays within +/-4 cents (max 2.969482)
+  [PASS] two voices drift apart (max difference 3.940517 cents)
+  [PASS] voice drifts are uncorrelated - not a shared LFO (corr 0.264637)
+
+5) Voice allocation & stealing
+  [PASS] polyphony capped at 16 voices (16)
+  [PASS] the 16 newest notes are the ones sounding (last-note priority)
+  [PASS] no hard discontinuities while stealing (max step 0.126830)
+
+6) Limiter ceiling under abuse
+  [PASS] peak -0.100000 dBFS <= -0.1 dBFS
+
+7) CPU: 16 voices + ensemble + master
+  20 s of audio rendered in 0.622 s -> 3.11% of one core
+  [PASS] 16 voices under 15% of one core on this machine
+
+ALL TESTS PASSED (0 failures)

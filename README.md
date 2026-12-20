@@ -1,0 +1,121 @@
+# Jousimies
+
+**Freeware analog strings, pads and choirs.** A Solina / ARP Omni / Elka Synthex
+style string machine crossed with a modern granular synth. 100% synthesis, no
+samples, no DRM, no activation, no telemetry. It works offline forever.
+
+> *Jousi* is Finnish for "bow", and a *jousimies* is an archer.
+
+Status: **Stage 2** (version 0.3.0). All three engines, the trance gate, the FX
+suite and Bowshots work. Presets and Bowshots phrases are test material only for
+now. See [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
+[docs/STAGE1_NOTES.md](docs/STAGE1_NOTES.md).
+
+| Stage | Contents | Status |
+|---|---|---|
+| 1 | Engine A (VA strings), triple BBD ensemble, per-note voices / MPE, master bus | done |
+| 2 | Granular pad send, formant choir, LFOs, mod matrix, XY pad, trance gate, FX suite, Bowshots | done |
+| 3 | FL Studio native build, VST3 Note Expression, installers, About page | planned |
+
+## Signal flow
+
+```
+Bowshots (optional): held keys -> phrase player -> notes for the voices
+16 x PerNoteVoice (Engine A: 2 saws + sub, drift random walk, 24 dB ladder, ADSRs,
+                   own per-note bend / pressure / timbre / pan)
+   |-- string body bus --> BBD Ensemble (Engine B) --+--> Layer A: strings
+   |                                                 +--> Layer B: granular pad send
+   |                                                       (-12 st, 200-500 ms, 4 kHz LP, 0-40 %)
+   '-- bright choir bus --> BBD Ensemble --> Formant filter (Engine C: A-E-I-O-U morph,
+                                             vowel LFO, delayed vibrato) + air grains --> Layer C: choir
+Layers A + B + C --> Trance gate (16 patterns) --> FX suite (7 effects, user order)
+                 --> Tape saturation --> Output --> Soft limiter (-0.1 dBFS)
+
+XY pad: X = Ensemble <-> Granular, Y = Strings <-> Choir.
+8-slot mod matrix: LFO 1-2, mod envelope, velocity, pressure, slide, mod wheel, key, random.
+```
+
+## Source layout
+
+```
+Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
+  DspUtils.h         helpers: PolyBLEP, smoothers, biquad, PRNG
+  AnalogDrift.h      per-voice Ornstein-Uhlenbeck random walk
+  Envelope.h         analog-style exponential ADSR
+  LadderFilter.h     4-pole zero-delay-feedback ladder
+  EngineA.h          one VA voice: oscillators, drift, filter, envelopes
+  PerNoteVoice.h     a playing note: Engine A + per-note expression
+  Ensemble.h         Engine B: triple BBD ensemble
+  MasterBus.h        tape saturation + look-ahead soft limiter
+  Formant.h          formant choir layer
+  Granular.h         granular pad send
+  Modulation.h       LFOs, mod envelope, mod matrix
+  TranceGate.h       trance gate and its patterns
+  FxParams.h         FX suite parameter table and effect order
+  FxSuite.h          FX suite DSP, ported from TapparSAW (MIT)
+  Bowshots.h         Bowshots phrase builder (Flair) and player
+  BowshotsLibrary.h  Bowshots phrases (test phrases for now)
+  BowshotsMidi.h     Bowshots to standard MIDI file
+  JousimiesEngine.h  voice allocation, signal chain, NoteKey API
+Source/Midi/       MidiExpressionRouter: MIDI / MPE -> per-note engine calls
+Source/Plugin/     JUCE processor, parameters, presets, UI
+Presets/           factory .preset files (XML, real units)
+Tests/             headless render + behaviour tests (no JUCE needed)
+tools/             make_presets.py (writes Presets/), port_fx.py (re-ports the TapparSAW FX)
+```
+
+## Building
+
+Requirements: CMake 3.22+, a C++20 compiler, Git. JUCE 8 is downloaded
+automatically, or pass `-DJUCE_DIR=/path/to/JUCE` to use a local copy.
+
+### Windows (Visual Studio 2022)
+
+```bat
+cmake -B build -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Release
+```
+
+Outputs, in `build\Jousimies_artefacts\Release\`:
+
+- `Standalone\Jousimies.exe`: portable, no installer needed. The static MSVC runtime is linked, so no redistributable is required.
+- `VST3\Jousimies.vst3`: copy it to `C:\Program Files\Common Files\VST3\`.
+
+### macOS (Xcode), Universal Binary (Apple Silicon + Intel)
+
+```sh
+cmake -B build -G Xcode
+cmake --build build --config Release
+```
+
+Outputs, in `build/Jousimies_artefacts/Release/`:
+
+- `VST3/Jousimies.vst3`: copy it to `~/Library/Audio/Plug-Ins/VST3/`.
+- `AU/Jousimies.component`: copy it to `~/Library/Audio/Plug-Ins/Components/`.
+
+To check the architectures: `lipo -info Jousimies.vst3/Contents/MacOS/Jousimies`.
+
+### Tests (any OS, no JUCE needed)
+
+```sh
+cmake -B build-tests -DJOUSIMIES_BUILD_PLUGIN=OFF
+cmake --build build-tests --config Release
+./build-tests/JousimiesRenderTests ./renders     # writes WAVs + prints PASS/FAIL
+```
+
+## Per-note expression
+
+Every note is addressed by its own key, and there is **no global pitch-bend path**
+in the engine. A bend sent for one note can only reach that note's voice.
+
+| Source | How it reaches a voice | Status |
+|---|---|---|
+| MPE controllers, Bitwig, Ableton, Logic, Cubase MPE | member-channel bend (±48 st), pressure, CC74 | Stage 1 |
+| Polyphonic aftertouch (incl. FL "Send MOD X as poly AT") | pressure of that note | Stage 1 |
+| VST3 Note Expression (Cubase, Studio One, Bitwig) | tuning, volume, pan, brightness, pressure | Stage 3 (needs JUCE wrapper patch) |
+| FL Studio slide notes / per-note pan, release, Mod X/Y | FL native plugin SDK voice API | Stage 3 (FL native build) |
+
+## License
+
+Freeware. See [LICENSE.txt](LICENSE.txt). Free for everyone, including commercial
+music production. Do not sell it or repackage it.

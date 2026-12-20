@@ -1,0 +1,13 @@
+# build output
+/build*/
+/out/
+/renders/
+# fetched at build time, never committed (Image-Line's FL Studio SDK headers)
+/third_party/flsdk/
+# editors / OS
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store
+Thumbs.db

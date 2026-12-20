@@ -1,0 +1,232 @@
+/*
+  ==============================================================================
+    Jousimies - PluginProcessor.cpp
+  ==============================================================================
+*/
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+namespace jousimies
+{
+
+JousimiesProcessor::JousimiesProcessor()
+    : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+      apvts (*this, nullptr, "JousimiesState", createParameterLayout()),
+      params (apvts),
+      presetManager (apvts)
+{
+    apvts.state.setProperty (kFxOrderProperty, (int) dsp::fx::packOrder (dsp::fx::kFxDefault), nullptr);
+    apvts.state.addListener (this);
+
+    // Sound great out of the box: start on the first factory preset.
+    presetManager.loadPreset (0);
+}
+
+JousimiesProcessor::~JousimiesProcessor()
+{
+    apvts.state.removeListener (this);
+}
+
+void JousimiesProcessor::setFxOrder (uint32_t packed)
+{
+    const auto order = dsp::fx::unpackOrder (packed);
+    apvts.state.setProperty (kFxOrderProperty, (int) dsp::fx::packOrder (order), nullptr);   // -> listener -> atomic
+}
+
+void JousimiesProcessor::syncFxOrderFromState()
+{
+    const int v = apvts.state.getProperty (kFxOrderProperty, (int) dsp::fx::packOrder (dsp::fx::kFxDefault));
+    fxOrder.store (dsp::fx::packOrder (dsp::fx::unpackOrder ((uint32_t) v)));
+}
+
+void JousimiesProcessor::valueTreePropertyChanged (juce::ValueTree& tree, const juce::Identifier& property)
+{
+    if (tree == apvts.state && property == juce::Identifier (kFxOrderProperty))
+        syncFxOrderFromState();
+}
+
+void JousimiesProcessor::copySpectrumInput (float* dest, int n) const noexcept
+{
+    n = juce::jmin (n, kScopeSize);
+    const int w = scopeWrite.load (std::memory_order_acquire);
+    for (int i = 0; i < n; ++i)
+        dest[i] = scope[(size_t) ((w - n + i + kScopeSize) % kScopeSize)];
+}
+
+//==============================================================================
+void JousimiesProcessor::prepareToPlay (double sampleRate, int /*samplesPerBlock*/)
+{
+    engine.prepare (sampleRate);
+    engine.reset();
+    setLatencySamples (engine.getLatencySamples());
+    snapParameters = true;
+}
+
+bool JousimiesProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+{
+    const auto out = layouts.getMainOutputChannelSet();
+    return out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
+}
+
+void JousimiesProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+{
+    juce::ScopedNoDenormals noDenormals;
+
+    const int numSamples = buffer.getNumSamples();
+    if (buffer.getNumChannels() < 1 || numSamples == 0)
+        return;
+
+    // ---- Parameters ----------------------------------------------------------------
+    params.read (engineParams);
+    engineParams.fx.order = fxOrder.load();
+    engine.setParameters (engineParams, snapParameters);
+    snapParameters = false;
+    router.configure (params.mpeEnabled(), params.perNoteBendRange(), params.masterBendRange());
+
+    if (panicRequested.exchange (false))
+        router.panic();
+
+    if (const int deck = bowDeckRequest.exchange (-1); deck >= 0)
+        engine.setBowshotsDeck (deck);
+
+    // ---- Host tempo / position (LFO sync, trance gate, Bowshots) -------------------
+    {
+        double bpm = 120.0, ppq = 0.0;
+        bool isPlaying = false;
+        if (auto* ph = getPlayHead())
+        {
+            if (auto pos = ph->getPosition())
+            {
+                if (auto b = pos->getBpm())         bpm = *b;
+                if (auto q = pos->getPpqPosition()) ppq = *q;
+                isPlaying = pos->getIsPlaying();
+            }
+        }
+        engine.setTransport (bpm, ppq, isPlaying);
+        hostBpm.store (bpm);
+    }
+
+    // ---- Render, splitting the block at every MIDI event (sample accurate) ---------
+    float* left  = buffer.getWritePointer (0);
+    float* right = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr;
+
+    // Mono hosts: render stereo into a scratch area then fold down.
+    float monoScratch[256];
+    auto renderRange = [&] (int start, int end)
+    {
+        if (end <= start) return;
+        if (right != nullptr)
+        {
+            engine.render (left + start, right + start, end - start);
+        }
+        else
+        {
+            for (int pos = start; pos < end; pos += 256)
+            {
+                const int n = std::min (256, end - pos);
+                engine.render (left + pos, monoScratch, n);
+                for (int i = 0; i < n; ++i)
+                    left[pos + i] = 0.5f * (left[pos + i] + monoScratch[i]);
+            }
+        }
+    };
+
+    int cursor = 0;
+    for (const auto meta : midi)
+    {
+        const int pos = juce::jlimit (0, numSamples, meta.samplePosition);
+        renderRange (cursor, pos);
+        cursor = pos;
+        router.handle (meta.getMessage());
+    }
+    renderRange (cursor, numSamples);
+
+    for (int ch = 2; ch < buffer.getNumChannels(); ++ch)
+        buffer.clear (ch, 0, numSamples);
+
+    activeVoices.store (engine.getNumActiveVoices());
+    gateStep.store (engine.getGateStep());
+    vowelMorph.store (engine.getCurrentVowelMorph());
+    bowPosition.store (engine.getBowshotsPosition());
+    bowDeck.store (engine.getBowshotsDeck());
+    bowRootPc.store (engine.getBowshotsRootPc());
+    bowMinor.store (engine.getBowshotsChordMinor());
+    bowPass.store ((int) std::min (2000000000L, engine.getBowshotsPass()));
+
+    // Feed the EQ's live spectrum (mono sum of the output).
+    {
+        int w = scopeWrite.load (std::memory_order_relaxed);
+        for (int i = 0; i < numSamples; ++i)
+        {
+            scope[(size_t) w] = right != nullptr ? 0.5f * (left[i] + right[i]) : left[i];
+            w = (w + 1) % kScopeSize;
+        }
+        scopeWrite.store (w, std::memory_order_release);
+    }
+}
+
+//==============================================================================
+juce::AudioProcessorEditor* JousimiesProcessor::createEditor()
+{
+    return new JousimiesEditor (*this);
+}
+
+int JousimiesProcessor::getNumPrograms()
+{
+    return std::max (1, presetManager.getPresets().size());
+}
+
+int JousimiesProcessor::getCurrentProgram()
+{
+    return std::max (0, presetManager.getCurrentIndex());
+}
+
+void JousimiesProcessor::setCurrentProgram (int index)
+{
+    presetManager.loadPreset (index);
+}
+
+const juce::String JousimiesProcessor::getProgramName (int index)
+{
+    const auto& p = presetManager.getPresets();
+    return juce::isPositiveAndBelow (index, p.size()) ? p[index].name : juce::String ("Init");
+}
+
+//==============================================================================
+void JousimiesProcessor::getStateInformation (juce::MemoryBlock& destData)
+{
+    auto state = apvts.copyState();
+    state.setProperty ("presetName", presetManager.getCurrentName(), nullptr);
+    state.setProperty ("version", kVersionString, nullptr);
+    if (auto xml = state.createXml())
+        copyXmlToBinary (*xml, destData);
+}
+
+void JousimiesProcessor::setStateInformation (const void* data, int sizeInBytes)
+{
+    if (auto xml = getXmlFromBinary (data, sizeInBytes))
+        if (xml->hasTagName (apvts.state.getType()))
+        {
+            apvts.replaceState (juce::ValueTree::fromXml (*xml));
+            syncFxOrderFromState();
+
+            // APVTS skips a parameter whose stored value equals its current *denormalised*
+            // value. A bool set to e.g. 0.3 reads as "off" and so would keep its raw 0.3.
+            // Push every stored value explicitly so the state comes back exactly.
+            for (auto* param : getParameters())
+                if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (param))
+                {
+                    const auto child = apvts.state.getChildWithProperty ("id", ranged->getParameterID());
+                    if (child.isValid() && child.hasProperty ("value"))
+                        ranged->setValueNotifyingHost (ranged->convertTo0to1 ((float) child.getProperty ("value")));
+                }
+        }
+}
+
+} // namespace jousimies
+
+//==============================================================================
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
+{
+    return new jousimies::JousimiesProcessor();
+}
