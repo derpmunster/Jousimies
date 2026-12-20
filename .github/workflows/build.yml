@@ -3,9 +3,13 @@ name: build
 # the native FL Studio plugin, the VST3 and the standalone app.
 # The repository is public, so GitHub's standard runners cost nothing.
 # Download the result from the run's page, under "Artifacts" (Jousimies-<version>-Windows).
+# A tag that starts with "v" (v0.4.0) also publishes that zip as a GitHub Release, with
+# docs/RELEASE_NOTES.md as its text; a tag with a hyphen (v0.3.9-test) is marked as a pre-release.
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
@@ -42,6 +46,19 @@ jobs:
         with:
           name: ${{ env.NAME }}
           path: ${{ env.NAME }}
+      - name: Publish on GitHub (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive -Path $env:NAME -DestinationPath "$env:NAME.zip"
+          $tag = $env:GITHUB_REF_NAME
+          $version = $tag.TrimStart('v')
+          if ($tag -match '-') { $title = "Jousimies $($version.Split('-')[0]) (test build)"; $kind = '--prerelease' }
+          else                 { $title = "Jousimies $version";                               $kind = '--latest' }
+          gh release create $tag "$env:NAME.zip" --verify-tag --title $title --notes-file docs/RELEASE_NOTES.md $kind
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
