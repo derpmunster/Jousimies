@@ -5,7 +5,7 @@
     A stand-in for FL Studio. It loads the native FL plugin (Jousimies_x64.dll,
     or the .so on Linux) the way FL does, plays voices into it and checks what
     comes back: pitch, a slide on one note of a chord, per-note pan, notes
-    handed back to FL, voice stealing, Bowshots, parameters, saved state and,
+    handed back to FL, voice stealing, Bowshots (waits for Play), parameters, saved state and,
     on Windows, the window inside a parent window.
 
       JousimiesFLHostTest <path to the plugin> [folder for a window picture]
@@ -314,15 +314,16 @@ int main (int argc, char** argv)
         check (kills - k0 == 40, "all 40 notes are handed back in the end");
     }
 
-    // 5) Bowshots: the key stays with FL while it is held, and the phrase sounds
+    // 5) Bowshots: a key alone never starts it (only its Play button does, which a host
+    //    cannot press), and the key stays with FL while Bowshots uses it for the chord
     {
         setp ("Bowshots", 1); setp ("Bowshots Hold", 0);
         const int k0 = kills; const size_t from = outL.size();
         on (5, 4800);   // C3
         render (300);
         const double e = energy (outL, from, outL.size());
-        std::printf ("      Bowshots energy %.2f\n", e);
-        check (e > 1.0, "holding a key plays a Bowshots phrase");
+        std::printf ("      Bowshots energy %.4f\n", e);
+        check (e < 1e-3, "holding a key with Bowshots on plays nothing until Play is pressed");
         check (kills == k0, "the held key is not handed back while Bowshots uses it");
         off (5);
         render (500);

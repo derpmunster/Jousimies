@@ -590,13 +590,17 @@ int main (int argc, char** argv)
             return out;
         };
 
-        {   // a) the first chord, from the held key; the key itself stays silent
+        {   // a) a key alone never starts it; Play does, in the held key's chord; the key itself stays silent
             const auto p = bowPreset();
             JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
             e.noteOn (1, 48, 0.9f);
             std::vector<float> L, R;
+            render (e, 0.3, L, R);
+            check (bowNotesNow (e).empty() && e.getVoiceForKey (1) == nullptr && e.getBowshotsPosition() < 0.0f && e.getBowshotsRootPc() == 0,
+                   "holding C3 alone plays nothing (Bowshots waits for Play) but chooses C");
+            e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
             render (e, 0.1, L, R);
-            check (bowNotesNow (e) == expectedAt (p.bowshots, 0, -1, 0.0), "holding C3 plays the phrase's first chord in C (" + std::to_string (bowNotesNow (e).size()) + " notes)");
+            check (bowNotesNow (e) == expectedAt (p.bowshots, 0, -1, 0.0), "Play with C3 held plays the phrase's first chord in C (" + std::to_string (bowNotesNow (e).size()) + " notes)");
             check (e.getVoiceForKey (1) == nullptr, "the held key waits silently (Bowshots plays instead)");
 
             // c) the leading key's per-note bend reaches every note
@@ -608,15 +612,20 @@ int main (int argc, char** argv)
                 { ++count; allBent &= std::abs (v.getCurrentPitch() - (float) v.getNote() - 2.0f) < 0.02f; }
             check (count > 0 && allBent, "a per-note bend on the held key moves all " + std::to_string (count) + " phrase notes by +2 st");
 
-            // d) without Hold, letting go stops the phrase
+            // d) letting go does not stop it: it plays on in the last chord until Stop
             e.noteOff (1);
             render (e, 0.3, L, R);
-            check (bowNotesNow (e).empty() && e.getBowshotsPosition() < 0.0f, "without Hold, letting go stops the phrase");
+            check (! bowNotesNow (e).empty() && e.getBowshotsPosition() >= 0.0f && e.getBowshotsRootPc() == 0,
+                   "letting go of the key does not stop the phrase (it plays on in C)");
+            e.setBowshotsDeck (BowshotsPlayer::kDeckStop);
+            render (e, 0.3, L, R);
+            check (bowNotesNow (e).empty() && e.getBowshotsPosition() < 0.0f, "Stop ends it");
         }
         {   // b) a held major third turns the minor phrase major (Mixolydian)
             const auto p = bowPreset();
             JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
             e.noteOn (1, 48, 0.9f); e.noteOn (2, 52, 0.9f);
+            e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
             std::vector<float> L, R;
             render (e, 0.1, L, R);
             const auto now = bowNotesNow (e);
@@ -629,20 +638,44 @@ int main (int argc, char** argv)
             for (auto& v : e.getVoices()) if (v.isActive() && v.getKey() >= BowshotsPlayer::kKeyBase) unbent &= std::abs (v.getCurrentPitch() - (float) v.getNote()) < 0.02f;
             check (unbent, "a bend on a higher held key does not move the phrase (the lowest key leads)");
         }
-        {   // e) Hold keeps it playing
+        {   // e) Hold keeps the chord, and Pause / Stop still work while a chord is held
             auto p = bowPreset(); p.bowshots.hold = 1;
             JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
             e.noteOn (1, 48, 0.9f);
             std::vector<float> L, R;
             render (e, 0.1, L, R);
             e.noteOff (1);
             render (e, 2.5, L, R);
             check (! bowNotesNow (e).empty() && e.getBowshotsPosition() > 4.0f, "with Hold the phrase keeps playing after the key is released (now at beat " + std::to_string (e.getBowshotsPosition()) + ")");
+            check (e.isKeyAlive (1), "with Hold the released key stays in the chord");
+
+            e.setBowshotsDeck (BowshotsPlayer::kDeckPause);
+            render (e, 0.3, L, R);
+            const float pausedAt = e.getBowshotsPosition();
+            check (bowNotesNow (e).empty() && pausedAt > 4.0f, "Pause silences it with the chord held, and keeps the place (beat " + std::to_string (pausedAt) + ")");
+            render (e, 1.0, L, R);
+            check (bowNotesNow (e).empty() && std::abs (e.getBowshotsPosition() - pausedAt) < 1e-4f, "while paused nothing plays and the place stays");
+            e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
+            render (e, 0.05, L, R);
+            check (! bowNotesNow (e).empty() && e.getBowshotsPosition() > pausedAt && e.getBowshotsPosition() < pausedAt + 0.2f, "Play goes on from where Pause left it (beat " + std::to_string (e.getBowshotsPosition()) + ", " + std::to_string (bowNotesNow (e).size()) + " notes)");
+
+            e.setBowshotsDeck (BowshotsPlayer::kDeckStop);
+            render (e, 1.0, L, R);
+            check (bowNotesNow (e).empty() && e.getBowshotsPosition() < 0.0f, "Stop ends it even with a chord held");
+            e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
+            render (e, 0.05, L, R);
+            check (bowNotesNow (e) == expectedAt (p.bowshots, 0, -1, 0.0), "after Stop, Play starts again from the first chord");
         }
         {   // f) following the song: joining at beat 5 plays bar 2's chord at once
             const auto p = bowPreset();
             JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 5.0, true);
             e.noteOn (1, 48, 0.9f);
+            std::vector<float> L0, R0;
+            render (e, 0.05, L0, R0);
+            check (bowNotesNow (e).empty(), "the song playing does not start Bowshots by itself");
+            e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
+            e.setTransport (120.0, 5.0, true);
             std::vector<float> L, R;
             render (e, 0.05, L, R);
             check (bowNotesNow (e) == expectedAt (p.bowshots, 0, -1, 5.0) && std::abs (e.getBowshotsPosition() - 5.1f) < 0.05f,
@@ -683,6 +716,7 @@ int main (int argc, char** argv)
             std::vector<float> L, R;
             render (e, 0.05, L, R);
             e.noteOn (1, 48, 0.85f);
+            e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
             render (e, 15.0, L, R);
             e.noteOff (1);
             p.bowshots.on = 0; e.setParameters (p);   // Hold off -> let it ring out

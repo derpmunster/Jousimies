@@ -264,9 +264,9 @@ BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.get
     playItems.push_back (&playPanel->add<Toggle> (state, bowLatch, "HOLD"));
     for (auto* b : { &playButton, &pauseButton, &stopButton, &saveButton })
         playPanel->addAndMakeVisible (*b);
-    playButton.setTooltip ("Play the phrase without holding a key, in the chosen key or A. A key you hold leads while it is down");
+    playButton.setTooltip ("Start the phrase. Bowshots only plays after you press Play: keys you hold choose the chord, and without them it plays in the last chord, the chosen key or A");
     pauseButton.setTooltip ("Stop the sound and keep the place: Play goes on from there");
-    stopButton.setTooltip ("Stop the phrase and go back to its start");
+    stopButton.setTooltip ("Stop the phrase and go back to its start. Nothing plays until you press Play again");
     saveButton.setTooltip ("Save the phrase as a MIDI file, as it plays now: key, scale, swing, speed, and with Flair four passes of it");
     playButton.onClick  = [this] { setParameterValue (state, ParamIDs::bowOn, 1.0f); processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckPlay); };
     pauseButton.onClick = [this] { processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckPause); };
@@ -399,12 +399,18 @@ void BowshotsPage::timerCallback()
     const float pos = processor.getBowshotsPosition();
     static const char* const pcs[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
     const int minor = processor.getBowshotsChordMinor();
+    juce::String chord;
+    chord << "ROOT " << pcs[(processor.getBowshotsRootPc() % 12 + 12) % 12] << (minor == 1 ? " (minor chord)" : minor == 0 ? " (major chord)" : "");
+    const auto where = [pos] { return juce::String ("   BAR ") + juce::String ((int) (pos / 4.0f) + 1) + "   BEAT " + juce::String ((int) std::fmod (pos, 4.0f) + 1); };
     juce::String text;
-    if (pos >= 0.0f)
-        text << "ROOT " << pcs[(processor.getBowshotsRootPc() % 12 + 12) % 12] << (minor == 1 ? " (minor chord)" : minor == 0 ? " (major chord)" : "")
-             << "   BAR " << ((int) (pos / 4.0f) + 1) << "   BEAT " << ((int) std::fmod (pos, 4.0f) + 1);
+    if (state.getRawParameterValue (ParamIDs::bowOn)->load() < 0.5f)
+        text = "Bowshots is off. Press Play to switch it on and start";
+    else if (deck == dsp::BowshotsPlayer::kDeckPlay && pos >= 0.0f)
+        text << "PLAYING   " << chord << where();
+    else if (deck == dsp::BowshotsPlayer::kDeckPause)
+        text << "PAUSED" << (pos >= 0.0f ? where() : juce::String()) << "   " << chord << "   Play goes on from here";
     else
-        text = "Hold a key (the lowest sets the root, a third picks major or minor), or press Play";
+        text << "STOPPED   " << chord << "   Keys you hold choose the chord. Press Play to start";
     status.setText (text, juce::dontSendNotification);
 }
 

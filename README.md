@@ -20,7 +20,7 @@ now. See [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
 ## Signal flow
 
 ```
-Bowshots (optional): held keys -> phrase player -> notes for the voices
+Bowshots (optional): Play + held keys (the chord) -> phrase player -> notes for the voices
 16 x PerNoteVoice (Engine A: 2 saws + sub, drift random walk, 24 dB ladder, ADSRs,
                    own per-note bend / pressure / timbre / pan)
    |-- string body bus --> BBD Ensemble (Engine B) --+--> Layer A: strings

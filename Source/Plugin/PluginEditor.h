@@ -138,6 +138,7 @@ private:
     XYPad* xyPad = nullptr;
     GateGrid* gateGrid = nullptr;
     juce::ComboBox* gatePatternBox = nullptr;
+    juce::TextButton bowPlay { "PLAY" }, bowPause { "PAUSE" }, bowStop { "STOP" };   // in the Bowshots panel
     std::vector<Panel*> rowB, rowC;
     void applyGatePattern (int index);   // index == kNumGatePatterns -> random
 

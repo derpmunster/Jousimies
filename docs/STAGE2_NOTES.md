@@ -50,12 +50,13 @@ The DSP is TapparSAW's own code (MIT), copied with only namespace and parameter-
 ### Bowshots (works like TapparSAW's Axechops, at a slower pace)
 Bowshots is built on the Axechops player and its Flair builder, reshaped for swells, chord progressions and harmonic sequences.
 
-- **Playing:** hold a key and Bowshots plays the phrase from that key. The lowest held key sets the root.
+- **Play / Pause / Stop:** on the BOWSHOTS page and in the Bowshots box on the SYNTH page. Bowshots never plays by itself: only Play starts it, not a key and not the DAW's own Play. Pause silences it and keeps the place (Play goes on from there, with the chord under way sounding at once). Stop ends it and goes back to the start. After loading the plugin it is always stopped.
+- **Keys choose the chord:** the lowest held key sets the root.
   - If you also hold a minor or major third, that picks minor or major. A minor phrase over a major chord becomes Mixolydian, and a major phrase over a minor chord becomes Dorian.
-  - The held keys themselves stay silent.
-- **Per-note pitch:** a per-note bend on the lowest key moves the whole phrase. Bends on higher keys are ignored. Hold keeps the phrase going after you let go.
-- **Song sync:** follows the host's song position. Pressing Play in your DAW part-way through a phrase joins the chord already under way.
-- **Play / Pause / Stop deck:** plays the phrase in A, or in the held key, with no MIDI input.
+  - The held keys themselves stay silent. You can choose the chord before pressing Play (the status line shows it).
+  - Letting go does not stop the phrase: it stays on the last chord until a new one or Stop. With no key ever held it plays in A, or in the fixed Key.
+- **Per-note pitch:** a per-note bend on the lowest key moves the whole phrase. Bends on higher keys are ignored. Hold keeps the chord (and the leading key) after you let go.
+- **Song sync:** while Bowshots is playing it follows the host's song position. Starting the song part-way through a phrase joins the chord already under way.
 - **Key and feel:** Key (Held key or C to B), Scale, Speed, Octave, Swing, Loose (human timing), plus Bowshots' own additions:
   - **Swell:** each note fades in over up to 70 % of its length.
   - **Length:** scales how long the notes ring.
@@ -78,8 +79,8 @@ Bowshots is built on the Axechops player and its Flair builder, reshaped for swe
 | Glass Pad | +12 st granular shimmer. LFOs move the grain position and the filter. Delay and reverb are on. |
 | Dark Choir | Low U to O choir with granular underneath. The mod wheel opens the vowel. |
 | TEST Trance Gate Strings | A 1/16 gate with swing and a filtered ping-pong delay. Press Play in the DAW and try the Pattern menu. |
-| TEST Bowshots Melancholy | Hold one key and the i VI III VII swells play (Hold and Flair are on). Add a major third to hear it turn major. |
-| TEST Bowshots Dark Pulse | A swung Phrygian push that locks to the song. Press Play in the DAW, then hold a key. |
+| TEST Bowshots Melancholy | Press Play in the Bowshots box, then hold one key and the i VI III VII swells follow it (Hold and Flair are on). Add a major third to hear it turn major. |
+| TEST Bowshots Dark Pulse | A swung Phrygian push that locks to the song. Press Bowshots Play and Play in the DAW, then hold a key. |
 | TEST Mod Matrix Motion | Synced LFOs on cutoff, vowel and grain position, plus a mod-envelope pitch swoop. Pressure and slide act per note. |
 | TEST FX Chain | All effects in a custom order: Dist, Chorus, Phaser, EQ, Comp, Delay, Reverb. Open the FX page to see it. |
 

@@ -3,8 +3,8 @@
     Jousimies - Bowshots.h
 
     BOWSHOTS - slow, expressive phrases (swells, chord / string progressions,
-    harmonic sequences and lines) that play from the key you hold, in any key
-    and scale, in time with the song.
+    harmonic sequences and lines) in the key you hold, in any key and scale,
+    in time with the song.
 
     Bowshots works like Axechops in TapparSAW, and its pass builder and
     player are ported from TapparSAW 1.10.1 (engine/Chops.h, engine/Synth.h;
@@ -17,13 +17,17 @@
       - Scale: as written, or any of 8 scales.
       - In time with the song: while the host plays, the phrase follows the
         song position (resyncing when it drifts by more than a quarter beat);
-        without a song it starts at its first note when you press a key.
+        without a song it starts at its first note.
       - Speed (half / normal / double), Swing, Loose (human timing), Octave.
-      - Hold keeps it playing after you let go; a new chord replaces it.
+      - Hold keeps the chord after you let go; a new chord replaces it.
       - Flair varies every pass a little - Fills, Variations, Re-bows and
         Breaths on the bars you choose - from a seed, so the same song plays
         the same way every time.
-      - Play / Pause / Stop play the phrase with no key held.
+      - Play / Pause / Stop (Jousimies' own rule: only Play starts a phrase,
+        never a key, so nothing plays until you ask for it). Keys you hold
+        only choose the chord; with none held it stays on the last chord the
+        keys chose (A at first), or the fixed Key. Pause keeps the place,
+        Stop goes back to the start.
       - Save as MIDI (BowshotsMidi.h).
       - Every generated note follows the leading key's per-note expression
         (MPE / FL slides and pitch, pressure, timbre, pan, volume).
@@ -119,7 +123,7 @@ struct BowSettings
     int32_t speed = 1;     // 0 half, 1 as written, 2 double
     int32_t swing = -1;    // -1 as written, else 0..100
     int32_t loose = 0;     // a little human timing and loudness
-    int32_t hold = 0;      // keeps playing after you let go
+    int32_t hold = 0;      // keeps the chord after you let go
     int32_t flair = 0, seed = 1;
     Part part[4] = { {4, 8, 2, 50}, {2, 16, 0, 50}, {1, 16, 0, 25}, {0, 4, 2, 100} };   // Fills, Variations, Re-bows, Breaths
     // Bowshots' own (do not change the notes, only how they sound):
@@ -385,6 +389,7 @@ private:
     {
         double beat = 0; long loop = LONG_MIN; int next = 0, count = 0; bool synced = false, running = false;
         int deck = kDeckStop; double kept = -1; int rootPc = 9, minor = -1; float keyVelocity = 0.8f;
+        int keyRoot = 9, keyMinor = -1;   // the last chord the keys chose (A until a key is pressed)
     };
 
     void forget (int i) noexcept { for (int j = i; j < heldCount - 1; ++j) held[(size_t) j] = held[(size_t) j + 1]; --heldCount; }
@@ -414,8 +419,27 @@ private:
         const int n = heldCount;
         leader = low;
 
+        // The chord the keys choose. Worked out while stopped too, so the page can show it before Play.
+        // With no key held it stays on the last chord the keys chose (A before any key), or the chosen key.
+        if (n)
+        {
+            const int lowNote = held[(size_t) low].note;
+            run.keyVelocity = held[(size_t) low].velocity;
+            run.keyRoot = ((lowNote % 12) + 12) % 12;
+            run.keyMinor = -1;
+            for (int i = 0; i < n; ++i)
+            {
+                if (i == low) continue;
+                const int d = ((held[(size_t) i].note - lowNote) % 12 + 12) % 12;
+                if (d == 3) run.keyMinor = 1; else if (d == 4 && run.keyMinor < 0) run.keyMinor = 0;
+            }
+        }
+        run.rootPc = live.key >= 0 ? live.key : run.keyRoot;
+        run.minor = run.keyMinor;
+
+        // Only Play starts the phrase: a key never does. Pause keeps the place, Stop goes back to the start.
         const double len = bowPassBeats (live);
-        if (! n && run.deck != kDeckPlay)   // nothing holds it: it stops, and after Pause remembers where
+        if (run.deck != kDeckPlay)
         {
             if (run.running && run.deck == kDeckPause && ! run.synced) run.kept = run.beat;
             release (ev, count); run.running = false;
@@ -424,23 +448,12 @@ private:
         }
 
         bool joining = false;
-        if (! run.running)   // a key always starts at the first note; Play goes on where Pause left it
+        if (! run.running)   // Play starts at the first note, or goes on where Pause left it
         {
             run.running = true; run.loop = LONG_MIN;
-            if (! run.synced) run.beat = ! n && run.kept >= 0 ? run.kept : first();
-            else joining = true;
+            if (run.synced || run.kept >= 0) joining = true;   // a chord still under way sounds at once
+            if (! run.synced) run.beat = run.kept >= 0 ? run.kept : first();
             run.kept = -1;
-        }
-
-        const int lowNote = n ? held[(size_t) low].note : 57;   // Play with no key: the chosen key, or A
-        run.keyVelocity = n ? held[(size_t) low].velocity : 0.8f;
-        run.rootPc = live.key >= 0 ? live.key : n ? ((lowNote % 12) + 12) % 12 : 9;
-        run.minor = -1;
-        for (int i = 0; i < n; ++i)
-        {
-            if (i == low) continue;
-            const int d = ((held[(size_t) i].note - lowNote) % 12 + 12) % 12;
-            if (d == 3) run.minor = 1; else if (d == 4 && run.minor < 0) run.minor = 0;
         }
 
         for (int j = 0; j < sounding;)
@@ -454,7 +467,7 @@ private:
                 run.count = buildBowPass (live, L, pass.data(), kBowMost); run.loop = L; run.next = 0;
                 while (run.next < run.count && pass[(size_t) run.next].at < pos - 1e-6)
                 {
-                    // Bowshots' own: joining a song already under way, a sustained chord that is still sounding joins in too.
+                    // Bowshots' own: joining a song already under way (or going on after Pause), a sustained chord that is still sounding joins in too.
                     const BowNote& x = pass[(size_t) run.next];
                     if (joining && x.at + x.len * live.length > pos + 0.05) play (x, L * len);
                     ++run.next;

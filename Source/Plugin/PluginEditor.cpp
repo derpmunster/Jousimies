@@ -386,6 +386,15 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     rows[bowPanel].push_back (&bowPanel->add<ChoiceBox> (state, bowPhrase, "Phrase"));
     rows[bowPanel].push_back (&bowPanel->add<ChoiceBox> (state, bowRate, "Speed"));
     knobs (*bowPanel, { { bowSwell, "Swell" }, { bowLegato, "Length" }, { bowOctave, "Octave" } });
+    // Play / Pause / Stop: Bowshots only plays after Play, never from a key alone.
+    for (auto* b : { &bowPlay, &bowPause, &bowStop })
+        bowPanel->addAndMakeVisible (*b);
+    bowPlay.setTooltip ("Start the phrase. Bowshots only plays after you press Play: keys you hold choose the chord");
+    bowPause.setTooltip ("Stop the sound and keep the place: Play goes on from there");
+    bowStop.setTooltip ("Stop the phrase and go back to its start. Nothing plays until you press Play again");
+    bowPlay.onClick  = [this] { setParameterValue (state, ParamIDs::bowOn, 1.0f); processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckPlay); };
+    bowPause.onClick = [this] { processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckPause); };
+    bowStop.onClick  = [this] { processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckStop); };
 
     rowC = { lfoPanel[0], lfoPanel[1], &modEnv, matrixPanel, gatePanel, bowPanel };
 
@@ -427,7 +436,7 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     }
     tabSynth.setTooltip ("Strings, choir, granular, modulation, trance gate");
     tabFx.setTooltip ("Distortion, phaser, chorus, delay, reverb, EQ and compressor, in any order");
-    tabBow.setTooltip ("Bowshots: swells, progressions and harmonic sequences that play from the key you hold, in time with the song");
+    tabBow.setTooltip ("Bowshots: swells, progressions and harmonic sequences in the key you hold, in time with the song. Nothing plays until you press Play");
     tabSynth.onClick = [this] { showPage (0); };
     tabFx.onClick    = [this] { showPage (1); };
     tabBow.onClick   = [this] { showPage (2); };
@@ -647,6 +656,12 @@ void JousimiesEditor::layoutCanvas()
             it[0]->setBounds (top.removeFromLeft (top.getWidth() / 2));
             it[1]->setBounds (top);
             c.removeFromTop (4);
+            auto deck = c.removeFromTop (24);
+            const int bw = deck.getWidth() / 3;
+            bowPlay.setBounds (deck.removeFromLeft (bw).reduced (2, 0));
+            bowPause.setBounds (deck.removeFromLeft (bw).reduced (2, 0));
+            bowStop.setBounds (deck.reduced (2, 0));
+            c.removeFromTop (4);
             it[2]->setBounds (c.removeFromTop (40));
             c.removeFromTop (4);
             it[3]->setBounds (c.removeFromTop (40));
@@ -663,6 +678,10 @@ void JousimiesEditor::timerCallback()
     const float bow = processor.getBowshotsPosition();
     if (bow >= 0.0f) status = "BOWSHOTS BAR " + juce::String ((int) (bow / 4.0f) + 1) + "   " + status;
     voiceLabel.setText (status, juce::dontSendNotification);
+
+    const int deck = processor.getBowshotsDeck();
+    bowPlay.setToggleState (deck == dsp::BowshotsPlayer::kDeckPlay, juce::dontSendNotification);
+    bowPause.setToggleState (deck == dsp::BowshotsPlayer::kDeckPause, juce::dontSendNotification);
 
     gateGrid->setPlayingStep (processor.getNumActiveVoices() > 0 ? processor.getGateStep() : -1);
 
