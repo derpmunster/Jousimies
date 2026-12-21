@@ -16,15 +16,16 @@ namespace
 
 //==============================================================================
 /** Left: the body of the instrument that plays, from 40 Hz to 10 kHz. Right: the bows. Each
-    player's bow lies across the string and slides over it as that player bows. */
+    player's bow lies across the string and slides over it as that player bows. (Plucked strings
+    have fingers on them instead.) */
 class AcousticView::Picture : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     explicit Picture (JousimiesProcessor& p) : processor (p), state (p.getState())
     {
         setTooltip ("Left: the wooden body as Size, Mute and Violin shape it; the humps are its resonances. By key it shows the instrument of the last note. "
-                    "Right: the players' bows on the string, frog to tip, as they travel");
-        for (auto* id : { ParamIDs::stringEngine, ParamIDs::acInstrument, ParamIDs::acSize, ParamIDs::acMute, ParamIDs::acViolin, ParamIDs::acPlayers, ParamIDs::acQuality })
+                    "Right: the players' bows on the string, frog to tip, as they travel, or their fingers when they pluck it");
+        for (auto* id : { ParamIDs::stringEngine, ParamIDs::acArticulation, ParamIDs::acInstrument, ParamIDs::acSize, ParamIDs::acMute, ParamIDs::acViolin, ParamIDs::acPlayers, ParamIDs::acQuality })
             watched.push_back (state.getParameter (id));
         for (auto& b : bows) b = 0.5f;
     }
@@ -133,12 +134,19 @@ private:
         area = area.withTrimmedTop (15.0f).withTrimmedBottom (1.0f);
         const bool sounds = on && playersNow > 0;
         const float string = area.getCentreX(), length = area.getWidth() * 0.5f - 1.0f, gap = area.getHeight() / (float) players;
+        const bool plucked = dsp::isPlucked (choiceOf (state, ParamIDs::acArticulation));
         g.setColour (Colours::dimText.withAlpha (0.55f));
         g.drawLine (string, area.getY(), string, area.getBottom(), 1.2f);
         for (int i = 0; i < players; ++i)
         {
             const float at = sounds && i < playersNow ? bows[(size_t) i] : 0.5f;     // at rest the bows lie by their middle
             const float frog = string - at * length, y = area.getY() + gap * ((float) i + 0.5f);
+            if (plucked)
+            {
+                g.setColour (colour.withAlpha (sounds ? 1.0f : 0.45f));
+                g.fillEllipse (string - 4.0f, y - 4.0f, 8.0f, 8.0f);
+                continue;
+            }
             g.setColour (colour.withAlpha (sounds ? 1.0f : 0.45f));
             g.drawLine (frog, y, frog + length, y, 2.0f);
             g.setColour ((on ? Colours::red : Colours::dimText).withAlpha (sounds ? 1.0f : 0.6f));
@@ -162,6 +170,11 @@ AcousticView::AcousticView (JousimiesProcessor& p) : state (p.getState())
     engineButton.setTooltip ("Acoustic engine on: bowed players on wooden instruments play every note, in place of the string machine (Machine brings it back in under them). Off: the string machine of the STRINGS side");
     engineButton.onClick = [this] { switchEngine(); };
     addAndMakeVisible (engineButton);
+
+    articulation = std::make_unique<ChoiceBox> (state, ParamIDs::acArticulation, "Articulation");
+    articulation->setTooltip ("How the players play a note. Sustain and Marcato last as long as the key. Staccato, Spiccato and the plucked notes have a length of their own, however long the key is down; "
+                              "there Bow is the force of the hand, and Position where it plucks the string");
+    addAndMakeVisible (*articulation);
 
     picture = std::make_unique<Picture> (p);
     addAndMakeVisible (*picture);
@@ -239,19 +252,13 @@ void AcousticView::showPage (int page)
     for (auto& c : choices)    c->setVisible (page == 1);
 }
 
-void AcousticView::paint (juce::Graphics& g)
-{
-    g.setColour (Colours::dimText);
-    g.setFont (Fonts::text (13.0f));
-    g.drawFittedText ("Bowed players on wooden instruments,\nin place of the string machine", getLocalBounds().removeFromTop (38).withTrimmedLeft (130), juce::Justification::centredLeft, 2);
-}
-
 void AcousticView::resized()
 {
     auto r = getLocalBounds();
     {
         auto row = r.removeFromTop (38);
         engineButton.setBounds (row.removeFromLeft (118).withSizeKeepingCentre (118, 26));
+        articulation->setBounds (row.withTrimmedLeft (8).removeFromLeft (140));
         r.removeFromTop (4);
     }
     constexpr int rowH = 94;

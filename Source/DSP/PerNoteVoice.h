@@ -83,6 +83,10 @@ public:
         engine.prepare (sr, index);
         singers.prepare (sr, index);
         players.prepare (sr, index);
+        playersEnv.prepare (sr);
+        playersEnv.reset();
+        playersOut = false;
+        settled = true;
 
         const float controlRate = sr / (float) kControlBlock;
         bendSmoother    .prepare (controlRate, 5.0f);
@@ -122,7 +126,7 @@ public:
         hasPending = false;
 
         singers.start (! engine.isActive());
-        players.start (! engine.isActive());
+        players.start (! engine.isActive() && ! playersOut);
         if (! engine.isActive())
         {
             // Fresh voice: jump smoothers to the initial values so the note
@@ -139,6 +143,7 @@ public:
         }
 
         bowFresh    = ! engine.isActive();
+        settled     = false;
         noteSeconds = 0.0f;
         randomValue = randomSeed.nextBipolar();
         modEnv.noteOn();
@@ -151,6 +156,7 @@ public:
     void steal (NoteKey newKey, int midiNote, float velocity01, const NoteExpression& expr, uint64_t age) noexcept
     {
         engine.kill();
+        playersEnv.kill();
         key        = newKey;
         held       = true;
         startAge   = age;
@@ -171,12 +177,27 @@ public:
         }
         // Note-off velocity / FL per-note release: 0.5 = as set, 0 = 1.4x longer, 1 = 0.7x.
         const float scale = std::exp2 ((0.5f - clampf (releaseVelocity01, 0.0f, 1.0f)) * 1.0f);
+        releaseScale = scale;
         engine.releaseNote (scale);
         modEnv.noteOff (scale);
     }
 
-    void kill() noexcept     { held = false; hasPending = false; engine.kill(); }
-    void hardReset() noexcept { held = false; hasPending = false; engine.hardReset(); singers.hardReset(); players.hardReset(); key = kInvalidNoteKey; }
+    void kill() noexcept     { held = false; hasPending = false; engine.kill(); playersEnv.kill(); }
+    void hardReset() noexcept
+    {
+        held = false; hasPending = false;
+        engine.hardReset(); singers.hardReset(); players.hardReset();
+        playersEnv.reset(); playersOut = false;
+        key = kInvalidNoteKey;
+    }
+
+    /** The same pitch is plucked, or struck with a short bow, again: a string cannot ring on from
+        before while it is played anew. (Notes that began together stay together.) */
+    void playedAgain (int midiNote) noexcept
+    {
+        if (playersOut && midiNote == note && noteSeconds > 0.025f && (isPlucked (articulation) || isShortStroke (articulation)))
+            playersEnv.stopWithin (0.03f);
+    }
 
     //==============================================================================
     // Per-note expression setters (called from MPE / VST3 / FL adapters).
@@ -187,13 +208,13 @@ public:
     void setVolume (float v) noexcept        { expression.volume = clampf (v, 0.0f, 4.0f); }
 
     //==============================================================================
-    bool     isActive() const noexcept    { return engine.isActive() || hasPending; }
+    bool     isActive() const noexcept    { return engine.isActive() || hasPending || playersOut; }
     bool     isHeld() const noexcept      { return held; }
     bool     isReleasing() const noexcept { return ! held; }
     NoteKey  getKey() const noexcept      { return key; }
     int      getNote() const noexcept     { return hasPending ? pendingNote : note; }
     uint64_t getAge() const noexcept      { return startAge; }
-    float    getLevel() const noexcept    { return engine.getLevel(); }
+    float    getLevel() const noexcept    { return playersOut ? std::max (engine.getLevel(), playersEnv.getLevel()) : engine.getLevel(); }
     const AdsrEnvelope& getAmpEnv() const noexcept    { return engine.getAmpEnv(); }
     const AdsrEnvelope& getFilterEnv() const noexcept { return engine.getFilterEnv(); }
     const AdsrEnvelope& getModEnv() const noexcept    { return modEnv; }
@@ -217,14 +238,15 @@ public:
                  const VoicesParams* vp = nullptr, int vowelEnvSource = 0, float vowelEnvAmount = 0.0f,
                  const AcousticParams* ap = nullptr, AcousticBus* ab = nullptr, float acousticGain = 0.0f, float classicGain = 1.0f) noexcept
     {
-        if (hasPending && ! engine.isActive())
+        if (ap == nullptr) playersOut = false;           // (the players have been sent home)
+        if (hasPending && ! engine.isActive() && ! playersOut)
         {
             hasPending = false;
             const NoteExpression e = expression;
             start (key, pendingNote, pendingVelocity, e, startAge);
         }
 
-        if (! engine.isActive())
+        if (! engine.isActive() && ! playersOut)
             return;
 
         const float dt = (float) n / sr;
@@ -318,7 +340,8 @@ public:
             // else sounds with the note ends with it.
             const float rings = players.ringTime();
             a.ampRelease = rings <= 1.0f ? a.ampRelease * rings : std::max (a.ampRelease, std::min (a.ampRelease * rings, 4.0f));
-            if (classicGain > 1.0e-4f || (choirL != nullptr && ! sung))
+            const bool machinePlays = classicGain > 1.0e-4f || (choirL != nullptr && ! sung);
+            if (machinePlays && engine.isActive())
             {
                 float sl[kControlBlock] = {}, sr2[kControlBlock] = {};
                 engine.render (a, m, sl, sr2, sung ? nullptr : choirL, sung ? nullptr : choirR, n);
@@ -326,7 +349,7 @@ public:
             }
             else engine.idle (a, n);
 
-            if (sung)
+            if (sung && engine.isActive())
             {
                 const float envNow = vowelEnvSource == 1 ? engine.getFilterEnvLevel() : vowelEnvSource == 2 ? engine.getLevel()
                                    : vowelEnvSource == 3 ? sources[(size_t) ModSource::modEnv] : 0.0f;
@@ -339,8 +362,31 @@ public:
             AcousticParams own = *ap;
             own.bow      = clampf (own.bow      + bowPressSmoother.process (pressBy), 0.0f, 1.0f);
             own.position = clampf (own.position + bowPlaceSmoother.process (placeBy), 0.0f, 1.0f);
-            players.render (own, plainPitch, engine.getLevel(), brightHz, velocity, pressure, timbre, ! held,
+
+            // How the note is played is settled when it starts. A note that starts itself (a short
+            // stroke, a marcato, a pluck) has a volume envelope of its own, the same one without its
+            // attack: the bow or the finger is the attack. Decay, sustain and release shape it as they
+            // shape the string machine beneath it, but for a short stroke, which is finished once it
+            // has begun: letting go of the key does not cut it. The players may so be heard after the
+            // string voice has ended, or be done while the key is still down.
+            const bool isNew = ! settled;
+            if (isNew) { articulation = ap->articulation; settled = true; }
+            own.articulation = articulation;
+            float level = engine.getLevel();
+            const bool byItself = startsItself (articulation);
+            if (byItself)
+            {
+                playersEnv.setParameters (a.ampAttack, a.ampDecay, a.ampSustain, a.ampRelease, a.ampCurveA, a.ampCurveD, a.ampCurveR);
+                if (isNew) playersEnv.startAtPeak();
+                if (! held && ! playersEnv.isReleasing() && ! isShortStroke (articulation)) playersEnv.noteOff (releaseScale);
+                for (int i = 0; i < n; ++i) playersEnv.process();
+                level = playersEnv.getLevel();
+            }
+            players.render (own, plainPitch, level, brightHz, velocity, pressure, timbre, ! held,
                             m.gainL * acousticGain, m.gainR * acousticGain, *ab, n);
+            playersOut = byItself && playersEnv.isActive() && ! players.isOver();
+            // (nothing else plays in this note, and the players are done: it is over, key or no key)
+            if (byItself && ! playersOut && ! machinePlays && ! sung) engine.hardReset();
             return;
         }
 
@@ -366,6 +412,11 @@ private:
     EngineAVoice engine;
     VoicesNote singers;
     AcousticNote players;
+    AdsrEnvelope playersEnv;           // the volume of a note that starts itself (see render)
+    int   articulation = 0;            // AcousticArticulation of this note
+    bool  settled = true;              // false until the first block of a note has settled how it is played
+    bool  playersOut = false;          // such a note is still sounding, whatever the string voice does
+    float releaseScale = 1.0f;
     float sr = 48000.0f;
     int voiceIndex = 0;
 

@@ -54,6 +54,9 @@ public:
         return smoother.process (value);
     }
 
+    /** Where the walk stands now. */
+    float current() const noexcept { return value; }
+
 private:
     Random rng;
     OnePoleSmoother smoother;

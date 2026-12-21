@@ -210,6 +210,7 @@ public:
         formant.reset();
         acousticBodies.reset();
         acousticStage.reset();
+        acousticBowing.reset();
         saturation.reset();
         limiter.reset();
         fxExtras.reset();
@@ -286,6 +287,11 @@ private:
     {
         ++ageCounter;
 
+        // A plucked string, or one that is struck with a short bow, does not ring on from before when
+        // the same note is played again.
+        if (targets.layers.stringEngine == 1 && (isPlucked (targets.layers.acArticulation) || isShortStroke (targets.layers.acArticulation)))
+            for (auto& v : voices) v.playedAgain (midiNote);
+
         if (auto* v = findVoice (key))   // same key re-used: retrigger in place
         {
             v->start (key, midiNote, velocity01, expr, ageCounter);
@@ -350,6 +356,7 @@ public:
         formant.reset();
         acousticBodies.reset();
         acousticStage.reset();
+        acousticBowing.reset();
         stringBody.reset();
         gate.reset();
     }
@@ -369,6 +376,7 @@ public:
         formant.reset();
         acousticBodies.reset();
         acousticStage.reset();
+        acousticBowing.reset();
         stringBody.reset();
         gate.reset();
         saturation.reset();
@@ -529,6 +537,8 @@ public:
             acp.vibratoRate = expr.vibratoRateHz * (1.0f / 5.0f);
             acp.spread      = expr.voiceSpread;
             const float acousticMute = sAcMute.next();
+            acp.articulation = L.acArticulation;  acp.mute = acousticMute;          acp.bowing = &acousticBowing;
+            acousticBowing.advance (dt);
             const float classicGain  = 1.0f - acoustic * (1.0f - clampf (sAcMachine.next(), 0.0f, 1.0f));
             const bool  bowed        = acoustic > 0.0f;
             acousticBus.begin();
@@ -831,6 +841,7 @@ private:
     AcousticBodies acousticBodies;
     AcousticStage acousticStage;
     AcousticBus acousticBus;
+    AcousticBowing acousticBowing;
     int acousticTail = 0, acousticTailBlocks = 3000;
     StringBody stringBody;
     std::array<EnvelopeView, 3> envelopeViews;

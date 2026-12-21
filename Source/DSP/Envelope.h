@@ -138,6 +138,26 @@ public:
         u = 1.0;
         stage = Stage::release;
     }
+
+    /** Starts at the top, as if the attack were already over (a note that brings a start of its own). */
+    void startAtPeak() noexcept
+    {
+        level = 1.0f;
+        u = 1.0;
+        sustainNow = sustain;
+        stage = Stage::decay;
+    }
+
+    /** Lets the level fall to nothing within this time, whatever Release says. */
+    void stopWithin (float seconds) noexcept
+    {
+        if (stage == Stage::idle || stage == Stage::fastKill) return;
+        release.set (release.sharp, std::max (0.001f, seconds), sr);
+        releaseStart = level;
+        u = 1.0;
+        stage = Stage::release;
+    }
+
     void kill() noexcept                           { if (stage != Stage::idle) stage = Stage::fastKill; }
     void reset() noexcept                          { stage = Stage::idle; level = 0.0f; }
 
