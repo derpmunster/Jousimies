@@ -185,7 +185,7 @@ public:
             s.tilt = s.tilt2 = 0.0f; s.onset = 0.0f; s.ampNow = 0.0f;
         }
         presenceLow[0] = presenceLow[1] = humLow[0] = humLow[1] = 0.0f;
-        mouthNoise.reset(); breathBand.reset();
+        mouthNoise.reset(); breathBand.reset(); ringBand.reset();
         topA.reset(); topB.reset();
         mouthGain = 1.0f;
         burstLevel = burstTarget = hissLevel = 0.0f;
@@ -304,11 +304,25 @@ public:
         // ---- Who sings ------------------------------------------------------------------
         // A man's throat is longer than a woman's (all formants lower), and his folds close for
         // longer and leak less air. By key, the voices change along the keyboard.
-        const float t    = clampf (p.morph + vowelEnv, 0.0f, 1.0f);
+        // The vowel is where a jaw and a tongue are, and those have weight: asked to go from Ooh to
+        // Aah they take a quarter of a second, and swing a little past the mark before they settle.
+        // That swing is what tells a mouth from a filter being turned.
+        const float vowelTarget = clampf (p.morph + vowelEnv, 0.0f, 1.0f);
+        if (block == 0) { vowelAt = vowelTarget; vowelSpeed = 0.0f; }
+        else
+        {
+            vowelSpeed += (kVowelPull * kVowelPull * (vowelTarget - vowelAt) - 2.0f * kVowelDamp * kVowelPull * vowelSpeed) * dt;
+            vowelAt    += vowelSpeed * dt;
+        }
+        const float t    = clampf (vowelAt, -0.12f, 1.12f);
         const float size = clampf (p.size, -1.0f, 1.0f);
         const float high = clampf ((pitchNote - 74.0f) / 24.0f, 0.0f, 1.0f);
         const float low  = clampf ((50.0f - pitchNote) / 14.0f, 0.0f, 1.0f);
-        const float scale = std::exp2 (size * 0.2f + high * 0.16f - low * 0.1f);
+        // A singer's throat is not the same on every note: the larynx rises with the pitch and all
+        // the formants go up with it, a fifth of a per cent a semitone around middle C. Without it
+        // a melody sounds like one fixed filter with notes fed through.
+        const float follow = 1.0f + (clampf (pitchNote, 48.0f, 74.0f) - 60.0f) * 0.002f;
+        const float scale = std::exp2 (size * 0.2f + high * 0.16f - low * 0.1f) * follow;
         const auto  gender = (VoiceGender) std::clamp (p.gender, 0, (int) VoiceGender::count - 1);
         const bool  fixedGender = gender != VoiceGender::byKey;
         const float byKey = clampf ((pitchNote - 52.0f) / 16.0f, 0.0f, 1.0f);
@@ -429,6 +443,8 @@ public:
         const float breathNow  = 0.3f * breathBase + 0.4f * breathBoost;
         breathBand.set (sr, 4243.0f * std::min (scale, 1.3f), 1.4f);
         const float bandLevel  = breathBase * kBreathBand / std::sqrt ((float) count);
+        ringBand.set (sr, clampf (3000.0f * scale, 2500.0f, 3500.0f), 1.6f);
+        const float ringLevel  = kRing * (0.5f + effort);
         const float jitterNow  = 0.0035f + 0.006f * (1.0f - effort) + 0.003f * human;   // of a cycle's length
         const float shimmerNow = 0.03f + 0.05f * (1.0f - effort);
         // The top of the voice: what a throat lets through above its fifth formant, and the air up there.
@@ -490,7 +506,10 @@ public:
             right += presence * (right - presenceLow[1]);
             // Less of the steady hum under the first formant, which a room never carries like this.
             const float air = breathBand.process (hiss * gate) * bandLevel * lev * norm;
-            left += air; right += air;
+            // The singer's formant: a weak, wide lift near 3 kHz that trained voices share. It is
+            // what lets a choir be heard over strings without being louder.
+            const float ring = ringBand.process (left + right) * ringLevel;
+            left += air + ring; right += air + ring;
             humLow[0] += humA * (left - humLow[0]);
             humLow[1] += humA * (right - humLow[1]);
             left  -= kHumCut * humLow[0];
@@ -519,6 +538,8 @@ public:
     static constexpr float kMouthUp[5]   = { 0.24f, 0.07f, 0.03f, 0.02f, 0.02f };   // octaves at wide open
     static constexpr float kMouthDown[5] = { 0.2f, 0.26f, 0.1f, 0.06f, 0.05f };    // octaves at nearly closed
     static constexpr float kBreathHeld = 0.15f, kBreathStart = 0.3f, kBreathSeconds = 0.12f, kBreathBand = 1.0f;
+    static constexpr float kRing = 0.2f;
+    static constexpr float kVowelPull = 25.0f, kVowelDamp = 0.6f;   // settles in a quarter of a second, 10 % past the mark on the way
     // What is left between the vowels after that, measured with chords in four registers: every
     // vowel sits about 1.5 dB above the string engine, like the classic choir.
     static constexpr float kVowelTrimDb[kNumVowels] = { 1.4f, 4.3f, 5.1f, 3.8f, 4.3f, 1.4f, 4.1f, 4.9f, 2.4f, 5.0f };
@@ -566,7 +587,9 @@ private:
             {
                 hz = std::max (hz, below * 1.25f);       // the formants keep their order
                 // (the upper three ring more with effort: the carrying ring of a trained voice)
-                bw = std::max (bw * (f >= 2 ? 1.35f - 0.55f * effort : 1.15f), f0 * 0.25f);
+                // All a third wider than the book has them: book values are one trained voice, measured;
+                // narrow peaks on a group ring like a vocoder.
+                bw = std::max (bw * (f >= 2 ? 1.75f - 0.7f * effort : 1.5f), f0 * 0.25f);
             }
             below = hz;
             out.hz[f] = hz;
@@ -599,7 +622,8 @@ private:
     Random rng;
     std::array<Singer, kMaxSingers> singers;
     float presenceLow[2] = { 0.0f, 0.0f }, humLow[2] = { 0.0f, 0.0f };
-    SvfBandpass mouthNoise, topA, topB, breathBand;
+    SvfBandpass mouthNoise, topA, topB, breathBand, ringBand;
+    float vowelAt = 0.0f, vowelSpeed = 0.0f;
     float voiceGain = 1.0f, mouthGain = 1.0f, burstLevel = 0.0f, burstTarget = 0.0f, hissLevel = 0.0f;
 };
 
