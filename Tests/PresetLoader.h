@@ -66,8 +66,8 @@ inline std::vector<BankPreset> readBank (const std::string& path)
     return out;
 }
 
-/** One preset's text -> engine parameters. */
-inline EngineParameters parametersFrom (const std::string& text, uint32_t* fxOrderOut = nullptr)
+/** One preset's values by parameter id (real units), as written in its text. */
+inline std::map<std::string, float> valuesOf (const std::string& text)
 {
     std::map<std::string, float> values;
     for (size_t pos = text.find ("<Param id=\""); pos != std::string::npos; pos = text.find ("<Param id=\"", pos + 1))
@@ -76,6 +76,20 @@ inline EngineParameters parametersFrom (const std::string& text, uint32_t* fxOrd
         const size_t v = text.find ("value=\"", idEnd);
         values[text.substr (idStart, idEnd - idStart)] = std::stof (text.substr (v + 7));
     }
+    return values;
+}
+
+/** The effect order a preset stores (the default when it stores none). */
+inline uint32_t fxOrderOf (const std::string& text)
+{
+    const std::string tag = text.substr (0, text.find ('>'));
+    const auto at = tag.find ("fxOrder=\"");
+    return at != std::string::npos ? (uint32_t) std::stoul (tag.substr (at + 9)) : fx::packOrder (fx::kFxDefault);
+}
+
+/** Values by parameter id -> engine parameters. A parameter that is missing keeps its default. */
+inline EngineParameters parametersFromValues (const std::map<std::string, float>& values, uint32_t fxOrder)
+{
     auto value = [&] (const std::string& id, float fallback) { auto it = values.find (id); return it != values.end() ? it->second : fallback; };
     auto ivalue = [&] (const std::string& id, int fallback) { return (int) std::lround (value (id, (float) fallback)); };
 
@@ -163,12 +177,16 @@ inline EngineParameters parametersFrom (const std::string& text, uint32_t* fxOrd
             p.fx.v[(size_t) fx::kFxMixParam[fxi]] = 0.0f;
     for (int bell = 0; bell < 2; ++bell)
         if (p.fx.v[(size_t) fx::eqBellOn (bell)] < 0.5f) p.fx.v[(size_t) fx::eqBellG (bell)] = 0.0f;
-    {
-        const auto at = text.find ("fxOrder=\"");
-        p.fx.order = at != std::string::npos ? (uint32_t) std::stoul (text.substr (at + 9)) : fx::packOrder (fx::kFxDefault);
-        if (fxOrderOut != nullptr) *fxOrderOut = p.fx.order;
-    }
+    p.fx.order = fxOrder;
     return p;
+}
+
+/** One preset's text -> engine parameters. */
+inline EngineParameters parametersFrom (const std::string& text, uint32_t* fxOrderOut = nullptr)
+{
+    const uint32_t order = fxOrderOf (text);
+    if (fxOrderOut != nullptr) *fxOrderOut = order;
+    return parametersFromValues (valuesOf (text), order);
 }
 
 } // namespace jousimies::presets
