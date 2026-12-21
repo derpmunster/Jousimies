@@ -13,10 +13,10 @@
           their own tuning, slow drift, cycle-to-cycle jitter, vibrato speed,
           a slightly early or late entry and a small scoop up into the note,
       + BREATH: noise that pulses with the folds, more at the start of a note,
-      -> two THROATS per note (left and right, a little different in size):
-          five formant resonators in series (Klatt's cascade). In series the
-          formants get their levels and the body under the first formant by
-          themselves, which a parallel bank does not give.
+      -> a THROAT per singer: five formant resonators in series (Klatt's
+          cascade). In series the formants get their levels and the body under
+          the first formant by themselves, which a parallel bank does not give.
+          No two throats have the same shape, and none holds still.
 
     The throat follows the keyboard: tenor shapes at the bottom, alto shapes
     higher up, smaller still at the top, and a first formant that never sits
@@ -84,12 +84,12 @@ struct ConsonantShape
 
 inline constexpr ConsonantShape kConsonants[kNumConsonants] = {
     { 0.0f,   0.0f, 1.0f, 0.0f, 1000.0f, 1.0f, 0.0f, 0.0f, 0.0f,   { 0, 0, 0 },          0.0f, 0.03f  },   // none
-    { 0.028f, 0.5f, 0.12f, 0.9f, 3800.0f, 1.2f, 0.0f, 0.0f, 0.0f,   { 190, 1750, 2700 },  0.75f, 0.022f },  // D
-    { 0.028f, 0.5f, 0.12f, 0.7f,  900.0f, 0.8f, 0.0f, 0.0f, 0.0f,   { 190,  850, 2200 },  0.8f, 0.02f  },   // B
-    { 0.03f,  0.5f, 0.12f, 0.9f, 2000.0f, 2.0f, 0.0f, 0.0f, 0.0f,   { 190, 2100, 2350 },  0.7f, 0.028f },   // G
-    { 0.006f, 0.0f, 0.0f, 1.5f, 4200.0f, 1.2f, 0.0f, 0.0f, 0.05f,  { 250, 1750, 2700 },  0.6f, 0.022f },   // T
-    { 0.006f, 0.0f, 0.0f, 1.5f, 2100.0f, 2.2f, 0.0f, 0.0f, 0.06f,  { 250, 2100, 2350 },  0.6f, 0.028f },   // K
-    { 0.006f, 0.0f, 0.0f, 1.1f,  900.0f, 0.8f, 0.0f, 0.0f, 0.045f, { 250,  850, 2200 },  0.6f, 0.02f  },   // P
+    { 0.028f, 0.5f, 0.12f, 0.2f, 3300.0f, 1.0f, 0.0f, 0.0f, 0.0f,   { 190, 1750, 2700 },  0.75f, 0.022f },  // D
+    { 0.028f, 0.5f, 0.12f, 0.16f,  900.0f, 0.8f, 0.0f, 0.0f, 0.0f,   { 190,  850, 2200 },  0.8f, 0.02f  },   // B
+    { 0.03f,  0.5f, 0.12f, 0.2f, 2000.0f, 1.6f, 0.0f, 0.0f, 0.0f,   { 190, 2100, 2350 },  0.7f, 0.028f },   // G
+    { 0.006f, 0.0f, 0.0f, 0.7f, 4000.0f, 1.0f, 0.0f, 0.0f, 0.05f,  { 250, 1750, 2700 },  0.6f, 0.022f },   // T
+    { 0.006f, 0.0f, 0.0f, 0.7f, 2100.0f, 1.8f, 0.0f, 0.0f, 0.06f,  { 250, 2100, 2350 },  0.6f, 0.028f },   // K
+    { 0.006f, 0.0f, 0.0f, 0.5f,  900.0f, 0.8f, 0.0f, 0.0f, 0.045f, { 250,  850, 2200 },  0.6f, 0.02f  },   // P
     { 0.07f,  0.0f, 1.0f, 0.0f, 1000.0f, 1.0f, 0.0f, 1.0f, 0.03f,  { 0, 0, 0 },          0.0f, 0.03f  },   // H
     { 0.1f,   0.0f, 0.0f, 0.0f, 6500.0f, 1.6f, 1.0f, 0.0f, 0.015f, { 250, 1750, 2700 },  0.5f, 0.025f },   // S
     { 0.1f,   0.0f, 0.0f, 0.0f, 3000.0f, 1.8f, 1.1f, 0.0f, 0.015f, { 250, 1900, 2500 },  0.5f, 0.03f  },   // Sh
@@ -157,18 +157,39 @@ public:
         const float controlRate = sr / (float) kControlBlock;
         rng.setSeed (0x70C4A1u * (uint32_t) (index + 3) ^ 0x51ED270Bu);
         for (int i = 0; i < kMaxSingers; ++i)
-            singers[(size_t) i].drift.prepare (controlRate, (0x9E3779B9u * (uint32_t) (index * kMaxSingers + i + 1)) | 1u, 1.1f + 0.35f * (float) i);
+        {
+            auto& s = singers[(size_t) i];
+            const uint32_t seed = 0x9E3779B9u * (uint32_t) (index * kMaxSingers + i + 1);
+            s.drift.prepare (controlRate, seed | 1u, 1.1f + 0.35f * (float) i);
+            s.mouth.prepare (controlRate, (seed ^ 0x5F3759DFu) | 1u, 0.7f + 0.2f * (float) i);
+            // The person in this seat: no two mouths have the same shape.
+            Random person ((seed ^ 0xB5297A4Du) | 1u);
+            s.throatSize = 1.0f + person.nextBipolar() * 0.035f;
+            for (int f = 0; f < 5; ++f)
+            {
+                s.formantOff[f] = 1.0f + person.nextBipolar() * (f == 0 ? 0.03f : 0.045f);
+                s.widthOff[f]   = 1.0f + person.nextBipolar() * 0.25f;
+            }
+            s.place = person.nextBipolar();
+        }
         hardReset();
     }
 
     void hardReset() noexcept
     {
-        for (auto& t : throat) for (auto& f : t) f.reset();
-        for (auto& s : singers) { s.tilt = 0.0f; s.onset = 0.0f; }
-        breathLow[0] = breathLow[1] = presenceLow[0] = presenceLow[1] = 0.0f;
+        for (auto& s : singers)
+        {
+            for (auto& f : s.throat) f.reset();
+            s.tilt = s.tilt2 = 0.0f; s.onset = 0.0f; s.ampNow = 0.0f;
+        }
+        presenceLow[0] = presenceLow[1] = 0.0f;
         mouthNoise.reset();
+        topA.reset(); topB.reset();
         mouthGain = 1.0f;
+        burstLevel = burstTarget = hissLevel = 0.0f;
         lastLevel = 0.0f;
+        letGo = 0.0f;
+        block = 0;
     }
 
     /** A note starts. fresh = the voice was silent (not a retrigger of a sounding one). */
@@ -182,6 +203,7 @@ public:
                 s.phase    = rng.nextUnipolar();
                 s.vibPhase = rng.nextUnipolar();
                 s.drift.randomiseStart();
+                s.mouth.randomiseStart();
             }
             s.tuning   = rng.nextBipolar();                    // where this singer sits against the note
             s.vibRate  = 1.0f + rng.nextBipolar() * 0.14f;
@@ -191,11 +213,12 @@ public:
             s.scoop    = 0.3f + 0.7f * rng.nextUnipolar();
             s.level    = dbToGain (rng.nextBipolar() * 2.0f);
             s.open     = rng.nextBipolar();                    // each singer's folds a little different
-            s.jitter   = 0.0f;
+            s.cycleInc = s.cycleAmp = 1.0f;
         }
         singers[0].entry = 0.0f;                               // someone always starts on time
         seconds = 0.0f;
-        burstLevel = 0.0f;
+        burstTarget = 0.0f;
+        block = 0;
     }
 
     /** Adds n (<= kControlBlock) samples into outL / outR.
@@ -222,99 +245,142 @@ public:
         const bool  inHold   = strength > 0.0f && opened < 0.0f;
         const float pull     = strength > 0.0f ? con.pull * std::min (1.0f, strength * 1.6f) * (inHold ? 1.0f : std::exp (-opened / con.travel)) : 0.0f;
         // The voice: held back while the mouth is shut, and after T K P until the breath has passed.
-        float voiceTarget = 1.0f, breathBoost = 0.0f, mouthTarget = 1.0f, hissNow = 0.0f;
+        float voiceTarget = 1.0f, breathBoost = 0.0f, mouthTarget = 1.0f, hissTarget = 0.0f;
         if (strength > 0.0f)
         {
             const float asp = con.aspiration * strength;
             if (inHold)                { voiceTarget = mix (1.0f, con.voiceInHold, strength); mouthTarget = mix (1.0f, con.holdGain, strength);
-                                         breathBoost = con.breathInHold * strength; hissNow = con.hiss * strength; }
+                                         breathBoost = con.breathInHold * strength; hissTarget = con.hiss * strength; }
             else if (opened < asp)     { voiceTarget = clampf (opened / asp - 0.5f, 0.0f, 1.0f) * 2.0f; breathBoost = (1.0f - opened / asp) * strength; }
             // the burst: at the moment the mouth opens
-            if (opened >= 0.0f && before - hold < 0.0f) burstLevel = con.burst * strength;
+            if (opened >= 0.0f && before - hold < 0.0f) burstTarget = con.burst * strength;
             mouthNoise.set (sr, con.noiseHz, con.noiseQ);
         }
         if (before <= 0.0f) { voiceGain = voiceTarget; mouthGain = mouthTarget; }   // a note starts where its consonant has it
         voiceGain += (voiceTarget - voiceGain) * (1.0f - std::exp (-dt / 0.006f));
-        const float mouthStep = ((mouthTarget - mouthGain) * (1.0f - std::exp (-dt / 0.004f))) / (float) n;
-        const float burstDecay = std::exp (-1.0f / (0.009f * sr));
+        const float mouthStep  = ((mouthTarget - mouthGain) * (1.0f - std::exp (-dt / 0.004f))) / (float) n;
+        // Burst and hiss fade in over a millisecond or two: nothing in a mouth starts at full level.
+        const float burstDecay = std::exp (-1.0f / (0.011f * sr)), noiseRise = 1.0f - std::exp (-1.0f / (0.0015f * sr));
+
+        // ---- Letting go: as a note dies away the folds open and some breath escapes -----
+        const float falling = level < lastLevel - 1.0e-5f && level < 0.6f ? 1.0f : 0.0f;
+        letGo += (falling - letGo) * (1.0f - std::exp (-dt / 0.03f));
 
         // ---- The folds ---------------------------------------------------------------
         // Effort: soft singing keeps the folds open for most of the cycle and closes them gently
         // (few overtones); pressed singing closes them fast and for longer.
         const float tiltHz = std::max (2.2f * f0, 650.0f * std::exp2 (effort * 4.3f));
         const float tiltA  = 1.0f - std::exp (-kTwoPi * std::min (tiltHz, sr * 0.45f) / sr);
+        // The closing is rounded off a second time, less so the harder they sing: without it the
+        // pulse keeps an edge that no throat makes.
+        const float roundHz = tiltHz * (1.6f + 3.0f * effort * effort);
+        const float roundA  = 1.0f - std::exp (-kTwoPi * std::min (roundHz, sr * 0.45f) / sr);
         // A trained voice carries: more of what lies above 1 kHz than speech has, and more with effort.
         const float presence  = 0.8f + 3.2f * effort;
         const float presenceA = 1.0f - std::exp (-kTwoPi * 1000.0f / sr);
 
-        // ---- The throats ------------------------------------------------------------
+        // ---- Who sings ------------------------------------------------------------------
+        // A man's throat is longer than a woman's (all formants lower), and his folds close for
+        // longer and leak less air. By key, the voices change along the keyboard.
         const float t    = clampf (p.morph + vowelEnv, 0.0f, 1.0f);
         const float size = clampf (p.size, -1.0f, 1.0f);
         const float high = clampf ((pitchNote - 74.0f) / 24.0f, 0.0f, 1.0f);
         const float low  = clampf ((50.0f - pitchNote) / 14.0f, 0.0f, 1.0f);
         const float scale = std::exp2 (size * 0.2f + high * 0.16f - low * 0.1f);
-        // Who sings: a man's throat is longer than a woman's (all formants lower), and his folds
-        // close for longer and leak less air. By key, the voices change along the keyboard.
-        const auto gender = (VoiceGender) std::clamp (p.gender, 0, (int) VoiceGender::count - 1);
-        float womanly[2];   // per throat: 0 a man, 1 a woman
-        if (gender == VoiceGender::male)        womanly[0] = womanly[1] = 0.0f;
-        else if (gender == VoiceGender::female) womanly[0] = womanly[1] = 1.0f;
-        else if (gender == VoiceGender::mixed)  { womanly[0] = 0.0f; womanly[1] = 1.0f; }
-        else
+        const auto  gender = (VoiceGender) std::clamp (p.gender, 0, (int) VoiceGender::count - 1);
+        const bool  fixedGender = gender != VoiceGender::byKey;
+        const float byKey = clampf ((pitchNote - 52.0f) / 16.0f, 0.0f, 1.0f);
+        auto womanlyOf = [&] (int i) noexcept
         {
-            womanly[0] = clampf ((pitchNote - 52.0f) / 16.0f, 0.0f, 1.0f);
-            womanly[1] = std::min (1.0f, womanly[0] + 0.2f);
-        }
-        const bool fixedGender = gender != VoiceGender::byKey;
-        for (int w = 0; w < 2; ++w)
-        {
-            const float registerNow = clampf (womanly[w] + size * 0.5f, 0.0f, 1.0f);
-            const float throatScale = scale * (w == 0 ? 0.985f : 1.02f) * (fixedGender ? std::exp2 ((womanly[w] - 0.5f) * 0.16f) : 1.0f);
-            tune (w, p, t, registerNow, throatScale, f0, tiltHz, effort, con, pull);
-        }
-        const bool apart = gender == VoiceGender::mixed;   // men to one throat, women to the other
+            if (gender == VoiceGender::male)   return 0.0f;
+            if (gender == VoiceGender::female) return 1.0f;
+            if (gender == VoiceGender::mixed)  return (float) (i & 1);
+            return clampf (byKey + 0.12f * singers[(size_t) i].place, 0.0f, 1.0f);
+        };
+        float womanlyMean = 0.0f;
+        for (int i = 0; i < count; ++i) womanlyMean += womanlyOf (i);
+        womanlyMean /= (float) count;
+
+        // ---- The vowel, and how loud this note will come out of it --------------------------
+        Shape mean;
+        shape (mean, p, t, clampf (womanlyMean + size * 0.5f, 0.0f, 1.0f),
+               scale * (fixedGender ? std::exp2 ((womanlyMean - 0.5f) * 0.16f) : 1.0f), f0, effort, con, pull);
+        const float evenOut = evenGain (mean, f0, tiltHz, roundHz)
+                            * dbToGain (mix (kVowelTrimDb[std::clamp ((int) p.vowelA, 0, kNumVowels - 1)], kVowelTrimDb[std::clamp ((int) p.vowelB, 0, kNumVowels - 1)], t));
 
         float pan[kMaxSingers][2];
-        float inc[kMaxSingers], openQ[kMaxSingers], invOpen[kMaxSingers], amp[kMaxSingers];
+        float inc[kMaxSingers], openQ[kMaxSingers], invOpen[kMaxSingers], ampStep[kMaxSingers], tiltOf[kMaxSingers], breathOf[kMaxSingers];
         const float vibFade = 0.4f;
         for (int i = 0; i < count; ++i)
         {
             auto& s = singers[(size_t) i];
-            const float drift = s.drift.next();
-            s.jitter += (rng.nextBipolar() - s.jitter) * 0.35f;
+            const float drift = s.drift.next(), mouth = s.mouth.next();
+            const float woman = womanlyOf (i);
 
-            s.vibPhase += p.vibratoRateHz * s.vibRate * (1.0f + 0.05f * drift) * dt;
+            // Vibrato: each singer's own, never quite the same speed or depth twice.
+            s.vibPhase += p.vibratoRateHz * s.vibRate * (1.0f + 0.1f * drift) * dt;
             if (s.vibPhase >= 1.0f) s.vibPhase -= 1.0f;
-            const float fadeIn  = clampf ((seconds - p.vibratoDelay * s.vibDelay) / vibFade, 0.0f, 1.0f);
-            const float vibrato = std::sin (kTwoPi * s.vibPhase) * p.vibratoCents * s.vibDepth * fadeIn * fadeIn;
+            const float fadeIn = clampf ((seconds - p.vibratoDelay * s.vibDelay) / vibFade, 0.0f, 1.0f);
+            const float wave   = std::sin (kTwoPi * s.vibPhase) * fadeIn * fadeIn * (1.0f + 0.3f * mouth);
+            const float vibrato = wave * p.vibratoCents * s.vibDepth;
+            const float moved   = clampf (p.vibratoCents * s.vibDepth * (1.0f / 20.0f), 0.0f, 1.5f) * wave;   // -1.5..1.5: how far the vibrato is out now
 
             const float entryAt = s.entry * human * 0.055f;
             const float since   = seconds - entryAt;
             const float cents   = (count > 1 ? s.tuning * human * 11.0f : 0.0f)
                                 + drift * (3.0f + human * 9.0f)
-                                + s.jitter * (1.5f + human * 3.0f)
                                 + vibrato
                                 - s.scoop * human * 45.0f * std::exp (-std::max (0.0f, since) / 0.06f);
-            inc[i]   = std::min (0.45f, f0 * std::exp2 (cents * (1.0f / 1200.0f)) / sr);
-            const float where = count > 1 ? (apart ? (float) (i & 1) : (float) i / (float) (count - 1)) : 0.5f;
-            const float woman = womanly[0] + (womanly[1] - womanly[0]) * where;
-            openQ[i] = clampf (0.78f - 0.36f * effort + 0.1f * woman + 0.04f * s.open, 0.4f, 0.92f);
+            inc[i] = std::min (0.45f, f0 * std::exp2 (cents * (1.0f / 1200.0f)) / sr);
+
+            // The folds come together over the first moments of a note, and part again as it is let go.
+            const float gathering = strength > 0.0f ? 0.0f : std::exp (-std::max (0.0f, since) / (0.02f + 0.05f * (1.0f - effort)));
+            openQ[i]   = clampf (0.78f - 0.36f * effort + 0.1f * woman + 0.04f * s.open + 0.14f * gathering + 0.12f * letGo, 0.4f, 0.94f);
             invOpen[i] = 1.0f / openQ[i];
+            tiltOf[i]  = clampf (tiltA * (1.0f + 0.18f * moved + 0.1f * mouth) * (1.0f - 0.45f * gathering) * (1.0f - 0.4f * letGo), 0.001f, 0.99f);
+            breathOf[i] = (0.75f + 0.6f * woman) * (1.0f + 1.5f * gathering + 2.0f * letGo);
 
             const float onsetTarget = since >= 0.0f ? 1.0f : 0.0f;
-            s.onset += (onsetTarget - s.onset) * (1.0f - std::exp (-dt / 0.012f));
-            amp[i] = s.level * s.onset * voiceGain * (1.0f + 0.05f * s.jitter);
+            s.onset += (onsetTarget - s.onset) * (1.0f - std::exp (-dt / (strength > 0.0f ? 0.008f : 0.012f + 0.03f * (1.0f - effort))));
+            const float ampTarget = s.level * s.onset * voiceGain * (1.0f + 0.07f * moved);
+            ampStep[i] = (ampTarget - s.ampNow) / (float) n;
 
-            // Where the singer stands: spread over the two throats.
-            const float angle = where * kPi * 0.5f;
-            pan[i][0] = std::cos (angle);
-            pan[i][1] = std::sin (angle);
+            // Where the singer stands.
+            const float where = count > 1 ? clampf (0.5f + 0.5f * ((float) (2 * i + 1) / (float) count - 1.0f) * 1.1f + 0.08f * s.place, 0.0f, 1.0f) : 0.5f;
+            const float angle = (0.15f + 0.7f * where) * kPi * 0.5f;
+            pan[i][0] = std::cos (angle) * 1.2f;
+            pan[i][1] = std::sin (angle) * 1.2f;
+
+            // This singer's throat: retuned every few blocks, the singers in turn (a mouth moves
+            // slowly; a consonant needs it faster).
+            if (block < 2 || strength > 0.0f || ((block + i) & 3) == 0)
+            {
+                Shape own;
+                shape (own, p, t, clampf (woman + size * 0.5f, 0.0f, 1.0f),
+                       scale * s.throatSize * (fixedGender ? std::exp2 ((woman - 0.5f) * 0.16f) : 1.0f), f0, effort, con, pull);
+                for (int f = 0; f < 5; ++f)
+                {
+                    // Nobody holds a vowel still: the jaw and tongue drift, and move a little with the vibrato.
+                    const float wander = f == 0 ? 1.0f + 0.022f * mouth + 0.006f * moved
+                                       : f == 1 ? 1.0f - 0.018f * mouth + 0.012f * drift + 0.004f * moved
+                                                : 1.0f + 0.012f * drift;
+                    float hz = own.hz[f] * (pull > 0.3f ? 1.0f : s.formantOff[f]) * wander;
+                    if (f == 0 && pull < 0.5f) hz = std::max (hz, f0 * 1.02f);
+                    s.throat[(size_t) f].set (sr, hz, own.bw[f] * s.widthOff[f]);
+                }
+            }
         }
+        ++block;
 
         // More voices do not make the note louder, and neither does a higher note (more pulses a second).
-        const float norm = kLevel / std::sqrt ((float) count) * std::pow (std::max (40.0f, f0) * (1.0f / 220.0f), -0.45f);
-        const float breathNow  = breath * (0.045f + 0.1f * (1.0f - effort)) * (0.75f + 0.6f * 0.5f * (womanly[0] + womanly[1])) * (1.0f + 2.5f * std::exp (-seconds / 0.09f)) + 0.5f * breathBoost;
-        const float breathLowA = 1.0f - std::exp (-kTwoPi * 900.0f / sr);
+        const float norm = kLevel * evenOut / std::sqrt ((float) count) * std::pow (std::max (40.0f, f0) * (1.0f / 220.0f), -0.45f);
+        const float breathNow  = breath * (0.045f + 0.1f * (1.0f - effort)) * (1.0f + 2.5f * std::exp (-seconds / 0.09f)) + 0.5f * breathBoost;
+        const float jitterNow  = 0.0035f + 0.006f * (1.0f - effort) + 0.003f * human;   // of a cycle's length
+        const float shimmerNow = 0.03f + 0.05f * (1.0f - effort);
+        // The top of the voice: what a throat lets through above its fifth formant, and the air up there.
+        topA.set (sr, 5200.0f * scale, 1.1f);
+        topB.set (sr, 8300.0f * scale, 1.3f);
+        const float topLevel = kTop * (0.35f + 0.65f * effort);
 
         float lev = lastLevel;
         const float levStep = (level - lastLevel) / (float) n;
@@ -323,60 +389,59 @@ public:
         for (int k = 0; k < n; ++k)
         {
             lev += levStep;
-            float in0 = 0.0f, in1 = 0.0f, flow0 = 0.0f;
+            float left = 0.0f, right = 0.0f, top = 0.0f;
             for (int i = 0; i < count; ++i)
             {
                 auto& s = singers[(size_t) i];
-                const float oq = openQ[i], d = inc[i];
+                const float oq = openQ[i], d = inc[i] * s.cycleInc;
                 // The flow through the folds over one cycle is x^2 - x^3 while they are open; what
                 // leaves the mouth is its slope: it rises, falls, and snaps shut. The snap is the
                 // one step in the wave, and it is band-limited like a saw's.
-                float y = 0.0f;
+                float y = 0.0f, flow = 0.0f;
                 if (s.phase < oq)
                 {
                     const float x = s.phase * invOpen[i];
                     y = x * (2.0f - 3.0f * x);
-                    if (i == 0) flow0 = 6.75f * x * x * (1.0f - x);
+                    flow = 6.75f * x * x * (1.0f - x);
                 }
                 float after = s.phase - oq;
                 if (after < 0.0f) after += 1.0f;
                 y += 0.5f * polyBlep (after, d);
                 s.phase += d;
-                if (s.phase >= 1.0f) s.phase -= 1.0f;
+                if (s.phase >= 1.0f)
+                {
+                    s.phase -= 1.0f;
+                    // No two cycles of a voice are alike: each is a little longer or shorter, louder or softer.
+                    s.cycleInc = 1.0f + rng.nextBipolar() * jitterNow;
+                    s.cycleAmp = 1.0f + rng.nextBipolar() * shimmerNow;
+                }
 
-                s.tilt += tiltA * (y - s.tilt);
-                const float v = s.tilt * amp[i];
-                in0 += v * pan[i][0];
-                in1 += v * pan[i][1];
+                s.tilt  += tiltOf[i] * (y * s.cycleAmp - s.tilt);
+                s.tilt2 += roundA * (s.tilt - s.tilt2);
+                s.ampNow += ampStep[i];
+                // Breath: through the same throat, in step with the folds.
+                const float air = rng.nextBipolar() * (0.3f + 0.7f * flow) * breathNow * breathOf[i];
+                float v = (s.tilt2 * s.ampNow + air) * lev * norm + 1.0e-18f;
+                top += v;
+                for (auto& f : s.throat) v = f.process (v);
+                left  += v * pan[i][0];
+                right += v * pan[i][1];
             }
 
-            // Breath: through the same throats, in step with the first singer's folds.
-            const float gate = (0.3f + 0.7f * flow0) * breathNow * std::sqrt ((float) count);
-            const float n0 = rng.nextBipolar(), n1 = rng.nextBipolar();
-            breathLow[0] += breathLowA * (n0 - breathLow[0]);
-            breathLow[1] += breathLowA * (n1 - breathLow[1]);
-            in0 += (n0 - breathLow[0]) * gate;
-            in1 += (n1 - breathLow[1]) * gate;
+            presenceLow[0] += presenceA * (left - presenceLow[0]);
+            presenceLow[1] += presenceA * (right - presenceLow[1]);
+            left  += presence * (left - presenceLow[0]);
+            right += presence * (right - presenceLow[1]);
 
-            presenceLow[0] += presenceA * (in0 - presenceLow[0]);
-            presenceLow[1] += presenceA * (in1 - presenceLow[1]);
-            in0 += presence * (in0 - presenceLow[0]);
-            in1 += presence * (in1 - presenceLow[1]);
-
-            float a = in0 * lev * norm + 1.0e-18f, b = in1 * lev * norm + 1.0e-18f;
-            for (int f = 0; f < 5; ++f)
-            {
-                a = throat[0][(size_t) f].process (a);
-                b = throat[1][(size_t) f].process (b);
-            }
             // The mouth: nearly shut during a consonant's hold; its burst and hiss do not pass the throat.
             mouthGain += mouthStep;
-            burstLevel *= burstDecay;
-            const float outside = mouthNoise.process (n0 + n1) * (burstLevel + hissNow * 0.25f) * lev * kLevel * 1.5f;
-            a = a * throatGain[0] * mouthGain + outside;
-            b = b * throatGain[1] * mouthGain + outside;
-            outL[k] += (a * 0.88f + b * 0.3f) * gainL;
-            outR[k] += (b * 0.88f + a * 0.3f) * gainR;
+            burstTarget *= burstDecay;
+            burstLevel += noiseRise * (burstTarget - burstLevel);
+            hissLevel  += noiseRise * (hissTarget - hissLevel);
+            const float outside = mouthNoise.process (rng.nextBipolar()) * (burstLevel + hissLevel * 0.25f) * lev * kLevel * 1.5f;
+            const float above   = (topA.process (top) + 0.6f * topB.process (top)) * topLevel * (1.0f + presence);
+            outL[k] += (left  * mouthGain + above * mouthGain + outside) * gainL;
+            outR[k] += (right * mouthGain + above * mouthGain + outside) * gainR;
         }
     }
 
@@ -386,6 +451,7 @@ public:
     // as a group of singers with different throats does.
     static constexpr float kFirstWidth = 1.6f;
     static constexpr float kEvenOut = 0.9f;
+    static constexpr float kTop = 0.05f;
     // What is left between the vowels after that, measured with chords in four registers: every
     // vowel sits about 1.5 dB above the string engine, like the classic choir.
     static constexpr float kVowelTrimDb[kNumVowels] = { 1.4f, 4.3f, 5.1f, 3.8f, 4.3f, 1.4f, 4.1f, 4.9f, 2.4f, 5.0f };
@@ -393,25 +459,29 @@ public:
 private:
     struct Singer
     {
-        AnalogDrift drift;
-        float phase = 0.0f, tilt = 0.0f, vibPhase = 0.0f, jitter = 0.0f, onset = 0.0f;
+        AnalogDrift drift, mouth;
+        std::array<FormantResonator, 5> throat;
+        float phase = 0.0f, tilt = 0.0f, tilt2 = 0.0f, vibPhase = 0.0f, onset = 0.0f, ampNow = 0.0f, cycleInc = 1.0f, cycleAmp = 1.0f;
         float tuning = 0.0f, vibRate = 1.0f, vibDepth = 1.0f, vibDelay = 1.0f, entry = 0.0f, scoop = 0.0f, level = 1.0f, open = 0.0f;
+        float throatSize = 1.0f, formantOff[5] = { 1, 1, 1, 1, 1 }, widthOff[5] = { 1, 1, 1, 1, 1 }, place = 0.0f;   // the person
     };
+
+    struct Shape { float hz[5], bw[5]; };
 
     static float mix (float a, float b, float t) noexcept { return a + (b - a) * t; }
 
-    /** Tunes one throat: the vowel between A and B, the voice between tenor and alto, scaled. */
-    void tune (int which, const VoicesParams& p, float t, float registerNow, float scale, float f0, float tiltHz,
-               float effort, const ConsonantShape& con, float pull) noexcept
+    /** A throat's five formants: the vowel between A and B, the voice between tenor and alto, scaled. */
+    static void shape (Shape& out, const VoicesParams& p, float t, float registerNow, float scale, float f0,
+                       float effort, const ConsonantShape& con, float pull) noexcept
     {
         const int a = std::clamp ((int) p.vowelA, 0, kNumVowels - 1), b = std::clamp ((int) p.vowelB, 0, kNumVowels - 1);
         const auto& ta = FormantTables::tenor[a]; const auto& tb = FormantTables::tenor[b];
         const auto& aa = FormantTables::alto [a]; const auto& ab = FormantTables::alto [b];
-        float below = 0.0f, peak = 1.0f, firstHz = 500.0f, secondHz = 1500.0f, secondPeak = 10.0f;
+        float below = 0.0f;
         for (int f = 0; f < 5; ++f)
         {
             // (formants move along a straight line here, not in log frequency: between two close
-            // vowels it is the same, and it saves ten logarithms per note and block)
+            // vowels it is the same, and it saves ten logarithms per singer and block)
             float hz = mix (mix (ta.freq[f], tb.freq[f], t), mix (aa.freq[f], ab.freq[f], t), registerNow) * scale;
             float bw = mix (mix (ta.bw[f],   tb.bw[f],   t), mix (aa.bw[f],   ab.bw[f],   t), registerNow);
             if (f < 3 && pull > 0.0f && con.locus[f] > 0.0f)   // on the way from the consonant to the vowel
@@ -420,45 +490,46 @@ private:
             {
                 if (pull < 0.5f) hz = std::max (hz, f0 * 1.02f);          // the vowel opens on a high note
                 bw = std::max ({ bw * kFirstWidth, hz * 0.14f, f0 * 0.4f });   // wide enough to hold a harmonic
-                peak = hz / bw;
-                firstHz = hz;
             }
             else
             {
                 hz = std::max (hz, below * 1.25f);       // the formants keep their order
                 // (the upper three ring more with effort: the carrying ring of a trained voice)
                 bw = std::max (bw * (f >= 2 ? 1.35f - 0.55f * effort : 1.15f), f0 * 0.25f);
-                if (f == 1) { secondHz = hz; secondPeak = hz / bw; }
             }
             below = hz;
-            throat[(size_t) which][(size_t) f].set (sr, hz, bw);
+            out.hz[f] = hz;
+            out.bw[f] = bw;
         }
-        // How loud will this note be through this throat? A note is lifted by whichever of its
-        // harmonics meet the first two formants, so single notes would differ by 15 dB and more
-        // along the keyboard. Singers even that out without thinking; here it is worked out from
-        // the harmonics and most of it taken back.
+    }
+
+    /** How loud will this note be through this throat? A note is lifted by whichever of its
+        harmonics meet the first two formants, so single notes would differ by 15 dB and more
+        along the keyboard. Singers even that out without thinking; here it is worked out from
+        the harmonics and most of it taken back. */
+    static float evenGain (const Shape& s, float f0, float tiltHz, float roundHz) noexcept
+    {
+        const float q1 = s.hz[0] / s.bw[0], q2 = s.hz[1] / s.bw[1];
         float power = 0.0f;
         for (int h = 1; h <= 10; ++h)
         {
             const float hz = f0 * (float) h;
             if (hz > 5000.0f) break;
-            const float x1 = hz / firstHz, x2 = hz / secondHz, t1 = hz / tiltHz;
-            const float d1 = (1.0f - x1 * x1) * (1.0f - x1 * x1) + (x1 / peak) * (x1 / peak);
-            const float d2 = (1.0f - x2 * x2) * (1.0f - x2 * x2) + (x2 / secondPeak) * (x2 / secondPeak);
-            power += (h == 1 ? 0.45f : 1.0f) / ((float) (h * h) * (1.0f + t1 * t1) * d1 * d2);   // (the first harmonic of the pulse is weaker than a saw's)
+            const float x1 = hz / s.hz[0], x2 = hz / s.hz[1], t1 = hz / tiltHz, t2 = hz / roundHz;
+            const float d1 = (1.0f - x1 * x1) * (1.0f - x1 * x1) + (x1 / q1) * (x1 / q1);
+            const float d2 = (1.0f - x2 * x2) * (1.0f - x2 * x2) + (x2 / q2) * (x2 / q2);
+            power += (h == 1 ? 0.45f : 1.0f) / ((float) (h * h) * (1.0f + t1 * t1) * (1.0f + t2 * t2) * d1 * d2);   // (the first harmonic of the pulse is weaker than a saw's)
         }
-        throatGain[which] = clampf (std::pow (std::max (power, 1.0e-6f), -0.5f * kEvenOut), 0.05f, 3.0f)
-                          * dbToGain (mix (kVowelTrimDb[a], kVowelTrimDb[b], t));
+        return clampf (std::pow (std::max (power, 1.0e-6f), -0.5f * kEvenOut), 0.05f, 3.0f);
     }
 
-    float sr = 48000.0f, seconds = 0.0f, lastLevel = 0.0f;
+    float sr = 48000.0f, seconds = 0.0f, lastLevel = 0.0f, letGo = 0.0f;
+    int block = 0;
     Random rng;
     std::array<Singer, kMaxSingers> singers;
-    std::array<std::array<FormantResonator, 5>, 2> throat;
-    float throatGain[2] = { 1.0f, 1.0f };
-    float breathLow[2] = { 0.0f, 0.0f }, presenceLow[2] = { 0.0f, 0.0f };
-    SvfBandpass mouthNoise;
-    float voiceGain = 1.0f, mouthGain = 1.0f, burstLevel = 0.0f;
+    float presenceLow[2] = { 0.0f, 0.0f };
+    SvfBandpass mouthNoise, topA, topB;
+    float voiceGain = 1.0f, mouthGain = 1.0f, burstLevel = 0.0f, burstTarget = 0.0f, hissLevel = 0.0f;
 };
 
 } // namespace jousimies::dsp
