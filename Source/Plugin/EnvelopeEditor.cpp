@@ -662,7 +662,7 @@ public:
     explicit VoicePicture (APVTS& s) : state (s)
     {
         setTooltip ("The singers' throats: the humps are the formants of the vowel (Vowel A, Vowel B and Vowel Morph in the Choir panel), and Size moves them all");
-        for (auto* id : { ParamIDs::vowelA, ParamIDs::vowelB, ParamIDs::vowelMorph, ParamIDs::voiceSize, ParamIDs::voiceSingers, ParamIDs::choirEngine, ParamIDs::voiceConsonant, ParamIDs::voiceGender, ParamIDs::voiceMouth })
+        for (auto* id : { ParamIDs::vowelA, ParamIDs::vowelB, ParamIDs::vowelMorph, ParamIDs::voiceSize, ParamIDs::voiceSingers, ParamIDs::choirEngine, ParamIDs::voiceConsonant, ParamIDs::voiceGender, ParamIDs::voiceMouth, ParamIDs::voiceQuality })
             watched.push_back (state.getParameter (id));
     }
 
@@ -722,7 +722,8 @@ public:
         g.setColour (colour);
         g.strokePath (curve, juce::PathStrokeType (1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-        const int singers = choice (ParamIDs::voiceSingers), con = choice (ParamIDs::voiceConsonant);
+        const int quality = choice (ParamIDs::voiceQuality), con = choice (ParamIDs::voiceConsonant);
+        const int singers = juce::jmin (choice (ParamIDs::voiceSingers), quality <= 0 ? 3 : quality == 1 ? 4 : 6);   // what the quality mode lets through
         juce::String word = con > 0 ? juce::String (dsp::kConsonantNames[juce::jlimit (0, dsp::kNumConsonants - 1, con)]).toUpperCase() + " + " : juce::String();
         word << dsp::kVowelNames[juce::jlimit (0, dsp::kNumVowels - 1, (int) a)];
         if (a != b) word << " > " << dsp::kVowelNames[juce::jlimit (0, dsp::kNumVowels - 1, (int) b)];
@@ -792,6 +793,9 @@ StringsPanel::StringsPanel (JousimiesProcessor& p) : state (p.getState())
     gender = std::make_unique<ChoiceBox> (state, ParamIDs::voiceGender, "Voices");
     gender->setTooltip ("Who sings: men, women, both on every note (Mixed), or By key: men at the bottom of the keyboard and women higher up");
     addChildComponent (*gender);
+    quality = std::make_unique<ChoiceBox> (state, ParamIDs::voiceQuality, "Quality");
+    quality->setTooltip ("How much of the computer the voices may use: Eco has up to three singers a note and no air grains, Normal up to four, High up to six and denser air");
+    addChildComponent (*quality);
     voicePicture = std::make_unique<VoicePicture> (state);
     addChildComponent (*voicePicture);
 
@@ -827,6 +831,7 @@ void StringsPanel::showVoices (bool voices)
     engineButton.setVisible (voices);
     consonant->setVisible (voices);
     gender->setVisible (voices);
+    quality->setVisible (voices);
     voicePicture->setVisible (voices);
     for (auto& k : voiceKnobs) k->setVisible (voices);
 }
@@ -847,10 +852,12 @@ void StringsPanel::resized()
     {
         auto v = r;
         auto row = v.removeFromTop (38);
-        consonant->setBounds (row.removeFromRight (92));
-        row.removeFromRight (6);
-        gender->setBounds (row.removeFromRight (100));
-        row.removeFromRight (6);
+        consonant->setBounds (row.removeFromRight (84));
+        row.removeFromRight (4);
+        gender->setBounds (row.removeFromRight (84));
+        row.removeFromRight (4);
+        quality->setBounds (row.removeFromRight (84));
+        row.removeFromRight (4);
         engineButton.setBounds (row.withSizeKeepingCentre (row.getWidth(), 26));
         v.removeFromTop (6);
         voicePicture->setBounds (v);

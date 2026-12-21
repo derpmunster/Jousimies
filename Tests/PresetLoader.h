@@ -139,6 +139,7 @@ inline EngineParameters parametersFromValues (const std::map<std::string, float>
     L.voiceConsonant = std::clamp (ivalue ("voiceConsonant", 0), 0, kNumConsonants - 1);   L.voiceConsonantStrength = value ("voiceConStrength", L.voiceConsonantStrength);
     L.voiceMouth = value ("voiceMouth", L.voiceMouth);
     L.voiceVibVariation = value ("voiceVibVar", L.voiceVibVariation);
+    L.voiceQuality = (int) value ("voiceQuality", (float) L.voiceQuality);
     L.voiceGender = std::clamp (ivalue ("voiceGender", 0), 0, (int) VoiceGender::count - 1);
 
     for (int i = 0; i < 2; ++i)

@@ -369,6 +369,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     }
     addFloat (voiceMouth, "Voices Mouth", Range (0.0f, 1.0f), 0.5f, named ({ { 0.15f, "Closed" }, { 0.4f, "Covered" }, { 0.6f, "Natural" }, { 0.85f, "Open" }, { 1.0f, "Wide" } }));
     addFloat (voiceVibVar, "Voices Vibrato Variation", Range (0.0f, 1.0f), 0.5f, percent());
+    p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { voiceQuality, 1 }, "Voices Quality", juce::StringArray { "Eco", "Normal", "High" }, 1));
 
     return { p.begin(), p.end() };
 }
@@ -401,7 +402,7 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     voiceEffort = get (s, ParamIDs::voiceEffort);     voiceBreath = get (s, ParamIDs::voiceBreath);
     voiceHuman = get (s, ParamIDs::voiceHuman);       voiceSize = get (s, ParamIDs::voiceSize);
     voiceConsonant = get (s, ParamIDs::voiceConsonant); voiceConStrength = get (s, ParamIDs::voiceConStrength);
-    voiceGender = get (s, ParamIDs::voiceGender);   voiceMouth = get (s, ParamIDs::voiceMouth);   voiceVibVar = get (s, ParamIDs::voiceVibVar);
+    voiceGender = get (s, ParamIDs::voiceGender);   voiceMouth = get (s, ParamIDs::voiceMouth);   voiceVibVar = get (s, ParamIDs::voiceVibVar);   voiceQuality = get (s, ParamIDs::voiceQuality);
     for (int e = 0; e < 3; ++e)
         for (int g = 0; g < 3; ++g)
             envCurve[(size_t) e][(size_t) g] = get (s, ParamIDs::envCurve (e, g));
@@ -537,6 +538,7 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.voiceConsonantStrength = voiceConStrength->load();
     L.voiceMouth      = voiceMouth->load();
     L.voiceVibVariation = voiceVibVar->load();
+    L.voiceQuality    = juce::jlimit (0, 2, choice (voiceQuality));
     L.voiceGender     = juce::jlimit (0, (int) dsp::VoiceGender::count - 1, choice (voiceGender));
     L.xyX             = xyX->load();
     L.xyY             = xyY->load();

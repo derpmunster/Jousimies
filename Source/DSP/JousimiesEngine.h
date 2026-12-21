@@ -81,7 +81,8 @@ struct LayerParams
     float voiceConsonantStrength = 0.7f;
     int   voiceGender      = 0;       // see VoiceGender in Voices.h
     float voiceMouth       = 0.5f;    // 0 closed .. 1 wide open
-    float voiceVibVariation = 0.5f;   // 0 one vibrato for all .. 1 every singer very much their own
+    float voiceVibVariation = 0.5f;
+    int   voiceQuality     = 1;       // 0 eco, 1 normal, 2 high: how many singers a note may have, and the air grains   // 0 one vibrato for all .. 1 every singer very much their own
 
     // XY pad
     float xyX = 0.5f;   // 0 = ensemble, 1 = granular
@@ -133,6 +134,7 @@ public:
         granular.prepare (sr, 0x6A0001u);
         airGrains.prepare (sr, 0x6A0002u);
         formant.prepare (sr);
+        voicesRoom.prepare (sr);
         stringBody.prepare (sr);
         saturation.prepare (sr);
         limiter.prepare (sr);
@@ -457,7 +459,7 @@ public:
             VoicesParams vp;
             vp.singers = L.voiceSingers;          vp.human = L.voiceHuman;
             vp.breath  = sVoiceBreath.next();     vp.size  = sVoiceSize.next();     vp.effort = sVoiceEffort.next();
-            vp.consonant = L.voiceConsonant;      vp.consonantStrength = L.voiceConsonantStrength;   vp.gender = L.voiceGender;   vp.mouth = sVoiceMouth.next();   vp.vibVariation = L.voiceVibVariation;
+            vp.consonant = L.voiceConsonant;      vp.consonantStrength = L.voiceConsonantStrength;   vp.gender = L.voiceGender;   vp.mouth = sVoiceMouth.next();   vp.vibVariation = L.voiceVibVariation;   vp.quality = L.voiceQuality;
             vp.vowelA  = L.vowelA;                vp.vowelB = L.vowelB;             vp.morph  = morphNow;
             vp.vibratoCents = expr.choirVibratoCents;   vp.vibratoRateHz = expr.choirVibratoRateHz;   vp.vibratoDelay = expr.choirVibratoDelay;
 
@@ -497,7 +499,7 @@ public:
             granular.process (l, r, gl, gr, n, granSend > 1.0e-4f);
 
             // ---- Layer C: formant choir ------------------------------------------
-            const float airAmount = sAir.next();
+            const float airAmount = sAir.next() * (sung && L.voiceQuality == 0 ? 0.0f : 1.0f);   // eco: no air grains
             const float toneHz    = sChoirTone.next();
             if (choirActive)
             {
@@ -507,7 +509,8 @@ public:
                 {
                     // The singers come with their vowels and their own chorus: no ensemble, no shared filter.
                     currentVowelMorph = clampf (morphNow, 0.0f, 1.0f);
-                    if (! sungBefore) { choirEnsemble.reset(); formant.reset(); }
+                    if (! sungBefore) { choirEnsemble.reset(); formant.reset(); voicesRoom.reset(); }
+                    voicesRoom.process (cl, cr, n);
                 }
                 else
                 {
@@ -544,7 +547,7 @@ public:
                 GranularParams ap;
                 ap.grainSeconds = 0.17f;  ap.sizeJitter = 0.45f;   // ~100 - 250 ms
                 ap.pitchSemis = 0.0f;     ap.scatterCents = 14.0f;
-                ap.overlap = 5.0f;        ap.positionSeconds = 0.25f;
+                ap.overlap = sung && L.voiceQuality == 2 ? 8.0f : 5.0f;   ap.positionSeconds = 0.25f;
                 ap.stereoWidth = 1.0f;    ap.lowpassHz = 9000.0f;
                 airGrains.setParameters (ap);
                 airGrains.process (cl, cr, al, ar, n, airAmount > 1.0e-3f);
@@ -715,6 +718,7 @@ private:
     Ensemble ensemble, choirEnsemble;
     GranularLayer granular, airGrains;
     FormantFilter formant;
+    VoicesRoom voicesRoom;
     StringBody stringBody;
     std::array<EnvelopeView, 3> envelopeViews;
     float choirTone[2] = { 0.0f, 0.0f };

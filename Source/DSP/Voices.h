@@ -41,6 +41,7 @@ struct VoicesParams
     int   singers      = 4;       // 1..6 per note
     float breath       = 0.3f;    // 0..1
     float human        = 0.5f;    // 0..1: how loose the group is (tuning, timing, scoop)
+    int   quality      = 1;       // 0 eco (three singers at most), 1 normal (four), 2 high (six)
     float vibVariation = 0.5f;    // 0..1: how unlike each other the singers' vibratos are (speed, depth, when it starts)
     float size         = 0.0f;    // -1 large throats (dark, male) .. +1 small (bright, young)
     float effort       = 0.5f;    // 0 soft and breathy .. 1 pressed and bright
@@ -148,6 +149,42 @@ inline float throatResponseDb (Vowel vowelA, Vowel vowelB, float morph, float re
     return db;
 }
 
+/** The floor and the walls nearest the singers: three single echoes within 41 ms, far too
+    quiet and too early to be heard as echoes or as reverb. They are why a dry recording of
+    people still sounds like people standing somewhere. One for the whole choir. */
+class VoicesRoom
+{
+public:
+    void prepare (float sampleRate)
+    {
+        size_t size = 1;
+        while ((float) size < sampleRate * 0.05f) size <<= 1;
+        for (auto& b : buffer) b.assign (size, 0.0f);
+        mask = size - 1;
+        tap[0] = (size_t) (sampleRate * 0.015f); tap[1] = (size_t) (sampleRate * 0.027f); tap[2] = (size_t) (sampleRate * 0.041f);
+        at = 0;
+    }
+
+    void reset() noexcept { for (auto& b : buffer) std::fill (b.begin(), b.end(), 0.0f); }
+
+    void process (float* l, float* r, int n) noexcept
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            buffer[0][at] = l[i];
+            buffer[1][at] = r[i];
+            // 15 ms from the left, 27 ms from the right, 41 ms from the far side, crossed over
+            l[i] += 0.13f * buffer[0][(at - tap[0]) & mask] + 0.07f * buffer[1][(at - tap[2]) & mask];
+            r[i] += 0.11f * buffer[1][(at - tap[1]) & mask] + 0.07f * buffer[0][(at - tap[2]) & mask];
+            at = (at + 1) & mask;
+        }
+    }
+
+private:
+    std::vector<float> buffer[2];
+    size_t mask = 0, at = 0, tap[3] = { 0, 0, 0 };
+};
+
 class VoicesNote
 {
 public:
@@ -241,7 +278,8 @@ public:
         const float dt = (float) n / sr;
         seconds += dt;
 
-        const int   count  = std::clamp (p.singers, 1, kMaxSingers);
+        // The quality mode only ever takes singers away, never what makes each one a person.
+        const int   count  = std::clamp (std::min (p.singers, p.quality <= 0 ? 3 : p.quality == 1 ? 4 : kMaxSingers), 1, kMaxSingers);
         const float human  = clampf (p.human, 0.0f, 1.0f);
         const float effort = clampf (p.effort + (velocity01 - 0.7f) * 0.35f, 0.0f, 1.0f);
         const float breath = clampf (p.breath, 0.0f, 1.0f);
@@ -444,6 +482,12 @@ public:
         breathBand.set (sr, 4243.0f * std::min (scale, 1.3f), 1.4f);
         const float bandLevel  = breathBase * kBreathBand / std::sqrt ((float) count);
         ringBand.set (sr, clampf (3000.0f * scale, 2500.0f, 3500.0f), 1.6f);
+        // The chest: a body hums along under the voice. One quiet sine an octave under the note,
+        // where a chest resonates (80 to 160 Hz), about 15 dB under the voice, less for women.
+        // (Low notes have their fundamental there already and get nothing; from about E4 up it
+        // fades out, since no chest hums two octaves under a soprano.)
+        const float chestInc   = 0.5f * f0 / sr;
+        const float chestLevel = f0 < 160.0f ? 0.0f : kChest * kLevel * (1.0f - 0.5f * womanlyMean) * clampf ((360.0f - f0) / 80.0f, 0.0f, 1.0f);
         const float ringLevel  = kRing * (0.5f + effort);
         const float jitterNow  = 0.0035f + 0.006f * (1.0f - effort) + 0.003f * human;   // of a cycle's length
         const float shimmerNow = 0.03f + 0.05f * (1.0f - effort);
@@ -514,6 +558,10 @@ public:
             humLow[1] += humA * (right - humLow[1]);
             left  -= kHumCut * humLow[0];
             right -= kHumCut * humLow[1];
+            chestPhase += chestInc;
+            if (chestPhase >= 1.0f) chestPhase -= 1.0f;
+            const float chest = std::sin (kTwoPi * chestPhase) * chestLevel * singers[0].ampNow * lev;
+            left += chest; right += chest;
 
             // The mouth: nearly shut during a consonant's hold; its burst and hiss do not pass the throat.
             mouthGain += mouthStep;
@@ -539,6 +587,7 @@ public:
     static constexpr float kMouthDown[5] = { 0.2f, 0.26f, 0.1f, 0.06f, 0.05f };    // octaves at nearly closed
     static constexpr float kBreathHeld = 0.15f, kBreathStart = 0.3f, kBreathSeconds = 0.12f, kBreathBand = 1.0f;
     static constexpr float kRing = 0.2f;
+    static constexpr float kChest = 0.42f;
     static constexpr float kVowelPull = 25.0f, kVowelDamp = 0.6f;   // settles in a quarter of a second, 10 % past the mark on the way
     // What is left between the vowels after that, measured with chords in four registers: every
     // vowel sits about 1.5 dB above the string engine, like the classic choir.
@@ -623,7 +672,7 @@ private:
     std::array<Singer, kMaxSingers> singers;
     float presenceLow[2] = { 0.0f, 0.0f }, humLow[2] = { 0.0f, 0.0f };
     SvfBandpass mouthNoise, topA, topB, breathBand, ringBand;
-    float vowelAt = 0.0f, vowelSpeed = 0.0f;
+    float vowelAt = 0.0f, vowelSpeed = 0.0f, chestPhase = 0.0f;
     float voiceGain = 1.0f, mouthGain = 1.0f, burstLevel = 0.0f, burstTarget = 0.0f, hissLevel = 0.0f;
 };
 
