@@ -79,6 +79,7 @@ struct LayerParams
     float voiceEffort      = 0.5f;    // 0..1
     int   voiceConsonant   = 0;       // see Consonant in Voices.h
     float voiceConsonantStrength = 0.7f;
+    int   voiceGender      = 0;       // see VoiceGender in Voices.h
 
     // XY pad
     float xyX = 0.5f;   // 0 = ensemble, 1 = granular
@@ -454,7 +455,7 @@ public:
             VoicesParams vp;
             vp.singers = L.voiceSingers;          vp.human = L.voiceHuman;
             vp.breath  = sVoiceBreath.next();     vp.size  = sVoiceSize.next();     vp.effort = sVoiceEffort.next();
-            vp.consonant = L.voiceConsonant;      vp.consonantStrength = L.voiceConsonantStrength;
+            vp.consonant = L.voiceConsonant;      vp.consonantStrength = L.voiceConsonantStrength;   vp.gender = L.voiceGender;
             vp.vowelA  = L.vowelA;                vp.vowelB = L.vowelB;             vp.morph  = morphNow;
             vp.vibratoCents = expr.choirVibratoCents;   vp.vibratoRateHz = expr.choirVibratoRateHz;   vp.vibratoDelay = expr.choirVibratoDelay;
 

@@ -84,7 +84,7 @@ private:
     std::vector<std::unique_ptr<Knob>> knobs;
     // The Voices engine's side of the panel
     juce::TextButton engineButton;                   // plays the Voices engine in place of the classic choir
-    std::unique_ptr<ChoiceBox> consonant;
+    std::unique_ptr<ChoiceBox> consonant, gender;
     std::unique_ptr<VoicePicture> voicePicture;
     std::vector<std::unique_ptr<Knob>> voiceKnobs;
     bool voicesShown = false;

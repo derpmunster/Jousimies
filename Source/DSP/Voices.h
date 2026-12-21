@@ -50,8 +50,14 @@ struct VoicesParams
     float vibratoRateHz = 4.5f;
     float vibratoDelay = 0.3f;
     int   consonant    = 0;       // Consonant: what a note starts with (0 = nothing)
+    int   gender       = 0;       // VoiceGender: who sings
     float consonantStrength = 0.7f;
 };
+
+/** Who sings. byKey: men at the bottom of the keyboard, women higher up (as up to now). mixed: half
+    of a note's singers are men and half women. New entries only ever go at the end. */
+enum class VoiceGender : int { byKey = 0, male, female, mixed, count };
+inline constexpr const char* kVoiceGenderNames[] = { "By key", "Male", "Female", "Mixed" };
 
 /** What a note can start with. New ones only ever go at the end: presets and automation store the index. */
 enum class Consonant : int { none = 0, D, B, G, T, K, P, H, S, Sh, M, N, L, W, Y, count };
@@ -246,10 +252,27 @@ public:
         const float size = clampf (p.size, -1.0f, 1.0f);
         const float high = clampf ((pitchNote - 74.0f) / 24.0f, 0.0f, 1.0f);
         const float low  = clampf ((50.0f - pitchNote) / 14.0f, 0.0f, 1.0f);
-        const float registerNow = clampf ((pitchNote - 52.0f) / 16.0f + size * 0.5f, 0.0f, 1.0f);
         const float scale = std::exp2 (size * 0.2f + high * 0.16f - low * 0.1f);
-        tune (0, p, t, registerNow, scale * 0.985f, f0, tiltHz, effort, con, pull);
-        tune (1, p, t, std::min (1.0f, registerNow + 0.2f), scale * 1.02f, f0, tiltHz, effort, con, pull);
+        // Who sings: a man's throat is longer than a woman's (all formants lower), and his folds
+        // close for longer and leak less air. By key, the voices change along the keyboard.
+        const auto gender = (VoiceGender) std::clamp (p.gender, 0, (int) VoiceGender::count - 1);
+        float womanly[2];   // per throat: 0 a man, 1 a woman
+        if (gender == VoiceGender::male)        womanly[0] = womanly[1] = 0.0f;
+        else if (gender == VoiceGender::female) womanly[0] = womanly[1] = 1.0f;
+        else if (gender == VoiceGender::mixed)  { womanly[0] = 0.0f; womanly[1] = 1.0f; }
+        else
+        {
+            womanly[0] = clampf ((pitchNote - 52.0f) / 16.0f, 0.0f, 1.0f);
+            womanly[1] = std::min (1.0f, womanly[0] + 0.2f);
+        }
+        const bool fixedGender = gender != VoiceGender::byKey;
+        for (int w = 0; w < 2; ++w)
+        {
+            const float registerNow = clampf (womanly[w] + size * 0.5f, 0.0f, 1.0f);
+            const float throatScale = scale * (w == 0 ? 0.985f : 1.02f) * (fixedGender ? std::exp2 ((womanly[w] - 0.5f) * 0.16f) : 1.0f);
+            tune (w, p, t, registerNow, throatScale, f0, tiltHz, effort, con, pull);
+        }
+        const bool apart = gender == VoiceGender::mixed;   // men to one throat, women to the other
 
         float pan[kMaxSingers][2];
         float inc[kMaxSingers], openQ[kMaxSingers], invOpen[kMaxSingers], amp[kMaxSingers];
@@ -273,7 +296,9 @@ public:
                                 + vibrato
                                 - s.scoop * human * 45.0f * std::exp (-std::max (0.0f, since) / 0.06f);
             inc[i]   = std::min (0.45f, f0 * std::exp2 (cents * (1.0f / 1200.0f)) / sr);
-            openQ[i] = clampf (0.82f - 0.36f * effort + 0.04f * s.open, 0.4f, 0.9f);
+            const float where = count > 1 ? (apart ? (float) (i & 1) : (float) i / (float) (count - 1)) : 0.5f;
+            const float woman = womanly[0] + (womanly[1] - womanly[0]) * where;
+            openQ[i] = clampf (0.78f - 0.36f * effort + 0.1f * woman + 0.04f * s.open, 0.4f, 0.92f);
             invOpen[i] = 1.0f / openQ[i];
 
             const float onsetTarget = since >= 0.0f ? 1.0f : 0.0f;
@@ -281,7 +306,6 @@ public:
             amp[i] = s.level * s.onset * voiceGain * (1.0f + 0.05f * s.jitter);
 
             // Where the singer stands: spread over the two throats.
-            const float where = count > 1 ? (float) i / (float) (count - 1) : 0.5f;
             const float angle = where * kPi * 0.5f;
             pan[i][0] = std::cos (angle);
             pan[i][1] = std::sin (angle);
@@ -289,7 +313,7 @@ public:
 
         // More voices do not make the note louder, and neither does a higher note (more pulses a second).
         const float norm = kLevel / std::sqrt ((float) count) * std::pow (std::max (40.0f, f0) * (1.0f / 220.0f), -0.45f);
-        const float breathNow  = breath * (0.045f + 0.1f * (1.0f - effort)) * (1.0f + 2.5f * std::exp (-seconds / 0.09f)) + 0.5f * breathBoost;
+        const float breathNow  = breath * (0.045f + 0.1f * (1.0f - effort)) * (0.75f + 0.6f * 0.5f * (womanly[0] + womanly[1])) * (1.0f + 2.5f * std::exp (-seconds / 0.09f)) + 0.5f * breathBoost;
         const float breathLowA = 1.0f - std::exp (-kTwoPi * 900.0f / sr);
 
         float lev = lastLevel;

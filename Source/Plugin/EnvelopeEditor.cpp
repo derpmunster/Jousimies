@@ -662,7 +662,7 @@ public:
     explicit VoicePicture (APVTS& s) : state (s)
     {
         setTooltip ("The singers' throats: the humps are the formants of the vowel (Vowel A, Vowel B and Vowel Morph in the Choir panel), and Size moves them all");
-        for (auto* id : { ParamIDs::vowelA, ParamIDs::vowelB, ParamIDs::vowelMorph, ParamIDs::voiceSize, ParamIDs::voiceSingers, ParamIDs::choirEngine, ParamIDs::voiceConsonant })
+        for (auto* id : { ParamIDs::vowelA, ParamIDs::vowelB, ParamIDs::vowelMorph, ParamIDs::voiceSize, ParamIDs::voiceSingers, ParamIDs::choirEngine, ParamIDs::voiceConsonant, ParamIDs::voiceGender })
             watched.push_back (state.getParameter (id));
     }
 
@@ -708,7 +708,9 @@ public:
         for (int i = 0; i <= steps; ++i)
         {
             const float hz = lo * std::pow (hi / lo, (float) i / (float) steps);
-            const float y = yOf (dsp::throatResponseDb (a, b, morph, 0.5f + 0.5f * size, std::exp2 (size * 0.2f), hz));
+            const int who = choice (ParamIDs::voiceGender);   // 1 male, 2 female; by key and mixed: in between
+            const float womanly = who == 1 ? 0.0f : who == 2 ? 1.0f : 0.5f;
+            const float y = yOf (dsp::throatResponseDb (a, b, morph, womanly + 0.5f * size, std::exp2 (size * 0.2f + (womanly - 0.5f) * 0.16f), hz));
             if (i == 0) curve.startNewSubPath (plot.getX(), y); else curve.lineTo (xOf (hz), y);
         }
         juce::Path fill (curve);
@@ -787,6 +789,9 @@ StringsPanel::StringsPanel (JousimiesProcessor& p) : state (p.getState())
     consonant = std::make_unique<ChoiceBox> (state, ParamIDs::voiceConsonant, "Starts with");
     consonant->setTooltip ("A consonant at the start of every note: D and a short O make \"Doh\", H and E to I \"Hey\". Strength sets how hard it is spoken");
     addChildComponent (*consonant);
+    gender = std::make_unique<ChoiceBox> (state, ParamIDs::voiceGender, "Voices");
+    gender->setTooltip ("Who sings: men, women, both on every note (Mixed), or By key: men at the bottom of the keyboard and women higher up");
+    addChildComponent (*gender);
     voicePicture = std::make_unique<VoicePicture> (state);
     addChildComponent (*voicePicture);
 
@@ -819,6 +824,7 @@ void StringsPanel::showVoices (bool voices)
     for (auto& k : knobs) k->setVisible (! voices);
     engineButton.setVisible (voices);
     consonant->setVisible (voices);
+    gender->setVisible (voices);
     voicePicture->setVisible (voices);
     for (auto& k : voiceKnobs) k->setVisible (voices);
 }
@@ -839,8 +845,10 @@ void StringsPanel::resized()
     {
         auto v = r;
         auto row = v.removeFromTop (38);
-        consonant->setBounds (row.removeFromRight (116));
-        row.removeFromRight (8);
+        consonant->setBounds (row.removeFromRight (92));
+        row.removeFromRight (6);
+        gender->setBounds (row.removeFromRight (100));
+        row.removeFromRight (6);
         engineButton.setBounds (row.withSizeKeepingCentre (row.getWidth(), 26));
         v.removeFromTop (6);
         voicePicture->setBounds (v);
@@ -861,7 +869,7 @@ void StringsPanel::timerCallback()
     if (engine != lastEngine)   // a preset or the host changed it: show the side that plays
     {
         lastEngine = engine;
-        engineButton.setButtonText (engine == 1 ? "VOICES ENGINE: ON" : "VOICES ENGINE: OFF");
+        engineButton.setButtonText (engine == 1 ? "ENGINE: ON" : "ENGINE: OFF");
         engineButton.setToggleState (engine == 1, juce::dontSendNotification);
         showVoices (engine == 1);
     }
