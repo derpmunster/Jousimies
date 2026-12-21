@@ -254,7 +254,7 @@ public:
                                          breathBoost = con.breathInHold * strength; hissTarget = con.hiss * strength; }
             else if (opened < asp)     { voiceTarget = clampf (opened / asp - 0.5f, 0.0f, 1.0f) * 2.0f; breathBoost = (1.0f - opened / asp) * strength; }
             // B D G: as the mouth opens, a puff of breath comes out with the voice
-            else if (con.burst > 0.0f && opened < 0.2f) breathBoost = 0.45f * strength * std::exp (-opened / 0.04f);
+            else if (con.burst > 0.0f && opened < 0.15f) breathBoost = 0.14f * strength * std::exp (-opened / 0.025f);
             // the burst: at the moment the mouth opens
             if (opened >= 0.0f && before - hold < 0.0f) burstTarget = con.burst * strength;
             mouthNoise.set (sr, con.noiseHz, con.noiseQ);
@@ -390,7 +390,7 @@ public:
         const float norm = kLevel * mouthLoud * evenOut / std::sqrt ((float) count) * std::pow (std::max (40.0f, f0) * (1.0f / 220.0f), -0.45f);
         // Breath is mostly a thing of the start of a note: the air comes first and thins out to a
         // trace once the folds have settled (held at full, a voice turns into a flute).
-        const float breathNow  = breath * (0.3f + 0.5f * (1.0f - effort)) * (kBreathHeld + kBreathStart * std::exp (-seconds / kBreathSeconds)) + 0.5f * breathBoost;
+        const float breathNow  = breath * (0.3f + 0.5f * (1.0f - effort)) * (kBreathHeld + (strength > 0.0f ? 0.0f : kBreathStart) * std::exp (-seconds / kBreathSeconds)) + 0.4f * breathBoost;   // (a consonant brings its own breath)
         const float jitterNow  = 0.0035f + 0.006f * (1.0f - effort) + 0.003f * human;   // of a cycle's length
         const float shimmerNow = 0.03f + 0.05f * (1.0f - effort);
         // The top of the voice: what a throat lets through above its fifth formant, and the air up there.
