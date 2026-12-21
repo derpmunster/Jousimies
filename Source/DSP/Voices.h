@@ -161,16 +161,22 @@ public:
         while ((float) size < sampleRate * 0.05f) size <<= 1;
         for (auto& b : buffer) b.assign (size, 0.0f);
         mask = size - 1;
+        lowCut = 1.0f - std::exp (-kTwoPi * 90.0f / sampleRate);
         tap[0] = (size_t) (sampleRate * 0.015f); tap[1] = (size_t) (sampleRate * 0.027f); tap[2] = (size_t) (sampleRate * 0.041f);
         at = 0;
     }
 
-    void reset() noexcept { for (auto& b : buffer) std::fill (b.begin(), b.end(), 0.0f); }
+    void reset() noexcept { for (auto& b : buffer) std::fill (b.begin(), b.end(), 0.0f); for (auto& v : low) v = 0.0f; }
 
     void process (float* l, float* r, int n) noexcept
     {
         for (int i = 0; i < n; ++i)
         {
+            // Nothing a choir sings lies under 90 Hz; what a synthesis leaves there is rumble (12 dB an octave).
+            low[0] += lowCut * (l[i] - low[0]);   l[i] -= low[0];
+            low[1] += lowCut * (l[i] - low[1]);   l[i] -= low[1];
+            low[2] += lowCut * (r[i] - low[2]);   r[i] -= low[2];
+            low[3] += lowCut * (r[i] - low[3]);   r[i] -= low[3];
             buffer[0][at] = l[i];
             buffer[1][at] = r[i];
             // 15 ms from the left, 27 ms from the right, 41 ms from the far side, crossed over
@@ -183,6 +189,7 @@ public:
 private:
     std::vector<float> buffer[2];
     size_t mask = 0, at = 0, tap[3] = { 0, 0, 0 };
+    float lowCut = 0.0f, low[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 };
 
 class VoicesNote
@@ -221,7 +228,7 @@ public:
             for (auto& f : s.throat) f.reset();
             s.tilt = s.tilt2 = 0.0f; s.onset = 0.0f; s.ampNow = 0.0f;
         }
-        presenceLow[0] = presenceLow[1] = humLow[0] = humLow[1] = 0.0f;
+        presenceLow[0] = presenceLow[1] = humLow[0] = humLow[1] = firstLow[0] = firstLow[1] = 0.0f;
         mouthNoise.reset(); breathBand.reset(); ringBand.reset();
         topA.reset(); topB.reset();
         mouthGain = 1.0f;
@@ -328,7 +335,13 @@ public:
         // ---- The folds ---------------------------------------------------------------
         // Effort: soft singing keeps the folds open for most of the cycle and closes them gently
         // (few overtones); pressed singing closes them fast and for longer.
-        const float tiltHz = std::max (2.2f * f0, 650.0f * std::exp2 (effort * 4.3f));
+        // A throat is not a sawtooth: above a corner its overtones fall away twice as fast, and the
+        // corner is low (1 to 2 kHz) unless the singer presses. Lower notes are darker still, a
+        // fiftieth per semitone below middle C: a low note has a dozen overtones inside the vowel's
+        // first peaks, 65 Hz apart, and at full strength they are heard as a buzzing drone under
+        // the voice instead of as the voice.
+        const float lowNote = clampf ((60.0f - pitchNote) * 0.02f, 0.0f, 0.6f);
+        const float tiltHz  = std::max (1.6f * f0, 600.0f * std::exp2 (effort * 3.4f) * (1.0f - lowNote));
         const float tiltA  = 1.0f - std::exp (-kTwoPi * std::min (tiltHz, sr * 0.45f) / sr);
         // The closing is rounded off a second time, less so the harder they sing: without it the
         // pulse keeps an edge that no throat makes.
@@ -338,6 +351,7 @@ public:
         const float presence  = (0.8f + 3.2f * effort) * (1.0f + 0.3f * mouthOpen);
         const float presenceA = 1.0f - std::exp (-kTwoPi * 1000.0f / sr);
         const float humA      = 1.0f - std::exp (-kTwoPi * 240.0f / sr);
+        float firstCut = 0.0f, firstA = 0.0f, firstMakeUp = 1.0f;   // (set once the vowel is known)
 
         // ---- Who sings ------------------------------------------------------------------
         // A man's throat is longer than a woman's (all formants lower), and his folds close for
@@ -382,6 +396,10 @@ public:
         const float evenOut = evenGain (mean, f0, tiltHz, roundHz)
                             * dbToGain (mix (kVowelTrimDb[std::clamp ((int) p.vowelA, 0, kNumVowels - 1)], kVowelTrimDb[std::clamp ((int) p.vowelB, 0, kNumVowels - 1)], t));
 
+        firstCut    = 0.38f * mean.lowFirst;
+        firstA      = 1.0f - std::exp (-kTwoPi * std::min (1.7f * mean.hz[0], 800.0f) / sr);
+        firstMakeUp = 1.0f / (1.0f - 0.5f * firstCut);
+
         float pan[kMaxSingers][2];
         float inc[kMaxSingers], openQ[kMaxSingers], invOpen[kMaxSingers], ampStep[kMaxSingers], tiltOf[kMaxSingers], breathOf[kMaxSingers];
         const float vibFade = 0.4f;
@@ -424,7 +442,8 @@ public:
 
             // The folds come together over the first moments of a note, and part again as it is let go.
             const float gathering = strength > 0.0f ? 0.0f : std::exp (-std::max (0.0f, since) / (0.02f + 0.05f * (1.0f - effort)));
-            openQ[i]   = clampf (0.78f - 0.36f * effort + 0.1f * woman + 0.04f * s.open + 0.14f * gathering + 0.12f * letGo, 0.4f, 0.94f);
+            // (low notes with the folds open for longer: a rounder pulse, the hum of a bass and not a buzz)
+            openQ[i]   = clampf (0.78f - 0.36f * effort + 0.1f * woman + 0.04f * s.open + 0.14f * gathering + 0.12f * letGo + 0.25f * lowNote, 0.4f, 0.94f);
             invOpen[i] = 1.0f / openQ[i];
             tiltOf[i]  = clampf (tiltA * (1.0f + 0.18f * moved + 0.1f * mouth) * (1.0f - 0.45f * gathering) * (1.0f - 0.4f * letGo), 0.001f, 0.99f);
             // More air where the folds are open: at the start, at the end, and a little with every
@@ -556,6 +575,12 @@ public:
             // what lets a choir be heard over strings without being louder.
             const float ring = ringBand.process (left + right) * ringLevel;
             left += air + ring; right += air + ring;
+            // Ooh and Uuh: the first formant 4 dB down against the second and all above it (half of it
+            // given back in level), or the vowel is one low band, a hum in the throat with the voice on top.
+            firstLow[0] += firstA * (left - firstLow[0]);
+            firstLow[1] += firstA * (right - firstLow[1]);
+            left  = (left  - firstCut * firstLow[0]) * firstMakeUp;
+            right = (right - firstCut * firstLow[1]) * firstMakeUp;
             humLow[0] += humA * (left - humLow[0]);
             humLow[1] += humA * (right - humLow[1]);
             left  -= kHumCut * humLow[0];
@@ -605,7 +630,7 @@ private:
         float throatSize = 1.0f, formantOff[5] = { 1, 1, 1, 1, 1 }, widthOff[5] = { 1, 1, 1, 1, 1 }, place = 0.0f;   // the person
     };
 
-    struct Shape { float hz[5], bw[5]; };
+    struct Shape { float hz[5], bw[5], lowFirst = 0.0f; };
 
     static float mix (float a, float b, float t) noexcept { return a + (b - a) * t; }
 
@@ -627,6 +652,11 @@ private:
             // lowers them all, the second most of all.
             hz *= mouthOpen >= 0.0f ? std::exp2 (mouthOpen * kMouthUp[f]) : std::exp2 (mouthOpen * kMouthDown[f]);
             bw *= 1.0f + 0.25f * mouthOpen;
+            // Ooh and Uuh: a first formant down at 300 Hz, narrow, booms like a throat. Singers lift
+            // it (up to a sixth) and it is broad; the peak then stands 3 to 5 dB lower against the second.
+            const float lowFirst = f == 0 ? clampf ((520.0f * scale - hz) / (170.0f * scale), 0.0f, 1.0f) : 0.0f;
+            hz *= 1.0f + 0.17f * lowFirst;
+            if (f == 0) out.lowFirst = lowFirst;
             if (f < 3 && pull > 0.0f && con.locus[f] > 0.0f)   // on the way from the consonant to the vowel
                 hz *= std::pow (con.locus[f] * scale / hz, pull);
             if (f == 0)
@@ -634,7 +664,7 @@ private:
                 if (pull < 0.5f) hz = std::max (hz, f0 * 1.02f);          // the vowel opens on a high note
                 // Wide and low: a narrow first formant is one loud band that every note of a chord feeds, a
                 // nasal drone that a reverb then holds on to.
-                bw = std::max ({ bw * kFirstWidth, hz * 0.26f, f0 * 0.4f });
+                bw = std::max ({ bw * kFirstWidth, hz * (0.26f + 0.12f * lowFirst), f0 * 0.4f });
             }
             else
             {
@@ -674,7 +704,7 @@ private:
     int block = 0;
     Random rng;
     std::array<Singer, kMaxSingers> singers;
-    float presenceLow[2] = { 0.0f, 0.0f }, humLow[2] = { 0.0f, 0.0f };
+    float presenceLow[2] = { 0.0f, 0.0f }, humLow[2] = { 0.0f, 0.0f }, firstLow[2] = { 0.0f, 0.0f };
     SvfBandpass mouthNoise, topA, topB, breathBand, ringBand;
     float vowelAt = 0.0f, vowelSpeed = 0.0f, chestPhase = 0.0f;
     float voiceGain = 1.0f, mouthGain = 1.0f, burstLevel = 0.0f, burstTarget = 0.0f, hissLevel = 0.0f;
