@@ -18,6 +18,7 @@
 
 #include "EngineA.h"
 #include "Modulation.h"
+#include "Voices.h"
 
 namespace jousimies::dsp
 {
@@ -79,6 +80,7 @@ public:
         sr = sampleRate;
         voiceIndex = index;
         engine.prepare (sr, index);
+        singers.prepare (sr, index);
 
         const float controlRate = sr / (float) kControlBlock;
         bendSmoother    .prepare (controlRate, 5.0f);
@@ -115,6 +117,7 @@ public:
         held       = true;
         hasPending = false;
 
+        singers.start (! engine.isActive());
         if (! engine.isActive())
         {
             // Fresh voice: jump smoothers to the initial values so the note
@@ -167,7 +170,7 @@ public:
     }
 
     void kill() noexcept     { held = false; hasPending = false; engine.kill(); }
-    void hardReset() noexcept { held = false; hasPending = false; engine.hardReset(); key = kInvalidNoteKey; }
+    void hardReset() noexcept { held = false; hasPending = false; engine.hardReset(); singers.hardReset(); key = kInvalidNoteKey; }
 
     //==============================================================================
     // Per-note expression setters (called from MPE / VST3 / FL adapters).
@@ -195,9 +198,12 @@ public:
 
     //==============================================================================
     /** Renders n (<= kControlBlock) samples, adding the string body into
-        outL / outR and (if not null) the bright choir source into choirL / choirR. */
+        outL / outR and (if not null) the bright choir source into choirL / choirR.
+        With vp (the Voices engine) the note's singers go to choirL / choirR instead: vowelEnvSource
+        and vowelEnvAmount are the note's own vowel envelope (see LayerParams). */
     void render (const EngineAParams& p, const ExpressionParams& ep, const ModulationParams& mp,
-                 const GlobalModState& g, float* outL, float* outR, float* choirL, float* choirR, int n) noexcept
+                 const GlobalModState& g, float* outL, float* outR, float* choirL, float* choirR, int n,
+                 const VoicesParams* vp = nullptr, int vowelEnvSource = 0, float vowelEnvAmount = 0.0f) noexcept
     {
         if (hasPending && ! engine.isActive())
         {
@@ -254,16 +260,18 @@ public:
             vibrato += std::sin (kTwoPi * stringVibPhase) * ep.stringVibratoCents * stringVibDepth * fadeIn * fadeIn * 0.01f;
         }
 
-        if (g.choirAmount > 0.0f)
+        const bool sung = vp != nullptr && choirL != nullptr;
+        float choirVibrato = 0.0f;   // the classic choir's: all of a note's saws together
+        if (g.choirAmount > 0.0f && ! sung)
         {
             choirVibPhase += ep.choirVibratoRateHz * choirVibRateJitter * dt;
             if (choirVibPhase >= 1.0f) choirVibPhase -= 1.0f;
             const float fadeIn = clampf ((noteSeconds - ep.choirVibratoDelay) / 0.4f, 0.0f, 1.0f);
-            vibrato += std::sin (kTwoPi * choirVibPhase) * ep.choirVibratoCents * g.choirAmount * fadeIn * 0.01f;
+            choirVibrato = std::sin (kTwoPi * choirVibPhase) * ep.choirVibratoCents * g.choirAmount * fadeIn * 0.01f;
         }
 
         VoiceModulation m;
-        m.pitchNote     = (float) note + ep.masterTuneSemis + bend + vibrato + mod[(size_t) ModDest::pitch];
+        m.pitchNote     = (float) note + ep.masterTuneSemis + bend + (vibrato + choirVibrato) + mod[(size_t) ModDest::pitch];
         m.cutoffOctaves = pressure * ep.pressureToCutoffOct
                         + (timbre - 0.5f) * 2.0f * ep.timbreToCutoffOct
                         + mod[(size_t) ModDest::cutoff];
@@ -279,7 +287,19 @@ public:
         a.resonance   = clampf (p.resonance + mod[(size_t) ModDest::resonance], 0.0f, 0.95f);
         a.driftAmount = clampf (p.driftAmount + mod[(size_t) ModDest::drift], 0.0f, 1.0f);
 
-        engine.render (a, m, outL, outR, choirL, choirR, n);
+        if (! sung)
+        {
+            engine.render (a, m, outL, outR, choirL, choirR, n);
+            return;
+        }
+
+        // The Voices engine: the string voice plays as ever (and keeps the envelopes), the note's
+        // singers take the choir's place. Every singer has their own vibrato, so the note's pitch
+        // goes to them without the choir's.
+        engine.render (a, m, outL, outR, nullptr, nullptr, n);
+        const float envNow = vowelEnvSource == 1 ? engine.getFilterEnvLevel() : vowelEnvSource == 2 ? engine.getLevel()
+                           : vowelEnvSource == 3 ? sources[(size_t) ModSource::modEnv] : 0.0f;
+        singers.render (*vp, m.pitchNote, engine.getLevel(), velocity, vowelEnvAmount * envNow, m.gainL, m.gainR, choirL, choirR, n);
     }
 
     /** This voice's mod source values from its last render (for global destinations). */
@@ -287,6 +307,7 @@ public:
 
 private:
     EngineAVoice engine;
+    VoicesNote singers;
     float sr = 48000.0f;
     int voiceIndex = 0;
 

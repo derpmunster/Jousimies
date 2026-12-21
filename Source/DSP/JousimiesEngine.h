@@ -70,6 +70,16 @@ struct LayerParams
     int   vowelEnvSource   = 0;       // 0 off, 1 filter envelope, 2 volume envelope, 3 mod envelope
     float vowelEnvAmount   = 0.5f;    // -1..1
 
+    // The Voices engine (Voices.h): takes the classic choir's place when it is chosen
+    int   choirEngine      = 0;       // 0 classic (saws through one vowel filter), 1 voices (singers per note)
+    int   voiceSingers     = 4;       // 1..6 per note
+    float voiceBreath      = 0.3f;    // 0..1
+    float voiceHuman       = 0.5f;    // 0..1
+    float voiceSize        = 0.0f;    // -1..1
+    float voiceEffort      = 0.5f;    // 0..1
+    int   voiceConsonant   = 0;       // see Consonant in Voices.h
+    float voiceConsonantStrength = 0.7f;
+
     // XY pad
     float xyX = 0.5f;   // 0 = ensemble, 1 = granular
     float xyY = 0.5f;   // 0 = strings,  1 = choir
@@ -133,7 +143,8 @@ public:
 
         for (auto* s : { &sCutoff, &sRes, &sSaw, &sSub, &sDetune, &sDrift, &sFenv, &sOutGain,
                          &sStrings, &sChoir, &sGranSend, &sAir, &sMorph, &sChoirTone,
-                         &sSection, &sBow, &sBody, &sSize, &sBright, &sStringVib })
+                         &sSection, &sBow, &sBody, &sSize, &sBright, &sStringVib,
+                         &sVoiceBreath, &sVoiceSize, &sVoiceEffort })
             s->prepare (controlRate, 0.03f);
 
         choirTone[0] = choirTone[1] = 0.0f;
@@ -428,10 +439,29 @@ public:
             ExpressionParams expr = targets.expression;
             expr.stringVibratoCents = sStringVib.next();
 
+            // ---- The vowel: knob, vowel LFO and mod matrix (the envelope comes per engine) --------
+            const float morph = sMorph.next();
+            float morphNow = morph;
+            if (choirActive)
+            {
+                vowelLfoPhase += L.vowelLfoRateHz * dt;
+                vowelLfoPhase -= std::floor (vowelLfoPhase);
+                morphNow = morph + 0.5f * L.vowelLfoDepth * std::sin (kTwoPi * vowelLfoPhase) + globalMod[(size_t) ModDest::vowelMorph];
+            }
+
+            const bool sung = L.choirEngine == 1;
+            VoicesParams vp;
+            vp.singers = L.voiceSingers;          vp.human = L.voiceHuman;
+            vp.breath  = sVoiceBreath.next();     vp.size  = sVoiceSize.next();     vp.effort = sVoiceEffort.next();
+            vp.consonant = L.voiceConsonant;      vp.consonantStrength = L.voiceConsonantStrength;
+            vp.vowelA  = L.vowelA;                vp.vowelB = L.vowelB;             vp.morph  = morphNow;
+            vp.vibratoCents = expr.choirVibratoCents;   vp.vibratoRateHz = expr.choirVibratoRateHz;   vp.vibratoDelay = expr.choirVibratoDelay;
+
             float cl[kControlBlock] = {}, cr[kControlBlock] = {};
             for (auto& v : voices)
                 v.render (a, expr, targets.modulation, g, l, r,
-                          choirActive ? cl : nullptr, choirActive ? cr : nullptr, n);
+                          choirActive ? cl : nullptr, choirActive ? cr : nullptr, n,
+                          sung ? &vp : nullptr, L.vowelEnvSource, L.vowelEnvAmount);
 
             for (int i = 0; i < n; ++i) { l[i] *= kVoiceMixGain; r[i] *= kVoiceMixGain; }
             if (faultForTest) { l[0] = r[0] = std::numeric_limits<float>::quiet_NaN(); faultForTest = false; }
@@ -463,18 +493,23 @@ public:
             granular.process (l, r, gl, gr, n, granSend > 1.0e-4f);
 
             // ---- Layer C: formant choir ------------------------------------------
-            const float morph     = sMorph.next();
             const float airAmount = sAir.next();
             const float toneHz    = sChoirTone.next();
             if (choirActive)
             {
                 for (int i = 0; i < n; ++i) { cl[i] *= kVoiceMixGain; cr[i] *= kVoiceMixGain; }
 
+                if (sung)
+                {
+                    // The singers come with their vowels and their own chorus: no ensemble, no shared filter.
+                    currentVowelMorph = clampf (morphNow, 0.0f, 1.0f);
+                    if (! sungBefore) { choirEnsemble.reset(); formant.reset(); }
+                }
+                else
+                {
                 choirEnsemble.setParameters (ens);
                 choirEnsemble.process (cl, cr, n);
 
-                vowelLfoPhase += L.vowelLfoRateHz * dt;
-                vowelLfoPhase -= std::floor (vowelLfoPhase);
                 FormantParams fp;
                 fp.vowelA = L.vowelA;
                 fp.vowelB = L.vowelB;
@@ -493,12 +528,12 @@ public:
                     if (v.isActive() && v.getSourceValues()[(size_t) ModSource::ampEnv] > 0.05f) topPitch = std::max (topPitch, v.getCurrentPitch());
                 fp.topNoteHz = topPitch >= 0.0f ? 440.0f * std::exp2 ((topPitch - 69.0f) / 12.0f) : 0.0f;
                 fp.seconds   = dt;
-                fp.morph  = clampf (morph + 0.5f * L.vowelLfoDepth * std::sin (kTwoPi * vowelLfoPhase)
-                                    + (L.vowelEnvSource > 0 ? L.vowelEnvAmount * vowelEnv : 0.0f)
-                                    + globalMod[(size_t) ModDest::vowelMorph], 0.0f, 1.0f);
+                fp.morph  = clampf (morphNow + (L.vowelEnvSource > 0 ? L.vowelEnvAmount * vowelEnv : 0.0f), 0.0f, 1.0f);
                 currentVowelMorph = fp.morph;
                 formant.setParameters (fp);
                 formant.process (cl, cr, n);
+                }
+                sungBefore = sung;
 
                 // Air: short grains of the choir itself, scattered in pitch and time.
                 float al[kControlBlock] = {}, ar[kControlBlock] = {};
@@ -643,7 +678,8 @@ private:
             { &sFenv, a.filterEnvOctaves }, { &sOutGain, dbToGain (targets.master.outputGainDb) },
             { &sAir, L.choirAir }, { &sMorph, L.vowelMorph }, { &sChoirTone, L.choirToneHz },
             { &sSection, a.section }, { &sBow, a.bow }, { &sBody, targets.strings.body }, { &sSize, targets.strings.size },
-            { &sBright, targets.strings.brightness }, { &sStringVib, targets.expression.stringVibratoCents }
+            { &sBright, targets.strings.brightness }, { &sStringVib, targets.expression.stringVibratoCents },
+            { &sVoiceBreath, L.voiceBreath }, { &sVoiceSize, L.voiceSize }, { &sVoiceEffort, L.voiceEffort }
         };
 
         for (auto& [s, v] : pairs)
@@ -695,11 +731,12 @@ private:
     bool playing = false;
     float vowelLfoPhase = 0.0f, currentVowelMorph = 0.5f, vowelEnv = 0.0f;
     int recoveries = 0;
-    bool faultForTest = false;
+    bool faultForTest = false, sungBefore = false;
 
     LinearSmoother sCutoff, sRes, sSaw, sSub, sDetune, sDrift, sFenv, sOutGain,
                    sStrings, sChoir, sGranSend, sAir, sMorph, sChoirTone,
-                   sSection, sBow, sBody, sSize, sBright, sStringVib;
+                   sSection, sBow, sBody, sSize, sBright, sStringVib,
+                   sVoiceBreath, sVoiceSize, sVoiceEffort;
 };
 
 } // namespace jousimies::dsp

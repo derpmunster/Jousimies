@@ -133,6 +133,10 @@ inline EngineParameters parametersFromValues (const std::map<std::string, float>
     L.vowelMorph = value ("vowelMorph", L.vowelMorph);       L.vowelLfoRateHz = value ("vowelLfoRate", L.vowelLfoRateHz);
     L.vowelLfoDepth = value ("vowelLfoDepth", L.vowelLfoDepth); L.choirAir = value ("choirAir", L.choirAir);
     L.choirToneHz = value ("choirTone", L.choirToneHz);       L.xyX = value ("xyX", L.xyX);  L.xyY = value ("xyY", L.xyY);
+    L.choirEngine = std::clamp (ivalue ("choirEngine", 0), 0, 1);   L.voiceSingers = std::clamp (ivalue ("voiceSingers", L.voiceSingers), 1, 6);
+    L.voiceBreath = value ("voiceBreath", L.voiceBreath);     L.voiceHuman = value ("voiceHuman", L.voiceHuman);
+    L.voiceSize = value ("voiceSize", L.voiceSize);           L.voiceEffort = value ("voiceEffort", L.voiceEffort);
+    L.voiceConsonant = std::clamp (ivalue ("voiceConsonant", 0), 0, kNumConsonants - 1);   L.voiceConsonantStrength = value ("voiceConStrength", L.voiceConsonantStrength);
 
     for (int i = 0; i < 2; ++i)
     {
