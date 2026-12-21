@@ -141,6 +141,13 @@ inline EngineParameters parametersFromValues (const std::map<std::string, float>
     L.voiceVibVariation = value ("voiceVibVar", L.voiceVibVariation);
     L.voiceQuality = (int) value ("voiceQuality", (float) L.voiceQuality);
     L.voiceGender = std::clamp (ivalue ("voiceGender", 0), 0, (int) VoiceGender::count - 1);
+    L.stringEngine = std::clamp (ivalue ("stringEngine", 0), 0, 1);   L.acPlayers = std::clamp (ivalue ("acPlayers", L.acPlayers), 1, 6);
+    L.acBow = value ("acBow", L.acBow);                   L.acPosition = value ("acPosition", L.acPosition);
+    L.acVibrato = value ("acVibrato", L.acVibrato);       L.acHuman = value ("acHuman", L.acHuman);
+    L.acSize = value ("acSize", L.acSize);                L.acMute = value ("acMute", L.acMute);
+    L.acRosin = value ("acRosin", L.acRosin);             L.acMachine = value ("acMachine", L.acMachine);
+    L.acInstrument = std::clamp (ivalue ("acInstrument", 0), 0, (int) AcousticInstrument::count - 1);
+    L.acQuality = std::clamp (ivalue ("acQuality", L.acQuality), 0, 2);
 
     for (int i = 0; i < 2; ++i)
     {

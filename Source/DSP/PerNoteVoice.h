@@ -16,6 +16,7 @@
 */
 #pragma once
 
+#include "Acoustic.h"
 #include "EngineA.h"
 #include "Modulation.h"
 #include "Voices.h"
@@ -81,6 +82,7 @@ public:
         voiceIndex = index;
         engine.prepare (sr, index);
         singers.prepare (sr, index);
+        players.prepare (sr, index);
 
         const float controlRate = sr / (float) kControlBlock;
         bendSmoother    .prepare (controlRate, 5.0f);
@@ -118,6 +120,7 @@ public:
         hasPending = false;
 
         singers.start (! engine.isActive());
+        players.start (! engine.isActive());
         if (! engine.isActive())
         {
             // Fresh voice: jump smoothers to the initial values so the note
@@ -170,7 +173,7 @@ public:
     }
 
     void kill() noexcept     { held = false; hasPending = false; engine.kill(); }
-    void hardReset() noexcept { held = false; hasPending = false; engine.hardReset(); singers.hardReset(); key = kInvalidNoteKey; }
+    void hardReset() noexcept { held = false; hasPending = false; engine.hardReset(); singers.hardReset(); players.hardReset(); key = kInvalidNoteKey; }
 
     //==============================================================================
     // Per-note expression setters (called from MPE / VST3 / FL adapters).
@@ -200,10 +203,14 @@ public:
     /** Renders n (<= kControlBlock) samples, adding the string body into
         outL / outR and (if not null) the bright choir source into choirL / choirR.
         With vp (the Voices engine) the note's singers go to choirL / choirR instead: vowelEnvSource
-        and vowelEnvAmount are the note's own vowel envelope (see LayerParams). */
+        and vowelEnvAmount are the note's own vowel envelope (see LayerParams).
+        With ap (the Acoustic engine) the note's players go to their instrument's bus in ab, at
+        acousticGain, and the string machine plays under them at classicGain (the Machine knob;
+        both move during the 20 ms in which one engine hands over to the other). */
     void render (const EngineAParams& p, const ExpressionParams& ep, const ModulationParams& mp,
                  const GlobalModState& g, float* outL, float* outR, float* choirL, float* choirR, int n,
-                 const VoicesParams* vp = nullptr, int vowelEnvSource = 0, float vowelEnvAmount = 0.0f) noexcept
+                 const VoicesParams* vp = nullptr, int vowelEnvSource = 0, float vowelEnvAmount = 0.0f,
+                 const AcousticParams* ap = nullptr, AcousticBus* ab = nullptr, float acousticGain = 0.0f, float classicGain = 1.0f) noexcept
     {
         if (hasPending && ! engine.isActive())
         {
@@ -287,6 +294,37 @@ public:
         a.resonance   = clampf (p.resonance + mod[(size_t) ModDest::resonance], 0.0f, 0.95f);
         a.driftAmount = clampf (p.driftAmount + mod[(size_t) ModDest::drift], 0.0f, 1.0f);
 
+        if (ap != nullptr && ab != nullptr)
+        {
+            // The Acoustic engine: the note's players take the string machine's place. The string
+            // voice keeps the note's envelopes, and sounds only as far as Machine lets it (or where
+            // the classic choir needs its saws). Every player has their own vibrato, so the note's
+            // pitch goes to them without any; Cutoff, the filter envelope, velocity and whatever is
+            // routed to the cutoff say how bright the bow may get.
+            const float plainPitch = (float) note + ep.masterTuneSemis + bend + mod[(size_t) ModDest::pitch];
+            const float brightHz   = a.cutoffHz * std::exp2 (a.keyTrack * (plainPitch - 60.0f) * (1.0f / 12.0f)
+                                                             + engine.getFilterEnvLevel() * a.filterEnvOctaves
+                                                             + velocity * a.velocityToCutoff * a.velocitySens
+                                                             + m.cutoffOctaves);
+            if (classicGain > 1.0e-4f || (choirL != nullptr && ! sung))
+            {
+                float sl[kControlBlock] = {}, sr2[kControlBlock] = {};
+                engine.render (a, m, sl, sr2, sung ? nullptr : choirL, sung ? nullptr : choirR, n);
+                for (int i = 0; i < n; ++i) { outL[i] += sl[i] * classicGain; outR[i] += sr2[i] * classicGain; }
+            }
+            else engine.idle (a, n);
+
+            if (sung)
+            {
+                const float envNow = vowelEnvSource == 1 ? engine.getFilterEnvLevel() : vowelEnvSource == 2 ? engine.getLevel()
+                                   : vowelEnvSource == 3 ? sources[(size_t) ModSource::modEnv] : 0.0f;
+                singers.render (*vp, m.pitchNote, engine.getLevel(), velocity, vowelEnvAmount * envNow, m.gainL, m.gainR, choirL, choirR, n);
+            }
+            players.render (*ap, plainPitch, engine.getLevel(), brightHz, velocity, pressure, timbre, ! held,
+                            m.gainL * acousticGain, m.gainR * acousticGain, *ab, n);
+            return;
+        }
+
         if (! sung)
         {
             engine.render (a, m, outL, outR, choirL, choirR, n);
@@ -308,6 +346,7 @@ public:
 private:
     EngineAVoice engine;
     VoicesNote singers;
+    AcousticNote players;
     float sr = 48000.0f;
     int voiceIndex = 0;
 

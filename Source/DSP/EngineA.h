@@ -317,6 +317,24 @@ public:
         }
     }
 
+    /** The note's envelopes and clock without its sound, for a note that another engine plays
+        alone (the Acoustic engine with Machine at nothing): the players still follow the AMP and
+        FILTER envelopes. When the string machine comes back in, it starts clean. */
+    void idle (const EngineAParams& p, int n) noexcept
+    {
+        ampEnv.setParameters  (p.ampAttack,  p.ampDecay,  p.ampSustain,  p.ampRelease,  p.ampCurveA,  p.ampCurveD,  p.ampCurveR);
+        filtEnv.setParameters (p.filtAttack, p.filtDecay, p.filtSustain, p.filtRelease, p.filtCurveA, p.filtCurveD, p.filtCurveR);
+        noteTime += (float) n / sr;
+        for (int i = 0; i < n; ++i)
+        {
+            filtEnv.process();
+            ampEnv.process();
+        }
+        filter.reset();
+        bodyPrimed = choirPrimed = false;
+        noise = 0.0f;
+    }
+
 private:
     float sr = 48000.0f;
     float velocity = 1.0f;

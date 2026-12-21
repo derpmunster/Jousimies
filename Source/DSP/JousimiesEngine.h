@@ -10,6 +10,9 @@
          |                                                       (-12 st, 4 kHz LP, 0-40 %)
          '-- bright choir bus --> BBD Ensemble (Engine B) --> Formant filter
                                      (Engine C)            --> + "air" grains --> Layer C: choir
+      The Acoustic engine (Acoustic.h), when a preset chooses it for the strings: every note's
+      players --> the instruments' bodies --> the stage --> into Layer A after the ensemble
+      (the string machine then plays under them only as far as the Machine knob says).
       Layers A + B + C --> Trance gate --> FX suite (7 effects, user order)
                        --> Tape saturation --> Output --> Soft limiter (-0.1 dBFS)
 
@@ -84,6 +87,20 @@ struct LayerParams
     float voiceVibVariation = 0.5f;
     int   voiceQuality     = 1;       // 0 eco, 1 normal, 2 high: how many singers a note may have, and the air grains   // 0 one vibrato for all .. 1 every singer very much their own
 
+    // The Acoustic engine (Acoustic.h): takes the string machine's place when it is chosen
+    int   stringEngine     = 0;       // 0 classic (the string machine), 1 acoustic (players on wooden instruments)
+    int   acPlayers        = 4;       // 1..6 per note
+    float acBow            = 0.55f;   // 0 airy .. 1 hard
+    float acPosition       = 0.5f;    // 0 over the fingerboard .. 0.5 natural .. 1 at the bridge
+    float acVibrato        = 0.5f;    // 0 none .. 0.5 as a section plays .. 1 wide
+    float acHuman          = 0.5f;    // 0 all as one .. 1 a loose section
+    float acSize           = 0.0f;    // -1 smaller instruments .. +1 larger
+    float acMute           = 0.0f;    // 0..1: the mute on the bridge
+    float acRosin          = 0.5f;    // 0..1: the bow's noise
+    float acMachine        = 0.0f;    // 0..1: how much of the string machine plays under the players
+    int   acInstrument     = 0;       // see AcousticInstrument in Acoustic.h
+    int   acQuality        = 1;       // 0 eco, 1 normal, 2 high: how many players a note may have
+
     // XY pad
     float xyX = 0.5f;   // 0 = ensemble, 1 = granular
     float xyY = 0.5f;   // 0 = strings,  1 = choir
@@ -135,6 +152,10 @@ public:
         airGrains.prepare (sr, 0x6A0002u);
         formant.prepare (sr);
         voicesRoom.prepare (sr);
+        acousticBodies.prepare (sr);
+        acousticStage.prepare (sr);
+        acousticTail = 0;
+        acousticTailBlocks = (int) (1.0f * controlRate);   // bodies and stage are run for a second after the last player
         stringBody.prepare (sr);
         saturation.prepare (sr);
         limiter.prepare (sr);
@@ -149,8 +170,10 @@ public:
         for (auto* s : { &sCutoff, &sRes, &sSaw, &sSub, &sDetune, &sDrift, &sFenv, &sOutGain,
                          &sStrings, &sChoir, &sGranSend, &sAir, &sMorph, &sChoirTone,
                          &sSection, &sBow, &sBody, &sSize, &sBright, &sStringVib,
-                         &sVoiceBreath, &sVoiceSize, &sVoiceEffort, &sVoiceMouth })
+                         &sVoiceBreath, &sVoiceSize, &sVoiceEffort, &sVoiceMouth,
+                         &sAcBow, &sAcPosition, &sAcVibrato, &sAcHuman, &sAcSize, &sAcMute, &sAcRosin, &sAcMachine })
             s->prepare (controlRate, 0.03f);
+        sAcoustic.prepare (controlRate, 0.02f);   // one string engine hands over to the other in 20 ms
 
         choirTone[0] = choirTone[1] = 0.0f;
         newestVoice = nullptr;
@@ -165,6 +188,8 @@ public:
         granular.reset();
         airGrains.reset();
         formant.reset();
+        acousticBodies.reset();
+        acousticStage.reset();
         saturation.reset();
         limiter.reset();
         fxExtras.reset();
@@ -303,6 +328,8 @@ public:
         granular.reset();
         airGrains.reset();
         formant.reset();
+        acousticBodies.reset();
+        acousticStage.reset();
         stringBody.reset();
         gate.reset();
     }
@@ -320,6 +347,8 @@ public:
         granular.reset();
         airGrains.reset();
         formant.reset();
+        acousticBodies.reset();
+        acousticStage.reset();
         stringBody.reset();
         gate.reset();
         saturation.reset();
@@ -463,11 +492,28 @@ public:
             vp.vowelA  = L.vowelA;                vp.vowelB = L.vowelB;             vp.morph  = morphNow;
             vp.vibratoCents = expr.choirVibratoCents;   vp.vibratoRateHz = expr.choirVibratoRateHz;   vp.vibratoDelay = expr.choirVibratoDelay;
 
+            // ---- The Acoustic engine: who plays the strings ---------------------------------
+            // 0 = the string machine alone (nothing below is any different then), 1 = the players,
+            // with as much of the string machine under them as Machine says.
+            const float acoustic = sAcoustic.next();
+            AcousticParams acp;
+            acp.players  = L.acPlayers;           acp.quality  = L.acQuality;       acp.instrument = L.acInstrument;
+            acp.bow      = sAcBow.next();         acp.position = sAcPosition.next();
+            acp.vibrato  = sAcVibrato.next();     acp.human    = sAcHuman.next();
+            acp.rosin    = sAcRosin.next();       acp.size     = sAcSize.next();
+            acp.vibratoRate = expr.vibratoRateHz * (1.0f / 5.0f);
+            acp.spread      = expr.voiceSpread;
+            const float acousticMute = sAcMute.next();
+            const float classicGain  = 1.0f - acoustic * (1.0f - clampf (sAcMachine.next(), 0.0f, 1.0f));
+            const bool  bowed        = acoustic > 0.0f;
+            acousticBus.begin();
+
             float cl[kControlBlock] = {}, cr[kControlBlock] = {};
             for (auto& v : voices)
                 v.render (a, expr, targets.modulation, g, l, r,
                           choirActive ? cl : nullptr, choirActive ? cr : nullptr, n,
-                          sung ? &vp : nullptr, L.vowelEnvSource, L.vowelEnvAmount);
+                          sung ? &vp : nullptr, L.vowelEnvSource, L.vowelEnvAmount,
+                          bowed ? &acp : nullptr, &acousticBus, acoustic, classicGain);
 
             for (int i = 0; i < n; ++i) { l[i] *= kVoiceMixGain; r[i] *= kVoiceMixGain; }
             if (faultForTest) { l[0] = r[0] = std::numeric_limits<float>::quiet_NaN(); faultForTest = false; }
@@ -485,6 +531,20 @@ public:
             ens.mix = clampf (ens.mix * std::min (1.0f, 2.0f * (1.0f - x)) + globalMod[(size_t) ModDest::ensembleMix], 0.0f, 1.0f);
             ensemble.setParameters (ens);
             ensemble.process (l, r, n);
+
+            // ---- The Acoustic engine: the instruments' bodies and the stage -------------
+            // The players of all notes, each family through its own boxes, then the few early
+            // reflections of the stage. They join the string layer here, after the ensemble: a
+            // section needs no chorus, it is one.
+            if (bowed) acousticTail = acousticTailBlocks;
+            if (acousticTail > 0)
+            {
+                float bl[kControlBlock] = {}, br[kControlBlock] = {};
+                acousticBodies.process (acousticBus, acp.size, acousticMute, bl, br, n);
+                acousticStage.process (bl, br, n);
+                for (int i = 0; i < n; ++i) { l[i] += bl[i] * kVoiceMixGain; r[i] += br[i] * kVoiceMixGain; }
+                if (--acousticTail == 0) { acousticBodies.reset(); acousticStage.reset(); }
+            }
 
             // ---- Layer B: granular pad send (always records, plays when > 0) ------
             float gl[kControlBlock] = {}, gr[kControlBlock] = {};
@@ -686,7 +746,10 @@ private:
             { &sAir, L.choirAir }, { &sMorph, L.vowelMorph }, { &sChoirTone, L.choirToneHz },
             { &sSection, a.section }, { &sBow, a.bow }, { &sBody, targets.strings.body }, { &sSize, targets.strings.size },
             { &sBright, targets.strings.brightness }, { &sStringVib, targets.expression.stringVibratoCents },
-            { &sVoiceBreath, L.voiceBreath }, { &sVoiceSize, L.voiceSize }, { &sVoiceEffort, L.voiceEffort }, { &sVoiceMouth, L.voiceMouth }
+            { &sVoiceBreath, L.voiceBreath }, { &sVoiceSize, L.voiceSize }, { &sVoiceEffort, L.voiceEffort }, { &sVoiceMouth, L.voiceMouth },
+            { &sAcoustic, L.stringEngine == 1 ? 1.0f : 0.0f }, { &sAcBow, L.acBow }, { &sAcPosition, L.acPosition },
+            { &sAcVibrato, L.acVibrato }, { &sAcHuman, L.acHuman }, { &sAcSize, L.acSize }, { &sAcMute, L.acMute },
+            { &sAcRosin, L.acRosin }, { &sAcMachine, L.acMachine }
         };
 
         for (auto& [s, v] : pairs)
@@ -719,6 +782,10 @@ private:
     GranularLayer granular, airGrains;
     FormantFilter formant;
     VoicesRoom voicesRoom;
+    AcousticBodies acousticBodies;
+    AcousticStage acousticStage;
+    AcousticBus acousticBus;
+    int acousticTail = 0, acousticTailBlocks = 3000;
     StringBody stringBody;
     std::array<EnvelopeView, 3> envelopeViews;
     float choirTone[2] = { 0.0f, 0.0f };
@@ -745,7 +812,8 @@ private:
     LinearSmoother sCutoff, sRes, sSaw, sSub, sDetune, sDrift, sFenv, sOutGain,
                    sStrings, sChoir, sGranSend, sAir, sMorph, sChoirTone,
                    sSection, sBow, sBody, sSize, sBright, sStringVib,
-                   sVoiceBreath, sVoiceSize, sVoiceEffort, sVoiceMouth;
+                   sVoiceBreath, sVoiceSize, sVoiceEffort, sVoiceMouth,
+                   sAcoustic, sAcBow, sAcPosition, sAcVibrato, sAcHuman, sAcSize, sAcMute, sAcRosin, sAcMachine;
 };
 
 } // namespace jousimies::dsp
