@@ -100,6 +100,9 @@ struct LayerParams
     float acMachine        = 0.0f;    // 0..1: how much of the string machine plays under the players
     int   acInstrument     = 0;       // see AcousticInstrument in Acoustic.h
     int   acQuality        = 1;       // 0 eco, 1 normal, 2 high: how many players a note may have
+    float acMovement       = 0.5f;    // 0..1: how much of the bow's travel is heard (0.5 as players bow)
+    float acTexture        = 0.5f;    // 0..1: what the bow's noise is made of (0 a steady hiss, 0.5 bursts and grain)
+    int   acParts          = AcousticPart::all;   // for the test bench only: which parts of the travelling bow run
 
     // XY pad
     float xyX = 0.5f;   // 0 = ensemble, 1 = granular
@@ -171,7 +174,8 @@ public:
                          &sStrings, &sChoir, &sGranSend, &sAir, &sMorph, &sChoirTone,
                          &sSection, &sBow, &sBody, &sSize, &sBright, &sStringVib,
                          &sVoiceBreath, &sVoiceSize, &sVoiceEffort, &sVoiceMouth,
-                         &sAcBow, &sAcPosition, &sAcVibrato, &sAcHuman, &sAcSize, &sAcMute, &sAcRosin, &sAcMachine })
+                         &sAcBow, &sAcPosition, &sAcVibrato, &sAcHuman, &sAcSize, &sAcMute, &sAcRosin, &sAcMachine,
+                         &sAcMovement, &sAcTexture })
             s->prepare (controlRate, 0.03f);
         sAcoustic.prepare (controlRate, 0.02f);   // one string engine hands over to the other in 20 ms
 
@@ -501,6 +505,8 @@ public:
             acp.bow      = sAcBow.next();         acp.position = sAcPosition.next();
             acp.vibrato  = sAcVibrato.next();     acp.human    = sAcHuman.next();
             acp.rosin    = sAcRosin.next();       acp.size     = sAcSize.next();
+            acp.movement = sAcMovement.next();    acp.texture  = sAcTexture.next();
+            acp.sustain  = a.ampSustain;          acp.parts    = L.acParts;
             acp.vibratoRate = expr.vibratoRateHz * (1.0f / 5.0f);
             acp.spread      = expr.voiceSpread;
             const float acousticMute = sAcMute.next();
@@ -749,7 +755,7 @@ private:
             { &sVoiceBreath, L.voiceBreath }, { &sVoiceSize, L.voiceSize }, { &sVoiceEffort, L.voiceEffort }, { &sVoiceMouth, L.voiceMouth },
             { &sAcoustic, L.stringEngine == 1 ? 1.0f : 0.0f }, { &sAcBow, L.acBow }, { &sAcPosition, L.acPosition },
             { &sAcVibrato, L.acVibrato }, { &sAcHuman, L.acHuman }, { &sAcSize, L.acSize }, { &sAcMute, L.acMute },
-            { &sAcRosin, L.acRosin }, { &sAcMachine, L.acMachine }
+            { &sAcRosin, L.acRosin }, { &sAcMachine, L.acMachine }, { &sAcMovement, L.acMovement }, { &sAcTexture, L.acTexture }
         };
 
         for (auto& [s, v] : pairs)
@@ -813,7 +819,8 @@ private:
                    sStrings, sChoir, sGranSend, sAir, sMorph, sChoirTone,
                    sSection, sBow, sBody, sSize, sBright, sStringVib,
                    sVoiceBreath, sVoiceSize, sVoiceEffort, sVoiceMouth,
-                   sAcoustic, sAcBow, sAcPosition, sAcVibrato, sAcHuman, sAcSize, sAcMute, sAcRosin, sAcMachine;
+                   sAcoustic, sAcBow, sAcPosition, sAcVibrato, sAcHuman, sAcSize, sAcMute, sAcRosin, sAcMachine,
+                   sAcMovement, sAcTexture;
 };
 
 } // namespace jousimies::dsp

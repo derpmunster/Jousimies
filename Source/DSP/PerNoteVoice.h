@@ -198,6 +198,8 @@ public:
     /** Current pitch in fractional MIDI notes, without drift/detune (tests). */
     float getCurrentPitch() const noexcept { return (float) note + bendSmoother.get(); }
     float getDebugFrequency() const noexcept { return engine.getDebugFrequency(); }
+    /** The note's players in the Acoustic engine (where their bows stand: for the window's picture and the tests). */
+    const AcousticNote& getPlayers() const noexcept { return players; }
 
     //==============================================================================
     /** Renders n (<= kControlBlock) samples, adding the string body into

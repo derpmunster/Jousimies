@@ -12,8 +12,10 @@
           rounded off by the pressure of the bow, thinned by where the bow
           sits on the string, with the rosin's noise on top,
           their own tuning, slow drift, vibrato (speed, depth and the moment
-          it starts), a slightly early or late entry, and their own moments
-          to turn the bow on a long note,
+          it starts), a slightly early or late entry, and a bow of their own
+          that travels from frog to tip and back: it turns where its hair
+          ends, thins toward the tip, and takes more of itself when the note
+          swells (see AcousticNote),
       -> the BODIES: one left and one right box per instrument family
           (basses, cellos, violas, violins). A body does not follow the note.
           Its resonances stay where they are, so every note lights up another
@@ -44,6 +46,26 @@ namespace jousimies::dsp
 enum class AcousticInstrument : int { orchestra = 0, violins, violas, cellos, basses, count };
 inline constexpr const char* kAcousticInstrumentNames[] = { "Orchestra (by key)", "Violins", "Violas", "Cellos", "Basses" };
 
+/** The parts of the travelling bow. Each has a switch of its own for the test bench:
+    a listening pair then changes one thing, and any part can be left out without touching the
+    others. They are not parameters: the instrument always plays with all of them. */
+namespace AcousticPart
+{
+    enum : int
+    {
+        stroke   = 1,     // the shape of a stroke: from frog to tip the bow thins
+        turns    = 2,     // the rise into a turn, the tremble after it, firm turns at the frog and airy ones at the tip
+        dynamics = 4,     // louder is more bow: speed, force and contact point
+        starts   = 8,     // the bite of a hard start, the surface sound of a soft one
+        flatten  = 16,    // a firm bow flattens the note
+        pulse    = 32,    // the bow's noise bursts with every slip of the string
+        grain    = 64,    // uneven rosin, and noise that follows the bow
+        jitter   = 128,   // the tone's own small grain
+        all      = 255,
+        noiseOnly = 256   // not a part: the strings fall silent and the bow's noise is left alone (to measure it, or to hear it)
+    };
+}
+
 /** What every note of the Acoustic engine is told, once per control block. */
 struct AcousticParams
 {
@@ -58,6 +80,10 @@ struct AcousticParams
     float vibratoRate = 1.0f;   // the Vibrato Rate knob against its usual 5 Hz
     float spread      = 0.3f;   // the Stereo Spread knob: how far apart the players sit
     float size        = 0.0f;   // the size of the boxes (AcousticBodies), -1 smaller .. +1 larger: the players know their instruments
+    float movement    = 0.5f;   // how much of the bow's travel is heard: 0 a bow that only turns .. 0.5 as players bow .. 1 twice that, a restless bow
+    float texture     = 0.5f;   // what the bow's noise is made of: 0 a steady hiss .. 0.5 bursts with the string, grain .. 1 a close, gritty bow
+    float sustain     = 1.0f;   // the sustain level of the note's volume envelope: the loudness this note calls normal
+    int   parts       = AcousticPart::all;   // for the test bench only: which parts of the travelling bow run
 };
 
 /** One stereo bus per instrument family for one control block: the players of a note write
@@ -428,7 +454,14 @@ private:
 };
 
 //==============================================================================
-/** One note of the Acoustic engine: up to six players on the same pitch (see the top of the file). */
+/** One note of the Acoustic engine: up to six players on the same pitch (see the top of the file).
+
+    Every player has a BOW THAT TRAVELS: a place on the hair (0 at the frog, 1 at the tip), a
+    direction and a speed. A stroke ends where the hair ends, and what the bow does on its way is
+    heard: firm and bright at the frog, thinner toward the tip, faster and harder when the note
+    swells, a small rise into every turn and a tremble after it. The bow's noise bursts with
+    every slip of the string and has a grain of its own. Movement and Texture (AcousticParams)
+    say how much of that is heard: at nothing the bow only turns, and its noise is a steady hiss. */
 class AcousticNote
 {
 public:
@@ -440,10 +473,18 @@ public:
         sr = sampleRate;
         const float controlRate = sr / (float) kControlBlock;
         rng.setSeed (0xB0D1E5u * (uint32_t) (index + 5) ^ 0x3C6EF372u);
+        rng2.setSeed (0x7A11B0u * (uint32_t) (index + 3) ^ 0x51ED270Bu);
+        rng3.setSeed (0x6A09E7u * (uint32_t) (index + 7) ^ 0x1F83D9ABu);
         for (int i = 0; i < kMaxPlayers; ++i)
             players[(size_t) i].drift.prepare (controlRate, (0x9E3779B9u * (uint32_t) (index * kMaxPlayers + i + 11)) | 1u, 1.3f + 0.4f * (float) i);
         // (white noise is spread over everything up to half the sample rate: this keeps the hiss the same at any rate)
         rateTrim = std::sqrt (sr / 48000.0f);
+        // (the part of the bow's noise above 1 kHz is the part that bursts with the string, see render)
+        const float w = kTwoPi * 1000.0f / sr, alpha = std::sin (w) * 0.70710678f, a0 = 1.0f + alpha;
+        splitB  = 0.5f * (1.0f + std::cos (w)) / a0;
+        splitA1 = -2.0f * std::cos (w) / a0;
+        splitA2 = (1.0f - alpha) / a0;
+        rates = {};
         hardReset();
     }
 
@@ -454,10 +495,16 @@ public:
             s.lp1 = s.lp2 = 0.0f; s.amp = 0.0f; s.onset = 0.0f; s.a = 0.0f; s.present = 0.0f;
             for (auto& w : s.wanderPitch) w = 0.0f;
             for (auto& w : s.wanderLevel) w = 0.0f;
+            for (auto& w : s.jitter)      w = 0.0f;
+            for (auto& w : s.grain)       w = 0.0f;
+            s.surface = s.surfNow = s.surfHold = 0.0f; s.cycle = 1.0f; s.biteLeft = 0; s.tremble = 0.0f; s.leadHeld = 0.0f;
         }
         for (auto& b : noiseBand) b.reset();
+        for (auto& b : split) b = {};
         noiseNow[0] = noiseNow[1] = 0.0f;
         lastLevel = 0.0f;
+        loud = contact = 0.0f;
+        wasPulsing = false;
         live = 0;
         block = 0;
     }
@@ -490,11 +537,32 @@ public:
             s.posOff     = rng.nextBipolar();
             // most strokes catch a little under the note, one in five a little over it
             s.startCents = (5.0f + 10.0f * rng.nextUnipolar()) * (rng.nextUnipolar() < 0.8f ? 1.0f : -1.0f);
-            s.nextChange = 1.2f + 2.3f * rng.nextUnipolar();
-            s.changeAt   = -1.0f;
+            s.pace       = rng.nextBipolar();      // a quick bow or a slow one
             s.starting   = 1.0f;
         }
-        for (int i = 1; i < kMaxPlayers; ++i) keepApart (i);
+
+        // The bows. Three notes in four begin down-bow near the frog, the rest up-bow near the tip.
+        // The players of one note go the same way, as a section does, each from a slightly
+        // different place on the hair. (These draws have a generator of their own: the players
+        // themselves stay who they were before the bows travelled.)
+        const bool down = rng2.nextUnipolar() < 0.75f;
+        notePace = rng2.nextUnipolar();
+        for (auto& s : players)
+        {
+            const float from = 0.02f + 0.13f * rng2.nextUnipolar();
+            s.bowDir = down ? 1.0f : -1.0f;
+            s.bowAt  = down ? from : 1.0f - from;
+            s.bowEnd = strokeEnd (s.bowDir);
+            nextTurn (s);
+            s.turnAge = -1.0f;
+            s.flipped = s.struck = false;
+            s.tremble = 0.0f;
+            s.biteLeft = 0;
+            s.cycle = 1.0f;
+            s.surface = s.surfHold = 0.0f;
+            s.leadHeld = 0.0f;
+        }
+        sinceTurn = 10.0f;
         seconds = 0.0f;
         bowContact = 1.0f;
         releaseLevel = 1.0f;
@@ -515,6 +583,7 @@ public:
         seconds += dt;
         const bool first = block == 0;
         ++block;
+        if (n != rates.n) rates.set (n, dt);
 
         const float human = clampf (p.human, 0.0f, 1.0f) * 2.0f;     // 1 at the usual 50 %
         const float apart = std::min (1.0f, human);
@@ -523,6 +592,19 @@ public:
         const int wanted = std::clamp (std::min (p.players, p.quality <= 0 ? 3 : p.quality == 1 ? 4 : kMaxPlayers), 1, kMaxPlayers);
         const int count  = human > 0.0f ? wanted : 1;
         const int run    = first ? count : std::max (count, live);   // (players who leave fade out, see present)
+
+        // Movement and Texture: 1 at the usual 50 %, 2 at the top, where every depth is doubled.
+        // (What only fades in below 50 % and does not double goes by moved and texed.)
+        const float move = clampf (p.movement, 0.0f, 1.0f) * 2.0f, moved = std::min (1.0f, move);
+        const float tex  = clampf (p.texture,  0.0f, 1.0f) * 2.0f, texed = std::min (1.0f, tex);
+        const bool shaped    = (p.parts & AcousticPart::stroke)   != 0 && move > 0.0f;
+        const bool turning   = (p.parts & AcousticPart::turns)    != 0 && move > 0.0f;
+        const bool dynamic   = (p.parts & AcousticPart::dynamics) != 0 && move > 0.0f;
+        const bool biting    = (p.parts & AcousticPart::starts)   != 0 && move > 0.0f;
+        const bool flattened = (p.parts & AcousticPart::flatten)  != 0 && move > 0.0f;
+        const bool pulsed    = (p.parts & AcousticPart::pulse)    != 0 && tex > 0.0f;
+        const bool grainy    = (p.parts & AcousticPart::grain)    != 0 && tex > 0.0f;
+        const bool jittery   = (p.parts & AcousticPart::jitter)   != 0 && tex > 0.0f;
 
         // The string follows the pitch at once. What is shaped from the pitch (brightness, the
         // instrument) follows it slowly: re-shaping a tone in steps, block after block, is heard
@@ -543,6 +625,13 @@ public:
         const float catchSecs = mix (ta.catchSeconds,  tb.catchSeconds,  between);
         const float rosinHz   = mix (ta.rosinHz,       tb.rosinHz,       between);
         const float rosinTrim = mix (ta.rosinGain,     tb.rosinGain,     between);
+        const float biteSecs  = mix (ta.biteSeconds,   tb.biteSeconds,   between);
+        // How long this note's full bow lasts (each player's own differs by up to 15 %, see below).
+        const float bowTime   = mix (ta.bowSeconds + ta.bowRange * notePace, tb.bowSeconds + tb.bowRange * notePace, between);
+        // How thick the string under the note is: 1 on the instrument's lowest string .. 0 on its
+        // top string. (By the pitch alone so far: the four strings themselves are still to come.)
+        const float thick     = mix (clampf (1.0f - (pitchSlow - ta.lowestNote) * ta.perString, 0.0f, 1.0f),
+                                     clampf (1.0f - (pitchSlow - tb.lowestNote) * tb.perString, 0.0f, 1.0f), between);
 
         // ---- The bow -----------------------------------------------------------------
         // Key up: the bow leaves the string within a few hundredths of a second, and what is
@@ -553,26 +642,43 @@ public:
         bowContact += ((released ? 0.0f : 1.0f) - bowContact) * (1.0f - std::exp (-dt / 0.012f));
         if (bowContact < 1.0e-5f) bowContact = 0.0f;
 
-        const float bow    = clampf (p.bow + (velocity01 - 0.7f) * 0.35f + pressure * 0.4f, 0.0f, 1.0f);
-        const float posMid = clampf (p.position + (timbre - 0.5f) * 0.8f, 0.0f, 1.0f);
+        // How loud the note is being played, against what it calls normal (the sustain level of
+        // its volume envelope), in doublings: -1 at half of that or less .. +1 at twice or more.
+        if (! released)
+        {
+            const float now = std::log2 (clampf (level / std::max (0.25f, p.sustain), 0.5f, 2.0f));
+            loud = first ? now : loud + (now - loud) * rates.loudA;
+        }
+
+        // Louder is more bow. Measured on violinists, piano is 0.5 N at 40 mm from the bridge and
+        // forte 2 N at 20 mm, at nearly the same speed: so for every doubling of loudness the bow
+        // presses twice as hard (0.11 of the Bow knob, which is 5 dB of upper overtones) and moves
+        // a sixth of the Position range toward the bridge, a third at the most. A swell or an
+        // accent takes more bow on top: up to one and a half times the speed, so the hair runs
+        // out sooner. Velocity and pressure pressed the bow before; now the volume envelope does
+        // too, and all three move it along the string.
+        const float bowBase = clampf (p.bow + (velocity01 - 0.7f) * 0.35f + pressure * 0.4f, 0.0f, 1.0f);
+        const float played  = (velocity01 - 0.7f) * 3.2f + pressure * 3.6f;      // (the same two in doublings of force)
+        float bow = bowBase, hurry = 1.0f, nearer = 0.0f, swell = 1.0f;
+        if (dynamic)
+        {
+            bow    = clampf (bowBase + 0.11f * loud * move, 0.0f, 1.0f);
+            hurry  = 1.0f + 0.5f * clampf (std::max (0.0f, loud) + pressure, 0.0f, 1.0f) * move;
+            nearer = clampf ((loud + played) * move * (1.0f / 6.0f), -1.0f / 3.0f, 1.0f / 3.0f);
+            swell  = 1.0f + 0.5f * pressure * move;       // more bow is more sound
+        }
+        // (No bow jumps along the string: it takes a quarter of a second to get somewhere else.
+        // A note starts where its velocity puts the bow.)
+        if (first) contact = dynamic ? clampf (played * move * (1.0f / 6.0f), -1.0f / 3.0f, 1.0f / 3.0f) : 0.0f;
+        else       contact += (nearer - contact) * rates.contactA;
+        const float posMid = clampf (p.position + (timbre - 0.5f) * 0.8f + contact, 0.0f, 1.0f);
+
         // The start of a stroke: it takes the string a few hundredths of a second to settle into
         // its even stick-and-slip (about 50 ms on a violin, 90 ms on a cello or bass; longer than
         // that is heard as a scratch). A firmer bow catches sooner.
-        const float catchT     = catchSecs * (1.0f / 3.0f) * (1.3f - 0.6f * bow);
+        const float catchT     = catchSecs * (1.0f / 3.0f) * (1.3f - 0.6f * bowBase);
         const float startDecay = std::exp (-dt / catchT);
         const float onsetA     = 1.0f - std::exp (-dt / (catchT * 0.6f));
-        const float presentA   = 1.0f - std::exp (-dt / 0.006f);
-        // Life: nobody holds a bow dead still. Pitch and level wander a little, slower than 12 Hz.
-        // Slow on purpose, and smoothed three times over: whatever of this movement is faster than
-        // a few tens of Hz is no longer life, it is a noise beside every overtone of the note
-        // (measured: one smoothing left it only 29 dB under the tone, three leave nothing to find).
-        const float wanderA    = 1.0f - std::exp (-kTwoPi * 6.0f * dt);
-        const float wanderP2   = (1.0f - wanderA) * (1.0f - wanderA);
-        const float wanderLeak = 1.0f - wanderP2;
-        const float wanderA3   = wanderA * wanderA * wanderA;
-        // (to a spread of one: the variance of evenly spread noise, 1/3, through three such smoothings)
-        const float wanderUnit = 1.0f / std::sqrt ((1.0f / 3.0f) * wanderA3 * wanderA3 * (1.0f + 4.0f * wanderP2 + wanderP2 * wanderP2)
-                                                    / (wanderLeak * wanderLeak * wanderLeak * wanderLeak * wanderLeak));
         const float lowNote    = clampf ((60.0f - pitchSlow) * (1.0f / 12.0f), 0.0f, 1.0f);
         // Low notes keep a little more of their top: a cello's low C is not dull. (220 Hz is note 57.)
         const float lowBoost   = std::exp2 (0.025f * std::max (0.0f, 57.0f - pitchSlow));
@@ -581,6 +687,18 @@ public:
         // Vibrato depth: 15 cents either way at "as a section plays", 26 at "wide" (a soloist's).
         const float vibKnob    = clampf (p.vibrato, 0.0f, 1.0f);
         const float vibCents   = (vibKnob <= 0.5f ? 30.0f * vibKnob : 15.0f + 22.0f * (vibKnob - 0.5f)) * vibDepth * (1.0f + pressure);
+
+        // The tone's own grain: hair and rosin never grip twice alike, so the pitch is never quite
+        // still. Small on purpose (measured on a violin's G string: 2.3 cents, far less on thin
+        // strings, and a listener hears 5): up to 2 cents on the thickest strings and 0.5 on the
+        // thinnest, slow and smoothed three times over like the wander below. Never from cycle to
+        // cycle: that is a rattle. Slower still on low notes, whose overtones stand close together.
+        float jitterCents = 0.0f;
+        if (jittery)
+        {
+            if (rates.jitterN != n || std::abs (f0 - rates.jitterF0) > 0.03f * rates.jitterF0) rates.setJitter (n, dt, f0);
+            jitterCents = rates.jitterUnit * (0.5f + 1.5f * thick) * texed;
+        }
 
         // Where the players sit: a fixed chair for each, spread over the stage by Spread.
         const float width = std::min (1.0f, clampf (p.spread, 0.0f, 1.0f) * 1.5f);
@@ -597,25 +715,35 @@ public:
         }
 
         float inc[kMaxPlayers], ampStep[kMaxPlayers], aStep[kMaxPlayers], betaStep[kMaxPlayers], comb[kMaxPlayers];
+        float hissOf[kMaxPlayers], surfStep[kMaxPlayers];
+        bool  soft[kMaxPlayers];
         float noiseTarget[2] = { 0.0f, 0.0f }, crowd = 0.0f;
         int   stillHere = count;
+        const float perSecond = hurry / bowTime;                       // hair lengths per second at this note's pace
+        // (near the bridge a hard bow's noise grows: 6 dB at Texture 50 %, 10 dB at the top)
+        const float nearDb = tex <= 1.0f ? 6.0f * tex : 2.0f + 4.0f * tex;
+        sinceTurn = std::min (10.0f, sinceTurn + dt);
 
         for (int i = 0; i < run; ++i)
         {
             auto& s = players[(size_t) i];
             const float drift = s.drift.next();
-            s.wanderPitch[0] += wanderA * (rng.nextBipolar() - s.wanderPitch[0]);
-            s.wanderPitch[1] += wanderA * (s.wanderPitch[0] - s.wanderPitch[1]);
-            s.wanderPitch[2] += wanderA * (s.wanderPitch[1] - s.wanderPitch[2]);
-            s.wanderLevel[0] += wanderA * (rng.nextBipolar() - s.wanderLevel[0]);
-            s.wanderLevel[1] += wanderA * (s.wanderLevel[0] - s.wanderLevel[1]);
-            s.wanderLevel[2] += wanderA * (s.wanderLevel[1] - s.wanderLevel[2]);
+            // Life: nobody holds a bow dead still. Pitch and level wander a little, slower than 12 Hz.
+            // Slow on purpose, and smoothed three times over: whatever of this movement is faster than
+            // a few tens of Hz is no longer life, it is a noise beside every overtone of the note
+            // (measured: one smoothing left it only 29 dB under the tone, three leave nothing to find).
+            s.wanderPitch[0] += rates.wanderA * (rng.nextBipolar() - s.wanderPitch[0]);
+            s.wanderPitch[1] += rates.wanderA * (s.wanderPitch[0] - s.wanderPitch[1]);
+            s.wanderPitch[2] += rates.wanderA * (s.wanderPitch[1] - s.wanderPitch[2]);
+            s.wanderLevel[0] += rates.wanderA * (rng.nextBipolar() - s.wanderLevel[0]);
+            s.wanderLevel[1] += rates.wanderA * (s.wanderLevel[0] - s.wanderLevel[1]);
+            s.wanderLevel[2] += rates.wanderA * (s.wanderLevel[1] - s.wanderLevel[2]);
 
             // A player who joins or leaves while the note sounds (the Players knob, the quality
             // mode) fades in or out over a hundredth of a second.
             const bool plays = i < count;
             if (first) s.present = plays ? 1.0f : 0.0f;
-            else       s.present += ((plays ? 1.0f : 0.0f) - s.present) * presentA;
+            else       s.present += ((plays ? 1.0f : 0.0f) - s.present) * rates.presentA;
             if (! plays && s.present < 1.0e-3f) s.present = 0.0f;
             if (s.present > 0.0f) stillHere = std::max (stillHere, i + 1);
             crowd += s.present;
@@ -636,36 +764,108 @@ public:
             const float fadeIn = clampf ((since - delay) / 0.3f, 0.0f, 1.0f);
             const float vibrato = vibCents > 0.0f ? std::sin (kTwoPi * s.vibPhase) * fadeIn * fadeIn * vibCents * std::max (0.0f, 1.0f + 0.4667f * s.vibDepth * human) : 0.0f;
 
-            // Turning the bow: on a long note every player comes to the end of the bow at their
-            // own moment and turns it. A dip of a few dB for a twentieth of a second with a touch
-            // of rosin, and never two players at once: that is how a section holds a chord for ever.
-            float turn = 0.0f;
-            if (! released && apart > 0.0f)
+            // ---- The stroke ------------------------------------------------------------
+            // The bow travels: a full bow lasts 2 to 3 s on violins, violas and cellos (0.2 to
+            // 0.3 m/s over 65 cm of hair) and 1.3 to 2.2 s on basses, every player a little
+            // quicker or slower than the next and never quite even. Where the hair ends the bow
+            // has to turn: a dip of a few dB for a twentieth of a second with a touch of rosin.
+            // On a long note every player gets there at their own moment, and never two at once
+            // (while one turns, the next saves bow: draws it on at a quarter of its speed, to the
+            // very end of the hair if need be): that is how a section holds a chord for ever.
+            if (since >= 0.0f && ! s.struck)
             {
-                if (seconds >= s.nextChange)
+                s.struck = true;
+                strike (s, true, velocity01, p.bow, f0, biteSecs, apart, moved, turning, biting);
+            }
+            float turn = 0.0f, lead = 0.0f;
+            if (! released && s.struck)
+            {
+                const float speed = perSecond * (1.0f + 0.1f * drift * apart) * (1.0f - 0.15f * s.pace * apart);
+                s.bowAt = clampf (s.bowAt + s.bowDir * speed * dt, 0.0f, 1.0f);
+                if (s.turnAge < 0.0f)
                 {
-                    s.changeAt   = seconds;
-                    s.changeLen  = 0.04f + 0.03f * rng.nextUnipolar();
-                    s.changeDip  = 1.0f - dbToGain (-(3.0f + 2.0f * rng.nextUnipolar()));
-                    s.nextChange = seconds + 1.5f + 2.5f * rng.nextUnipolar();
-                    keepApart (i);
-                }
-                if (s.changeAt >= 0.0f)
-                {
-                    const float x = (seconds - s.changeAt) / s.changeLen;
-                    if (x >= 1.0f) s.changeAt = -1.0f;
-                    else { const float h = std::sin (kPi * x); turn = h * h * apart; }
+                    const float hairLeft = s.bowDir > 0.0f ? s.bowEnd - s.bowAt : s.bowAt - s.bowEnd;
+                    const float dipAt    = 0.5f * s.changeLen * speed;        // (the dip sits around the end of the stroke)
+                    if (hairLeft <= dipAt)
+                    {
+                        lead = 1.0f;
+                        const bool room = s.bowDir > 0.0f ? s.bowAt < 0.995f : s.bowAt > 0.005f;
+                        if (sinceTurn > 0.09f || ! room) { s.turnAge = 0.0f; s.flipped = false; sinceTurn = 0.0f; }
+                        else s.bowAt -= s.bowDir * speed * dt * 0.75f;         // (waiting for a neighbour's turn)
+                    }
+                    else if (hairLeft < dipAt + 0.1f * speed)
+                    {
+                        // Into the turn the bow speeds up a little: over the last tenth of a second.
+                        const float x = 1.0f - (hairLeft - dipAt) / (0.1f * speed);
+                        lead = x * x;
+                    }
                 }
             }
+            if (s.turnAge >= 0.0f)
+            {
+                const float x = s.turnAge / s.changeLen;
+                s.turnAge += dt;
+                if (x >= 0.5f && ! s.flipped)
+                {
+                    // the bow stands still for a moment, and sets off the other way
+                    s.flipped = true;
+                    s.bowDir  = -s.bowDir;
+                    s.bowEnd  = strokeEnd (s.bowDir);
+                    if (! released) strike (s, false, velocity01, p.bow, f0, biteSecs, apart, moved, turning, biting);
+                }
+                if (x >= 1.0f) { s.turnAge = -1.0f; nextTurn (s); }
+                else
+                {
+                    const float h = std::sin (kPi * x);
+                    turn = h * h * apart;
+                    if (x < 0.5f) lead = 1.0f - h * h;
+                }
+            }
+            // (a key let go in the middle of all this: what the bow was doing fades with the bow)
+            if (released) lead = s.leadHeld * bowContact; else s.leadHeld = lead;
+            if (! turning) lead = 0.0f;
+
+            // The spring: stick and hair bounce after every start and turn, at the rate of the
+            // place where the bow stands, and are still again within 0.2 s.
+            float trem = 0.0f;
+            if (s.tremble > 0.02f)
+            {
+                s.tremPhase += s.tremHz * dt;
+                trem = s.tremble * std::sin (kTwoPi * s.tremPhase) * move;
+                s.tremble *= rates.trembleFall;
+            }
+
+            // Along the stroke the bow's own weight leaves it: from frog to tip the force falls by
+            // a quarter and the bow drifts a tenth farther from the bridge. In sound, at Movement
+            // 50 %: about 1 dB softer and 2 dB less in the upper overtones at the tip. So a
+            // down-bow thins as it goes, and an up-bow grows. (lean: -0.5 at the frog .. +0.5 at the tip.)
+            const float lean = shaped ? (s.bowAt - 0.5f) * move : 0.0f;
+
+            // The pressure of the bow rounds the wave's corner: a light bow leaves a soft, airy
+            // tone with few overtones, a heavy one a hard, bright one. (A light bow trembles more.)
+            float bowOwn = clampf (bow + s.bowOff * 0.1f * human - 0.046f * lean, 0.0f, 1.0f);
+            const float light = 1.5f - bowOwn;
+            bowOwn = clampf (bowOwn + 0.011f * trem * light, 0.0f, 1.0f);
 
             // Tuning: a fixed place for the whole note, 4 to 10 cents out at Human 50 %, with a
             // slow wander on top. The fixed part makes the steady slow beating of a real section.
-            const float cents = (count > 1 ? s.tuning * human * 10.0f : 0.0f)
-                              + drift * human * 3.0f
-                              + s.wanderPitch[2] * wanderUnit
-                              + vibrato
-                              - s.startCents * s.starting
-                              - 2.0f * turn;
+            // A firm bow holds the string back and flattens the note: up to 4 cents at the hardest
+            // bow, nothing at a natural one. A hard start runs long for its first few cycles (strike).
+            float cents = (count > 1 ? s.tuning * human * 10.0f : 0.0f)
+                        + drift * human * 3.0f
+                        + s.wanderPitch[2] * rates.wanderUnit
+                        + vibrato
+                        - s.startCents * s.starting
+                        - 2.0f * turn;
+            if (jittery)
+            {
+                s.jitter[0] += rates.jitterA * (rng3.nextBipolar() - s.jitter[0]);
+                s.jitter[1] += rates.jitterA * (s.jitter[0] - s.jitter[1]);
+                s.jitter[2] += rates.jitterA * (s.jitter[1] - s.jitter[2]);
+                cents += s.jitter[2] * jitterCents;
+            }
+            if (flattened)      cents -= 4.0f * move * clampf ((bowOwn - 0.6f) * 2.5f, 0.0f, 1.0f);
+            if (s.biteLeft > 0) cents -= s.biteCents * (float) s.biteLeft / (float) s.biteTotal;
             const float bent = cents * 5.7762265e-4f;                               // 2^(cents/1200), near enough for a semitone
             inc[i] = std::min (0.45f, f0Now * (1.0f + bent + 0.5f * bent * bent) / sr);
 
@@ -674,7 +874,8 @@ public:
             // wave, shifted by the bow's place and taken away, does exactly that; near the bridge it
             // also thins the low overtones and lifts the high ones, as a real bow there does.
             // (A twelfth of the string at the natural place, a fifth over the fingerboard, a twenty-fifth at the bridge.)
-            const float pos  = clampf (posMid + s.posOff * 0.1f * human, 0.0f, 1.0f);
+            const float posOwn = clampf (posMid + s.posOff * 0.1f * human, 0.0f, 1.0f);
+            const float pos    = clampf (posOwn - 0.06f * lean, 0.0f, 1.0f);
             const float beta = (1.0f / 12.0f) * std::exp2 (pos < 0.5f ? 1.2630344f * (1.0f - 2.0f * pos) : -1.0588936f * (2.0f * pos - 1.0f));
             comb[i] = 0.5f - 0.2f * pos;
             const float alike    = 1.0f - 6.0f * beta + 6.0f * beta * beta;      // how alike the wave and its shifted copy are
@@ -682,13 +883,13 @@ public:
             if (first) s.beta = beta;
             betaStep[i] = (beta - s.beta) / (float) n;
 
-            // The pressure of the bow rounds the wave's corner: a light bow leaves a soft, airy
-            // tone with few overtones, a heavy one a hard, bright one. The corner runs from 3 times
-            // the note's pitch to 40 times; darker over the fingerboard, brighter at the bridge.
-            const float bowOwn = clampf (bow + s.bowOff * 0.1f * human, 0.0f, 1.0f);
-            float corner = 3.0f * std::exp2 (bowOwn * 3.737f + (pos - 0.5f) * 1.6f) * f0 * lowBoost
+            // The corner of the wave runs from 3 times the note's pitch to 40 times; darker over
+            // the fingerboard, brighter at the bridge. A turn at the frog is firm, one at the tip
+            // light and airy (tipSide: -0.8 at the frog .. +0.8 at the tip).
+            const float tipSide = turning ? (s.bowAt - 0.5f) * 1.6f * moved : 0.0f;
+            float corner = 3.0f * std::exp2 (bowOwn * 3.737f + (posOwn - 0.5f) * 1.6f) * f0 * lowBoost
                          * (1.0f - 0.65f * s.starting)                           // a stroke opens from dark
-                         * (1.0f - 0.3f * turn)
+                         * (1.0f - 0.3f * (1.0f + tipSide) * turn)
                          * ringDark;
             corner = corner * brightCap / std::sqrt (corner * corner + brightCap * brightCap);
             corner = std::min ({ corner, 12000.0f, sr * 0.45f });
@@ -697,18 +898,52 @@ public:
             aStep[i] = (a - s.a) / (float) n;
 
             // Level: the stroke sets in, every player a little louder or softer than the next,
-            // none of them steady.
+            // none of them steady; and what the bow does on its way (the lean of the stroke, the
+            // rise of 1 dB into a turn, the tremble of half a dB after it).
             s.onset += ((since >= 0.0f ? 1.0f : 0.0f) - s.onset) * onsetA;
             const float ampTarget = s.onset * s.present * (1.0f - s.changeDip * turn) * combNorm
                                   * (1.0f + 0.115f * s.levelDb * human)
-                                  * (1.0f + 0.029f * s.wanderLevel[2] * wanderUnit)
-                                  * (1.0f - 0.08f * drift * apart);
+                                  * (1.0f + 0.029f * s.wanderLevel[2] * rates.wanderUnit)
+                                  * (1.0f - 0.08f * drift * apart)
+                                  * (1.0f - 0.115f * lean + 0.122f * lead * move * apart + 0.059f * trem * light)
+                                  * ((p.parts & AcousticPart::noiseOnly) != 0 ? 0.0f : 1.0f);
             ampStep[i] = (ampTarget - s.amp) / (float) n;
 
+            // (the surface sound of a start too light for its speed, see strike: it is there within
+            // a few thousandths of a second, stands for half of its 30 to 80 ms and is gone by their end)
+            soft[i] = s.surface > 1.0e-4f || s.surfNow > 1.0e-4f;
+            surfStep[i] = 0.0f;
+            if (soft[i])
+            {
+                surfStep[i] = (s.surface - s.surfNow) * rates.surfaceA / (float) n;
+                if (s.surfHold > 0.0f) s.surfHold -= dt;
+                else
+                {
+                    s.surface *= std::exp (-dt / s.surfFall);
+                    if (s.surface < 1.0e-4f) s.surface = 0.0f;
+                }
+            }
+            else s.surfNow = 0.0f;
+
             // Rosin: the hiss of the hair on the string. More at the start of a stroke and when
-            // the bow turns, more for an airy bow or one near the bridge; it comes from the chair.
-            const float airy = clampf (std::max ((0.55f - bowOwn) * (1.0f / 0.55f), (pos - 0.5f) * 2.0f), 0.0f, 1.0f);
-            const float hiss = s.onset * s.present * (1.0f + 2.2f * s.starting + 1.5f * turn) * std::exp2 (1.993f * airy);   // (up to 12 dB)
+            // the bow turns, more for an airy bow or one that is set near the bridge (by Position:
+            // what a loud bow adds there is the grain's, below); it comes from the chair.
+            const float airy = clampf (std::max ((0.55f - bowOwn) * (1.0f / 0.55f), (posOwn - contact - 0.5f) * 2.0f), 0.0f, 1.0f);
+            float colour = 1.993f * airy, fast = 1.0f;                           // (up to 12 dB, as a power of two)
+            if (grainy)
+            {
+                // The grain: no stretch of hair holds as much rosin as the next, so the noise moves
+                // by 2 dB up and down, slower than 25 Hz, every player's own. And it follows the
+                // bow: more with its speed, and more where a hard bow sits near the bridge and the
+                // width of the hair makes the string slip unevenly.
+                s.grain[0] += rates.grainA * (rng3.nextBipolar() - s.grain[0]);
+                s.grain[1] += rates.grainA * (s.grain[0] - s.grain[1]);
+                colour += 0.16609640f * (s.grain[1] * rates.grainUnit * tex - 0.115f * tex * tex            // (dB as a power of two; the second term keeps the average where it was)
+                                         + nearDb * clampf ((bowOwn - 0.55f) * 2.2f, 0.0f, 1.0f) * clampf ((posOwn - 0.5f) * 2.0f, 0.0f, 1.0f));
+                fast = 1.0f + (hurry - 1.0f) * texed;
+            }
+            const float hiss = s.onset * s.present * (1.0f + 2.2f * s.starting + 1.5f * (1.0f + tipSide) * turn) * (1.0f + s.surfNow) * fast * std::exp2 (colour);
+            hissOf[i] = hiss;
             noiseTarget[0] += hiss * s.panL;
             noiseTarget[1] += hiss * s.panR;
         }
@@ -716,7 +951,7 @@ public:
 
         // More players do not make the note louder; a firmer bow does, a little.
         const float crowdTrim  = 1.0f / std::sqrt (std::max (1.0f, crowd));
-        const float normTarget = kLevel * (0.75f + 0.5f * bow) * crowdTrim;
+        const float normTarget = kLevel * (0.75f + 0.5f * bowBase) * swell * crowdTrim;
         if (first) normNow = normTarget;
         const float normStep = (normTarget - normNow) / (float) n;
         float lev = lastLevel;
@@ -725,13 +960,47 @@ public:
 
         // The rosin's hiss sits where the instrument sings (around 3 kHz on a violin), 30 dB under
         // the tone at a natural bow (at Rosin 50 %), 6 dB less on low notes, where there is nothing
-        // up there to cover it. It follows the bow, never the string's cycle: noise switched at
-        // the pitch is a rattle.
+        // up there to cover it.
         const float hissLevel = kRosin * rosinTrim * rateTrim * clampf (p.rosin, 0.0f, 1.0f) * 2.0f * dbToGain (-6.0f * lowNote) * bowContact * crowdTrim;
         float noiseStep[2];
         if (std::abs (rosinHz - noiseHz) > 1.0f) { noiseHz = rosinHz; for (auto& b : noiseBand) b.set (sr, rosinHz, 0.7f); }
         for (int c = 0; c < 2; ++c) noiseStep[c] = (noiseTarget[c] * hissLevel - noiseNow[c]) / (float) n;
         const bool hissing = hissLevel > 0.0f || noiseNow[0] != 0.0f || noiseNow[1] != 0.0f;
+
+        // The burst. The hairs of a bow never let go all at once: every slip of the string throws
+        // a soft burst of noise, which is why a real bow's noise is heard as part of its tone and
+        // not as a hiss beside it. Each player's share of the note's one noise is loudest at the
+        // slip of that player's string and falls to a third between two slips, over a soft window
+        // a third of the cycle wide: one bow is clearly pulsed, four interleave and even out.
+        // Only what lies above 1 kHz bursts. Noise switched at the pitch lower down is a rattle
+        // under the note, so that part stays steady, and below C3 the bursts are half as deep.
+        // (The steady hiss plays as it always did, and what the bursts change about it is added
+        // through a high-pass: nothing of them is left under 1 kHz, not even what switching a
+        // noise on and off throws down there.) As a whole the noise stays as loud as the steady
+        // hiss it replaces.
+        float burst[kMaxPlayers][2], steadyShare = 0.0f;
+        bool  pulsing = false;
+        if (pulsed && hissLevel > 0.0f)
+        {
+            // (Above 1 kHz, the B over the treble staff, a cycle is too short for anybody to hear a
+            // burst in it, and what the bursts would throw under the note is cut away: over the next
+            // octave they fade out.)
+            const float depth = (tex <= 1.0f ? (2.0f / 3.0f) * tex : (2.0f / 3.0f) + (0.9f - 2.0f / 3.0f) * (tex - 1.0f))
+                              * (1.0f - 0.5f * lowNote) * (1.0f - clampf ((pitchSlow - 83.0f) * (1.0f / 12.0f), 0.0f, 1.0f));
+            // (the window's average is 0.1778 and the spread around it 0.1038 of its peak, as power)
+            const float mean = 1.0f - depth + depth * 0.17778f;
+            const float even = 1.0f / std::sqrt (mean * mean + depth * depth * 0.10385f / std::max (1.0f, crowd));
+            steadyShare = (1.0f - depth) * even - 1.0f;      // (what is left between two slips, against the steady hiss)
+            for (int i = 0; i < run; ++i)
+            {
+                const float b = hissOf[i] * hissLevel * depth * even;
+                burst[i][0] = b * players[(size_t) i].panL;
+                burst[i][1] = b * players[(size_t) i].panR;
+            }
+            pulsing = depth > 0.0f;
+        }
+        if (pulsing && ! wasPulsing) for (auto& b : split) b = {};
+        wasPulsing = pulsing;
 
         // ---- The instrument's bus (two of them where one instrument hands over to the next) ----
         // Every box makes some notes much louder than others (a note that sits on one of its
@@ -753,8 +1022,26 @@ public:
         float* al = bus.l[lower];     float* ar = bus.r[lower];
         float* bl = bus.l[lower + 1]; float* br = bus.r[lower + 1];
 
+        float burstL = 0.0f, burstR = 0.0f;
         for (int k = 0; k < n; ++k)
         {
+            if (pulsing && (k & 3) == 0)
+            {
+                // Where every player's string is in its cycle. The slip is where the sawtooth snaps
+                // back, and the burst sits around it. (Worked out every fourth sample, for the
+                // middle of the four: far finer than anyone hears the outline of a noise.)
+                burstL = burstR = 0.0f;
+                for (int i = 0; i < run; ++i)
+                {
+                    float u = players[(size_t) i].phase + 1.5f * inc[i];
+                    u -= (float) (int) (u + 0.5f);                          // -0.5 .. 0.5 around the slip
+                    float w = std::max (0.0f, 1.0f - 36.0f * u * u);        // (nothing beyond a sixth of the cycle either way)
+                    w *= w;
+                    burstL += burst[i][0] * w;
+                    burstR += burst[i][1] * w;
+                }
+            }
+
             float left = 0.0f, right = 0.0f;
             for (int i = 0; i < run; ++i)
             {
@@ -767,11 +1054,25 @@ public:
                 float shifted = s.phase + s.beta;
                 if (shifted >= 1.0f) shifted -= 1.0f;
                 y -= comb[i] * (2.0f * shifted - 1.0f - polyBlep (shifted, d));
+                if (soft[i])
+                {
+                    // Too light for its speed, the bow lets the string slip twice in a cycle: the
+                    // note loses half of itself to its octave (one more wave, for a few hundredths of a second).
+                    s.surfNow += surfStep[i];
+                    float twice = s.phase + s.phase;
+                    if (twice >= 1.0f) twice -= 1.0f;
+                    y += s.surfNow * (0.6f * (2.0f * twice - 1.0f - polyBlep (twice, d + d)) - 0.5f * y);
+                }
                 s.phase += d;
-                if (s.phase >= 1.0f) s.phase -= 1.0f;
+                if (s.phase >= 1.0f)
+                {
+                    s.phase -= 1.0f;
+                    // (the bite of a hard start: every second cycle comes out weaker, see strike)
+                    if (s.biteLeft > 0) { --s.biteLeft; s.cycle = (s.biteLeft & 1) != 0 ? 1.0f - s.biteDepth : 1.0f; }
+                }
 
                 s.a   += aStep[i];
-                s.lp1 += s.a * (y - s.lp1);
+                s.lp1 += s.a * (y * s.cycle - s.lp1);
                 s.lp2 += s.a * (s.lp1 - s.lp2);
                 s.amp += ampStep[i];
                 const float v = s.lp2 * s.amp;
@@ -783,8 +1084,15 @@ public:
             {
                 noiseNow[0] += noiseStep[0];
                 noiseNow[1] += noiseStep[1];
-                left  += noiseBand[0].process (rng.nextBipolar()) * noiseNow[0];
-                right += noiseBand[1].process (rng.nextBipolar()) * noiseNow[1];
+                const float nl = noiseBand[0].process (rng.nextBipolar());
+                const float nr = noiseBand[1].process (rng.nextBipolar());
+                left  += nl * noiseNow[0];
+                right += nr * noiseNow[1];
+                if (pulsing)
+                {
+                    left  += split[0].highpass (nl * (noiseNow[0] * steadyShare + burstL), splitB, splitA1, splitA2);
+                    right += split[1].highpass (nr * (noiseNow[1] * steadyShare + burstR), splitB, splitA1, splitA2);
+                }
             }
 
             lev += levStep;  normNow += normStep;  glNow += glStep;  grNow += grStep;  waNow += waStep;  wbNow += wbStep;
@@ -813,6 +1121,12 @@ public:
         return step ((pitch - 33.5f) * 0.2f) + step ((pitch - 52.5f) * 0.2f) + step ((pitch - 59.5f) * 0.2f);
     }
 
+    /** Where a player's bow stands, 0 at the frog .. 1 at the tip, and which way it goes (for the
+        picture in the window, and for the tests). */
+    float bowPlace (int player) const noexcept    { return players[(size_t) std::clamp (player, 0, kMaxPlayers - 1)].bowAt; }
+    bool  bowGoesDown (int player) const noexcept { return players[(size_t) std::clamp (player, 0, kMaxPlayers - 1)].bowDir > 0.0f; }
+    int   playersNow() const noexcept             { return live; }
+
     // The level of the engine against the string machine (the median dry Strings preset), and of
     // the rosin against the tone (30 dB under it on a violin at Rosin 50 %): both set by measurement.
     static constexpr float kLevel = 0.33f;
@@ -826,16 +1140,29 @@ private:
         float vibPhase = 0.0f, starting = 1.0f, panL = 1.0f, panR = 1.0f;
         float wanderPitch[3] = { 0.0f, 0.0f, 0.0f }, wanderLevel[3] = { 0.0f, 0.0f, 0.0f };
         float tuning = 0.0f, vibRate = 0.0f, vibDepth = 0.0f, vibDelay = 0.0f, entry = 0.0f, levelDb = 0.0f, bowOff = 0.0f, posOff = 0.0f, startCents = 0.0f;
-        float nextChange = 2.0f, changeAt = -1.0f, changeLen = 0.05f, changeDip = 0.37f;
+        // the bow: where it stands on the hair (0 frog .. 1 tip), which way it goes (+1 down-bow,
+        // toward the tip), where this stroke ends, and how quick this player's bow is (-1 .. 1)
+        float bowAt = 0.1f, bowDir = 1.0f, bowEnd = 0.9f, pace = 0.0f;
+        float turnAge = -1.0f, changeLen = 0.05f, changeDip = 0.37f, leadHeld = 0.0f;      // the turn: seconds into it (-1: none), how long, how deep
+        float tremble = 0.0f, tremPhase = 0.0f, tremHz = 13.0f;                            // the bounce of stick and hair after a start or turn
+        float surface = 0.0f, surfNow = 0.0f, surfHold = 0.0f, surfFall = 0.01f;           // a start too light for its speed: how much, how long it stands (s), how fast it then goes (s)
+        float cycle = 1.0f, biteDepth = 0.0f, biteCents = 0.0f;                            // a start too heavy for it
+        float jitter[3] = { 0.0f, 0.0f, 0.0f }, grain[2] = { 0.0f, 0.0f };
+        int   biteLeft = 0, biteTotal = 1;
+        bool  flipped = false, struck = false;
     };
 
-    /** What an instrument's players do differently from the next one's. */
-    struct Traits { float vibratoHz, vibratoSpread, vibratoDepth, catchSeconds, rosinHz, rosinGain; };
+    /** What an instrument's players do differently from the next one's. bowSeconds and bowRange:
+        the shortest full bow of a note and how much longer it can be (with the players' own 15 %
+        either way that is 2 to 3 s, and 1.3 to 2.2 s on basses, whose bows are shorter).
+        biteSeconds: how long the scratch of a hard start may last. lowestNote and perString: the
+        open bottom string, and one over the semitones from there to the open top string. */
+    struct Traits { float vibratoHz, vibratoSpread, vibratoDepth, catchSeconds, rosinHz, rosinGain, bowSeconds, bowRange, biteSeconds, lowestNote, perString; };
     static constexpr Traits kTraits[kFamilies] = {
-        { 5.4f,  0.4f,  0.5f, 0.09f, 1600.0f, 3.0f },    // basses: a slow, narrow vibrato
-        { 5.5f,  0.5f,  0.9f, 0.09f, 2200.0f, 2.5f },    // cellos
-        { 6.1f,  0.7f,  1.0f, 0.06f, 2800.0f, 1.9f },    // violas
-        { 6.25f, 0.75f, 1.0f, 0.05f, 3200.0f, 1.9f },    // violins: 5.5 to 7 Hz
+        { 5.4f,  0.4f,  0.5f, 0.09f, 1600.0f, 3.0f, 1.53f, 0.38f, 0.07f, 28.0f, 1.0f / 15.0f },    // basses: a slow, narrow vibrato
+        { 5.5f,  0.5f,  0.9f, 0.09f, 2200.0f, 2.5f, 2.35f, 0.26f, 0.07f, 36.0f, 1.0f / 21.0f },    // cellos
+        { 6.1f,  0.7f,  1.0f, 0.06f, 2800.0f, 1.9f, 2.35f, 0.26f, 0.05f, 48.0f, 1.0f / 21.0f },    // violas
+        { 6.25f, 0.75f, 1.0f, 0.05f, 3200.0f, 1.9f, 2.35f, 0.26f, 0.04f, 55.0f, 1.0f / 21.0f },    // violins: 5.5 to 7 Hz
     };
     // The chairs for one to six players, left to right: the player who is on time sits near the middle.
     static constexpr int kSeats[kMaxPlayers][kMaxPlayers] = {
@@ -844,24 +1171,139 @@ private:
 
     static float mix (float a, float b, float t) noexcept { return a + (b - a) * t; }
 
-    /** Two players never turn the bow at the same moment. */
-    void keepApart (int i) noexcept
+    /** What depends only on the length of a control block (and, for the tone's grain, on the
+        note's pitch): worked out when one of them changes, not block after block. */
+    struct Rates
     {
-        auto& s = players[(size_t) i];
-        for (int round = 0; round < 3; ++round)
-            for (int j = 0; j < kMaxPlayers; ++j)
-                if (j != i && std::abs (players[(size_t) j].nextChange - s.nextChange) < 0.15f)
-                    s.nextChange += 0.2f;
+        int   n = 0, jitterN = 0;
+        float presentA = 1.0f, wanderA = 1.0f, wanderUnit = 1.0f, grainA = 1.0f, grainUnit = 1.0f, loudA = 1.0f, contactA = 1.0f;
+        float trembleFall = 0.0f, surfaceA = 1.0f, jitterA = 1.0f, jitterUnit = 1.0f, jitterF0 = 0.0f;
+
+        void set (int samples, float dt) noexcept
+        {
+            n = samples;
+            presentA    = 1.0f - std::exp (-dt / 0.006f);
+            wanderA     = 1.0f - std::exp (-kTwoPi * 6.0f * dt);
+            wanderUnit  = unitOfThree (wanderA);
+            grainA      = 1.0f - std::exp (-kTwoPi * 8.0f * dt);
+            grainUnit   = unitOfTwo (grainA);
+            loudA       = 1.0f - std::exp (-dt / 0.012f);
+            contactA    = 1.0f - std::exp (-dt / 0.25f);
+            trembleFall = std::exp (-dt / 0.06f);
+            surfaceA    = 1.0f - std::exp (-dt / 0.004f);
+        }
+
+        void setJitter (int samples, float dt, float f0) noexcept
+        {
+            jitterN = samples; jitterF0 = f0;
+            jitterA    = 1.0f - std::exp (-kTwoPi * std::min (6.0f, f0 * (1.0f / 16.0f)) * dt);
+            jitterUnit = unitOfThree (jitterA);
+        }
+
+        // One over the spread of evenly spread noise (variance 1/3) after two or three smoothings
+        // with the coefficient a: what brings the smoothed noise to a spread of one.
+        static float unitOfTwo (float a) noexcept
+        {
+            const float p = (1.0f - a) * (1.0f - a), leak = 1.0f - p;
+            return 1.0f / std::sqrt ((1.0f / 3.0f) * a * a * a * a * (1.0f + p) / (leak * leak * leak));
+        }
+        static float unitOfThree (float a) noexcept
+        {
+            const float p = (1.0f - a) * (1.0f - a), leak = 1.0f - p, a3 = a * a * a;
+            return 1.0f / std::sqrt ((1.0f / 3.0f) * a3 * a3 * (1.0f + 4.0f * p + p * p) / (leak * leak * leak * leak * leak));
+        }
+    };
+
+    /** A two-pole high-pass (12 dB per octave, no peak) for the bursts of the bow's noise. Its
+        coefficients are the note's: splitB, splitA1, splitA2. */
+    struct Split
+    {
+        float s1 = 0.0f, s2 = 0.0f;
+        float highpass (float x, float b, float a1, float a2) noexcept
+        {
+            const float t = b * x, y = t + s1;
+            s1 = s2 - t - t - a1 * y;
+            s2 = t - a2 * y;
+            return y;
+        }
+    };
+
+    /** Where a stroke in this direction ends: a player uses 70 to 90 % of the hair, and keeps the
+        last few centimetres for when somebody else is turning. */
+    float strokeEnd (float direction) noexcept
+    {
+        const float margin = 0.05f + 0.1f * rng2.nextUnipolar();
+        return direction > 0.0f ? 1.0f - margin : margin;
+    }
+
+    /** The next turn of the bow: a dip of 3 to 5 dB for 40 to 70 ms. */
+    void nextTurn (Player& s) noexcept
+    {
+        s.changeLen = 0.04f + 0.03f * rng2.nextUnipolar();
+        s.changeDip = 1.0f - dbToGain (-(3.0f + 2.0f * rng2.nextUnipolar()));
+    }
+
+    /** A stroke sets in: at the start of the note (noteStart) or after a turn. What kind of start
+        it gets depends on how hard the note is played and where the bow stands, and on luck.
+
+        Too heavy for its speed (a hard start near the frog): the string sticks too long. The first
+        3 to 6 cycles run long, 10 to 30 cents flat, and every second one comes out 10 to 15 %
+        weaker: the bite, gone within 40 ms on a violin and 70 ms on a cello or bass.
+        Too light for its speed (a soft start, or the tip): the string slips twice in a cycle. The
+        note loses 6 dB of its fundamental to its octave and the hair is heard, for 30 to 80 ms.
+        At a medium velocity a start is clean, and so are most turns: a turn at the frog is firm
+        and one in three may bite, a turn at the tip is light and airy. */
+    void strike (Player& s, bool noteStart, float velocity01, float bowKnob, float f0, float biteSeconds,
+                 float apart, float moved, bool trembles, bool bites) noexcept
+    {
+        // (Drawn whatever is switched on: the bows then turn at the same moments at any Movement.)
+        const float luck = rng2.nextUnipolar(), cycles = rng2.nextUnipolar(), weaker = rng2.nextUnipolar();
+        const float flat = rng2.nextUnipolar(), lasts = 0.03f + 0.05f * rng2.nextUnipolar();
+        // (the bounce: 6 Hz at the frog, 13 Hz in the middle of the bow, 30 Hz at the tip)
+        if (trembles) { s.tremble = noteStart ? 1.0f : apart; s.tremPhase = 0.0f; s.tremHz = 6.0f * std::exp2 (2.3219281f * s.bowAt); }
+        if (! bites) return;
+
+        const float hardness = (velocity01 - 0.8f) * 5.0f + (bowKnob - 0.55f) * 2.0f;
+        const float softness = (0.45f - velocity01) * 4.0f + (0.55f - bowKnob) * 2.0f;
+        float hard, soft;
+        if (noteStart)
+        {
+            hard = clampf (hardness, 0.0f, 1.0f) * (1.0f - 0.7f * s.bowAt) * (1.0f - 0.8f * apart * luck);
+            soft = clampf (softness, 0.0f, 1.0f) * (0.7f + 0.3f * s.bowAt) * (1.0f - 0.8f * apart * luck);
+        }
+        else
+        {
+            hard = clampf (0.6f + hardness, 0.0f, 1.0f) * clampf (1.0f - 2.5f * s.bowAt, 0.0f, 1.0f) * std::max (0.0f, 3.0f * luck - 2.0f) * apart;
+            soft = clampf (0.4f + softness, 0.0f, 1.0f) * clampf (2.5f * s.bowAt - 1.5f, 0.0f, 1.0f) * (0.5f + 0.5f * luck) * apart;
+        }
+        hard *= moved;
+        soft *= moved;
+        if (hard > 0.02f)
+        {
+            s.biteTotal = s.biteLeft = std::min (3 + (int) (3.99f * cycles), std::max (2, (int) (biteSeconds * f0)));
+            s.biteDepth = (0.10f + 0.05f * weaker) * hard;
+            s.biteCents = (10.0f + 20.0f * flat) * hard;
+        }
+        if (soft > 0.02f)
+        {
+            s.surface  = std::max (s.surface, soft);
+            s.surfHold = 0.5f * lasts;
+            s.surfFall = 0.2f * lasts;
+        }
     }
 
     float sr = 48000.0f, rateTrim = 1.0f, seconds = 0.0f, lastLevel = 0.0f, pitchSlow = 60.0f, normNow = 0.0f;
     float bowContact = 1.0f, releaseLevel = 1.0f, waNow = 0.0f, wbNow = 0.0f, glNow = 0.0f, grNow = 0.0f;
     float seatWidth = -1.0f, noiseHz = 0.0f;
-    bool  wasReleased = false;
+    float notePace = 0.5f, sinceTurn = 10.0f, loud = 0.0f, contact = 0.0f;      // the note's bow speed in its range; seconds since anybody turned; see render
+    float splitB = 1.0f, splitA1 = 0.0f, splitA2 = 0.0f;
+    bool  wasReleased = false, wasPulsing = false;
     int   block = 0, live = 0, seatCount = 0;
-    Random rng;
+    Random rng, rng2, rng3;      // rng2: everything the travelling bows draw; rng3: the grain of noise and tone
+    Rates rates;
     std::array<Player, kMaxPlayers> players;
     SvfBandpass noiseBand[2];
+    Split split[2];
     float noiseNow[2] = { 0.0f, 0.0f };
 };
 

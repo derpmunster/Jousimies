@@ -148,6 +148,8 @@ inline EngineParameters parametersFromValues (const std::map<std::string, float>
     L.acRosin = value ("acRosin", L.acRosin);             L.acMachine = value ("acMachine", L.acMachine);
     L.acInstrument = std::clamp (ivalue ("acInstrument", 0), 0, (int) AcousticInstrument::count - 1);
     L.acQuality = std::clamp (ivalue ("acQuality", L.acQuality), 0, 2);
+    L.acMovement = value ("acMovement", L.acMovement);    L.acTexture = value ("acTexture", L.acTexture);
+    L.acParts = ivalue ("acParts", L.acParts);            // (not a parameter: the test bench switches parts of the bow off with it)
 
     for (int i = 0; i < 2; ++i)
     {

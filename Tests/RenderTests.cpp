@@ -29,7 +29,8 @@
       0.5.0:
      20. The Voices engine: vowels, no noise between overtones, singers apart, consonants.
      21. The Acoustic engine: fixed bodies, a clean tone, the section, even keys, engine
-         changes without clicks, every sample rate, cost.
+         changes without clicks, every sample rate, cost. The travelling bow (strokes, turns,
+         the lean of a stroke, swells, starts) and the grain of its noise.
 
     Usage: JousimiesRenderTests [outputDir]
   ==============================================================================
@@ -1523,11 +1524,13 @@ int main (int argc, char** argv)
             p.layers.stringEngine = 1; p.layers.acInstrument = instrument;
             return p;
         };
-        // One player and nothing that moves: for measuring the tone itself.
+        // One player and nothing that moves, the bow only turning and its noise (when there is any) a
+        // steady hiss: for measuring the tone itself.
         auto steady = [&] (int instrument)
         {
             auto p = bowed (instrument);
             p.layers.acPlayers = 1; p.layers.acHuman = 0.0f; p.layers.acVibrato = 0.0f; p.layers.acRosin = 0.0f;
+            p.layers.acMovement = 0.0f; p.layers.acTexture = 0.0f;
             return p;
         };
         auto play = [] (const EngineParameters& p, const std::vector<int>& notes, double seconds, std::vector<float>& L, std::vector<float>& R, double releaseAfter = -1.0)
@@ -1571,7 +1574,46 @@ int main (int argc, char** argv)
             return 10.0 * std::log10 (std::max (1e-18, 0.5 * (l * l + r * r)));
         };
         auto hzOf = [] (int note) { return 440.0 * std::pow (2.0, (note - 69) / 12.0); };
-        const int kViolins = (int) AcousticInstrument::violins, kCellos = (int) AcousticInstrument::cellos;
+        // The noise under a tone: what lies between the overtones, counted over the whole of every gap
+        // and on both channels (see c below). Returns it against the tone in dB, for the gaps whose
+        // middle lies between fromHz and toHz.
+        auto noiseOf = [&] (const EngineParameters& p, int note, double fromHz = 0.0, double toHz = 12000.0)
+        {
+            std::vector<float> L, R;
+            play (p, { note }, 3.4, L, R);
+            const double f0 = hzOf (note), seconds = 2.0;
+            const int from = (int) (1.2 * kSampleRate), n = (int) (seconds * kSampleRate);
+            std::vector<double> window ((size_t) n);
+            for (int i = 0; i < n; ++i) window[(size_t) i] = 0.5 - 0.5 * std::cos (kTwoPi * i / (n - 1));
+            double noise = 0.0, total = 0.0;
+            for (const auto* x : { &L, &R })
+            {
+                // the stretch's power at one frequency (Goertzel), in the units of one spectrum line
+                auto line = [&] (double hz)
+                {
+                    const double c = 2.0 * std::cos (kTwoPi * hz / kSampleRate);
+                    double s1 = 0.0, s2 = 0.0;
+                    for (int i = 0; i < n; ++i) { const double s0 = (*x)[(size_t) (from + i)] * window[(size_t) i] + c * s1 - s2; s2 = s1; s1 = s0; }
+                    return s1 * s1 + s2 * s2 - c * s1 * s2;
+                };
+                for (int h = 0; (h + 1) * f0 < 12000.0; ++h)
+                {
+                    const double middle = (h + 0.5) * f0;
+                    if (middle < fromHz || middle >= toHz) continue;
+                    // (the middle fifth of the gap: on the basses' lowest notes, whose overtones stand
+                    // 41 Hz apart, anything wider reaches into the skirts of the bow's slow wander)
+                    const double reach = std::max (1.5 / seconds, std::min (0.1 * f0, 0.5 * f0 - (6.0 + 0.002 * (h + 1) * f0)));
+                    double floor = 0.0;
+                    for (int k = -3; k <= 3; ++k) floor += line (middle + reach * k / 3.0) / 7.0;
+                    noise += floor * f0 * seconds;                                 // (a gap is f0 * seconds lines wide)
+                }
+                double sum = 0.0;
+                for (int i = 0; i < n; ++i) { const double v = (*x)[(size_t) (from + i)] * window[(size_t) i]; sum += v * v; }
+                total += 0.5 * n * sum;                                            // (all lines up to half the sample rate)
+            }
+            return 10.0 * std::log10 (std::max (1e-30, noise) / std::max (1e-30, total - noise));
+        };
+        const int kViolins = (int) AcousticInstrument::violins, kCellos = (int) AcousticInstrument::cellos, kBasses = (int) AcousticInstrument::basses;
 
         // a) Every instrument plays, clean, and the players alone: the string machine is silent under them.
         {
@@ -1640,46 +1682,8 @@ int main (int argc, char** argv)
         //    on both channels: the middle of a gap is free of the tone and of its slow wander, so
         //    what is found there is the floor, and it is taken to run under the overtones too.
         //    (Counting only what a mask around the overtones leaves over reads low notes 4 to 12 dB
-        //    too quiet: their gaps are narrow.) Returns the noise against the tone in dB, for the
-        //    gaps whose middle lies between fromHz and toHz.
+        //    too quiet: their gaps are narrow.)
         {
-            auto noiseOf = [&] (const EngineParameters& p, int note, double fromHz = 0.0, double toHz = 12000.0)
-            {
-                std::vector<float> L, R;
-                play (p, { note }, 3.4, L, R);
-                const double f0 = hzOf (note), seconds = 2.0;
-                const int from = (int) (1.2 * kSampleRate), n = (int) (seconds * kSampleRate);
-                std::vector<double> window ((size_t) n);
-                for (int i = 0; i < n; ++i) window[(size_t) i] = 0.5 - 0.5 * std::cos (kTwoPi * i / (n - 1));
-                double noise = 0.0, total = 0.0;
-                for (const auto* x : { &L, &R })
-                {
-                    // the stretch's power at one frequency (Goertzel), in the units of one spectrum line
-                    auto line = [&] (double hz)
-                    {
-                        const double c = 2.0 * std::cos (kTwoPi * hz / kSampleRate);
-                        double s1 = 0.0, s2 = 0.0;
-                        for (int i = 0; i < n; ++i) { const double s0 = (*x)[(size_t) (from + i)] * window[(size_t) i] + c * s1 - s2; s2 = s1; s1 = s0; }
-                        return s1 * s1 + s2 * s2 - c * s1 * s2;
-                    };
-                    for (int h = 0; (h + 1) * f0 < 12000.0; ++h)
-                    {
-                        const double middle = (h + 0.5) * f0;
-                        if (middle < fromHz || middle >= toHz) continue;
-                        // (the middle fifth of the gap: on the basses' lowest notes, whose overtones stand
-                        // 41 Hz apart, anything wider reaches into the skirts of the bow's slow wander)
-                        const double reach = std::max (1.5 / seconds, std::min (0.1 * f0, 0.5 * f0 - (6.0 + 0.002 * (h + 1) * f0)));
-                        double floor = 0.0;
-                        for (int k = -3; k <= 3; ++k) floor += line (middle + reach * k / 3.0) / 7.0;
-                        noise += floor * f0 * seconds;                                 // (a gap is f0 * seconds lines wide)
-                    }
-                    double sum = 0.0;
-                    for (int i = 0; i < n; ++i) { const double v = (*x)[(size_t) (from + i)] * window[(size_t) i]; sum += v * v; }
-                    total += 0.5 * n * sum;                                            // (all lines up to half the sample rate)
-                }
-                return 10.0 * std::log10 (std::max (1e-30, noise) / std::max (1e-30, total - noise));
-            };
-            const int kBasses = (int) AcousticInstrument::basses;
             auto cello = steady (kCellos); auto bass = steady (kBasses); auto violin = steady (kViolins);
             const double cleanC = noiseOf (cello, 36), cleanE = noiseOf (bass, 28), cleanA = noiseOf (violin, 69);
             cello.layers.acRosin = 0.5f; bass.layers.acRosin = 0.5f; violin.layers.acRosin = 0.5f;
@@ -1773,6 +1777,7 @@ int main (int argc, char** argv)
             play (p, { 48, 55, 60, 64 }, 1.5, L0, R0, 1.0);
             p.layers.acPlayers = 6; p.layers.acBow = 1.0f; p.layers.acPosition = 0.9f; p.layers.acVibrato = 1.0f; p.layers.acHuman = 1.0f;
             p.layers.acSize = -1.0f; p.layers.acMute = 1.0f; p.layers.acRosin = 1.0f; p.layers.acMachine = 0.7f; p.layers.acInstrument = 3; p.layers.acQuality = 2;
+            p.layers.acMovement = 1.0f; p.layers.acTexture = 1.0f;
             play (p, { 48, 55, 60, 64 }, 1.5, L1, R1, 1.0);
             check (L0 == L1 && R0 == R1, "Acoustic off: the string machine is untouched, bit for bit");
         }
@@ -1866,24 +1871,460 @@ int main (int argc, char** argv)
             check (ok && hi - lo < 1.5 && worstCents < 3.0, "Acoustic: the same sound at every sample rate");
         }
 
-        // j) The cost: eight notes of four players each.
+        // =====================================================================
+        // The travelling bow (Movement) and the grain of its noise (Texture).
+        // =====================================================================
+        std::printf ("  -- the travelling bow and the grain of its noise --\n");
+        const double twoPi = 6.283185307179586;
+
+        // One note, and every turn of every player's bow written down (read off the engine once per
+        // control block). down: the stroke that begins at this turn is a down-bow, from the frog to
+        // the tip; place: where on the hair the bow stood when it turned (0 frog .. 1 tip).
+        struct Turn { double at; int player; bool down; float place; };
+        auto playBowed = [] (const EngineParameters& p, int note, double seconds, std::vector<float>& L, std::vector<float>& R, std::vector<Turn>& turns,
+                             const std::function<void (JousimiesEngine&, double)>& tick = {}, double sampleRate = kSampleRate, float velocity = 0.8f)
         {
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (sampleRate);
+            e->setParameters (p, true);
+            e->noteOn (1, note, velocity);
+            const int total = (int) (seconds * sampleRate);
+            L.assign ((size_t) total, 0.0f); R.assign ((size_t) total, 0.0f);
+            turns.clear();
+            bool seen[AcousticNote::kMaxPlayers] = {}, down[AcousticNote::kMaxPlayers] = {};
+            for (int pos = 0; pos < total; pos += kControlBlock)
+            {
+                const double t = pos / sampleRate;
+                if (tick) tick (*e, t);
+                e->render (L.data() + pos, R.data() + pos, std::min (kControlBlock, total - pos));
+                if (const auto* v = e->getVoiceForKey (1))
+                {
+                    const auto& bows = v->getPlayers();
+                    for (int i = 0; i < bows.playersNow(); ++i)
+                    {
+                        const bool d = bows.bowGoesDown (i);
+                        if (seen[i] && d != down[i]) turns.push_back ({ t, i, d, bows.bowPlace (i) });
+                        seen[i] = true; down[i] = d;
+                    }
+                }
+            }
+            return e->getRecoveryCount();
+        };
+        // One violinist with a person's unevenness, nothing else that moves the level.
+        auto violinist = [&] (float movement, float texture = 0.0f, float human = 0.5f)
+        {
+            auto p = bowed (kViolins);
+            p.layers.acPlayers = 1; p.layers.acVibrato = 0.0f; p.layers.acRosin = 0.0f; p.layers.acHuman = human;
+            p.layers.acMovement = movement; p.layers.acTexture = texture;
+            return p;
+        };
+
+        // A steep low-pass (windowed sinc, no delay), to look at one band of a sound.
+        auto lowpassed = [&] (const std::vector<float>& x, double cutoffHz)
+        {
+            const int half = 400;
+            std::vector<double> h ((size_t) (2 * half + 1));
+            double sum = 0.0;
+            for (int k = -half; k <= half; ++k)
+            {
+                const double w = 0.5 + 0.5 * std::cos (twoPi * 0.5 * k / (half + 1)), a = twoPi * cutoffHz / kSampleRate * k;
+                h[(size_t) (k + half)] = w * (k == 0 ? 1.0 : std::sin (a) / a);
+                sum += h[(size_t) (k + half)];
+            }
+            std::vector<float> y (x.size(), 0.0f);
+            for (int i = half; i + half < (int) x.size(); ++i)
+            {
+                double acc = 0.0;
+                for (int k = -half; k <= half; ++k) acc += h[(size_t) (k + half)] * x[(size_t) (i + k)];
+                y[(size_t) i] = (float) (acc / sum);
+            }
+            return y;
+        };
+
+        // k) A stroke lasts as long as its hair. The bow turns where the hair ends, at the frog and at
+        //    the tip in turn; a full stroke takes 2 to 3 s on a violin and less on a bass, whose bow
+        //    is shorter; a swell (full pressure: one and a half times the bow) makes every stroke two
+        //    thirds as long. And in a section never two players turn at once.
+        {
+            std::vector<float> L, R; std::vector<Turn> plain, pressed, bass, six;
+            int recoveries = playBowed (violinist (0.5f), 69, 24.0, L, R, plain);
+            recoveries += playBowed (violinist (0.5f), 69, 24.0, L, R, pressed, [] (JousimiesEngine& e, double) { e.setNotePressure (1, 1.0f); });
+            auto low = violinist (0.5f); low.layers.acInstrument = kBasses;
+            recoveries += playBowed (low, 33, 24.0, L, R, bass);
+            auto strokes = [] (const std::vector<Turn>& t, double& shortest, double& longest)
+            {
+                shortest = 1e9; longest = 0.0;
+                for (size_t i = 1; i < t.size(); ++i) { shortest = std::min (shortest, t[i].at - t[i - 1].at); longest = std::max (longest, t[i].at - t[i - 1].at); }
+                return t.size() > 1 ? (t.back().at - t.front().at) / (double) (t.size() - 1) : 0.0;
+            };
+            bool atTheEnds = plain.size() >= 6, takeTurns = true;
+            for (size_t i = 0; i < plain.size(); ++i)
+            {
+                atTheEnds = atTheEnds && (plain[i].down ? plain[i].place < 0.2f : plain[i].place > 0.8f);
+                if (i > 0) takeTurns = takeTurns && plain[i].down != plain[i - 1].down;
+            }
+            double lo, hi, loP, hiP, loB, hiB;
+            const double mean = strokes (plain, lo, hi), meanPressed = strokes (pressed, loP, hiP), meanBass = strokes (bass, loB, hiB);
+            std::printf ("  a violinist's strokes: %.2f to %.2f s (%d turns in 24 s); under full pressure %.2f to %.2f s, %.2f times as long; a bass: %.2f to %.2f s\n",
+                         lo, hi, (int) plain.size(), loP, hiP, meanPressed / std::max (1e-9, mean), loB, hiB);
+            check (recoveries == 0 && atTheEnds && takeTurns, "Bow: it turns where the hair ends, at the frog and at the tip in turn");
+            check (lo > 1.2 && hi < 3.2 && loB > 0.8 && hiB < 2.3 && meanBass < mean, "Bow: a stroke lasts as long as its hair (2 to 3 s for a full violin bow, less on a bass)");
+            check (meanPressed / std::max (1e-9, mean) > 0.6 && meanPressed / std::max (1e-9, mean) < 0.75, "Bow: a swell takes more bow, so the stroke is shorter");
+
+            auto section = bowed (kViolins); section.layers.acPlayers = 6; section.layers.acQuality = 2;
+            recoveries = playBowed (section, 64, 40.0, L, R, six);
+            double closest = 1e9; bool everyone = true; int turnsOf[6] = {};
+            for (size_t i = 0; i < six.size(); ++i) { ++turnsOf[six[i].player]; if (i > 0) closest = std::min (closest, six[i].at - six[i - 1].at); }
+            for (int n : turnsOf) everyone = everyone && n >= 8;
+            std::printf ("  six players on one note for 40 s: %d turns, the two closest %.0f ms apart\n", (int) six.size(), closest * 1000.0);
+            check (recoveries == 0 && everyone && closest > 0.06, "Bow: in a section never two players turn at once");
+        }
+
+        // l) Down-bow and up-bow lean opposite ways. The same note twice, with the bow's travel heard
+        //    (Movement 100 %) and not (0): everything else about the player is the same, so the
+        //    difference is the bow. A down-bow gets softer toward the tip, an up-bow louder toward the
+        //    frog. With Movement at nothing a stroke leans neither way: what is left between two
+        //    turns is the player's own slow unevenness, as before the bow travelled.
+        {
+            std::vector<float> L0, R0, L1, R1; std::vector<Turn> t0, t1;
+            playBowed (violinist (0.0f), 69, 24.0, L0, R0, t0);
+            playBowed (violinist (1.0f), 69, 24.0, L1, R1, t1);
+            bool sameTurns = t0.size() == t1.size() && t0.size() >= 6;
+            for (size_t i = 0; sameTurns && i < t0.size(); ++i) sameTurns = std::abs (t0[i].at - t1[i].at) < 1e-9 && t0[i].down == t1[i].down;
+            double downLean = 0.0, upLean = 0.0, leastDown = 1e9, leastUp = 1e9, restWorst = 0.0, restDown = 0.0, restUp = 0.0, widest = 0.0;
+            int downs = 0, ups = 0;
+            for (size_t i = 0; sameTurns && i + 1 < t0.size(); ++i)
+            {
+                const double a = t0[i].at + 0.2, b = t0[i + 1].at - 0.2, third = (b - a) / 3.0;
+                const double rest   = levelDb (L0, R0, b - third, b) - levelDb (L0, R0, a, a + third);
+                const double moving = levelDb (L1, R1, b - third, b) - levelDb (L1, R1, a, a + third) - rest;
+                restWorst = std::max (restWorst, std::abs (rest));
+                if (t0[i].down) { downLean += moving; restDown += rest; leastDown = std::min (leastDown, -moving); ++downs; }
+                else            { upLean   += moving; restUp   += rest; leastUp   = std::min (leastUp, moving);    ++ups; }
+                // (how far the level strays between two turns with the bow at rest: 50 ms at a time)
+                double least = 1e9, most = -1e9;
+                for (double t = a; t + 0.05 <= b; t += 0.025) { const double v = levelDb (L0, R0, t, t + 0.05); least = std::min (least, v); most = std::max (most, v); }
+                widest = std::max (widest, most - least);
+            }
+            if (downs > 0) { downLean /= downs; restDown /= downs; }
+            if (ups > 0)   { upLean /= ups;     restUp /= ups; }
+            std::printf ("  the last third of a stroke against its first, Movement 100 %% against 0: down-bows %+.2f dB, up-bows %+.2f dB (%d and %d strokes)\n", downLean, upLean, downs, ups);
+            std::printf ("  Movement 0: a stroke's last third against its first %.2f dB at most (down-bows %+.2f, up-bows %+.2f on average), the level between two turns within %.2f dB\n",
+                         restWorst, restDown, restUp, widest);
+            check (sameTurns, "Bow: Movement changes what is heard of the bow's travel, not when it turns");
+            check (downs >= 3 && ups >= 3 && leastDown > 0.5 && leastUp > 0.5 && downLean > -2.5 && upLean < 2.5, "Bow: a down-bow thins toward the tip and an up-bow grows toward the frog");
+            check (restWorst < 0.75 && std::abs (restDown - restUp) < 0.3 && widest < 2.0, "Bow: with Movement at nothing a stroke leans neither way");
+
+            // ... and with both controls at nothing every part of the travelling bow is off: the
+            // same samples as with each part's own switch off.
+            auto rest = violinist (0.0f); rest.layers.acRosin = 0.5f; rest.layers.acVibrato = 0.5f; rest.layers.acPlayers = 4;
+            auto off = rest; off.layers.acMovement = 0.5f; off.layers.acTexture = 0.5f; off.layers.acParts = 0;
+            std::vector<float> La, Ra, Lb, Rb;
+            play (rest, { 57, 64 }, 4.0, La, Ra, 3.0);
+            play (off,  { 57, 64 }, 4.0, Lb, Rb, 3.0);
+            check (La == Lb && Ra == Rb, "Bow: Movement 0 and Texture 0 are the bow at rest (every part of it off, sample for sample)");
+        }
+
+        // m) A turn is a dip of a few dB for a twentieth of a second, and no click: around a turn no
+        //    step between two samples is larger than the steady sound has (give or take the dB the
+        //    bow rises into a turn: 1 at Movement 50 %, 2 at 100 %).
+        {
+            double worst[2] = { -1e9, -1e9 }, shallowest = 1e9, deepest = -1e9; int at = 0;
+            for (float movement : { 0.5f, 1.0f })
+            {
+                std::vector<float> L, R; std::vector<Turn> turns;
+                playBowed (violinist (movement, 0.0f, 1.0f), 69, 20.0, L, R, turns);
+                auto maxStep = [&] (double from, double to)
+                {
+                    float m = 0.0f;
+                    for (size_t i = (size_t) (from * kSampleRate) + 1; i < (size_t) (to * kSampleRate); ++i)
+                        m = std::max ({ m, std::abs (L[i] - L[i - 1]), std::abs (R[i] - R[i - 1]) });
+                    return m;
+                };
+                float steadyStep = 0.0f, turnStep = 0.0f;
+                for (size_t i = 0; i < turns.size(); ++i)
+                {
+                    const double t = turns[i].at;
+                    if (t < 1.0 || t > 19.0) continue;
+                    turnStep = std::max (turnStep, maxStep (t - 0.07, t + 0.07));
+                    if (i + 1 < turns.size()) steadyStep = std::max (steadyStep, maxStep (t + 0.25, turns[i + 1].at - 0.25));
+                    double dip = 1e9;
+                    for (double u = t - 0.05; u <= t + 0.03; u += 0.002) dip = std::min (dip, levelDb (L, R, u, u + 0.02));
+                    dip -= levelDb (L, R, t - 0.45, t - 0.25);
+                    shallowest = std::min (shallowest, -dip); deepest = std::max (deepest, -dip);
+                }
+                worst[at++] = 20.0 * std::log10 (std::max (1e-9f, turnStep) / std::max (1e-9f, steadyStep));
+            }
+            std::printf ("  the largest step around a turn against the steady sound: %+.1f dB at Movement 50 %%, %+.1f dB at 100 %%; the dips are %.1f to %.1f dB deep\n", worst[0], worst[1], shallowest, deepest);
+            check (worst[0] < 1.0 && worst[1] < 2.5, "Bow: a turn does not click");
+            check (shallowest > 1.5 && deepest < 7.0, "Bow: a turn is a dip of a few dB");
+        }
+
+        // n) The grain. The bow's noise alone (the strings silenced, as the test bench can), on one
+        //    player: with Texture it bursts with the cycle of the string, above 1 kHz only, and its
+        //    level moves like uneven rosin; as a whole it stays as loud as the steady hiss.
+        {
+            // How deep a band of the noise bursts with the string: its power by the place in the
+            // cycle (eight parts), the loudest part against the quietest. The cycle is read off the
+            // tone itself, a twentieth of a second at a time.
+            auto burstDepth = [&] (const std::vector<float>& band, const std::vector<float>& tone, double f0, double from, double to)
+            {
+                const int bins = 8, seg = (int) (0.05 * kSampleRate);
+                double sum[8] = {}; long count[8] = {};
+                for (int a = (int) (from * kSampleRate); a + seg <= (int) (to * kSampleRate); a += seg)
+                {
+                    double re = 0.0, im = 0.0;
+                    for (int i = 0; i < seg; ++i)
+                    {
+                        const double w = 0.5 - 0.5 * std::cos (twoPi * i / (seg - 1)), ph = twoPi * f0 * i / kSampleRate;
+                        re += tone[(size_t) (a + i)] * w * std::cos (ph); im -= tone[(size_t) (a + i)] * w * std::sin (ph);
+                    }
+                    const double start = std::atan2 (im, re) / twoPi;            // where in its cycle the fundamental is as the stretch begins
+                    for (int i = 0; i < seg; ++i)
+                    {
+                        double c = start + f0 * i / kSampleRate; c -= std::floor (c);
+                        const int b = std::min (bins - 1, (int) (c * bins));
+                        sum[b] += (double) band[(size_t) (a + i)] * band[(size_t) (a + i)]; ++count[b];
+                    }
+                }
+                double lo = 1e30, hi = 0.0;
+                for (int b = 0; b < bins; ++b) { const double m = sum[b] / (double) std::max (1L, count[b]); lo = std::min (lo, m); hi = std::max (hi, m); }
+                return 10.0 * std::log10 (hi / std::max (1e-30, lo));
+            };
+            // the level of a stretch 50 ms at a time: how far it moves (one standard deviation, dB)
+            auto unevenness = [&] (const std::vector<float>& L, const std::vector<float>& R, double from, double to)
+            {
+                std::vector<double> v;
+                for (double t = from; t + 0.05 <= to; t += 0.05) v.push_back (levelDb (L, R, t, t + 0.05));
+                double mean = 0.0, var = 0.0;
+                for (double x : v) mean += x / (double) v.size();
+                for (double x : v) var += (x - mean) * (x - mean) / (double) v.size();
+                return std::sqrt (var);
+            };
+
+            const int note = 57; const double f0 = hzOf (note), seconds = 9.0;
+            double high[3], low[3], level[3], moves[3], under800[3]; int at = 0;
+            for (float texture : { 0.0f, 0.5f, 1.0f })
+            {
+                auto p = steady (kViolins); p.layers.acRosin = 0.5f; p.layers.acTexture = texture;
+                std::vector<float> L, R, Ln, Rn; std::vector<Turn> turns;
+                playBowed (p, note, seconds, L, R, turns, {}, kSampleRate, 0.7f);
+                p.layers.acParts = AcousticPart::all | AcousticPart::noiseOnly;
+                playBowed (p, note, seconds, Ln, Rn, turns, {}, kSampleRate, 0.7f);
+                std::vector<float> tone (L.size());
+                for (size_t i = 0; i < L.size(); ++i) tone[i] = L[i] - Ln[i];
+                const auto lows = lowpassed (Ln, 700.0), mids = lowpassed (Ln, 1500.0);
+                std::vector<float> highs (Ln.size());
+                for (size_t i = 0; i < Ln.size(); ++i) highs[i] = Ln[i] - mids[i];
+                high[at]     = burstDepth (highs, tone, f0, 1.0, seconds - 0.5);
+                low[at]      = burstDepth (lows,  tone, f0, 1.0, seconds - 0.5);
+                level[at]    = levelDb (Ln, Rn, 1.0, seconds - 0.5);
+                moves[at]    = unevenness (Ln, Rn, 1.0, seconds - 0.5);
+                under800[at] = 20.0 * std::log10 (std::max (1e-12, rms (lows, 1.0, seconds - 0.5)));
+                ++at;
+            }
+            std::printf ("  the bow's noise alone at Texture 0 / 50 / 100 %%: bursts with the string by %.1f / %.1f / %.1f dB above 1.5 kHz and %.1f / %.1f / %.1f dB below 700 Hz\n",
+                         high[0], high[1], high[2], low[0], low[1], low[2]);
+            std::printf ("  its level %.1f / %.1f / %.1f dB, below 700 Hz %.1f / %.1f / %.1f dB, moving by %.2f / %.2f / %.2f dB (50 ms at a time)\n",
+                         level[0], level[1], level[2], under800[0], under800[1], under800[2], moves[0], moves[1], moves[2]);
+            check (high[0] < 1.5 && high[1] > 3.5 && high[2] > high[1] + 1.5, "Grain: the bow's noise bursts with every slip of the string, deeper with Texture");
+            check (low[0] < 1.0 && low[1] < 1.0 && low[2] < 1.0 && std::abs (under800[2] - under800[0]) < 1.0, "Grain: nothing bursts below 1 kHz (no rattle under the note)");
+            check (moves[0] < 0.5 && moves[1] > 0.5 && moves[1] < 1.3 && moves[2] > 1.0 && moves[2] < 2.3, "Grain: uneven rosin moves the noise by about 2 dB up and down at Texture 50 %, 4 dB at 100 %");
+
+            // the noise as a whole, at a natural bow: one player, four players, low and high notes
+            double worst = 0.0;
+            struct Case { int instrument, note, players; };
+            for (const auto& c : { Case { kViolins, 69, 1 }, Case { kViolins, 69, 4 }, Case { kCellos, 36, 1 }, Case { kViolins, 88, 1 }, Case { 0, 48, 4 } })
+            {
+                double db[2]; int k = 0;
+                for (float texture : { 0.0f, 1.0f })
+                {
+                    auto p = bowed (c.instrument);
+                    p.layers.acPlayers = c.players; p.layers.acVibrato = 0.0f; p.layers.acTexture = texture; p.layers.acParts = AcousticPart::all | AcousticPart::noiseOnly;
+                    if (c.players == 1) p.layers.acHuman = 0.0f;
+                    std::vector<float> L, R; std::vector<Turn> turns;
+                    playBowed (p, c.note, 7.0, L, R, turns, {}, kSampleRate, 0.7f);
+                    db[k++] = levelDb (L, R, 1.0, 6.8);
+                }
+                worst = std::max (worst, std::abs (db[1] - db[0]));
+            }
+            std::printf ("  the noise as a whole, Texture 100 %% against 0, at a natural bow: within %.2f dB (one and four players, low and high notes)\n", worst);
+            check (worst < 1.0, "Grain: Texture changes what the noise is made of, not how loud it is");
+
+            // the growl guard: under a held low note the noise below 800 Hz stays where it was
+            auto cello = steady (kCellos); auto bass = steady (kBasses);
+            for (auto* p : { &cello, &bass }) { p->layers.acRosin = 0.5f; p->layers.acMovement = 0.5f; p->layers.acTexture = 1.0f; }
+            const double lowC = noiseOf (cello, 36, 0.0, 800.0), lowE = noiseOf (bass, 28, 0.0, 800.0);
+            std::printf ("  Texture 100 %%, below 800 Hz: cellos' low C %.1f dB, basses' low E %.1f dB under the tone\n", lowC, lowE);
+            check (lowC < -40.0 && lowE < -40.0, "Grain: at Texture 100 % the noise below 800 Hz stays 40 dB under a held low note (no growl)");
+        }
+
+        // o) The tone's own grain, and a clean tone still. The pitch of one steady player never
+        //    stands quite still: with Texture a little less so, most on the thickest string (2
+        //    cents there, never from cycle to cycle). And with the bow travelling there is still
+        //    nothing between the overtones.
+        {
+            // The pitch near hz as a phase every 5 ms, in cycles against hz: its slope is how far off the pitch is, in Hz.
+            auto phaseOf = [&] (const std::vector<float>& x, double hz, double from, double to)
+            {
+                const int win = (int) (0.04 * kSampleRate), hop = (int) (0.005 * kSampleRate);
+                std::vector<double> out; double last = 0.0;
+                for (int a = (int) (from * kSampleRate); a + win <= (int) (to * kSampleRate); a += hop)
+                {
+                    double re = 0.0, im = 0.0;
+                    for (int i = 0; i < win; ++i)
+                    {
+                        const double w = 0.5 - 0.5 * std::cos (twoPi * i / (win - 1)), ph = twoPi * hz * (a + i) / kSampleRate;
+                        re += x[(size_t) (a + i)] * w * std::cos (ph); im -= x[(size_t) (a + i)] * w * std::sin (ph);
+                    }
+                    double p = std::atan2 (im, re) / twoPi;
+                    if (! out.empty()) { while (p - last > 0.5) p -= 1.0; while (p - last < -0.5) p += 1.0; }
+                    out.push_back (p); last = p;
+                }
+                return out;
+            };
+            auto centsOff = [] (double hzOff, double hz) { return 1200.0 * std::log2 (1.0 + hzOff / hz); };
+            // how far the pitch moves around its own middle, one standard deviation, in cents
+            auto pitchMoves = [&] (const EngineParameters& p, int note)
+            {
+                std::vector<float> L, R;
+                play (p, { note }, 10.0, L, R);
+                const auto ph = phaseOf (L, hzOf (note), 1.0, 9.8);
+                std::vector<double> cents;
+                for (size_t i = 1; i < ph.size(); ++i) cents.push_back (centsOff ((ph[i] - ph[i - 1]) / 0.005, hzOf (note)));
+                double mean = 0.0, var = 0.0;
+                for (double c : cents) mean += c / (double) cents.size();
+                for (double c : cents) var += (c - mean) * (c - mean) / (double) cents.size();
+                return std::sqrt (var);
+            };
+            auto low = steady (kViolins), high = steady (kViolins);
+            const double stillLow = pitchMoves (low, 55), stillHigh = pitchMoves (high, 88);
+            low.layers.acTexture = 1.0f; high.layers.acTexture = 1.0f;
+            const double grainLow = pitchMoves (low, 55), grainHigh = pitchMoves (high, 88);
+            std::printf ("  how far the pitch moves (one player, no vibrato): a violin's open G %.2f cents, with Texture %.2f; its high E %.2f, with Texture %.2f\n", stillLow, grainLow, stillHigh, grainHigh);
+            check (grainLow > stillLow + 0.4 && grainLow < 2.5 && grainHigh < grainLow - 0.4 && grainHigh < stillHigh + 0.6,
+                   "Grain: the pitch is never quite still, most on the thickest string, and under 2.5 cents");
+
+            auto cello = steady (kCellos); auto bass = steady (kBasses); auto violin = steady (kViolins);
+            for (auto* p : { &cello, &bass, &violin }) { p->layers.acMovement = 0.5f; p->layers.acTexture = 0.5f; }
+            const double cleanC = noiseOf (cello, 36), cleanE = noiseOf (bass, 28), cleanA = noiseOf (violin, 69);
+            std::printf ("  between the overtones without rosin, the bow travelling: cellos' low C %.1f dB, basses' low E %.1f dB, violins' A4 %.1f dB under the tone\n", cleanC, cleanE, cleanA);
+            check (cleanC < -55.0 && cleanA < -55.0 && cleanE < -48.0, "Bow: a travelling bow leaves nothing between the overtones (55 dB under the tone, 48 on the lowest bass notes)");
+
+            // p) A firm bow holds the string back. One player, the same note twice: once with the
+            //    bow pressed hard for a second (full pressure) and let go again. Against the plain
+            //    note the pitch goes flat, by 4 cents at the most at Movement 50 % and 8 at 100 %,
+            //    and comes back to within a cent.
+            double flat[2], back[2]; int at = 0;
+            for (float movement : { 0.5f, 1.0f })
+            {
+                auto p = steady (kViolins); p.layers.acMovement = movement;
+                std::vector<float> L0, R0, L1, R1; std::vector<Turn> turns;
+                playBowed (p, 69, 4.2, L0, R0, turns);
+                playBowed (p, 69, 4.2, L1, R1, turns, [] (JousimiesEngine& e, double t)
+                {
+                    e.setNotePressure (1, (float) std::clamp (std::min ((t - 1.0) / 0.3, (2.6 - t) / 0.3), 0.0, 1.0));
+                });
+                const double hz = hzOf (69);
+                auto slope = [&] (const std::vector<float>& x, double from, double to)
+                {
+                    const auto ph = phaseOf (x, hz, from, to);
+                    return centsOff ((ph.back() - ph.front()) / (0.005 * (double) (ph.size() - 1)), hz);
+                };
+                flat[at] = slope (L1, 1.5, 2.2) - slope (L0, 1.5, 2.2);
+                back[at] = slope (L1, 3.2, 4.0) - slope (L0, 3.2, 4.0);
+                ++at;
+            }
+            std::printf ("  a hard bow flattens the note by %.1f cents at Movement 50 %%, %.1f at 100 %%; let go, it is back within %.2f and %.2f cents\n", -flat[0], -flat[1], std::abs (back[0]), std::abs (back[1]));
+            check (flat[0] < -2.0 && flat[0] > -4.5 && flat[1] < -4.0 && flat[1] > -8.5, "Bow: a hard bow flattens the note, by 8 cents at the very most");
+            check (std::abs (back[0]) < 1.0 && std::abs (back[1]) < 1.0, "Bow: let go, the note comes back to its pitch");
+        }
+
+        // q) Louder is more bow. A swell by pressure (up and back over four seconds) takes more bow:
+        //    with the bow travelling it grows by some 3 dB more than without. And a note that
+        //    swells by its volume envelope (up to full, then down to a sustain of 40 %) is brighter
+        //    at its top than where it settles: the bow presses harder and moves toward the bridge.
+        //    Without the travelling bow the envelope only makes it louder.
+        {
+            auto topShare = [&] (const std::vector<float>& x, double from, double to)
+            {
+                const auto below = lowpassed (x, 3000.0);
+                std::vector<float> above (x.size());
+                for (size_t i = 0; i < x.size(); ++i) above[i] = x[i] - below[i];
+                return 20.0 * std::log10 (std::max (1e-12, rms (above, from, to)) / std::max (1e-12, rms (x, from, to)));
+            };
+            double grows[2], brighter[2]; int at = 0;
+            for (float movement : { 0.0f, 0.5f })
+            {
+                std::vector<float> L, R; std::vector<Turn> turns;
+                playBowed (violinist (movement), 69, 5.0, L, R, turns, [] (JousimiesEngine& e, double t)
+                {
+                    e.setNotePressure (1, (float) std::clamp (1.0 - std::abs (t - 2.5) / 2.0, 0.0, 1.0));
+                });
+                grows[at] = levelDb (L, R, 2.2, 2.8) - levelDb (L, R, 0.3, 0.5);
+
+                auto shaped = violinist (movement);
+                shaped.engineA.ampAttack = 1.0f; shaped.engineA.ampDecay = 1.5f; shaped.engineA.ampSustain = 0.4f;
+                playBowed (shaped, 69, 6.0, L, R, turns);
+                brighter[at] = topShare (L, 0.9, 1.3) - topShare (L, 4.6, 5.6);
+                ++at;
+            }
+            std::printf ("  a swell by pressure grows by %.1f dB with the bow at rest and %.1f dB with the bow travelling\n", grows[0], grows[1]);
+            std::printf ("  a note swelling by its envelope: above 3 kHz its top has %+.1f dB against where it settles with the bow at rest, %+.1f dB with the bow travelling\n", brighter[0], brighter[1]);
+            check (grows[1] > grows[0] + 2.0, "Bow: a swell takes more bow (louder than pressing harder alone)");
+            check (std::abs (brighter[0]) < 0.7 && brighter[1] > brighter[0] + 1.5, "Bow: louder is brighter too (the bow presses harder and moves toward the bridge)");
+        }
+
+        // r) The bow at other sample rates: the same strokes.
+        {
+            double means[4]; int counts[4]; int at = 0; bool ok = true;
+            for (double sr : { 44100.0, 48000.0, 96000.0, 192000.0 })
+            {
+                std::vector<float> L, R; std::vector<Turn> turns;
+                ok = playBowed (violinist (0.5f, 0.5f), 69, 16.0, L, R, turns, {}, sr) == 0 && ok;
+                for (float v : L) ok = ok && std::isfinite (v);
+                counts[at] = (int) turns.size();
+                means[at++] = turns.size() > 1 ? (turns.back().at - turns.front().at) / (double) (turns.size() - 1) : 0.0;
+            }
+            std::printf ("  a violinist's stroke at 44.1 / 48 / 96 / 192 kHz: %.2f / %.2f / %.2f / %.2f s on average\n", means[0], means[1], means[2], means[3]);
+            const double lo = *std::min_element (means, means + 4), hi = *std::max_element (means, means + 4);
+            check (ok && lo > 0.0 && hi / lo < 1.15 && *std::min_element (counts, counts + 4) >= 5, "Bow: the same strokes at every sample rate");
+        }
+
+        // j) The cost: eight notes of four players each, and against the string machine in the
+        //    same run (the same patch with the engine switched). Before the bow travelled the
+        //    Acoustic engine took 1.93 times the string machine here; it may take a third more.
+        {
+            auto load = [] (const EngineParameters& p)
+            {
+                double best = 1e9;
+                for (int round = 0; round < 3; ++round)
+                {
+                    auto e = std::make_unique<JousimiesEngine>();
+                    e->prepare (kSampleRate);
+                    e->setParameters (p, true);
+                    for (int i = 0; i < 8; ++i) e->noteOn (i + 1, 48 + 3 * i, 0.8f);
+                    std::vector<float> L (512), R (512);
+                    const int blocks = (int) (6.0 * kSampleRate / 512);
+                    const auto t0 = std::chrono::steady_clock::now();
+                    for (int b = 0; b < blocks; ++b) e->render (L.data(), R.data(), 512);
+                    best = std::min (best, 100.0 * std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count() / 6.0);
+                }
+                return best;
+            };
             double loads[3];
             for (int quality = 0; quality < 3; ++quality)
             {
-                auto e = std::make_unique<JousimiesEngine>();
-                e->prepare (kSampleRate);
                 auto p = bowed (0); p.layers.acQuality = quality; p.layers.acPlayers = 6;
-                e->setParameters (p, true);
-                for (int i = 0; i < 8; ++i) e->noteOn (i + 1, 48 + 3 * i, 0.8f);
-                std::vector<float> L (512), R (512);
-                const int blocks = (int) (8.0 * kSampleRate / 512);
-                const auto t0 = std::chrono::steady_clock::now();
-                for (int b = 0; b < blocks; ++b) e->render (L.data(), R.data(), 512);
-                loads[quality] = 100.0 * std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count() / 8.0;
+                loads[quality] = load (p);
             }
+            auto machine = solinaPreset(); machine.fx = {}; machine.gate.on = false;
+            auto players = machine; players.layers.stringEngine = 1;
+            const double classic = load (machine), acoustic = load (players);
             std::printf ("  8 notes, Eco (3 players) / Normal (4) / High (6): %.2f / %.2f / %.2f %% of one core\n", loads[0], loads[1], loads[2]);
+            std::printf ("  the same patch on the string machine %.2f %%, on the Acoustic engine %.2f %%: %.2f times\n", classic, acoustic, acoustic / classic);
             check (loads[1] < 15.0, "Acoustic: 8 notes of 4 players under 15% of one core on this machine");
+            check (acoustic / classic < 2.57, "Acoustic: the travelling bow costs no more than a third on top (under 2.57 times the string machine)");
         }
     }
 
