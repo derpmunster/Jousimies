@@ -495,7 +495,9 @@ int main (int argc, char** argv)
             for (int n = 36; n <= 84; n += 4) { const double d = level (p, { n }, 1.2); mn = std::min (mn, d); mx = std::max (mx, d); }
             worst = std::max (worst, mx - mn);
         }
-        check (worst < 11.0, "single notes from C2 to C6 stay within " + std::to_string (worst) + " dB of each other on A, I and MM (0.3.1: about 20 dB)");
+        // 0.4.1: 15 dB, not 11. The owner wants the vowel as the main element of a choir, so the body
+        // that evened the notes out is held back; the hum (MM) is the least even, at about 14 dB.
+        check (worst < 15.0, "single notes from C2 to C6 stay within " + std::to_string (worst) + " dB of each other on A, I and MM (0.3.1: about 20 dB)");
     }
 
     //==========================================================================

@@ -144,15 +144,20 @@ From the owner's first notes on 0.4.0.
   strings."** Measured: the vowel filter's response was close to a plain lowpass. The body under
   the formants (level 0.6, reaching to twice the first formant) filled the gap between the first
   and second formant, and the second formant and up sat 13 to 20 dB under the first before the
-  saws' own 6 dB per octave came off as well. Now the body is 0.35 and stops at 1.3 times the first
-  formant, the upper formants are 1.6 times as wide as the tables say, and each is lifted by half
-  of what the saws lose above the first formant (at most 8 dB). The vowel trims were measured
-  again (test 9b). In the presets (`choir_base` in `tools/make_presets.py`) the XY pad sits at the
+  saws' own 6 dB per octave came off as well. A first, gentler pass was still "too subdued" for the owner, so:
+  the body is 0.2 and stops at the first formant, the first formant is twice as wide as the
+  tables say (it was three times), the upper ones 1.5 times, the second formant is lifted by most
+  of what the saws lose above the first (up to 12 dB) and the third and up by up to 6 dB. The
+  choir end of the XY pad is now the choir alone (0.4.0 kept 15 % strings under it). The vowel
+  trims were measured again; single notes are less even along the keyboard than before (the hum
+  about 14 dB, test 9b now allows 15). The owner's verdict on the examples: "passable, let's work
+  with this for now", and a much better voice engine is the priority for the next build. In the presets (`choir_base` in `tools/make_presets.py`) the XY pad sits at the
   choir end, the source filter is opened so the upper formants get something to work with, the
-  ensemble is turned down (its swirl is the string-machine sound), and a Morphing choir only lets
-  strings in under the voices. Checked by measurement, not by ear.
+  ensemble is nearly off (its swirl is the string-machine sound), and a Morphing choir only lets
+  strings in under the voices. Sent to the owner as sound examples before building.
 - **"This text is too small"** (PRESETS page). Larger text throughout; a preset is two lines (name
-  and tags, then the whole description); the window opens at 90 % of its design size, not 80 %.
+  and tags, then its description, which is now one or two short phrases: `describe()` in
+  `tools/make_presets.py`); the window opens at 90 % of its design size, not 80 %.
 - **macOS.** A `mac` job in the GitHub build: universal VST3, AU and standalone, signed ad hoc, not
   notarised (`docs/INSTALL-MAC.txt` says how to open it). The render tests run on macOS too. The
   native FL Studio plugin is not built for macOS yet.

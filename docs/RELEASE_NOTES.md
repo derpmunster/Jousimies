@@ -10,10 +10,10 @@ Download `Jousimies-0.4.1-Windows.zip` or `Jousimies-0.4.1-Mac.zip` below and un
 
 ## New in 0.4.1
 
-- **Choirs sound like voices.** The vowel filter used to behave almost like a plain lowpass, so a choir preset came out as a dark string pad. Its upper formants (where a vowel lives) are now louder and wider and the body under them is held back. All 140 choir presets are revoiced on top of that: the voice layer leads, the string-machine ensemble is turned down on them, and a Morphing choir no longer drifts all the way over to strings. Every preset that uses the choir layer changes a little; the 900 presets are levelled again.
+- **Choirs sound like voices.** The vowel filter used to behave almost like a plain lowpass, so a choir preset came out as a dark string pad. Its formants are now real peaks with gaps between them, and the dull body under them is mostly gone. With the XY pad all the way at the choir end you now hear the choir alone, with no strings under it. All 140 choir presets are revoiced on top of that: the voice leads, the string-machine ensemble is nearly off on them, and a Morphing choir no longer drifts all the way over to strings. Every preset that uses the choir layer changes a little; the 900 presets are levelled again.
 - **macOS build** (Intel and Apple Silicon): VST3, Audio Unit and the standalone app, in `Jousimies-0.4.1-Mac.zip`. It is the first Mac build and has been tested automatically only. The native FL Studio version is Windows only so far; in FL Studio on a Mac use the VST3.
-- The PRESETS page is easier to read: larger text everywhere, and each preset now takes two lines, its name and tags on the first and its whole description on the second.
-- The window opens larger (90 % of its design size instead of 80 %). It can still be dragged to any size from its corner.
+- The PRESETS page is easier to read: larger text everywhere, and each preset takes two lines, its name and tags on the first and a short description on the second. The descriptions are now one or two short phrases.
+- The window opens a little larger (90 % of its design size instead of 80 %). It can still be dragged to any size from its corner.
 
 ## New in 0.4.0
 

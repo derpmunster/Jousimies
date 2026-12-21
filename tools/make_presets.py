@@ -440,7 +440,7 @@ def choir_base(s, a, b, tone, air, y=None):
     # makes anything sound like a string machine.
     s.choir(a, b, y if y is not None else r.u(.95, 1), r.u(.3, .7))
     s.set(subLevel=r.u(.0, .12), detune=r.u(7, 12), drift=r.u(.6, .95), cutoff=max(1800.0, s.cut(tone * .7, tone * 1.25)), resonance=r.u(.03, .08),
-          velSens=r.u(.25, .5), ensMix=r.u(.25, .45), ensRate=r.u(.1, .2), ensDepth=r.u(1.6, 2.4), spread=r.u(.5, .9), saturation=r.u(1, 2.5),
+          velSens=r.u(.25, .5), ensMix=r.u(.1, .28), ensRate=r.u(.1, .2), ensDepth=r.u(1.4, 2.2), spread=r.u(.5, .9), saturation=r.u(1, 2.5),
           vowelLfoRate=r.u(.05, .14), vowelLfoDepth=r.u(.3, .8), choirAir=air, choirTone=clamp(tone * 1.4 * 2 ** (s.g["bright"] * .4), 3000, 12000),
           choirVibrato=r.u(7, 13), atVibrato=r.u(10, 25))
     env(s, s.slow(r.u(.3, .9)), s.slow(r.u(1.4, 3)))
@@ -961,18 +961,28 @@ def speed_word(s):
     a = s.p["ampAttack"]
     return "instant" if a < .02 else "quick" if a < .12 else "a soft start" if a < .4 else "slow" if a < 1.2 else "very slow"
 
+def clause(text, limit=48):
+    """The first clause of a sentence, for the short descriptions."""
+    for stop in (": ", " (", ", ", " and ", " while ", " so "):
+        first = 30 if stop == ", " else 8       # "A bright, breathy choir" keeps its adjectives
+        if stop in text[first:]: text = text[:text.index(stop, first)]
+    if len(text) > limit: text = text[:limit].rsplit(" ", 1)[0]
+    text = text.rstrip(" ,;:.")
+    while text.rsplit(" ", 1)[-1] in ("or", "and", "the", "a", "an", "of", "to", "with", "in", "on", "every", "its"):
+        text = text.rsplit(" ", 1)[0].rstrip(" ,;:.")
+    return text[0].upper() + text[1:]
+
 def describe(s):
-    feel = f"{tone_word(s)}, {speed_word(s)}"
+    """One or two short phrases (the owner, 0.4.1): what it is, then what sets it apart."""
     if getattr(s, "fixed_text", None): return s.fixed_text
-    text = f"{s.what}. {feel[0].upper()}{feel[1:]}."
-    # "Experimental: a. Experimental: b." reads better as one sentence
-    notes, wild = [], [n[len("Experimental: "):] for n in s.notes if n.startswith("Experimental: ")]
-    for n in s.notes:
-        if not n.startswith("Experimental: "): notes.append(n)
-    if wild: notes.append("Experimental: " + " and ".join(wild))
-    for n in notes: text += " " + n.rstrip(".") + "."
-    for t in s.tips[:2]: text += " " + t.rstrip(".") + "."
-    return text
+    what = s.what if len(s.what) <= 56 else clause(s.what, 56)
+    extra = ""
+    for label in ("Unusual: ", "Experimental: "):
+        for n in s.notes:
+            if not extra and n.startswith(label): extra = clause(n[len(label):])
+    if not extra and any(n.startswith("It moves by itself") for n in s.notes): extra = f"{tone_word(s).capitalize()}, moves by itself"
+    if not extra: extra = f"{tone_word(s)}, {speed_word(s)}".capitalize()
+    return f"{what}. {extra}."
 
 def read_phrases():
     text = open(os.path.join(ROOT, "Source/DSP/BowshotsLibraryData.h")).read()

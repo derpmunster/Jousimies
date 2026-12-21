@@ -21,8 +21,8 @@ Change a sound there, never in the bank.
 - **Experimental**: two rough things at once: random filter steps, pitch that will not hold
   still, sparse low grains, the wilder distortions, a gate of 5, 7 or 11 steps, a 20-second space.
 
-Every description says what the sound is, how dark or bright and how fast it is, what its
-character adds, and how to play it.
+Every description is one or two short phrases: what the sound is, then what sets it apart (or
+how dark or bright and how fast it is).
 
 ## How they are made
 

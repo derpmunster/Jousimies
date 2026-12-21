@@ -12,7 +12,7 @@ namespace
 {
     void styleEditor (juce::TextEditor& e, const juce::String& hint)
     {
-        e.setFont (Fonts::text (15.5f));
+        e.setFont (Fonts::text (17.0f));
         e.setTextToShowWhenEmpty (hint, Colours::dimText);
         e.setColour (juce::TextEditor::backgroundColourId, Colours::background);
         e.setColour (juce::TextEditor::outlineColourId, Colours::panelEdge);
@@ -92,10 +92,10 @@ private:
             g.fillRect (0, 0, 3, h);
         }
         g.setColour (on ? Colours::text : Colours::text.withAlpha (0.8f));
-        g.setFont (captionFont (14.5f, on));
+        g.setFont (captionFont (16.0f, on));
         g.drawText (isAll ? juce::String ("All") : items[row - 1], 10, 0, w - 60, h, juce::Justification::centredLeft);
         g.setColour (on ? Colours::gold : Colours::dimText);
-        g.setFont (Fonts::text (14.0f));
+        g.setFont (Fonts::text (15.0f));
         g.drawText (juce::String (isAll ? all : counts[(size_t) (row - 1)]), w - 52, 0, 44, h, juce::Justification::centredRight);
     }
 
@@ -123,7 +123,7 @@ public:
     explicit PresetList (PresetManager& m) : presets (m)
     {
         box.setModel (this);
-        box.setRowHeight (50);
+        box.setRowHeight (58);
         box.setColour (juce::ListBox::backgroundColourId, Colours::background);
         box.setColour (juce::ListBox::outlineColourId, Colours::panelEdge);
         box.setOutlineThickness (1);
@@ -236,16 +236,16 @@ private:
         else                         { g.setColour (Colours::dimText.withAlpha (0.45f)); g.strokePath (star, juce::PathStrokeType (1.0f)); }
 
         // Two lines to a row: the name with its tags, and under them the description in full width.
-        const int left = 40, tagsW = juce::jmin (360, (w - left) / 2), lineOne = 26;
+        const int left = 42, tagsW = juce::jmin (380, (w - left) / 2), lineOne = 30;
         g.setColour (current ? Colours::text : Colours::text.withAlpha (0.9f));
-        g.setFont (captionFont (17.0f, true));
-        g.drawText (p.name, left, 3, w - left - tagsW - 16, lineOne, juce::Justification::centredLeft);
+        g.setFont (captionFont (20.0f, true));
+        g.drawText (p.name, left, 4, w - left - tagsW - 16, lineOne, juce::Justification::centredLeft);
         g.setColour (current ? Colours::gold : Colours::dimText);
-        g.setFont (captionFont (12.5f));
-        g.drawText (tagLine (p), w - tagsW - 10, 3, tagsW, lineOne, juce::Justification::centredRight);
+        g.setFont (captionFont (14.0f));
+        g.drawText (tagLine (p), w - tagsW - 10, 4, tagsW, lineOne, juce::Justification::centredRight);
         g.setColour (current ? Colours::text.withAlpha (0.85f) : Colours::text.withAlpha (0.6f));
-        g.setFont (Fonts::text (14.5f));
-        g.drawText (p.description, left, lineOne + 1, w - left - 10, h - lineOne - 5, juce::Justification::centredLeft);
+        g.setFont (Fonts::text (17.5f));
+        g.drawText (p.description, left, lineOne + 2, w - left - 10, h - lineOne - 7, juce::Justification::centredLeft);
     }
 
     void listBoxItemClicked (int row, const juce::MouseEvent& e) override
@@ -309,7 +309,7 @@ public:
             g.fillPath (starPath (top.removeFromRight (24).toFloat().withSizeKeepingCentre (18.0f, 18.0f)));
         }
         g.setColour (Colours::text);
-        g.setFont (Fonts::display (20.0f));
+        g.setFont (Fonts::display (22.0f));
         g.drawFittedText (name.toUpperCase(), top, juce::Justification::centredLeft, 1, 0.7f);
         r.removeFromTop (4);
         g.setColour (Colours::gold);
@@ -320,8 +320,8 @@ public:
         g.drawText (where, r.removeFromTop (19), juce::Justification::centredLeft);
         r.removeFromTop (8);
         g.setColour (Colours::text.withAlpha (0.9f));
-        g.setFont (Fonts::text (16.0f));
-        g.drawFittedText (description, r, juce::Justification::topLeft, 6, 0.9f);
+        g.setFont (Fonts::text (17.5f));
+        g.drawFittedText (description, r, juce::Justification::topLeft, 6, 0.85f);
     }
 
 private:
@@ -404,7 +404,7 @@ PresetsPage::PresetsPage (JousimiesProcessor& p) : processor (p), presets (p.get
     for (size_t i = 0; i < saveLabels.size(); ++i)
     {
         saveLabels[i].setText (labels[i], juce::dontSendNotification);
-        saveLabels[i].setFont (captionFont (12.5f));
+        saveLabels[i].setFont (captionFont (13.5f));
         saveLabels[i].setColour (juce::Label::textColourId, Colours::dimText);
         savePanel->addAndMakeVisible (saveLabels[i]);
     }
@@ -448,7 +448,7 @@ PresetsPage::PresetsPage (JousimiesProcessor& p) : processor (p), presets (p.get
         PresetManager::getPackFolder().createDirectory();
         folder.revealToUser();
     };
-    status.setFont (Fonts::text (14.5f));
+    status.setFont (Fonts::text (16.0f));
     status.setJustificationType (juce::Justification::topLeft);
     status.setMinimumHorizontalScale (1.0f);
     filePanel->addAndMakeVisible (status);
