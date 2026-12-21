@@ -132,6 +132,15 @@ namespace ParamIDs
     inline constexpr auto strBright    = "strBright";
     inline constexpr auto strSize      = "strSize";
     inline constexpr auto strVibrato   = "strVibrato";
+    // The Voices engine (0.5.0)
+    inline constexpr auto choirEngine  = "choirEngine";
+    inline constexpr auto voiceSingers = "voiceSingers";
+    inline constexpr auto voiceEffort  = "voiceEffort";
+    inline constexpr auto voiceBreath  = "voiceBreath";
+    inline constexpr auto voiceHuman   = "voiceHuman";
+    inline constexpr auto voiceSize    = "voiceSize";
+    inline constexpr auto voiceConsonant   = "voiceConsonant";
+    inline constexpr auto voiceConStrength = "voiceConStrength";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -160,7 +169,8 @@ private:
     std::atomic<float> *granMix, *grainSize, *granPitch, *granDensity, *granSpread,
                        *choirOn, *vowelA, *vowelB, *vowelMorph, *vowelLfoRate, *vowelLfoDepth, *choirAir,
                        *choirTone, *choirVibrato, *xyX, *xyY, *modEnvA, *modEnvD, *modEnvS, *modEnvR,
-                       *vowelEnvSrc, *vowelEnvAmt, *strSection, *strBow, *strBody, *strBright, *strSize, *strVibrato;
+                       *vowelEnvSrc, *vowelEnvAmt, *strSection, *strBow, *strBody, *strBright, *strSize, *strVibrato,
+                       *choirEngine, *voiceSingers, *voiceEffort, *voiceBreath, *voiceHuman, *voiceSize, *voiceConsonant, *voiceConStrength;
     std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};
     std::array<std::atomic<float>*, 2> lfoShape {}, lfoRate {}, lfoSync {}, lfoDiv {};
     std::array<std::atomic<float>*, dsp::kNumModSlots> modSrc {}, modDst {}, modAmt {};

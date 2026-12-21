@@ -325,7 +325,8 @@ void Panel::paint (juce::Graphics& g)
 
 //==============================================================================
 XYPad::XYPad (APVTS& s)
-    : px (s.getParameter (ParamIDs::xyX)), py (s.getParameter (ParamIDs::xyY)), choirOn (s.getParameter (ParamIDs::choirOn))
+    : px (s.getParameter (ParamIDs::xyX)), py (s.getParameter (ParamIDs::xyY)), choirOn (s.getParameter (ParamIDs::choirOn)),
+      choirEngine (s.getParameter (ParamIDs::choirEngine))
 {
     setTooltip ("X: Ensemble <-> Granular   Y: Strings <-> Choir (turn Choir on)   Double-click to centre");
     startTimerHz (30);
@@ -356,7 +357,8 @@ void XYPad::paint (juce::Graphics& g)
 
     const float vx = px->getValue();
     const float vy = py->getValue();
-    const bool choir = choirOn->getValue() > 0.5f;
+    const bool voices = choirEngine->getValue() > 0.5f;
+    const bool choir = voices || choirOn->getValue() > 0.5f;
     const juce::Point<float> dot (pad.getX() + vx * pad.getWidth(), pad.getBottom() - vy * pad.getHeight());
 
     g.setColour (Colours::gold.withAlpha (0.25f));
@@ -373,7 +375,7 @@ void XYPad::paint (juce::Graphics& g)
 
     g.setFont (captionFont (10.5f, true));
     g.setColour (Colours::dimText);
-    g.drawText (choir ? "CHOIR" : "CHOIR (TURN ON)", getLocalBounds().removeFromTop (18), juce::Justification::centred);
+    g.drawText (voices ? "VOICES" : choir ? "CHOIR" : "CHOIR (TURN ON)", getLocalBounds().removeFromTop (18), juce::Justification::centred);
     g.drawText ("STRINGS", getLocalBounds().removeFromBottom (18), juce::Justification::centred);
 
     // Side labels, rotated to run along the pad edges.
@@ -568,7 +570,7 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     xyPanel = &makePanel ("XY Pad");
     xyPad = &xyPanel->add<XYPad> (state);
 
-    choirPanel = &makePanel ("Choir  (Engine C - formant)");
+    choirPanel = &makePanel ("Choir and voices  -  the vowels");
     rows[choirPanel].push_back (&choirPanel->add<Toggle> (state, choirOn, "CHOIR ON"));
     rows[choirPanel].push_back (&choirPanel->add<ChoiceBox> (state, vowelA, "Vowel A"));
     rows[choirPanel].push_back (&choirPanel->add<ChoiceBox> (state, vowelB, "Vowel B"));
@@ -599,7 +601,7 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     // ---- The drawing column: envelopes and the Strings panel ------------------------
     envPanel = &makePanel ("Envelopes");
     envEditor = &envPanel->add<EnvelopeEditor> (processor);
-    stringsPanel = &makePanel ("Strings  -  the instrument");
+    stringsPanel = &makePanel ("Instrument  -  strings or voices");
     stringsView = &stringsPanel->add<StringsPanel> (processor);
 
     // ---- Row C: modulation, gate, Bowshots -----------------------------------------

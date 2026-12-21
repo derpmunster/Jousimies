@@ -348,6 +348,21 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     addFloat (strSize,    "Strings Size",       Range (0.0f, 1.0f), 0.5f, named ({ { 0.2f, "Small" }, { 0.45f, "Violins" }, { 0.68f, "Violas" }, { 0.9f, "Cellos" }, { 1.0f, "Basses" } }));
     addFloat (strVibrato, "Strings Vibrato",    Range (0.0f, 1.0f), 0.0f, named ({ { 0.03f, "Off" }, { 0.35f, "Light" }, { 0.7f, "Warm" }, { 1.0f, "Wide" } }));
 
+    // ==== Added in 0.5.0: the Voices engine (the defaults leave every older sound as it was) ====
+    p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { choirEngine, 1 }, "Choir Engine",
+                                                               juce::StringArray { "Classic", "Voices" }, 0));
+    p.push_back (std::make_unique<juce::AudioParameterInt>    (juce::ParameterID { voiceSingers, 1 }, "Voices Singers", 1, dsp::VoicesNote::kMaxSingers, 4));
+    addFloat (voiceEffort, "Voices Effort", Range (0.0f, 1.0f), 0.5f, named ({ { 0.15f, "Whisper" }, { 0.38f, "Soft" }, { 0.62f, "Sung" }, { 0.85f, "Strong" }, { 1.0f, "Shout" } }));
+    addFloat (voiceBreath, "Voices Breath", Range (0.0f, 1.0f), 0.3f, percent());
+    addFloat (voiceHuman,  "Voices Human",  Range (0.0f, 1.0f), 0.5f, named ({ { 0.2f, "Tight" }, { 0.6f, "Choir" }, { 0.85f, "Loose" }, { 1.0f, "Crowd" } }));
+    addFloat (voiceSize,   "Voices Size",   Range (-1.0f, 1.0f), 0.0f, named ({ { -0.6f, "Giants" }, { -0.2f, "Men" }, { 0.2f, "Mixed" }, { 0.6f, "Women" }, { 1.0f, "Children" } }));
+    {
+        juce::StringArray consonants;
+        for (auto* n : dsp::kConsonantNames) consonants.add (n);
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { voiceConsonant, 1 }, "Voices Consonant", consonants, 0));
+    }
+    addFloat (voiceConStrength, "Voices Consonant Strength", Range (0.0f, 1.0f), 0.7f, percent());
+
     return { p.begin(), p.end() };
 }
 
@@ -375,6 +390,10 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     strSection = get (s, ParamIDs::strSection); strBow = get (s, ParamIDs::strBow);
     strBody = get (s, ParamIDs::strBody);       strBright = get (s, ParamIDs::strBright);
     strSize = get (s, ParamIDs::strSize);       strVibrato = get (s, ParamIDs::strVibrato);
+    choirEngine = get (s, ParamIDs::choirEngine);     voiceSingers = get (s, ParamIDs::voiceSingers);
+    voiceEffort = get (s, ParamIDs::voiceEffort);     voiceBreath = get (s, ParamIDs::voiceBreath);
+    voiceHuman = get (s, ParamIDs::voiceHuman);       voiceSize = get (s, ParamIDs::voiceSize);
+    voiceConsonant = get (s, ParamIDs::voiceConsonant); voiceConStrength = get (s, ParamIDs::voiceConStrength);
     for (int e = 0; e < 3; ++e)
         for (int g = 0; g < 3; ++g)
             envCurve[(size_t) e][(size_t) g] = get (s, ParamIDs::envCurve (e, g));
@@ -500,6 +519,14 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.choirToneHz     = choirTone->load();
     L.vowelEnvSource  = choice (vowelEnvSrc);
     L.vowelEnvAmount  = vowelEnvAmt->load();
+    L.choirEngine     = juce::jlimit (0, 1, choice (choirEngine));
+    L.voiceSingers    = juce::jlimit (1, dsp::VoicesNote::kMaxSingers, choice (voiceSingers));
+    L.voiceEffort     = voiceEffort->load();
+    L.voiceBreath     = voiceBreath->load();
+    L.voiceHuman      = voiceHuman->load();
+    L.voiceSize       = voiceSize->load();
+    L.voiceConsonant  = juce::jlimit (0, dsp::kNumConsonants - 1, choice (voiceConsonant));
+    L.voiceConsonantStrength = voiceConStrength->load();
     L.xyX             = xyX->load();
     L.xyY             = xyY->load();
     e.choirVibratoCents = choirVibrato->load();

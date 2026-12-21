@@ -411,8 +411,9 @@ public:
             // ---- Layer levels from the XY pad -------------------------------------
             const float x = clampf (L.xyX + globalMod[(size_t) ModDest::xyX], 0.0f, 1.0f);
             const float y = clampf (L.xyY + globalMod[(size_t) ModDest::xyY], 0.0f, 1.0f);
-            const float choirTarget   = L.choirOn ? std::sin (y * kPi * 0.5f) : 0.0f;
-            const float stringsTarget = L.choirOn ? std::cos (y * kPi * 0.5f) : 1.0f;   // 0.4.1: all the way up is the choir alone (0.4.0 kept 15 % strings)
+            const bool  choirLayer    = L.choirOn || L.choirEngine == 1;   // the Voices engine needs no Choir On
+            const float choirTarget   = choirLayer ? std::sin (y * kPi * 0.5f) : 0.0f;
+            const float stringsTarget = choirLayer ? std::cos (y * kPi * 0.5f) : 1.0f;   // 0.4.1: all the way up is the choir alone (0.4.0 kept 15 % strings)
             const float granTarget    = clampf (L.granularMix * std::min (1.0f, 2.0f * x)
                                                 + globalMod[(size_t) ModDest::granularMix], 0.0f, 0.4f);
             sStrings.setTarget (stringsTarget);
@@ -691,8 +692,9 @@ private:
         if (snap)
         {
             const float y = clampf (L.xyY, 0.0f, 1.0f), x = clampf (L.xyX, 0.0f, 1.0f);
-            sChoir.reset (L.choirOn ? std::sin (y * kPi * 0.5f) : 0.0f);
-            sStrings.reset (L.choirOn ? std::cos (y * kPi * 0.5f) : 1.0f);
+            const bool choirLayer = L.choirOn || L.choirEngine == 1;
+            sChoir.reset (choirLayer ? std::sin (y * kPi * 0.5f) : 0.0f);
+            sStrings.reset (choirLayer ? std::cos (y * kPi * 0.5f) : 1.0f);
             sGranSend.reset (clampf (L.granularMix * std::min (1.0f, 2.0f * x), 0.0f, 0.4f));
             ensemble.setParameters (targets.ensemble, true);
             choirEnsemble.setParameters (targets.ensemble, true);

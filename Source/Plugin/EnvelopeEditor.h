@@ -24,6 +24,8 @@
 */
 #pragma once
 
+#include <array>
+
 #include "PluginProcessor.h"
 #include "Widgets.h"
 
@@ -70,13 +72,23 @@ public:
     void resized() override;
 
     class Picture;
+    class VoicePicture;
 
 private:
     void timerCallback() override;
+    void showVoices (bool voices);
 
     APVTS& state;
+    std::array<juce::TextButton, 2> tabs;            // STRINGS | VOICES: which controls are shown
     std::unique_ptr<Picture> picture;
     std::vector<std::unique_ptr<Knob>> knobs;
+    // The Voices engine's side of the panel
+    juce::TextButton engineButton;                   // plays the Voices engine in place of the classic choir
+    std::unique_ptr<ChoiceBox> consonant;
+    std::unique_ptr<VoicePicture> voicePicture;
+    std::vector<std::unique_ptr<Knob>> voiceKnobs;
+    bool voicesShown = false;
+    int lastEngine = -1;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (StringsPanel)
 };

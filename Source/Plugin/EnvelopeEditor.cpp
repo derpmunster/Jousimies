@@ -655,8 +655,104 @@ private:
     float lastSum = -1.0f;
 };
 
+/** The vowel as the Voices engine's throats shape it: the formants from 100 Hz to 6 kHz. */
+class StringsPanel::VoicePicture : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    explicit VoicePicture (APVTS& s) : state (s)
+    {
+        setTooltip ("The singers' throats: the humps are the formants of the vowel (Vowel A, Vowel B and Vowel Morph in the Choir panel), and Size moves them all");
+        for (auto* id : { ParamIDs::vowelA, ParamIDs::vowelB, ParamIDs::vowelMorph, ParamIDs::voiceSize, ParamIDs::voiceSingers, ParamIDs::choirEngine, ParamIDs::voiceConsonant })
+            watched.push_back (state.getParameter (id));
+    }
+
+    void tick()
+    {
+        float sum = 0.0f;
+        for (auto* p : watched) sum = sum * 1.618f + p->getValue();
+        if (std::abs (sum - lastSum) > 1.0e-7f) { lastSum = sum; repaint(); }
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        const auto all = getLocalBounds().toFloat();
+        g.setColour (Colours::background);
+        g.fillRoundedRectangle (all, 4.0f);
+        g.setColour (Colours::panelEdge);
+        g.drawRoundedRectangle (all.reduced (0.5f), 4.0f, 1.0f);
+
+        const auto plot = all.reduced (8.0f, 6.0f).withTrimmedBottom (12.0f);
+        const float lo = 100.0f, hi = 6000.0f, top = 24.0f, bottom = -48.0f;   // dB
+        const auto xOf = [&] (float hz) { return plot.getX() + plot.getWidth() * std::log (hz / lo) / std::log (hi / lo); };
+        const auto yOf = [&] (float db) { return plot.getY() + (top - juce::jlimit (bottom, top, db)) / (top - bottom) * plot.getHeight(); };
+
+        g.setFont (Fonts::text (10.0f));
+        for (float hz : { 200.0f, 500.0f, 1000.0f, 2000.0f, 4000.0f })
+        {
+            g.setColour (Colours::panelEdge.withAlpha (0.5f));
+            g.drawVerticalLine (juce::roundToInt (xOf (hz)), plot.getY(), plot.getBottom());
+            g.setColour (Colours::dimText.withAlpha (0.8f));
+            g.drawText (hz < 1000.0f ? juce::String ((int) hz) : juce::String ((int) (hz / 1000.0f)) + "k",
+                        juce::Rectangle<float> (xOf (hz) - 16.0f, plot.getBottom() + 1.0f, 32.0f, 11.0f).toNearestInt(), juce::Justification::centred);
+        }
+
+        const auto choice = [&] (const char* id) { return juce::roundToInt (state.getRawParameterValue (id)->load()); };
+        const auto a = (dsp::Vowel) choice (ParamIDs::vowelA), b = (dsp::Vowel) choice (ParamIDs::vowelB);
+        const float morph = state.getRawParameterValue (ParamIDs::vowelMorph)->load();
+        const float size  = state.getRawParameterValue (ParamIDs::voiceSize)->load();
+        const bool  on    = choice (ParamIDs::choirEngine) == 1;
+        const auto colour = on ? Colours::gold : Colours::dimText;
+
+        juce::Path curve;
+        const int steps = (int) plot.getWidth() / 2;
+        for (int i = 0; i <= steps; ++i)
+        {
+            const float hz = lo * std::pow (hi / lo, (float) i / (float) steps);
+            const float y = yOf (dsp::throatResponseDb (a, b, morph, 0.5f + 0.5f * size, std::exp2 (size * 0.2f), hz));
+            if (i == 0) curve.startNewSubPath (plot.getX(), y); else curve.lineTo (xOf (hz), y);
+        }
+        juce::Path fill (curve);
+        fill.lineTo (plot.getRight(), plot.getBottom());
+        fill.lineTo (plot.getX(), plot.getBottom());
+        fill.closeSubPath();
+        g.setGradientFill (juce::ColourGradient (colour.withAlpha (0.25f), 0.0f, plot.getY(), colour.withAlpha (0.02f), 0.0f, plot.getBottom(), false));
+        g.fillPath (fill);
+        g.setColour (colour);
+        g.strokePath (curve, juce::PathStrokeType (1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+        const int singers = choice (ParamIDs::voiceSingers), con = choice (ParamIDs::voiceConsonant);
+        juce::String word = con > 0 ? juce::String (dsp::kConsonantNames[juce::jlimit (0, dsp::kNumConsonants - 1, con)]).toUpperCase() + " + " : juce::String();
+        word << dsp::kVowelNames[juce::jlimit (0, dsp::kNumVowels - 1, (int) a)];
+        if (a != b) word << " > " << dsp::kVowelNames[juce::jlimit (0, dsp::kNumVowels - 1, (int) b)];
+        g.setFont (captionFont (10.0f, true));
+        g.setColour (Colours::text.withAlpha (0.85f));
+        g.drawText (word, plot.withHeight (12.0f).toNearestInt(), juce::Justification::topLeft);
+        g.drawText (juce::String (singers) + (singers == 1 ? " SINGER A NOTE" : " SINGERS A NOTE"), plot.withHeight (12.0f).toNearestInt(), juce::Justification::topRight);
+    }
+
+private:
+    APVTS& state;
+    std::vector<juce::RangedAudioParameter*> watched;
+    float lastSum = -1.0f;
+};
+
 StringsPanel::StringsPanel (JousimiesProcessor& p) : state (p.getState())
 {
+    const char* const tabNames[] = { "STRINGS", "VOICES" };
+    const char* const tabTips[] = { "The string instrument: players, bow, body",
+                                    "The Voices engine: singers on every note, in place of the classic choir" };
+    for (int i = 0; i < 2; ++i)
+    {
+        auto& b = tabs[(size_t) i];
+        b.setButtonText (tabNames[i]);
+        b.setTooltip (tabTips[i]);
+        b.setClickingTogglesState (true);
+        b.setRadioGroupId (0xE2F1);
+        b.setConnectedEdges (i == 0 ? juce::Button::ConnectedOnRight : juce::Button::ConnectedOnLeft);
+        b.onClick = [this, i] { if (tabs[(size_t) i].getToggleState()) showVoices (i == 1); };
+        addAndMakeVisible (b);
+    }
+
     picture = std::make_unique<Picture> (state);
     addAndMakeVisible (*picture);
 
@@ -673,21 +769,104 @@ StringsPanel::StringsPanel (JousimiesProcessor& p) : state (p.getState())
         knobs.back()->setTooltip (tip);
         addAndMakeVisible (*knobs.back());
     }
+
+    // ---- Voices --------------------------------------------------------------------
+    engineButton.setTooltip ("Voices engine on: every note is sung by its own singers, and the XY pad goes from strings (bottom) to voices (top). Off: the classic string-machine choir");
+    engineButton.onClick = [this]
+    {
+        auto set = [this] (const char* id, float value01)
+        {
+            if (auto* prm = state.getParameter (id)) { prm->beginChangeGesture(); prm->setValueNotifyingHost (value01); prm->endChangeGesture(); }
+        };
+        const bool turnOn = state.getRawParameterValue (ParamIDs::choirEngine)->load() < 0.5f;
+        // From a sound without a choir, the voices take over from the strings: the pad goes to the top.
+        if (turnOn && state.getRawParameterValue (ParamIDs::choirOn)->load() < 0.5f) set (ParamIDs::xyY, 1.0f);
+        set (ParamIDs::choirEngine, turnOn ? 1.0f : 0.0f);
+    };
+    addChildComponent (engineButton);
+    consonant = std::make_unique<ChoiceBox> (state, ParamIDs::voiceConsonant, "Starts with");
+    consonant->setTooltip ("A consonant at the start of every note: D and a short O make \"Doh\", H and E to I \"Hey\". Strength sets how hard it is spoken");
+    addChildComponent (*consonant);
+    voicePicture = std::make_unique<VoicePicture> (state);
+    addChildComponent (*voicePicture);
+
+    const std::tuple<const char*, const char*, const char*> voiceControls[] = {
+        { ParamIDs::voiceSingers, "Singers",  "How many singers share a note, from a solo voice to six. Each has their own tuning, vibrato and timing" },
+        { ParamIDs::voiceEffort,  "Effort",   "How hard they sing: from a breathy whisper to a pressed, bright shout. Playing harder adds effort too" },
+        { ParamIDs::voiceBreath,  "Breath",   "Air in the voice, and a little more of it at the start of every note" },
+        { ParamIDs::voiceHuman,   "Human",    "How loose the group is: tuning between the singers, who comes in early or late, and the scoop up into a note" },
+        { ParamIDs::voiceSize,    "Size",     "The size of the singers' throats: large and dark, men, mixed, women, children. The voices also change by themselves along the keyboard" },
+        { ParamIDs::voiceConStrength, "Strength", "How hard the consonant chosen under \"Starts with\" is spoken" } };
+    for (auto& [id, name, tip] : voiceControls)
+    {
+        voiceKnobs.push_back (std::make_unique<Knob> (state, id, name, true));
+        voiceKnobs.back()->setTooltip (tip);
+        addChildComponent (*voiceKnobs.back());
+    }
+
+    tabs[0].setToggleState (true, juce::dontSendNotification);
+    timerCallback();
     startTimerHz (20);
 }
 
 StringsPanel::~StringsPanel() { stopTimer(); }
 
+void StringsPanel::showVoices (bool voices)
+{
+    voicesShown = voices;
+    tabs[voices ? 1 : 0].setToggleState (true, juce::dontSendNotification);
+    picture->setVisible (! voices);
+    for (auto& k : knobs) k->setVisible (! voices);
+    engineButton.setVisible (voices);
+    consonant->setVisible (voices);
+    voicePicture->setVisible (voices);
+    for (auto& k : voiceKnobs) k->setVisible (voices);
+}
+
 void StringsPanel::resized()
 {
     auto r = getLocalBounds();
-    picture->setBounds (r.removeFromTop (juce::jmax (70, r.getHeight() - 2 * 112 - 8)));
-    r.removeFromTop (8);
-    const int rowH = r.getHeight() / 2, w = r.getWidth() / 3;
+    {
+        auto row = r.removeFromTop (22);
+        tabs[0].setBounds (row.removeFromLeft (row.getWidth() / 2));
+        tabs[1].setBounds (row);
+        r.removeFromTop (6);
+    }
+    auto knobArea = r.removeFromBottom (2 * 104);
+    r.removeFromBottom (6);
+
+    picture->setBounds (r);
+    {
+        auto v = r;
+        auto row = v.removeFromTop (38);
+        consonant->setBounds (row.removeFromRight (116));
+        row.removeFromRight (8);
+        engineButton.setBounds (row.withSizeKeepingCentre (row.getWidth(), 26));
+        v.removeFromTop (6);
+        voicePicture->setBounds (v);
+    }
+
+    const int rowH = knobArea.getHeight() / 2, w = knobArea.getWidth() / 3;
     for (size_t i = 0; i < knobs.size(); ++i)
-        knobs[i]->setBounds (r.getX() + (int) (i % 3) * w, r.getY() + (int) (i / 3) * rowH, w, rowH);
+    {
+        const juce::Rectangle<int> cell (knobArea.getX() + (int) (i % 3) * w, knobArea.getY() + (int) (i / 3) * rowH, w, rowH);
+        knobs[i]->setBounds (cell);
+        voiceKnobs[i]->setBounds (cell);
+    }
 }
 
-void StringsPanel::timerCallback() { picture->tick(); }
+void StringsPanel::timerCallback()
+{
+    const int engine = juce::roundToInt (state.getRawParameterValue (ParamIDs::choirEngine)->load());
+    if (engine != lastEngine)   // a preset or the host changed it: show the side that plays
+    {
+        lastEngine = engine;
+        engineButton.setButtonText (engine == 1 ? "VOICES ENGINE: ON" : "VOICES ENGINE: OFF");
+        engineButton.setToggleState (engine == 1, juce::dontSendNotification);
+        showVoices (engine == 1);
+    }
+    picture->tick();
+    voicePicture->tick();
+}
 
 } // namespace jousimies
