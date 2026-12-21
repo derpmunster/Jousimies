@@ -87,9 +87,9 @@ struct ConsonantShape
 
 inline constexpr ConsonantShape kConsonants[kNumConsonants] = {
     { 0.0f,   0.0f, 1.0f, 0.0f, 1000.0f, 1.0f, 0.0f, 0.0f, 0.0f,   { 0, 0, 0 },          0.0f, 0.03f  },   // none
-    { 0.03f, 0.35f, 0.12f, 0.1f, 3000.0f, 0.9f, 0.0f, 0.0f, 0.0f,   { 190, 1750, 2700 },  0.75f, 0.022f },  // D
-    { 0.03f, 0.35f, 0.12f, 0.08f,  900.0f, 0.8f, 0.0f, 0.0f, 0.0f,   { 190,  850, 2200 },  0.8f, 0.02f  },   // B
-    { 0.032f, 0.35f, 0.12f, 0.1f, 2000.0f, 1.4f, 0.0f, 0.0f, 0.0f,   { 190, 2100, 2350 },  0.7f, 0.028f },   // G
+    { 0.03f, 0.35f, 0.12f, 0.035f, 2600.0f, 0.9f, 0.0f, 0.0f, 0.0f,   { 190, 1750, 2700 },  0.75f, 0.022f },  // D
+    { 0.03f, 0.35f, 0.12f, 0.03f,  900.0f, 0.8f, 0.0f, 0.0f, 0.0f,   { 190,  850, 2200 },  0.8f, 0.02f  },   // B
+    { 0.032f, 0.35f, 0.12f, 0.035f, 2000.0f, 1.4f, 0.0f, 0.0f, 0.0f,   { 190, 2100, 2350 },  0.7f, 0.028f },   // G
     { 0.006f, 0.0f, 0.0f, 0.7f, 4000.0f, 1.0f, 0.0f, 0.0f, 0.05f,  { 250, 1750, 2700 },  0.6f, 0.022f },   // T
     { 0.006f, 0.0f, 0.0f, 0.7f, 2100.0f, 1.8f, 0.0f, 0.0f, 0.06f,  { 250, 2100, 2350 },  0.6f, 0.028f },   // K
     { 0.006f, 0.0f, 0.0f, 0.5f,  900.0f, 0.8f, 0.0f, 0.0f, 0.045f, { 250,  850, 2200 },  0.6f, 0.02f  },   // P
@@ -301,7 +301,7 @@ public:
                                          breathBoost = con.breathInHold * strength; hissTarget = con.hiss * strength; }
             else if (opened < asp)     { voiceTarget = clampf (opened / asp - 0.5f, 0.0f, 1.0f) * 2.0f; breathBoost = (1.0f - opened / asp) * strength; }
             // B D G: as the mouth opens, a puff of breath comes out with the voice
-            else if (con.burst > 0.0f && opened < 0.15f) breathBoost = 0.14f * strength * std::exp (-opened / 0.025f);
+            else if (con.burst > 0.0f && opened < 0.15f) breathBoost = 0.04f * strength * std::exp (-opened / 0.02f);
             // the burst: at the moment the mouth opens
             if (opened >= 0.0f && before - hold < 0.0f) burstTarget = con.burst * strength;
             mouthNoise.set (sr, con.noiseHz, con.noiseQ);
@@ -429,7 +429,7 @@ public:
             tiltOf[i]  = clampf (tiltA * (1.0f + 0.18f * moved + 0.1f * mouth) * (1.0f - 0.45f * gathering) * (1.0f - 0.4f * letGo), 0.001f, 0.99f);
             // More air where the folds are open: at the start, at the end, and a little with every
             // swing of the vibrato (the breath pushes it), which ties the air to the voice.
-            breathOf[i] = (0.75f + 0.6f * woman) * (1.0f + 1.5f * gathering + 2.0f * letGo) * (1.0f + 0.35f * moved);
+            breathOf[i] = (0.75f + 0.6f * woman) * (1.0f + 1.5f * gathering + (strength > 0.0f ? 0.3f : 1.2f) * letGo) * (1.0f + 0.35f * moved);
 
             const float onsetTarget = since >= 0.0f ? 1.0f : 0.0f;
             s.onset += (onsetTarget - s.onset) * (1.0f - std::exp (-dt / (strength > 0.0f ? 0.008f : 0.012f + 0.03f * (1.0f - effort))));
