@@ -5,6 +5,7 @@ name: build
 # Download the result from the run's page, under "Artifacts" (Jousimies-<version>-Windows).
 # A tag that starts with "v" (v0.4.0) also publishes that zip as a GitHub Release, with
 # docs/RELEASE_NOTES.md as its text; a tag with a hyphen (v0.3.9-test) is marked as a pre-release.
+# A release drafted by hand on GitHub's Releases page (which makes the tag) gets the zip added to it.
 on:
   push:
   workflow_dispatch:
@@ -57,7 +58,16 @@ jobs:
           $version = $tag.TrimStart('v')
           if ($tag -match '-') { $title = "Jousimies $($version.Split('-')[0]) (test build)"; $kind = '--prerelease' }
           else                 { $title = "Jousimies $version";                               $kind = '--latest' }
-          gh release create $tag "$env:NAME.zip" --verify-tag --title $title --notes-file docs/RELEASE_NOTES.md $kind
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            # The release was made by hand on GitHub's Releases page: add the zip, and the notes if it has none.
+            gh release upload $tag "$env:NAME.zip" --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $body = gh release view $tag --json body --jq .body
+            if ([string]::IsNullOrWhiteSpace($body)) { gh release edit $tag --notes-file docs/RELEASE_NOTES.md }
+          } else {
+            gh release create $tag "$env:NAME.zip" --verify-tag --title $title --notes-file docs/RELEASE_NOTES.md $kind
+          }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         if: always()
