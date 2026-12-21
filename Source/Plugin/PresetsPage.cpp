@@ -42,10 +42,14 @@ namespace
 class PresetsPage::TagList : public juce::Component, private juce::ListBoxModel
 {
 public:
+    static constexpr int kRow = 24;
+    /** The height that shows "All" and this many tags without scrolling. */
+    static constexpr int heightFor (int numTags) { return 21 + (1 + numTags) * kRow + 2; }
+
     explicit TagList (const juce::String& titleText) : title (titleText)
     {
         box.setModel (this);
-        box.setRowHeight (25);
+        box.setRowHeight (kRow);
         box.setColour (juce::ListBox::backgroundColourId, Colours::background);
         box.setColour (juce::ListBox::outlineColourId, Colours::panelEdge);
         box.setOutlineThickness (1);
@@ -717,7 +721,7 @@ void PresetsPage::resized()
         row.removeFromLeft (6);
         clearFilters.setBounds (row);
         c.removeFromTop (8);
-        const int heights[] = { 21 + 10 * 25 + 2, 21 + 6 * 25 + 2, 21 + 5 * 25 + 2, 0 };
+        const int heights[] = { TagList::heightFor (10), TagList::heightFor (5), TagList::heightFor (4), 0 };   // the factory's categories, genres, characters; packs take the rest
         for (size_t i = 0; i < tags.size(); ++i)
         {
             tags[i]->setBounds (i + 1 < tags.size() ? c.removeFromTop (heights[i]) : c);

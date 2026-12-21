@@ -100,7 +100,7 @@ juce::StringArray PresetManager::valuesOf (int which) const
 {
     // The factory's own come first and in its order, then whatever packs and your presets add.
     static const juce::StringArray known[] = {
-        { "Strings", "Pads", "Choirs", "Brass", "Leads", "Keys & Plucks", "Basses", "Textures", "Rhythmic" },
+        { "Strings", "Acoustic Strings", "Pads", "Choirs", "Brass", "Leads", "Keys & Plucks", "Basses", "Textures", "Rhythmic" },
         { "Trance", "House", "Ambient", "Cinematic", "Pop" },
         { "Classic", "Morphing", "Unique", "Experimental" },
         { "Factory" } };

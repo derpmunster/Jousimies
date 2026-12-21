@@ -43,7 +43,7 @@
 
 #include "../Source/DSP/JousimiesEngine.h"
 #include "../Source/DSP/BowshotsMidi.h"
-#include "PresetLoader.h"
+#include "PresetStats.h"
 
 #include <algorithm>
 #include <chrono>
@@ -115,6 +115,8 @@ const std::vector<presets::BankPreset>& factoryBank()
     static const auto bank = presets::readBank (std::string (JOUSIMIES_PRESET_DIR) + "/Factory.jbank");
     return bank;
 }
+
+constexpr const char* kAcousticStrings = "Acoustic Strings";   // the category that came after the first 900
 
 /** The presets the tests measure things on: the 0.3 set, kept as it was (Tests/TestPresets.jbank),
     so that voicing the factory presets never moves a test. */
@@ -1025,17 +1027,19 @@ int main (int argc, char** argv)
                 if (! ok) std::printf ("  !! %s is not clean XML, has no category, or its name is taken\n", bp.name.c_str());
                 clean += ok ? 1 : 0;
             }
-            check (clean == (int) bank.size() && bank.size() == 900,
-                   "all " + std::to_string (bank.size()) + " factory presets are clean XML with a category and a name of their own");
+            check (clean == (int) bank.size(), "all " + std::to_string (bank.size()) + " factory presets are clean XML with a category and a name of their own");
 
+            // The first 900, and the Acoustic Strings that follow them (section 25 looks at those).
             std::map<std::string, int> genres, characters;
-            for (const auto& bp : bank) { ++genres[bp.genre]; ++characters[bp.character]; }
-            check (genres.size() == 5 && genres["Trance"] == 180 && genres["House"] == 180 && genres["Ambient"] == 180
+            int first = 0;
+            for (const auto& bp : bank)
+                if (bp.category != kAcousticStrings) { ++first; ++genres[bp.genre]; ++characters[bp.character]; }
+            check (first == 900 && genres.size() == 5 && genres["Trance"] == 180 && genres["House"] == 180 && genres["Ambient"] == 180
                      && genres["Cinematic"] == 180 && genres["Pop"] == 180,
-                   "180 presets for each genre: Trance, House, Ambient, Cinematic, Pop");
+                   "the first 900: 180 presets for each genre, Trance, House, Ambient, Cinematic, Pop");
             check (characters.size() == 4 && characters["Classic"] == 300 && characters["Morphing"] == 300
                      && characters["Unique"] == 150 && characters["Experimental"] == 150,
-                   "a third Classic, a third Morphing, a sixth Unique, a sixth Experimental");
+                   "the first 900: a third Classic, a third Morphing, a sixth Unique, a sixth Experimental");
         }
 
         const int chords[4][4] = { { 48, 51, 55, 60 }, { 44, 48, 51, 56 }, { 51, 55, 58, 63 }, { 46, 50, 53, 58 } };
@@ -2965,6 +2969,61 @@ int main (int argc, char** argv)
             render (*e, 0.5, L, R);
             check (before == 0 && five == 5 && std::abs (cellos - 1.0f) < 0.2f && moved > 0.05f && moved < 0.6f && after == 0 && view.players.load() == 0,
                    "Acoustic: the window is told who plays, on what, and where the bows are");
+        }
+    }
+
+    if (section ("25", "The Acoustic Strings presets"))
+    {
+        const auto& bank = factoryBank();
+
+        // a) They came after the 900, and the 900 are what they were, letter for letter: whoever built a
+        //    song on one of them gets the same sound. (FNV-1a over their text in the bank's order.)
+        {
+            uint64_t hash = 0xcbf29ce484222325ull;
+            size_t first = 0;
+            for (; first < bank.size() && bank[first].category != kAcousticStrings; ++first)
+                for (const char c : bank[first].text) hash = (hash ^ (uint64_t) (unsigned char) c) * 0x100000001b3ull;
+            check (first == 900 && hash == 0xe0ee20000904a6c2ull, "the first 900 factory presets are the old ones, value for value");
+
+            std::map<std::string, int> genres, characters;
+            bool all = true;
+            for (size_t i = first; i < bank.size(); ++i)
+            {
+                ++genres[bank[i].genre]; ++characters[bank[i].character];
+                all = all && bank[i].category == kAcousticStrings && presets::parametersFrom (bank[i].text).layers.stringEngine == 1;
+            }
+            std::printf ("  %d presets:", (int) (bank.size() - first));
+            for (const auto& g : genres) std::printf (" %s %d", g.first.c_str(), g.second);
+            std::printf (";");
+            for (const auto& c : characters) std::printf (" %s %d", c.first.c_str(), c.second);
+            std::printf ("\n");
+            check (all && bank.size() - first == 108 && genres["Trance"] == 21 && genres["House"] == 21 && genres["Ambient"] == 22 && genres["Cinematic"] == 22 && genres["Pop"] == 22,
+                   "108 Acoustic Strings presets follow, all with the Acoustic engine on, spread over the genres");
+        }
+
+        // b) Each of them sounds, stays clear of clipping, and is as loud as the 900: by the measure the
+        //    levelling tool uses, on every core.
+        {
+            std::vector<size_t> ours;
+            for (size_t i = 0; i < bank.size(); ++i) if (bank[i].category == kAcousticStrings) ours.push_back (i);
+            std::vector<presets::Stats> stats (ours.size());
+            std::atomic<size_t> next { 0 };
+            std::vector<std::thread> pool;
+            for (unsigned t = 0; t < std::max (1u, std::thread::hardware_concurrency()); ++t)
+                pool.emplace_back ([&] { for (size_t i = next++; i < ours.size(); i = next++) stats[i] = presets::measure (bank[ours[i]]); });
+            for (auto& t : pool) t.join();
+            int good = 0;
+            double loudest = -200.0, softest = 0.0, peak = -200.0;
+            for (size_t i = 0; i < ours.size(); ++i)
+            {
+                const auto& st = stats[i];
+                const bool ok = st.finite && std::abs (st.loudDb + 20.0) <= 1.0 && st.peakDb < -1.0;
+                if (! ok) std::printf ("  !! %s: loudness %.1f dB, peak %.1f dB\n", bank[ours[i]].name.c_str(), st.loudDb, st.peakDb);
+                good += ok ? 1 : 0;
+                loudest = std::max (loudest, st.loudDb); softest = std::min (softest, st.loudDb); peak = std::max (peak, st.peakDb);
+            }
+            std::printf ("  a held chord: %.1f to %.1f dB, highest peak %.1f dB\n", softest, loudest, peak);
+            check (! ours.empty() && good == (int) ours.size(), "every Acoustic Strings preset sounds, keeps clear of clipping and sits at -20 dB within 1 dB");
         }
     }
 
