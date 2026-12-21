@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The demo reel: 34 factory presets, eight seconds each, one at a time while its knobs move
+"""The demo reel: 35 factory presets, eight seconds each, one at a time while its knobs move
 (filter, XY pad, vowels, the Strings panel, envelopes, effects, per-note slides and pressure),
 each ringing out under the next. Every sound is Jousimies itself; nothing is added but level.
 
@@ -161,6 +161,7 @@ PLAN = [   # recipe, genre, character, playing, moves
     ("str_tremolo", "Cinematic", "Classic", lambda g, p: chords(g, p), [open_filter, reverb_grows]),
     ("str_swell", "Ambient", "Morphing", lambda g, p: hold(g, p), [size_shift]),
     ("choir_aah", "Cinematic", "Classic", lambda g, p: chords(g, p), [vowel_walk, wheel_up]),
+    ("choir_ooh", "Pop", "Classic", lambda g, p: chords(g, p), [vowel_walk, reverb_grows]),
     ("choir_boys", "Ambient", "Classic", lambda g, p: chords(g, p, octave=24, wide=False), [air_up, reverb_grows]),
     ("choir_monks", "Cinematic", "Classic", lambda g, p: hold(g, p, octave=0), [vowel_walk, open_filter]),
     ("choir_envelope", "Pop", "Classic", lambda g, p: chords(g, p, length=BAR / 2), [deeper_envelope]),
