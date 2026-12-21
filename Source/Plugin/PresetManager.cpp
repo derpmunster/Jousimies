@@ -16,57 +16,102 @@ PresetManager::PresetManager (juce::AudioProcessorValueTreeState& state) : apvts
     refresh();
 }
 
+void PresetManager::addBank (std::unique_ptr<juce::XmlElement> bank, const juce::String& fallbackName, bool factory)
+{
+    if (bank == nullptr || ! bank->hasTagName ("JousimiesBank"))
+        return;
+
+    const auto pack = factory ? juce::String ("Factory") : bank->getStringAttribute ("name", fallbackName);
+    for (auto* x : bank->getChildWithTagNameIterator ("JousimiesPreset"))
+    {
+        Preset p;
+        p.name        = x->getStringAttribute ("name", "Preset");
+        p.category    = x->getStringAttribute ("category", "Other");
+        p.genre       = x->getStringAttribute ("genre");
+        p.character   = x->getStringAttribute ("character");
+        p.description = x->getStringAttribute ("description");
+        p.pack        = pack;
+        p.xml         = x;
+        p.isFactory   = true;      // part of a bank: cannot be overwritten or deleted from the window
+        presets.add (p);
+    }
+    banks.push_back (std::move (bank));
+}
+
 void PresetManager::refresh()
 {
+    const auto currentKey = juce::isPositiveAndBelow (currentIndex, presets.size()) ? presets[currentIndex].key() : juce::String();
     presets.clear();
+    banks.clear();
 
-    // ---- Factory presets (embedded) ---------------------------------------------
+    // ---- Factory presets (one bank, embedded) ---------------------------------------
     for (int i = 0; i < BinaryData::namedResourceListSize; ++i)
     {
-        const juce::String resourceName (BinaryData::namedResourceList[i]);
-        const juce::String original (BinaryData::originalFilenames[i]);
-        if (! original.endsWithIgnoreCase (".preset"))
+        if (! juce::String (BinaryData::originalFilenames[i]).endsWithIgnoreCase (".jbank"))
             continue;
-
         int size = 0;
-        if (auto* data = BinaryData::getNamedResource (resourceName.toRawUTF8(), size))
+        if (auto* data = BinaryData::getNamedResource (BinaryData::namedResourceList[i], size))
+            addBank (juce::parseXML (juce::String (juce::CharPointer_UTF8 (data), (size_t) size)), "Factory", true);
+    }
+
+    // ---- Expansion packs -------------------------------------------------------------
+    if (getPackFolder().isDirectory())
+    {
+        auto files = getPackFolder().findChildFiles (juce::File::findFiles, false, "*.jbank");
+        files.sort();
+        for (auto& f : files)
+            addBank (juce::parseXML (f), f.getFileNameWithoutExtension(), false);
+    }
+
+    // ---- User presets ------------------------------------------------------------------
+    if (getUserPresetFolder().isDirectory())
+    {
+        auto files = getUserPresetFolder().findChildFiles (juce::File::findFiles, false, "*.preset");
+        files.sort();
+        for (auto& f : files)
         {
-            const juce::String xmlText (juce::CharPointer_UTF8 (data), (size_t) size);
-            if (auto xml = juce::parseXML (xmlText))
-                presets.add ({ xml->getStringAttribute ("name", original.upToLastOccurrenceOf (".", false, false)),
-                               xml->getStringAttribute ("category", "Factory"), xmlText, {}, true });
+            Preset p;
+            p.name = f.getFileNameWithoutExtension();
+            p.category = "User";
+            if (auto x = juce::parseXML (f))
+            {
+                p.category    = x->getStringAttribute ("category", "User");
+                p.genre       = x->getStringAttribute ("genre");
+                p.character   = x->getStringAttribute ("character");
+                p.description = x->getStringAttribute ("description");
+            }
+            p.pack = "User";
+            p.file = f;
+            p.isFactory = false;
+            presets.add (p);
         }
     }
 
-    // Grouped by category, so every heading in the menu appears once. A category sits
-    // where its first preset's "order" puts it; inside a category, presets follow their
-    // own "order". The < > buttons step through the same order as the menu.
-    std::map<juce::String, int> orderOf, categoryRank;
+    favourites.clear();
+    favourites.addLines (getUserFolder().getChildFile ("Favourites.txt").loadFileAsString());
+    favourites.removeEmptyStrings();
+
+    currentIndex = -1;
+    for (int i = 0; i < presets.size() && currentKey.isNotEmpty(); ++i)
+        if (presets[i].key() == currentKey) { currentIndex = i; break; }
+}
+
+juce::StringArray PresetManager::valuesOf (int which) const
+{
+    juce::StringArray out;
     for (const auto& p : presets)
     {
-        int order = 999;
-        if (auto x = juce::parseXML (p.xml)) order = x->getIntAttribute ("order", 999);
-        orderOf[p.name] = order;
-        auto [it, isNew] = categoryRank.emplace (p.category, order);
-        if (! isNew) it->second = std::min (it->second, order);
+        const auto& v = which == 0 ? p.category : which == 1 ? p.genre : which == 2 ? p.character : p.pack;
+        if (v.isNotEmpty()) out.addIfNotAlreadyThere (v);
     }
-    std::stable_sort (presets.begin(), presets.end(), [&] (const Preset& a, const Preset& b)
-    {
-        const int ca = categoryRank[a.category], cb = categoryRank[b.category];
-        if (ca != cb) return ca < cb;
-        if (a.category != b.category) return a.category < b.category;
-        return orderOf[a.name] < orderOf[b.name];
-    });
+    return out;
+}
 
-    // ---- User presets ------------------------------------------------------------
-    auto folder = getUserPresetFolder();
-    if (folder.isDirectory())
-    {
-        auto files = folder.findChildFiles (juce::File::findFiles, false, "*.preset");
-        files.sort();
-        for (auto& f : files)
-            presets.add ({ f.getFileNameWithoutExtension(), "User", {}, f, false });
-    }
+void PresetManager::setFavourite (const Preset& p, bool shouldBe)
+{
+    if (shouldBe) favourites.addIfNotAlreadyThere (p.key()); else favourites.removeString (p.key());
+    if (getUserFolder().createDirectory())
+        getUserFolder().getChildFile ("Favourites.txt").replaceWithText (favourites.joinIntoString ("\n"));
 }
 
 bool PresetManager::loadPreset (int index)
@@ -75,11 +120,17 @@ bool PresetManager::loadPreset (int index)
         return false;
 
     const auto& p = presets.getReference (index);
-    std::unique_ptr<juce::XmlElement> xml = p.isFactory ? juce::parseXML (p.xml) : juce::parseXML (p.file);
+    if (p.xml != nullptr)
+    {
+        if (! loadPresetFromXml (*p.xml)) return false;
+    }
+    else
+    {
+        const auto xml = juce::parseXML (p.file);
+        if (xml == nullptr || ! loadPresetFromXml (*xml)) return false;
+    }
 
-    if (xml == nullptr || ! loadPresetFromXml (*xml))
-        return false;
-
+    currentFileName.clear();
     currentIndex = index;
     return true;
 }
@@ -92,22 +143,20 @@ bool PresetManager::loadPresetFromXml (const juce::XmlElement& xml)
     // FX order (not a parameter): missing in older presets -> the default order.
     apvts.state.setProperty ("fxOrder", xml.getIntAttribute ("fxOrder", (int) dsp::fx::packOrder (dsp::fx::kFxDefault)), nullptr);
 
+    std::map<juce::String, double> values;
+    for (auto* child : xml.getChildWithTagNameIterator ("Param"))
+        values[child->getStringAttribute ("id")] = child->getDoubleAttribute ("value");
+
     for (auto* param : apvts.processor.getParameters())
     {
         auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (param);
         if (ranged == nullptr)
             continue;
 
-        float normalised = ranged->getDefaultValue();
-
-        for (auto* child : xml.getChildWithTagNameIterator ("Param"))
-        {
-            if (child->getStringAttribute ("id") == ranged->getParameterID())
-            {
-                normalised = ranged->convertTo0to1 ((float) child->getDoubleAttribute ("value"));
-                break;
-            }
-        }
+        const auto it = values.find (ranged->getParameterID());
+        const float normalised = it != values.end() ? ranged->convertTo0to1 ((float) it->second) : ranged->getDefaultValue();
+        if (std::abs (normalised - ranged->getValue()) < 1.0e-7f)
+            continue;
 
         ranged->beginChangeGesture();
         ranged->setValueNotifyingHost (normalised);
@@ -117,11 +166,14 @@ bool PresetManager::loadPresetFromXml (const juce::XmlElement& xml)
     return true;
 }
 
-std::unique_ptr<juce::XmlElement> PresetManager::createPresetXml (const juce::String& name) const
+std::unique_ptr<juce::XmlElement> PresetManager::createPresetXml (const Info& info) const
 {
     auto xml = std::make_unique<juce::XmlElement> ("JousimiesPreset");
-    xml->setAttribute ("name", name);
-    xml->setAttribute ("category", "User");
+    xml->setAttribute ("name", info.name);
+    xml->setAttribute ("category", info.category.isNotEmpty() ? info.category : juce::String ("User"));
+    if (info.genre.isNotEmpty())       xml->setAttribute ("genre", info.genre);
+    if (info.character.isNotEmpty())   xml->setAttribute ("character", info.character);
+    if (info.description.isNotEmpty()) xml->setAttribute ("description", info.description);
     xml->setAttribute ("version", 1);
     xml->setAttribute ("fxOrder", (int) apvts.state.getProperty ("fxOrder", (int) dsp::fx::packOrder (dsp::fx::kFxDefault)));
 
@@ -137,9 +189,11 @@ std::unique_ptr<juce::XmlElement> PresetManager::createPresetXml (const juce::St
     return xml;
 }
 
-bool PresetManager::saveUserPreset (const juce::String& name)
+bool PresetManager::saveUserPreset (const Info& given)
 {
-    const auto safeName = juce::File::createLegalFileName (name.trim());
+    Info info = given;
+    info.name = info.name.trim();
+    const auto safeName = juce::File::createLegalFileName (info.name);
     if (safeName.isEmpty())
         return false;
 
@@ -148,25 +202,86 @@ bool PresetManager::saveUserPreset (const juce::String& name)
         return false;
 
     auto file = folder.getChildFile (safeName + ".preset");
-    if (! createPresetXml (name.trim())->writeTo (file))
+    if (! createPresetXml (info)->writeTo (file))
         return false;
 
     refresh();
     for (int i = 0; i < presets.size(); ++i)
         if (! presets[i].isFactory && presets[i].file == file)
             currentIndex = i;
+    currentFileName.clear();
     return true;
+}
+
+bool PresetManager::savePresetFile (const juce::File& file, const Info& info) const
+{
+    return createPresetXml (info)->writeTo (file.withFileExtension ("preset"));
+}
+
+bool PresetManager::loadPresetFile (const juce::File& file)
+{
+    const auto xml = juce::parseXML (file);
+    if (xml == nullptr || ! loadPresetFromXml (*xml))
+        return false;
+    currentIndex = -1;
+    currentFileName = xml->getStringAttribute ("name", file.getFileNameWithoutExtension());
+    return true;
+}
+
+bool PresetManager::deleteUserPreset (int index)
+{
+    if (! juce::isPositiveAndBelow (index, presets.size()) || presets[index].isFactory)
+        return false;
+    const bool ok = presets[index].file.moveToTrash() || presets[index].file.deleteFile();
+    refresh();
+    return ok;
+}
+
+int PresetManager::importPack (const juce::File& bankFile)
+{
+    const auto xml = juce::parseXML (bankFile);
+    if (xml == nullptr || ! xml->hasTagName ("JousimiesBank"))
+        return 0;
+    const int count = xml->getNumChildElements();
+    if (count == 0 || ! getPackFolder().createDirectory())
+        return 0;
+    const auto target = getPackFolder().getChildFile (bankFile.getFileNameWithoutExtension() + ".jbank");
+    if (target != bankFile && ! bankFile.copyFileTo (target))
+        return 0;
+    refresh();
+    return count;
+}
+
+bool PresetManager::exportUserPack (const juce::File& bankFile, const juce::String& packName) const
+{
+    juce::XmlElement bank ("JousimiesBank");
+    bank.setAttribute ("name", packName);
+    bank.setAttribute ("version", 1);
+    for (const auto& p : presets)
+        if (! p.isFactory)
+            if (auto x = juce::parseXML (p.file))
+                if (x->hasTagName ("JousimiesPreset"))
+                    bank.addChildElement (x.release());
+    return bank.getNumChildElements() > 0 && bank.writeTo (bankFile.withFileExtension ("jbank"));
 }
 
 juce::String PresetManager::getCurrentName() const
 {
-    return juce::isPositiveAndBelow (currentIndex, presets.size()) ? presets[currentIndex].name : juce::String ("Init");
+    if (juce::isPositiveAndBelow (currentIndex, presets.size())) return presets[currentIndex].name;
+    return currentFileName.isNotEmpty() ? currentFileName : juce::String ("Init");
 }
 
-juce::File PresetManager::getUserPresetFolder()
+PresetManager::Info PresetManager::getCurrentInfo() const
 {
-    return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
-               .getChildFile ("Jousimies").getChildFile ("Presets");
+    if (! juce::isPositiveAndBelow (currentIndex, presets.size()))
+        return { getCurrentName(), "User", {}, {}, {} };
+    const auto& p = presets.getReference (currentIndex);
+    return { p.name, p.category, p.genre, p.character, p.description };
+}
+
+juce::File PresetManager::getUserFolder()
+{
+    return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Jousimies");
 }
 
 } // namespace jousimies

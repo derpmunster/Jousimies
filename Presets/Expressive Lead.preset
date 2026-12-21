@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Expressive Lead" category="Brass &amp; Leads" order="12" version="1"
+<JousimiesPreset name="Expressive Lead" category="Brass &amp; Leads" genre="Trance" character="Classic" order="12" version="1"
                  description="A singing lead for single lines. Made for slides and per-note pitch in FL Studio: pressure (Mod Y) adds vibrato and brightness, Mod X opens the filter.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.35"/>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Angel Choir" category="Choir" order="13" version="1"
+<JousimiesPreset name="Angel Choir" category="Choir" genre="Cinematic" character="Morphing" order="13" version="1"
                  description="Bright choir drifting between E and A, airy breath, shimmer grains an octave up, a big hall.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.1"/>

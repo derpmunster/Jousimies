@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Analog Choir Pad" category="Choir" order="3" version="1"
+<JousimiesPreset name="Analog Choir Pad" category="Choir" genre="Ambient" character="Morphing" order="3" version="1"
                  description="Formant choir morphing A to O, slow attack, heavy ensemble. Push the XY pad down for strings.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.2"/>

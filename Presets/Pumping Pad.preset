@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Pumping Pad" category="Pads" order="17" version="1"
+<JousimiesPreset name="Pumping Pad" category="Pads" genre="House" character="Classic" order="17" version="1"
                  description="A dance pad that ducks on every beat (the trance gate at 1/4 with a slow attack), synced to the host tempo.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.3"/>

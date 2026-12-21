@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Omni Strings 79" category="Strings" order="6" version="1"
+<JousimiesPreset name="Omni Strings 79" category="Strings" genre="Pop" character="Classic" order="6" version="1"
                  description="Bright, busy string ensemble in the spirit of the late-70s polyphonic string machines: fast ensemble, open filter, short room.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.15"/>

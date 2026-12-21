@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Phased Strings 76" category="Strings" order="10" version="1"
+<JousimiesPreset name="Phased Strings 76" category="Strings" genre="Pop" character="Classic" order="10" version="1"
                  description="The classic string machine through a slow, deep phaser - the sweeping sound of late-70s electronic albums.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.2"/>

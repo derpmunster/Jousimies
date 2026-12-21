@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Cello Section" category="Strings" order="8" version="1"
+<JousimiesPreset name="Cello Section" category="Strings" genre="Cinematic" character="Classic" order="8" version="1"
                  description="Low, dark section strings with a bowed attack. Velocity is the bow pressure, the mod wheel opens the filter, aftertouch adds vibrato.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.45"/>

@@ -153,14 +153,38 @@ P["Pumping Pad"] = dict(order=17, category="Pads", desc="A dance pad that ducks 
    gateOn=1, gateDiv=0, gateSteps=4, gateDepth=0.75, gateLength=0.85, gateSwing=0.0, gateAttack=100.0, gateRelease=40.0,
    **{f"gateStep{i+1}": 1 for i in range(16)},
    fxCompOn=1, **GLUE, **delay(2, 0.3, 0.12, route=0, filt=3, cut=500), **reverb(0.2, 0.6, 2.5, 0.5, 0.2)))
-for name, d in P.items():
+# What each preset is filed under in the browser, besides its category.
+TAGS = {"Solina Strings 77": ("Pop", "Classic"), "Vapor Strings": ("Ambient", "Unique"), "Analog Choir Pad": ("Ambient", "Morphing"),
+        "Glass Pad": ("Ambient", "Unique"), "Dark Choir": ("Cinematic", "Morphing"), "Omni Strings 79": ("Pop", "Classic"),
+        "Synthex Silk": ("Pop", "Classic"), "Cello Section": ("Cinematic", "Classic"), "Pizzicato Machine": ("Pop", "Classic"),
+        "Phased Strings 76": ("Pop", "Classic"), "Analog Brass Swell": ("Cinematic", "Classic"), "Expressive Lead": ("Trance", "Classic"),
+        "Angel Choir": ("Cinematic", "Morphing"), "Monk Drone": ("Ambient", "Experimental"), "Frozen Cathedral": ("Ambient", "Experimental"),
+        "Worn Tape Pad": ("Ambient", "Unique"), "Pumping Pad": ("House", "Classic")}
+
+def preset_xml(name, d, indent=""):
     vals = dict(base); vals.update(d["p"])
-    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
-             '<!-- Jousimies factory preset. Freeware - free to use, free to share. -->',
-             f'<JousimiesPreset name="{attr(name)}" category="{attr(d["category"])}" order="{d["order"]}" version="1"' + (f' fxOrder="{d["order_fx"]}"' if "order_fx" in d else ''),
-             f'                 description="{attr(d["desc"])}">']
+    genre, character = TAGS.get(name, ("", ""))
+    head = f'{indent}<JousimiesPreset name="{attr(name)}" category="{attr(d["category"])}"'
+    if genre:     head += f' genre="{attr(genre)}"'
+    if character: head += f' character="{attr(character)}"'
+    head += f' order="{d["order"]}" version="1"' + (f' fxOrder="{d["order_fx"]}"' if "order_fx" in d else '')
+    lines = [head, f'{indent}                 description="{attr(d["desc"])}">']
     for k, v in vals.items():
-        lines.append(f'  <Param id="{k}" value="{v}"/>')
-    lines.append('</JousimiesPreset>')
+        lines.append(f'{indent}  <Param id="{k}" value="{v}"/>')
+    lines.append(f'{indent}</JousimiesPreset>')
+    return lines
+
+for name, d in P.items():
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<!-- Jousimies factory preset. Freeware - free to use, free to share. -->'] + preset_xml(name, d)
     open(os.path.join(out, f"{name}.preset"), "w").write("\n".join(lines) + "\n")
+
+# The bank that is compiled into the plug-in: every preset above, in browser order.
+bank = ['<?xml version="1.0" encoding="UTF-8"?>',
+        '<!-- Jousimies factory presets. Freeware - free to use, free to share. Written by tools/make_presets.py. -->',
+        '<JousimiesBank name="Factory" version="1">']
+for name, d in sorted(P.items(), key=lambda kv: kv[1]["order"]):
+    bank += preset_xml(name, d, "  ")
+bank.append('</JousimiesBank>')
+open(os.path.join(out, "Factory.jbank"), "w").write("\n".join(bank) + "\n")
 print(len(P))

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Glass Pad" category="Pads" order="4" version="1"
+<JousimiesPreset name="Glass Pad" category="Pads" genre="Ambient" character="Unique" order="4" version="1"
                  description="Granular-heavy shimmer (+12 st grains), 4 s release. LFOs wander the grain position and filter.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.1"/>

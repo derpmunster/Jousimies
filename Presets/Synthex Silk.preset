@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Synthex Silk" category="Strings" order="7" version="1"
+<JousimiesPreset name="Synthex Silk" category="Strings" genre="Pop" character="Classic" order="7" version="1"
                  description="Slow, silky strings: wide detune, the ensemble plus a dual chorus, long hall. Pressure adds vibrato.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.25"/>

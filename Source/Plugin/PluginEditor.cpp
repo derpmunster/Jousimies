@@ -544,6 +544,8 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     bowPage = std::make_unique<BowshotsPage> (processor);
     canvas.addChildComponent (*fxPage);
     canvas.addChildComponent (*bowPage);
+    presetsPage = std::make_unique<PresetsPage> (processor);
+    canvas.addChildComponent (*presetsPage);
 
     // ---- Hero knobs (the eight moves from the brief) ------------------------------
     const std::pair<const char*, const char*> heroes[] = {
@@ -651,21 +653,20 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     rowC = { lfoPanel[0], lfoPanel[1], matrixPanel, gatePanel, bowPanel };
 
     // ---- Header -------------------------------------------------------------------
-    canvas.addAndMakeVisible (presetBox);
-    presetBox.setJustificationType (juce::Justification::centred);
-    presetBox.onChange = [this]
-    {
-        const int idx = presetBox.getSelectedId() - 1;
-        if (idx >= 0 && idx != processor.getPresetManager().getCurrentIndex())
-            processor.getPresetManager().loadPreset (idx);
-    };
+    canvas.addAndMakeVisible (presetButton);
+    presetButton.setTooltip ("The preset that is loaded. Click for the PRESETS page: every preset by category, genre and character, your own, and packs");
+    presetButton.setColour (juce::TextButton::buttonColourId, Colours::panel);
+    presetButton.onClick = [this] { showPage (3); };
 
     for (auto* b : { &prevButton, &nextButton, &saveButton, &panicButton })
         canvas.addAndMakeVisible (*b);
 
     prevButton.onClick  = [this] { stepPreset (-1); };
     nextButton.onClick  = [this] { stepPreset (+1); };
-    saveButton.onClick  = [this] { savePresetDialog(); };
+    saveButton.onClick  = [this] { showPage (3); presetsPage->startSaving(); };
+    saveButton.setTooltip ("Save the sound as a preset of your own (on the PRESETS page)");
+    prevButton.setTooltip ("The previous preset of the list on the PRESETS page");
+    nextButton.setTooltip ("The next preset of the list on the PRESETS page");
     panicButton.onClick = [this] { processor.requestPanic(); };
     panicButton.setColour (juce::TextButton::buttonColourId, Colours::red.darker (0.45f));
     panicButton.setTooltip ("Stop all sound immediately");
@@ -679,10 +680,8 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     voiceLabel.setJustificationType (juce::Justification::centredRight);
     voiceLabel.setColour (juce::Label::textColourId, Colours::dimText);
 
-    refreshPresetList();
-
     // ---- Page tabs ----------------------------------------------------------------
-    for (auto* t : { &tabSynth, &tabFx, &tabBow })
+    for (auto* t : { &tabSynth, &tabFx, &tabBow, &tabPresets })
     {
         canvas.addAndMakeVisible (*t);
         t->setClickingTogglesState (true);
@@ -695,6 +694,8 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     tabSynth.onClick = [this] { showPage (0); };
     tabFx.onClick    = [this] { showPage (1); };
     tabBow.onClick   = [this] { showPage (2); };
+    tabPresets.onClick = [this] { showPage (3); };
+    tabPresets.setTooltip ("Every preset by category, genre and character, with a search. Save your own, load and save files, add packs");
     showPage (0);
 
     // ---- Resizing -----------------------------------------------------------------
@@ -798,9 +799,11 @@ void JousimiesEditor::showPage (int page)
     synthPage.setVisible (page == 0);
     fxPage->setVisible (page == 1);
     bowPage->setVisible (page == 2);
+    presetsPage->setVisible (page == 3);
     tabSynth.setToggleState (page == 0, juce::dontSendNotification);
     tabFx.setToggleState (page == 1, juce::dontSendNotification);
     tabBow.setToggleState (page == 2, juce::dontSendNotification);
+    tabPresets.setToggleState (page == 3, juce::dontSendNotification);
 }
 
 void JousimiesEditor::paint (juce::Graphics& g)
@@ -857,7 +860,7 @@ void JousimiesEditor::layoutCanvas()
 
     // ---- Header -------------------------------------------------------------------
     prevButton .setBounds (full - 700, 20, 28, 30);
-    presetBox  .setBounds (full - 670, 20, 400, 30);
+    presetButton.setBounds (full - 670, 20, 400, 30);
     nextButton .setBounds (full - 268, 20, 28, 30);
     saveButton .setBounds (full - 232, 20, 66, 30);
     panicButton.setBounds (full - 156, 20, 136, 30);
@@ -866,10 +869,12 @@ void JousimiesEditor::layoutCanvas()
     tabSynth   .setBounds (600, 20, 110, 30);
     tabFx      .setBounds (714, 20, 80, 30);
     tabBow     .setBounds (798, 20, 150, 30);
+    tabPresets .setBounds (952, 20, 130, 30);
 
     synthPage.setBounds (0, 0, full, kDesignHeight);
     fxPage->setBounds (0, 0, full, kDesignHeight);
     bowPage->setBounds (0, 0, full, kDesignHeight);
+    presetsPage->setBounds (0, 0, full, kDesignHeight);
 
     // ---- The drawing column -------------------------------------------------------
     {
@@ -1008,9 +1013,9 @@ void JousimiesEditor::timerCallback()
 
     gateGrid->setPlayingStep (processor.getNumActiveVoices() > 0 ? processor.getGateStep() : -1);
 
-    const int current = processor.getPresetManager().getCurrentIndex();
-    if (presetBox.getSelectedId() != current + 1)
-        presetBox.setSelectedId (current + 1, juce::dontSendNotification);
+    const auto name = processor.getPresetManager().getCurrentName();
+    if (presetButton.getButtonText() != name)
+        presetButton.setButtonText (name);
 }
 
 void JousimiesEditor::applyGatePattern (int index)
@@ -1032,55 +1037,10 @@ void JousimiesEditor::applyGatePattern (int index)
     gateGrid->repaint();
 }
 
-void JousimiesEditor::refreshPresetList()
-{
-    auto& pm = processor.getPresetManager();
-    presetBox.clear (juce::dontSendNotification);
-
-    juce::String lastCategory;
-    const auto& presets = pm.getPresets();
-    for (int i = 0; i < presets.size(); ++i)
-    {
-        if (presets[i].category != lastCategory)
-        {
-            presetBox.addSectionHeading (presets[i].category);
-            lastCategory = presets[i].category;
-        }
-        presetBox.addItem (presets[i].name, i + 1);
-    }
-
-    presetBox.setTextWhenNothingSelected ("Init");
-    presetBox.setSelectedId (pm.getCurrentIndex() + 1, juce::dontSendNotification);
-}
-
 void JousimiesEditor::stepPreset (int delta)
 {
-    auto& pm = processor.getPresetManager();
-    const int n = pm.getPresets().size();
-    if (n == 0) return;
-    const int next = ((pm.getCurrentIndex() + delta) % n + n) % n;
-    pm.loadPreset (next);
-    presetBox.setSelectedId (next + 1, juce::dontSendNotification);
-}
-
-void JousimiesEditor::savePresetDialog()
-{
-    saveDialog = std::make_unique<juce::AlertWindow> ("Save Preset", "Name your preset:", juce::MessageBoxIconType::NoIcon, this);
-    saveDialog->addTextEditor ("name", processor.getPresetManager().getCurrentName());
-    saveDialog->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey));
-    saveDialog->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
-    saveDialog->setLookAndFeel (&lnf.get());
-
-    saveDialog->enterModalState (true, juce::ModalCallbackFunction::create ([this] (int result)
-    {
-        if (result == 1 && saveDialog != nullptr)
-        {
-            const auto name = saveDialog->getTextEditorContents ("name");
-            if (processor.getPresetManager().saveUserPreset (name))
-                refreshPresetList();
-        }
-        saveDialog.reset();
-    }), false);
+    presetsPage->step (delta);      // walks the list as it is filtered on the PRESETS page
+    presetButton.setButtonText (processor.getPresetManager().getCurrentName());
 }
 
 } // namespace jousimies

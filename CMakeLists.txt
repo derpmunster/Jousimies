@@ -74,7 +74,8 @@ if (JOUSIMIES_BUILD_PLUGIN)
         COPY_PLUGIN_AFTER_BUILD     FALSE
         MICROPHONE_PERMISSION_ENABLED FALSE)
 
-    file (GLOB JOUSIMIES_PRESET_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Presets/*.preset")
+    # The factory presets: one bank, written by tools/make_presets.py
+    set (JOUSIMIES_PRESET_FILES "${CMAKE_CURRENT_SOURCE_DIR}/Presets/Factory.jbank")
     # Fonts: Lato and Michroma (SIL Open Font License 1.1, Resources/Fonts/OFL-*.txt)
     set (JOUSIMIES_FONT_FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/Lato-Regular.ttf"
@@ -88,6 +89,7 @@ if (JOUSIMIES_BUILD_PLUGIN)
         Source/Plugin/PluginEditor.cpp
         Source/Plugin/Parameters.cpp
         Source/Plugin/PresetManager.cpp
+        Source/Plugin/PresetsPage.cpp
         Source/Plugin/FxPage.cpp
         Source/Plugin/EnvelopeEditor.cpp
         Source/Plugin/BowshotsPage.cpp)

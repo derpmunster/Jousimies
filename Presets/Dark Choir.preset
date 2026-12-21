@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Dark Choir" category="Choir" order="5" version="1"
+<JousimiesPreset name="Dark Choir" category="Choir" genre="Cinematic" character="Morphing" order="5" version="1"
                  description="Formant U to O, lowpassed, -12 st granular underneath. Mod wheel opens the vowel.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.4"/>

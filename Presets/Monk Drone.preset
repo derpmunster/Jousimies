@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Monk Drone" category="Choir" order="14" version="1"
+<JousimiesPreset name="Monk Drone" category="Choir" genre="Ambient" character="Experimental" order="14" version="1"
                  description="Deep U-O chant over grains two octaves down. Hold one low note and let the vowels wander.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.5"/>

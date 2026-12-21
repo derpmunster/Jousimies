@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Vapor Strings" category="Strings" order="2" version="1"
+<JousimiesPreset name="Vapor Strings" category="Strings" genre="Ambient" character="Unique" order="2" version="1"
                  description="Wide +12 cent detune, heavy tape saturation, slow drift. Faded VHS strings.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.35"/>

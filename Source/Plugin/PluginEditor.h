@@ -17,6 +17,7 @@
 #include "Widgets.h"
 #include "FxPage.h"
 #include "BowshotsPage.h"
+#include "PresetsPage.h"
 #include "EnvelopeEditor.h"
 
 namespace jousimies
@@ -117,24 +118,23 @@ private:
     void paintCanvas (juce::Graphics&);
     void layoutCanvas();
     void timerCallback() override;
-    void refreshPresetList();
     void stepPreset (int delta);
-    void savePresetDialog();
 
     JousimiesProcessor& processor;
     APVTS& state;
     juce::SharedResourcePointer<JousimiesLookAndFeel> lnf;   // one for all open windows; also the default, so menus and tool tips match
     Canvas canvas { *this };
 
-    // Pages: SYNTH (everything below the header), FX, BOWSHOTS. Each covers the whole canvas.
+    // Pages: SYNTH (everything below the header), FX, BOWSHOTS, PRESETS. Each covers the whole canvas.
     juce::Component synthPage;
     std::unique_ptr<FxPage> fxPage;
     std::unique_ptr<BowshotsPage> bowPage;
-    juce::TextButton tabSynth { "SYNTH" }, tabFx { "FX" }, tabBow { "BOWSHOTS" };
+    std::unique_ptr<PresetsPage> presetsPage;
+    juce::TextButton tabSynth { "SYNTH" }, tabFx { "FX" }, tabBow { "BOWSHOTS" }, tabPresets { "PRESETS" };
     void showPage (int page);
 
     // Header
-    juce::ComboBox presetBox;
+    juce::TextButton presetButton;      // the loaded preset's name; opens the PRESETS page
     juce::TextButton prevButton { "<" }, nextButton { ">" }, saveButton { "SAVE" }, panicButton { "PANIC" };
     ParamToggle mpeToggle { "MPE" };
     std::unique_ptr<APVTS::ButtonAttachment> mpeAttachment;
@@ -163,7 +163,6 @@ private:
     bool pcKeyboard = false;
     void releasePcKeys();
 
-    std::unique_ptr<juce::AlertWindow> saveDialog;
     juce::TooltipWindow tooltips { this, 600 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (JousimiesEditor)

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Worn Tape Pad" category="Pads" order="16" version="1"
+<JousimiesPreset name="Worn Tape Pad" category="Pads" genre="Ambient" character="Unique" order="16" version="1"
                  description="A pad from an old cassette: wow and flutter, heavy drift, lo-fi grit, rolled-off highs.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.3"/>

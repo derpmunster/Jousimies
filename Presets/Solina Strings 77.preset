@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Solina Strings 77" category="Strings" order="1" version="1"
+<JousimiesPreset name="Solina Strings 77" category="Strings" genre="Pop" character="Classic" order="1" version="1"
                  description="Pure VA + triple BBD ensemble, fast attack. The 1977 string machine.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.22"/>

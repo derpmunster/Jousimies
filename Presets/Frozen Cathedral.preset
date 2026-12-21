@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Jousimies factory preset. Freeware - free to use, free to share. -->
-<JousimiesPreset name="Frozen Cathedral" category="Pads" order="15" version="1"
+<JousimiesPreset name="Frozen Cathedral" category="Pads" genre="Ambient" character="Experimental" order="15" version="1"
                  description="A vast, slowly moving pad: shimmer grains at full blend, a breath of choir, a 14-second space. Long attack and release.">
   <Param id="sawLevel" value="1.0"/>
   <Param id="subLevel" value="0.15"/>
