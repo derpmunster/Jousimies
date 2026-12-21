@@ -101,8 +101,9 @@ struct LayerParams
     int   acInstrument     = 0;       // see AcousticInstrument in Acoustic.h
     int   acQuality        = 1;       // 0 eco, 1 normal, 2 high: how many players a note may have
     float acMovement       = 0.5f;    // 0..1: how much of the bow's travel is heard (0.5 as players bow)
-    float acTexture        = 0.5f;    // 0..1: what the bow's noise is made of (0 a steady hiss, 0.5 bursts and grain)
+    float acTexture        = 0.5f;    // 0..1: what the bow's noise is made of (0 a steady hiss, 0.5 the grain of hair and rosin)
     int   acParts          = AcousticPart::all;   // for the test bench only: which parts of the travelling bow run
+    float acSmallResonances = 1.0f;   // for the test bench only: the small resonances of the boxes (1 as built, 0 none)
 
     // XY pad
     float xyX = 0.5f;   // 0 = ensemble, 1 = granular
@@ -546,7 +547,7 @@ public:
             if (acousticTail > 0)
             {
                 float bl[kControlBlock] = {}, br[kControlBlock] = {};
-                acousticBodies.process (acousticBus, acp.size, acousticMute, bl, br, n);
+                acousticBodies.process (acousticBus, acp.size, acousticMute, bl, br, n, L.acSmallResonances);
                 acousticStage.process (bl, br, n);
                 for (int i = 0; i < n; ++i) { l[i] += bl[i] * kVoiceMixGain; r[i] += br[i] * kVoiceMixGain; }
                 if (--acousticTail == 0) { acousticBodies.reset(); acousticStage.reset(); }

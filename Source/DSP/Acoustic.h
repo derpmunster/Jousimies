@@ -58,7 +58,6 @@ namespace AcousticPart
         dynamics = 4,     // louder is more bow: speed, force and contact point
         starts   = 8,     // the bite of a hard start, the surface sound of a soft one
         flatten  = 16,    // a firm bow flattens the note
-        pulse    = 32,    // the bow's noise bursts with every slip of the string
         grain    = 64,    // uneven rosin, and noise that follows the bow
         jitter   = 128,   // the tone's own small grain
         all      = 255,
@@ -81,13 +80,15 @@ struct AcousticParams
     float spread      = 0.3f;   // the Stereo Spread knob: how far apart the players sit
     float size        = 0.0f;   // the size of the boxes (AcousticBodies), -1 smaller .. +1 larger: the players know their instruments
     float movement    = 0.5f;   // how much of the bow's travel is heard: 0 a bow that only turns .. 0.5 as players bow .. 1 twice that, a restless bow
-    float texture     = 0.5f;   // what the bow's noise is made of: 0 a steady hiss .. 0.5 bursts with the string, grain .. 1 a close, gritty bow
+    float texture     = 0.5f;   // what the bow's noise is made of: 0 a steady hiss .. 0.5 the grain of hair and rosin .. 1 a close, gritty bow
     float sustain     = 1.0f;   // the sustain level of the note's volume envelope: the loudness this note calls normal
     int   parts       = AcousticPart::all;   // for the test bench only: which parts of the travelling bow run
 };
 
 /** One stereo bus per instrument family for one control block: the players of a note write
-    into the bus of their instrument, and AcousticBodies puts each bus through its boxes. */
+    into the bus of their instrument, and AcousticBodies puts each bus through its boxes.
+    Beside it runs a second one with every note's overtones alone (the note without its
+    fundamental): that is what goes round the small resonances of a box, see AcousticBodies. */
 struct AcousticBus
 {
     static constexpr int kFamilies = 4;   // 0 basses, 1 cellos, 2 violas, 3 violins
@@ -100,10 +101,13 @@ struct AcousticBus
         if (used[family]) return;
         std::fill (l[family], l[family] + kControlBlock, 0.0f);
         std::fill (r[family], r[family] + kControlBlock, 0.0f);
+        std::fill (overL[family], overL[family] + kControlBlock, 0.0f);
+        std::fill (overR[family], overR[family] + kControlBlock, 0.0f);
         used[family] = true;
     }
 
     float l[kFamilies][kControlBlock], r[kFamilies][kControlBlock];
+    float overL[kFamilies][kControlBlock], overR[kFamilies][kControlBlock];
     bool  used[kFamilies] = { false, false, false, false };
 };
 
@@ -113,11 +117,42 @@ struct AcousticBus
 
     A box is a steep low cut under its air resonance (below it a box gives out little sound: the
     lowest notes of every string instrument are mostly overtones, which is their woody tone),
-    thirteen resonances (the air inside, the wood, and the many small ones above them), a wide
-    dip where a good instrument holds back (the "nasal" range), the wide bridge hill above it
-    (the singing range), and a steep fall over the top. The violin's figures are published ones (air 270-290 Hz, wood 430-480 and 510-580 Hz,
-    hill 2-3 kHz); the larger instruments are set lower by ear and by the pitch of their wolf
-    notes (cello between E and F sharp, bass near G sharp).
+    thirteen resonances (the air inside, the wood, and broader ones above them), a wide dip in
+    the middle and a wide hill above it where the larger instruments have them, and a steep
+    fall over the top.
+
+    The violin's resonances are published ones (air 270-290 Hz, wood 430-480 and 510-580 Hz,
+    bridge hill 2-3 kHz), and its balance is set against measured violin tones (Fletcher,
+    Blackham and Geertsen 1965: on G4 the second and third overtone stand within 3 dB of the
+    fundamental, the tenth 28 dB under it). Its first box held the middle back around 1 kHz and
+    lifted 2.5 kHz. Next to those tones its middle (800 to 1300 Hz) was some 5 dB short and
+    its top (2.5 to 5 kHz) 3 to 4 dB over, and a single violin was heard as tinny: so the
+    violin has neither the dip nor the wide hill, and its top falls from 4 kHz. The larger
+    instruments are set lower by their size and by the pitch of their wolf notes (cello between
+    E and F sharp, bass near G sharp).
+
+    THE SMALL RESONANCES. Above its few big resonances a box has very many small ones, some
+    50 Hz apart, and a vibrato carries every overtone up and down their slopes: on a violin
+    some overtones swell and fade by 10 to 20 dB with every wave of the hand while others
+    hardly move, some rising while others fall (Fletcher and Sanders 1967). Thirteen peaks
+    cannot do that: measured, a vibrato moved the overtones by 1 to 2 dB, and the tone stood
+    still under its vibrato. So what the notes have above the big resonances also goes round
+    four short lines of unequal lengths that feed each other (21 ms of line in all, which is a
+    resonance every 50 Hz; each pass swallows more of the top, so that they ring for 80 ms at
+    1 kHz and 40 ms at 2 kHz, as wood does), and stands beside the direct sound, 1 dB under
+    it. That makes peaks and valleys some 10 dB apart above 1.6 kHz, which is where players
+    judged a violin with electronic resonances to sound best: level, the tone was "even, but
+    slightly harsh" and unresponsive to vibrato; at 20 dB it was hollow, the notes uneven
+    (Mathews and Kohut 1973, as told by Gough). The direct sound gives up what the lines add:
+    they change how a box rings, not how loud or how bright it is.
+
+    Only a note's overtones go round, not its fundamental (AcousticBus carries them apart; see
+    kOverFrom). A real box does not make that difference, but the fundamental of a note is its
+    loudness and its place between left and right, and with the whole note going round, both
+    swayed with the vibrato on the violin's upper notes (the level by up to 9 dB, and one side
+    against the other by more), and the notes came out uneven. With the overtones alone the
+    notes stay nearly as even and as still as without the lines, and the tone moves inside
+    them. The violins have them (see Wood); the larger boxes do not yet.
 
     The boxes are the same for every note, so their cost does not grow with the notes played,
     and a family nobody plays costs nothing. */
@@ -127,9 +162,92 @@ public:
     static constexpr int kFamilies = AcousticBus::kFamilies;
     static constexpr int kPeaks    = 13;
     static constexpr int kSections = kPeaks + 7;   // two low cuts, the peaks, dip, hill, the mute, two cuts over the top
+    static constexpr int kLines    = 4;            // the lines of the small resonances
 
     enum class Kind { highpass, lowpass, bell, highShelf };
     struct Section { Kind kind; float hz, gainDb, q; };
+
+    /** The small resonances of one family's boxes (see the top of the class). */
+    struct Wood
+    {
+        float level;                 // how much of what went round is added (0: these boxes have none)
+        float direct;                // what the direct sound keeps of what goes round, so that the two together are as loud as it was alone
+        float feedHz;                // only what lies above this goes round (24 dB per octave): below it a box has its few big resonances
+        float ringLow;               // seconds to 60 dB down for the lowest of it
+        float ring, ringHz;          // and at ringHz: the wood swallows more of the top on every pass
+        float lines[2][kLines];      // the lengths of the lines of the left and the right box, in 48000ths of a second
+    };
+
+    /** A note's way to the small resonances has a high-pass at kOverFrom times its pitch (12 dB
+        per octave): its fundamental stays out of them, its overtones go round. */
+    static constexpr float kOverFrom = 2.0f, kOverQ = 0.7f;
+
+    /** The violins' line lengths are chosen (from a few hundred sets with no common divisor) so
+        that the two boxes together give every semitone about the same share: within 0.8 dB,
+        measured in semitone bands from 600 Hz to 5 kHz. */
+    static constexpr Wood kWood[kFamilies] = {
+        { 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } } },
+        { 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } } },
+        { 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } } },
+        // (what comes round four lines is 6.3 dB stronger than what went in: 0.321 of it is 1 dB
+        // under a direct sound of 0.747, and the two together are as strong as 1)
+        { 0.321f, 0.747f, 700.0f, 0.18f, 0.042f, 2000.0f, { { 143.0f, 210.0f, 281.0f, 383.0f }, { 116.0f, 233.0f, 255.0f, 349.0f } } },
+    };
+
+    /** What the small resonances do at one frequency: what is left of the direct sound plus
+        what came round the lines (a complex gain; 1 for a box without them).
+        overtone: which overtone of its note the frequency is (1 the fundamental, 2 the octave
+        above it and so on; it need not be whole). 0: a sound that goes round whole, as a click
+        or a noise does. */
+    static std::complex<float> woodGain (int family, int side, float hz, float overtone = 0.0f) noexcept
+    {
+        const auto& w = kWood[(size_t) std::clamp (family, 0, kFamilies - 1)];
+        if (w.level <= 0.0f) return { 1.0f, 0.0f };
+        using C = std::complex<double>;
+        // the lines: out = D (A G out + in), with D the delays, G the losses, A the crossing (each
+        // line gets itself minus half the sum of all four)
+        C delay[kLines], loss[kLines], m[kLines][kLines + 1];
+        for (int k = 0; k < kLines; ++k)
+        {
+            const double t      = (double) w.lines[side][k] / 48000.0;
+            const double extra  = 60.0 * t * (1.0 / (double) w.ring - 1.0 / (double) w.ringLow);
+            const double corner = (double) w.ringHz / std::sqrt (std::max (1.0e-9, std::pow (10.0, 0.1 * extra) - 1.0));
+            delay[k] = std::polar (1.0, -2.0 * 3.14159265358979323846 * (double) hz * t);
+            loss[k]  = std::pow (10.0, -3.0 * t / (double) w.ringLow) / C (1.0, (double) hz / corner);
+        }
+        for (int i = 0; i < kLines; ++i)
+        {
+            for (int k = 0; k < kLines; ++k)
+                m[i][k] = (i == k ? C (1.0, 0.0) : C (0.0, 0.0)) - delay[i] * ((i == k ? 1.0 : 0.0) - 2.0 / (double) kLines) * loss[k];
+            m[i][kLines] = delay[i] * (double) kLineIn[i];
+        }
+        for (int c = 0; c < kLines; ++c)        // (four equations: solved by elimination)
+        {
+            int best = c;
+            for (int r = c + 1; r < kLines; ++r) if (std::abs (m[r][c]) > std::abs (m[best][c])) best = r;
+            if (best != c) for (int k = 0; k <= kLines; ++k) std::swap (m[c][k], m[best][k]);
+            if (std::abs (m[c][c]) < 1.0e-12) return { 1.0f, 0.0f };
+            for (int r = 0; r < kLines; ++r)
+            {
+                if (r == c) continue;
+                const C by = m[r][c] / m[c][c];
+                for (int k = c; k <= kLines; ++k) m[r][k] -= by * m[c][k];
+            }
+        }
+        C round (0.0, 0.0);
+        for (int i = 0; i < kLines; ++i) round += (double) kLineOut[i] * m[i][kLines] / m[i][i];
+        const C s (0.0, (double) hz / (double) w.feedHz);
+        const C feed = s * s / (s * s + s * (double) (1.0f / kFeedQ) + 1.0);
+        // (how much of this overtone its note sends round: see kOverFrom)
+        C share (1.0, 0.0);
+        if (overtone > 0.0f)
+        {
+            const C o (0.0, (double) overtone / (double) kOverFrom);
+            share = o * o / (o * o + o * (double) (1.0f / kOverQ) + 1.0);
+        }
+        const C all = 1.0 + share * feed * feed * ((double) w.direct - 1.0 + (double) w.level * round);
+        return { (float) all.real(), (float) all.imag() };
+    }
 
     /** The filters of one box. side: 0 left, 1 right. size: -1 smaller .. +1 larger instruments.
         mute: 0..1, the mute on the bridge (the hill sinks and moves down, the top goes dull). */
@@ -161,8 +279,9 @@ public:
         return out;
     }
 
-    /** What a box does at one frequency, in dB (for the picture in the window and for the tests). */
-    static float responseDb (int family, int side, float size, float mute, float hz) noexcept
+    /** What the big resonances and the cuts of a box do at one frequency, in dB: all of the box
+        but its small resonances. */
+    static float sectionsDb (int family, int side, float size, float mute, float hz) noexcept
     {
         float db = 0.0f;
         for (const auto& sec : design (family, side, size, mute))
@@ -184,6 +303,15 @@ public:
             db += 20.0f * std::log10 (std::max (1.0e-6f, std::abs (h)));
         }
         return db;
+    }
+
+    /** What a box does at one frequency, in dB, small resonances and all (for the picture in the
+        window and for the tests). overtone: as for woodGain; left out, it is what the box does to
+        a click. */
+    static float responseDb (int family, int side, float size, float mute, float hz, float overtone = 0.0f) noexcept
+    {
+        return sectionsDb (family, side, size, mute, hz)
+             + 20.0f * std::log10 (std::max (1.0e-6f, std::abs (woodGain (family, side, hz, overtone))));
     }
 
     //==============================================================================
@@ -223,17 +351,24 @@ public:
         tailBlocks = (int) (0.7f * sr / (float) kControlBlock);   // a box rings on for a third of a second at most
         lastSize = lastMute = 1.0e9f;
         (void) noteLevels();
+        for (int f = 0; f < kFamilies; ++f)
+            for (int side = 0; side < 2; ++side)
+                wood[f][side].prepare (kWood[f], side, sr);
         reset();
     }
 
     void reset() noexcept
     {
         for (auto& family : state) for (auto& side : family) for (auto& s : side) s = {};
+        for (auto& family : wood) for (auto& side : family) side.reset();
         for (auto& t : tail) t = 0;
     }
 
-    /** Puts every family's bus through its two boxes and adds the result into outL / outR. */
-    void process (AcousticBus& bus, float size, float mute, float* outL, float* outR, int n) noexcept
+    /** Puts every family's bus through its two boxes and adds the result into outL / outR
+        (the bus of the notes' overtones goes round the small resonances on the way).
+        smallResonances: 1 as built; the test bench plays them weaker or leaves them out (0) for
+        a listening pair or a measurement. */
+    void process (AcousticBus& bus, float size, float mute, float* outL, float* outR, int n, float smallResonances = 1.0f) noexcept
     {
         if (std::abs (size - lastSize) > 1.0e-5f || std::abs (mute - lastMute) > 1.0e-5f)
         {
@@ -247,9 +382,16 @@ public:
             else if (tail[f] > 0)
             {
                 // nobody plays this instrument any more: let the boxes ring out, then they rest
-                if (--tail[f] == 0) { for (auto& side : state[f]) for (auto& s : side) s = {}; continue; }
+                if (--tail[f] == 0)
+                {
+                    for (auto& side : state[f]) for (auto& s : side) s = {};
+                    for (auto& side : wood[f]) side.reset();
+                    continue;
+                }
                 std::fill (bus.l[f], bus.l[f] + n, 0.0f);
                 std::fill (bus.r[f], bus.r[f] + n, 0.0f);
+                std::fill (bus.overL[f], bus.overL[f] + n, 0.0f);
+                std::fill (bus.overR[f], bus.overR[f] + n, 0.0f);
             }
             else continue;
 
@@ -258,6 +400,9 @@ public:
             for (int side = 0; side < 2; ++side)
             {
                 float* x = side == 0 ? bus.l[f] : bus.r[f];
+                // the small resonances first: they hear the notes' overtones alone, and what comes
+                // round them passes the big resonances with everything else
+                if (smallResonances > 0.0f) wood[f][side].process (x, side == 0 ? bus.overL[f] : bus.overR[f], n, smallResonances);
                 for (int k = 0; k < kSections; ++k)
                 {
                     const auto& c = coeff[f][side][k];
@@ -310,13 +455,20 @@ private:
             { 730.0f, 5.0f, 10.0f }, { 960.0f, 5.0f, 9.0f }, { 1240.0f, 4.0f, 8.0f }, { 1530.0f, 4.0f, 8.0f }, { 1900.0f, 4.0f, 8.0f },
             { 2350.0f, 4.0f, 8.0f }, { 2850.0f, 3.0f, 7.0f }, { 3500.0f, 3.0f, 6.0f } },
           { 850.0f, -2.5f, 0.9f }, { 2100.0f, 3.0f, 1.2f }, 1500.0f, 4500.0f, 7000.0f },
-        // violins: air 278 Hz, wood 458 and 548 Hz, bridge hill at 2.5 kHz, a steep fall over 5 kHz
+        // violins: air 278 Hz, wood 458 and 548 Hz, a strong middle around 1 kHz, the bridge hill at
+        // 2.2 to 3.4 kHz, a steep fall over 4 kHz; no wide dip and no wide hill (see the top of the class)
         { 208.0f,
-          { { 278.0f, 9.0f, 14.0f }, { 405.0f, 3.0f, 16.0f }, { 458.0f, 9.0f, 18.0f }, { 548.0f, 10.0f, 18.0f }, { 690.0f, 5.0f, 10.0f },
-            { 880.0f, 5.0f, 10.0f }, { 1150.0f, 4.0f, 9.0f }, { 1480.0f, 4.0f, 8.0f }, { 1820.0f, 5.0f, 8.0f }, { 2250.0f, 4.0f, 8.0f },
-            { 2800.0f, 5.0f, 8.0f }, { 3350.0f, 4.0f, 7.0f }, { 4100.0f, 3.0f, 6.0f } },
-          { 1000.0f, -4.0f, 0.9f }, { 2500.0f, 3.5f, 1.2f }, 1800.0f, 5200.0f, 8000.0f },
+          { { 278.0f, 9.0f, 14.0f }, { 405.0f, 3.0f, 16.0f }, { 458.0f, 9.0f, 18.0f }, { 548.0f, 10.0f, 18.0f }, { 690.0f, 2.0f, 10.0f },
+            { 880.0f, 4.5f, 10.0f }, { 1150.0f, 5.5f, 9.0f }, { 1480.0f, 2.0f, 8.0f }, { 1820.0f, 2.0f, 8.0f }, { 2250.0f, 4.0f, 8.0f },
+            { 2800.0f, 5.0f, 8.0f }, { 3350.0f, 4.0f, 7.0f }, { 4100.0f, 2.0f, 6.0f } },
+          { 1000.0f, 0.0f, 0.9f }, { 2500.0f, 0.0f, 1.2f }, 1800.0f, 4000.0f, 6500.0f },
     };
+
+    // how the lines of the small resonances are fed and heard (the signs keep what comes round
+    // from adding up at the bottom), and the two high-passes in front of them
+    static constexpr float kLineIn[kLines]  = { 1.0f, -1.0f, 1.0f, -1.0f };
+    static constexpr float kLineOut[kLines] = { 1.0f, 1.0f, -1.0f, -1.0f };
+    static constexpr float kFeedQ = 0.75f;
 
     // the notes each instrument plays (for the average of its box, see NoteLevels): basses E1 to C4,
     // cellos C2 to E5, violas C3 to C6, violins G3 to E7
@@ -326,18 +478,18 @@ private:
     {
         NoteLevels t {};
         constexpr int kPerOctave = 96, kGrid = kPerOctave * 10 + 1;      // 16 Hz to 16 kHz
-        std::array<float, (size_t) kGrid> power {};
+        std::array<float, (size_t) kGrid> power[2];
         for (int f = 0; f < kFamilies; ++f)
         {
-            // the box on a fine grid first: both sides, as power
-            for (int g = 0; g < kGrid; ++g)
-            {
-                const float hz = 16.0f * std::exp2 ((float) g / (float) kPerOctave);
-                power[(size_t) g] = 0.5f * (std::pow (10.0f, 0.1f * responseDb (f, 0, 0.0f, 0.0f, hz))
-                                          + std::pow (10.0f, 0.1f * responseDb (f, 1, 0.0f, 0.0f, hz)));
-            }
+            // the big resonances and the cuts on a fine grid first: each side, as power
+            for (int side = 0; side < 2; ++side)
+                for (int g = 0; g < kGrid; ++g)
+                    power[side][(size_t) g] = std::pow (10.0f, 0.1f * sectionsDb (f, side, 0.0f, 0.0f, 16.0f * std::exp2 ((float) g / (float) kPerOctave)));
+            const bool lines = kWood[f].level > 0.0f;
             // then every note: its overtones at a natural bow (a sawtooth, rounded off above twelve
-            // times its pitch, see AcousticNote), each one through the box
+            // times its pitch, see AcousticNote), each one through the box, and what the small
+            // resonances make of each (they are too narrow for the grid: worked out where the
+            // overtone stands)
             for (int i = 0; i < NoteLevels::kSize; ++i)
             {
                 const float pitch  = (float) NoteLevels::kLowNote + (float) i / (float) NoteLevels::kPerSemitone;
@@ -352,7 +504,15 @@ private:
                     const float tone  = roll * roll / (float) (k * k);
                     const float x     = clampf (std::log2 (hz / 16.0f) * (float) kPerOctave, 0.0f, (float) (kGrid - 1) - 0.001f);
                     const int   gi    = (int) x;
-                    const float box   = power[(size_t) gi] + (power[(size_t) gi + 1] - power[(size_t) gi]) * (x - (float) gi);
+                    float box = 0.0f;
+                    for (int side = 0; side < 2; ++side)
+                    {
+                        const float big = power[side][(size_t) gi] + (power[side][(size_t) gi + 1] - power[side][(size_t) gi]) * (x - (float) gi);
+                        // (nothing goes round far below feedHz; past the fortieth overtone they count as
+                        // their average, which is 1)
+                        const bool  goesRound = lines && hz > 0.3f * kWood[f].feedHz && k <= 40;
+                        box += 0.5f * big * (goesRound ? std::norm (woodGain (f, side, hz, (float) k)) : 1.0f);
+                    }
                     in  += (double) tone;
                     out += (double) (tone * box);
                 }
@@ -403,8 +563,104 @@ private:
 
     struct Coeff { float a1 = 1.0f, a2 = 0.0f, a3 = 0.0f, m0 = 1.0f, m1 = 0.0f, m2 = 0.0f; bool on = false; };
     struct State { float z1 = 0.0f, z2 = 0.0f; };
+
+    /** The lines of one box (see Wood). They do not follow Size: a larger box has its small
+        resonances elsewhere, but as many of them, and as strong. */
+    struct WoodLines
+    {
+        void prepare (const Wood& w, int side, float sampleRate)
+        {
+            on = w.level > 0.0f;
+            if (! on) { for (auto& b : buffer) b.clear(); return; }
+            level  = w.level;
+            direct = w.direct;
+            const float perSample = sampleRate / 48000.0f;
+            size_t size = 16;
+            for (int k = 0; k < kLines; ++k) while ((float) size < w.lines[side][k] * perSample + 4.0f) size <<= 1;
+            mask = size - 1;
+            for (int k = 0; k < kLines; ++k)
+            {
+                buffer[k].assign (size, 0.0f);
+                // (a line is as long in time at every sample rate: between two samples where it has to be)
+                const float length = w.lines[side][k] * perSample;
+                whole[k] = (size_t) length;
+                part[k]  = length - (float) whole[k];
+                // what a pass keeps of everything, and the low-pass that brings the ring at ringHz down
+                // to w.ring (the same corner as in woodGain; its phase counts, it places the resonances)
+                const float seconds = w.lines[side][k] / 48000.0f;
+                keep[k] = std::pow (10.0f, -3.0f * seconds / w.ringLow);
+                const float extra  = 60.0f * seconds * (1.0f / w.ring - 1.0f / w.ringLow);
+                const float corner = w.ringHz / std::sqrt (std::max (1.0e-9f, std::pow (10.0f, 0.1f * extra) - 1.0f));
+                const float g = std::tan (kPi * std::min (corner, sampleRate * 0.45f) / sampleRate);
+                damp[k] = g / (1.0f + g);
+            }
+            const float g = std::tan (kPi * w.feedHz / sampleRate), k = 1.0f / kFeedQ;
+            a1 = 1.0f / (1.0f + g * (g + k));
+            a2 = g * a1;
+            a3 = g * a2;
+            feedK = k;
+            reset();
+        }
+
+        void reset() noexcept
+        {
+            for (auto& b : buffer) std::fill (b.begin(), b.end(), 0.0f);
+            for (auto& v : low) v = 0.0f;
+            for (auto& f : feed) f = {};
+            at = 0;
+        }
+
+        /** Sends `over` (the notes without their fundamentals) round the lines, adds to x what
+            comes back, and takes as much of `over` off the direct sound.
+            amount: 1 as built, less for weaker resonances (the two stay as loud together). */
+        void process (float* x, const float* over, int n, float amount) noexcept
+        {
+            if (! on) return;
+            const float wet  = level * amount;
+            const float less = std::sqrt (std::max (0.0f, 1.0f - amount * amount * (1.0f - direct * direct))) - 1.0f;
+            for (int j = 0; j < n; ++j)
+            {
+                // only what lies above the big resonances goes round
+                float in = over[j];
+                for (auto& f : feed)
+                {
+                    const float v3 = in - f.z2, v1 = a1 * f.z1 + a2 * v3, v2 = f.z2 + a2 * f.z1 + a3 * v3;
+                    f.z1 = 2.0f * v1 - f.z1;
+                    f.z2 = 2.0f * v2 - f.z2;
+                    in = in - feedK * v1 - v2;
+                }
+                float out[kLines], back[kLines], sum = 0.0f;
+                for (int k = 0; k < kLines; ++k)
+                {
+                    const size_t from = (at - whole[k]) & mask;
+                    out[k] = buffer[k][from] + part[k] * (buffer[k][(from - 1) & mask] - buffer[k][from]);
+                    const float v = (out[k] * keep[k] - low[k]) * damp[k];
+                    back[k] = v + low[k];
+                    low[k]  = back[k] + v;
+                    sum += back[k];
+                }
+                sum *= 2.0f / (float) kLines;
+                for (int k = 0; k < kLines; ++k) buffer[k][at] = back[k] - sum + kLineIn[k] * in;
+                at = (at + 1) & mask;
+                x[j] += less * in + wet * (kLineOut[0] * out[0] + kLineOut[1] * out[1] + kLineOut[2] * out[2] + kLineOut[3] * out[3]);
+            }
+            // (lines that ring out must end at nothing)
+            for (auto& v : low) if (std::abs (v) < 1.0e-15f) v = 0.0f;
+            for (auto& f : feed) { if (std::abs (f.z1) < 1.0e-15f) f.z1 = 0.0f; if (std::abs (f.z2) < 1.0e-15f) f.z2 = 0.0f; }
+        }
+
+        std::vector<float> buffer[kLines];
+        size_t mask = 0, at = 0, whole[kLines] = { 1, 1, 1, 1 };
+        float  part[kLines] = { 0.0f, 0.0f, 0.0f, 0.0f }, keep[kLines] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        float  damp[kLines] = { 1.0f, 1.0f, 1.0f, 1.0f }, low[kLines] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        float  a1 = 1.0f, a2 = 0.0f, a3 = 0.0f, feedK = 1.0f, level = 0.0f, direct = 1.0f;
+        State  feed[2];
+        bool   on = false;
+    };
+
     Coeff coeff[kFamilies][2][kSections];
     State state[kFamilies][2][kSections];
+    WoodLines wood[kFamilies][2];
     int   tail[kFamilies] = { 0, 0, 0, 0 }, tailBlocks = 2000;
     bool  dirty[kFamilies] = { true, true, true, true };
     float sr = 48000.0f, lastSize = 1.0e9f, lastMute = 1.0e9f;
@@ -459,9 +715,10 @@ private:
     Every player has a BOW THAT TRAVELS: a place on the hair (0 at the frog, 1 at the tip), a
     direction and a speed. A stroke ends where the hair ends, and what the bow does on its way is
     heard: firm and bright at the frog, thinner toward the tip, faster and harder when the note
-    swells, a small rise into every turn and a tremble after it. The bow's noise bursts with
-    every slip of the string and has a grain of its own. Movement and Texture (AcousticParams)
-    say how much of that is heard: at nothing the bow only turns, and its noise is a steady hiss. */
+    swells, a small rise into every turn and a tremble after it. The bow's noise has a grain of
+    its own: it swells and fades as the hair passes, and follows what the bow does. Movement and
+    Texture (AcousticParams) say how much of that is heard: at nothing the bow only turns, and
+    its noise is an even hiss. */
 class AcousticNote
 {
 public:
@@ -479,11 +736,6 @@ public:
             players[(size_t) i].drift.prepare (controlRate, (0x9E3779B9u * (uint32_t) (index * kMaxPlayers + i + 11)) | 1u, 1.3f + 0.4f * (float) i);
         // (white noise is spread over everything up to half the sample rate: this keeps the hiss the same at any rate)
         rateTrim = std::sqrt (sr / 48000.0f);
-        // (the part of the bow's noise above 1 kHz is the part that bursts with the string, see render)
-        const float w = kTwoPi * 1000.0f / sr, alpha = std::sin (w) * 0.70710678f, a0 = 1.0f + alpha;
-        splitB  = 0.5f * (1.0f + std::cos (w)) / a0;
-        splitA1 = -2.0f * std::cos (w) / a0;
-        splitA2 = (1.0f - alpha) / a0;
         rates = {};
         hardReset();
     }
@@ -500,11 +752,10 @@ public:
             s.surface = s.surfNow = s.surfHold = 0.0f; s.cycle = 1.0f; s.biteLeft = 0; s.tremble = 0.0f; s.leadHeld = 0.0f;
         }
         for (auto& b : noiseBand) b.reset();
-        for (auto& b : split) b = {};
         noiseNow[0] = noiseNow[1] = 0.0f;
+        for (auto& z : overZ) z = 0.0f;
         lastLevel = 0.0f;
         loud = contact = 0.0f;
-        wasPulsing = false;
         live = 0;
         block = 0;
     }
@@ -602,7 +853,6 @@ public:
         const bool dynamic   = (p.parts & AcousticPart::dynamics) != 0 && move > 0.0f;
         const bool biting    = (p.parts & AcousticPart::starts)   != 0 && move > 0.0f;
         const bool flattened = (p.parts & AcousticPart::flatten)  != 0 && move > 0.0f;
-        const bool pulsed    = (p.parts & AcousticPart::pulse)    != 0 && tex > 0.0f;
         const bool grainy    = (p.parts & AcousticPart::grain)    != 0 && tex > 0.0f;
         const bool jittery   = (p.parts & AcousticPart::jitter)   != 0 && tex > 0.0f;
 
@@ -715,7 +965,7 @@ public:
         }
 
         float inc[kMaxPlayers], ampStep[kMaxPlayers], aStep[kMaxPlayers], betaStep[kMaxPlayers], comb[kMaxPlayers];
-        float hissOf[kMaxPlayers], surfStep[kMaxPlayers];
+        float surfStep[kMaxPlayers];
         bool  soft[kMaxPlayers];
         float noiseTarget[2] = { 0.0f, 0.0f }, crowd = 0.0f;
         int   stillHere = count;
@@ -943,7 +1193,6 @@ public:
                 fast = 1.0f + (hurry - 1.0f) * texed;
             }
             const float hiss = s.onset * s.present * (1.0f + 2.2f * s.starting + 1.5f * (1.0f + tipSide) * turn) * (1.0f + s.surfNow) * fast * std::exp2 (colour);
-            hissOf[i] = hiss;
             noiseTarget[0] += hiss * s.panL;
             noiseTarget[1] += hiss * s.panR;
         }
@@ -958,49 +1207,14 @@ public:
         const float levStep = (level - lastLevel) / (float) n;
         lastLevel = level;
 
-        // The rosin's hiss sits where the instrument sings (around 3 kHz on a violin), 30 dB under
-        // the tone at a natural bow (at Rosin 50 %), 6 dB less on low notes, where there is nothing
-        // up there to cover it.
+        // The rosin's hiss sits where the instrument sings (around 3 kHz on a violin), some 30 dB
+        // under the tone at a natural bow (at Rosin 50 %; on a violin 27 to 33 dB, by the note),
+        // 6 dB less on low notes, where there is nothing up there to cover it.
         const float hissLevel = kRosin * rosinTrim * rateTrim * clampf (p.rosin, 0.0f, 1.0f) * 2.0f * dbToGain (-6.0f * lowNote) * bowContact * crowdTrim;
         float noiseStep[2];
         if (std::abs (rosinHz - noiseHz) > 1.0f) { noiseHz = rosinHz; for (auto& b : noiseBand) b.set (sr, rosinHz, 0.7f); }
         for (int c = 0; c < 2; ++c) noiseStep[c] = (noiseTarget[c] * hissLevel - noiseNow[c]) / (float) n;
         const bool hissing = hissLevel > 0.0f || noiseNow[0] != 0.0f || noiseNow[1] != 0.0f;
-
-        // The burst. The hairs of a bow never let go all at once: every slip of the string throws
-        // a soft burst of noise, which is why a real bow's noise is heard as part of its tone and
-        // not as a hiss beside it. Each player's share of the note's one noise is loudest at the
-        // slip of that player's string and falls to a third between two slips, over a soft window
-        // a third of the cycle wide: one bow is clearly pulsed, four interleave and even out.
-        // Only what lies above 1 kHz bursts. Noise switched at the pitch lower down is a rattle
-        // under the note, so that part stays steady, and below C3 the bursts are half as deep.
-        // (The steady hiss plays as it always did, and what the bursts change about it is added
-        // through a high-pass: nothing of them is left under 1 kHz, not even what switching a
-        // noise on and off throws down there.) As a whole the noise stays as loud as the steady
-        // hiss it replaces.
-        float burst[kMaxPlayers][2], steadyShare = 0.0f;
-        bool  pulsing = false;
-        if (pulsed && hissLevel > 0.0f)
-        {
-            // (Above 1 kHz, the B over the treble staff, a cycle is too short for anybody to hear a
-            // burst in it, and what the bursts would throw under the note is cut away: over the next
-            // octave they fade out.)
-            const float depth = (tex <= 1.0f ? (2.0f / 3.0f) * tex : (2.0f / 3.0f) + (0.9f - 2.0f / 3.0f) * (tex - 1.0f))
-                              * (1.0f - 0.5f * lowNote) * (1.0f - clampf ((pitchSlow - 83.0f) * (1.0f / 12.0f), 0.0f, 1.0f));
-            // (the window's average is 0.1778 and the spread around it 0.1038 of its peak, as power)
-            const float mean = 1.0f - depth + depth * 0.17778f;
-            const float even = 1.0f / std::sqrt (mean * mean + depth * depth * 0.10385f / std::max (1.0f, crowd));
-            steadyShare = (1.0f - depth) * even - 1.0f;      // (what is left between two slips, against the steady hiss)
-            for (int i = 0; i < run; ++i)
-            {
-                const float b = hissOf[i] * hissLevel * depth * even;
-                burst[i][0] = b * players[(size_t) i].panL;
-                burst[i][1] = b * players[(size_t) i].panR;
-            }
-            pulsing = depth > 0.0f;
-        }
-        if (pulsing && ! wasPulsing) for (auto& b : split) b = {};
-        wasPulsing = pulsing;
 
         // ---- The instrument's bus (two of them where one instrument hands over to the next) ----
         // Every box makes some notes much louder than others (a note that sits on one of its
@@ -1022,26 +1236,27 @@ public:
         float* al = bus.l[lower];     float* ar = bus.r[lower];
         float* bl = bus.l[lower + 1]; float* br = bus.r[lower + 1];
 
-        float burstL = 0.0f, burstR = 0.0f;
+        // What of the note goes round the small resonances of its box: its overtones. A note's
+        // fundamental is its loudness and its place on the stage, and both would sway with every
+        // wave of a vibrato if it went round too (measured on high notes: by up to 9 dB, and from
+        // one side to the other). So the note passes a high-pass at twice its pitch on its way there.
+        const bool overA = toA && AcousticBodies::kWood[lower].level > 0.0f;
+        const bool overB = toB && AcousticBodies::kWood[lower + 1].level > 0.0f;
+        const bool over  = overA || overB;
+        if (over && (first || pitchSlow != overPitch))
+        {
+            overPitch = pitchSlow;
+            const float g = std::tan (kPi * std::min (AcousticBodies::kOverFrom * f0, 0.4f * sr) / sr), k = 1.0f / AcousticBodies::kOverQ;
+            overA1 = 1.0f / (1.0f + g * (g + k));
+            overA2 = g * overA1;
+            overA3 = g * overA2;
+        }
+        if (! over) for (auto& z : overZ) z = 0.0f;
+        float* aol = bus.overL[lower];     float* aor = bus.overR[lower];
+        float* bol = bus.overL[lower + 1]; float* bor = bus.overR[lower + 1];
+
         for (int k = 0; k < n; ++k)
         {
-            if (pulsing && (k & 3) == 0)
-            {
-                // Where every player's string is in its cycle. The slip is where the sawtooth snaps
-                // back, and the burst sits around it. (Worked out every fourth sample, for the
-                // middle of the four: far finer than anyone hears the outline of a noise.)
-                burstL = burstR = 0.0f;
-                for (int i = 0; i < run; ++i)
-                {
-                    float u = players[(size_t) i].phase + 1.5f * inc[i];
-                    u -= (float) (int) (u + 0.5f);                          // -0.5 .. 0.5 around the slip
-                    float w = std::max (0.0f, 1.0f - 36.0f * u * u);        // (nothing beyond a sixth of the cycle either way)
-                    w *= w;
-                    burstL += burst[i][0] * w;
-                    burstR += burst[i][1] * w;
-                }
-            }
-
             float left = 0.0f, right = 0.0f;
             for (int i = 0; i < run; ++i)
             {
@@ -1088,11 +1303,6 @@ public:
                 const float nr = noiseBand[1].process (rng.nextBipolar());
                 left  += nl * noiseNow[0];
                 right += nr * noiseNow[1];
-                if (pulsing)
-                {
-                    left  += split[0].highpass (nl * (noiseNow[0] * steadyShare + burstL), splitB, splitA1, splitA2);
-                    right += split[1].highpass (nr * (noiseNow[1] * steadyShare + burstR), splitB, splitA1, splitA2);
-                }
             }
 
             lev += levStep;  normNow += normStep;  glNow += glStep;  grNow += grStep;  waNow += waStep;  wbNow += wbStep;
@@ -1100,8 +1310,23 @@ public:
             const float outL = left * g * glNow + 1.0e-18f, outR = right * g * grNow + 1.0e-18f;
             if (toA) { al[k] += outL * waNow; ar[k] += outR * waNow; }
             if (toB) { bl[k] += outL * wbNow; br[k] += outR * wbNow; }
+            if (over)
+            {
+                const float kq = 1.0f / AcousticBodies::kOverQ;
+                float v3 = outL - overZ[1], v1 = overA1 * overZ[0] + overA2 * v3, v2 = overZ[1] + overA2 * overZ[0] + overA3 * v3;
+                overZ[0] = 2.0f * v1 - overZ[0];
+                overZ[1] = 2.0f * v2 - overZ[1];
+                const float highL = outL - kq * v1 - v2;
+                v3 = outR - overZ[3]; v1 = overA1 * overZ[2] + overA2 * v3; v2 = overZ[3] + overA2 * overZ[2] + overA3 * v3;
+                overZ[2] = 2.0f * v1 - overZ[2];
+                overZ[3] = 2.0f * v2 - overZ[3];
+                const float highR = outR - kq * v1 - v2;
+                if (overA) { aol[k] += highL * waNow; aor[k] += highR * waNow; }
+                if (overB) { bol[k] += highL * wbNow; bor[k] += highR * wbNow; }
+            }
         }
         if (! hissing) { noiseNow[0] = noiseNow[1] = 0.0f; }
+        for (auto& z : overZ) if (std::abs (z) < 1.0e-15f) z = 0.0f;      // (a note that fades must end at nothing)
     }
 
     /** Where a note sits among the instruments: 0 basses, 1 cellos, 2 violas, 3 violins. By key
@@ -1128,7 +1353,7 @@ public:
     int   playersNow() const noexcept             { return live; }
 
     // The level of the engine against the string machine (the median dry Strings preset), and of
-    // the rosin against the tone (30 dB under it on a violin at Rosin 50 %): both set by measurement.
+    // the rosin against the tone (some 30 dB under it on a violin at Rosin 50 %): both set by measurement.
     static constexpr float kLevel = 0.33f;
     static constexpr float kRosin = 0.05f;
 
@@ -1214,20 +1439,6 @@ private:
         }
     };
 
-    /** A two-pole high-pass (12 dB per octave, no peak) for the bursts of the bow's noise. Its
-        coefficients are the note's: splitB, splitA1, splitA2. */
-    struct Split
-    {
-        float s1 = 0.0f, s2 = 0.0f;
-        float highpass (float x, float b, float a1, float a2) noexcept
-        {
-            const float t = b * x, y = t + s1;
-            s1 = s2 - t - t - a1 * y;
-            s2 = t - a2 * y;
-            return y;
-        }
-    };
-
     /** Where a stroke in this direction ends: a player uses 70 to 90 % of the hair, and keeps the
         last few centimetres for when somebody else is turning. */
     float strokeEnd (float direction) noexcept
@@ -1296,14 +1507,13 @@ private:
     float bowContact = 1.0f, releaseLevel = 1.0f, waNow = 0.0f, wbNow = 0.0f, glNow = 0.0f, grNow = 0.0f;
     float seatWidth = -1.0f, noiseHz = 0.0f;
     float notePace = 0.5f, sinceTurn = 10.0f, loud = 0.0f, contact = 0.0f;      // the note's bow speed in its range; seconds since anybody turned; see render
-    float splitB = 1.0f, splitA1 = 0.0f, splitA2 = 0.0f;
-    bool  wasReleased = false, wasPulsing = false;
+    float overZ[4] = { 0.0f, 0.0f, 0.0f, 0.0f }, overA1 = 1.0f, overA2 = 0.0f, overA3 = 0.0f, overPitch = -1000.0f;   // the high-pass on the note's way to the small resonances
+    bool  wasReleased = false;
     int   block = 0, live = 0, seatCount = 0;
     Random rng, rng2, rng3;      // rng2: everything the travelling bows draw; rng3: the grain of noise and tone
     Rates rates;
     std::array<Player, kMaxPlayers> players;
     SvfBandpass noiseBand[2];
-    Split split[2];
     float noiseNow[2] = { 0.0f, 0.0f };
 };
 

@@ -1673,7 +1673,9 @@ int main (int argc, char** argv)
             }
             std::printf ("  larger boxes move the overtones of D4 and A4 by up to %.1f dB apart; the engine follows the boxes' curve within %.2f dB\n", span, worst);
             std::printf ("  880 Hz reached from D4 (overtone 3) and from A4 (overtone 2): the box changes it by %.2f and %.2f dB\n", shared[0], shared[1]);
-            check (span > 6.0 && worst < 1.0, "Acoustic: the bodies are fixed boxes (every overtone is shaped by its frequency, not by its number)");
+            // (the violin's box has no wide dip and no wide hill, so a larger one moves the overtones
+            // less far apart than a box with both would: 5.6 dB here)
+            check (span > 4.0 && worst < 1.0, "Acoustic: the bodies are fixed boxes (every overtone is shaped by its frequency, not by its number)");
             check (std::abs (shared[0] - shared[1]) < 0.5, "Acoustic: two notes a fifth apart meet the same box at the same frequency");
         }
 
@@ -1695,7 +1697,9 @@ int main (int argc, char** argv)
             // 41 Hz apart, and the bass's own air and wood resonances at 61 and 104 Hz sit right between
             // them, where they lift the skirts of the bow's slow wander.)
             check (cleanC < -55.0 && cleanA < -55.0 && cleanE < -46.0, "Acoustic: a steady player has nothing between the overtones (no rattle, no drone)");
-            check (hissA > -33.0 && hissA < -25.0, "Acoustic: at Rosin 50 % a violin's hiss is about 30 dB under its tone");
+            // (27 to 33 dB under a violin's tone, by the note: the hiss sits around 3 kHz, and a note
+            // with a strong fundamental and a full middle, as A4 is, stands further above it)
+            check (hissA > -37.0 && hissA < -29.0, "Acoustic: at Rosin 50 % the hiss under a violin's A4 is about 33 dB under its tone");
             check (hissC > -39.0 && hissC < -32.0, "Acoustic: under a held low C the hiss is about 35 dB under the tone (6 dB less than on high notes)");
             check (lowC < -40.0 && lowE < -40.0, "Acoustic: below 800 Hz the hiss stays 40 dB under a held low note (no growl)");
         }
@@ -2061,12 +2065,13 @@ int main (int argc, char** argv)
         }
 
         // n) The grain. The bow's noise alone (the strings silenced, as the test bench can), on one
-        //    player: with Texture it bursts with the cycle of the string, above 1 kHz only, and its
-        //    level moves like uneven rosin; as a whole it stays as loud as the steady hiss.
+        //    player: with Texture its level moves like uneven rosin, and as a whole it stays as loud
+        //    as the steady hiss. It never follows the cycle of the string: a noise that burst with
+        //    every slip of the string was built, listened to, and judged worse than a steady one.
         {
-            // How deep a band of the noise bursts with the string: its power by the place in the
-            // cycle (eight parts), the loudest part against the quietest. The cycle is read off the
-            // tone itself, a twentieth of a second at a time.
+            // How far a band of the noise follows the string: its power by the place in the cycle
+            // (eight parts), the loudest part against the quietest. The cycle is read off the tone
+            // itself, a twentieth of a second at a time.
             auto burstDepth = [&] (const std::vector<float>& band, const std::vector<float>& tone, double f0, double from, double to)
             {
                 const int bins = 8, seg = (int) (0.05 * kSampleRate);
@@ -2123,12 +2128,12 @@ int main (int argc, char** argv)
                 under800[at] = 20.0 * std::log10 (std::max (1e-12, rms (lows, 1.0, seconds - 0.5)));
                 ++at;
             }
-            std::printf ("  the bow's noise alone at Texture 0 / 50 / 100 %%: bursts with the string by %.1f / %.1f / %.1f dB above 1.5 kHz and %.1f / %.1f / %.1f dB below 700 Hz\n",
+            std::printf ("  the bow's noise alone at Texture 0 / 50 / 100 %%: follows the string's cycle by %.1f / %.1f / %.1f dB above 1.5 kHz and %.1f / %.1f / %.1f dB below 700 Hz\n",
                          high[0], high[1], high[2], low[0], low[1], low[2]);
             std::printf ("  its level %.1f / %.1f / %.1f dB, below 700 Hz %.1f / %.1f / %.1f dB, moving by %.2f / %.2f / %.2f dB (50 ms at a time)\n",
                          level[0], level[1], level[2], under800[0], under800[1], under800[2], moves[0], moves[1], moves[2]);
-            check (high[0] < 1.5 && high[1] > 3.5 && high[2] > high[1] + 1.5, "Grain: the bow's noise bursts with every slip of the string, deeper with Texture");
-            check (low[0] < 1.0 && low[1] < 1.0 && low[2] < 1.0 && std::abs (under800[2] - under800[0]) < 1.0, "Grain: nothing bursts below 1 kHz (no rattle under the note)");
+            check (high[0] < 1.5 && high[1] < 1.5 && high[2] < 1.5, "Grain: the bow's noise is steady through the cycle of the string at any Texture");
+            check (low[0] < 1.0 && low[1] < 1.0 && low[2] < 1.0 && std::abs (under800[2] - under800[0]) < 1.0, "Grain: nothing moves with the string below 1 kHz either (no rattle under the note)");
             check (moves[0] < 0.5 && moves[1] > 0.5 && moves[1] < 1.3 && moves[2] > 1.0 && moves[2] < 2.3, "Grain: uneven rosin moves the noise by about 2 dB up and down at Texture 50 %, 4 dB at 100 %");
 
             // the noise as a whole, at a natural bow: one player, four players, low and high notes
@@ -2289,6 +2294,206 @@ int main (int argc, char** argv)
             std::printf ("  a violinist's stroke at 44.1 / 48 / 96 / 192 kHz: %.2f / %.2f / %.2f / %.2f s on average\n", means[0], means[1], means[2], means[3]);
             const double lo = *std::min_element (means, means + 4), hi = *std::max_element (means, means + 4);
             check (ok && lo > 0.0 && hi / lo < 1.15 && *std::min_element (counts, counts + 4) >= 5, "Bow: the same strokes at every sample rate");
+        }
+
+        // s) The violin's boxes do what their curve says, small resonances and all: a click through
+        //    the boxes themselves (no players, no stage; all of the click goes round the small
+        //    resonances, as a note's overtones do), band by band a quarter tone wide (as a note
+        //    under its vibrato meets them), at three sample rates. The players' loudness is evened out
+        //    from that curve, so the two have to agree. And the box is still a box: it rings out in a
+        //    fraction of a second.
+        {
+            const int family = 3;                                  // violins
+            double worst = 0.0, longest = 0.0;
+            for (double rate : { 44100.0, 48000.0, 96000.0 })
+            {
+                auto bodies = std::make_unique<AcousticBodies>();
+                bodies->prepare ((float) rate);
+                AcousticBus bus;
+                const int n = ((int) (0.3 * rate) / kControlBlock) * kControlBlock;
+                std::vector<double> ir[2];
+                for (auto& x : ir) x.assign ((size_t) n, 0.0);
+                for (int b = 0; b < n / kControlBlock; ++b)
+                {
+                    bus.begin();
+                    bus.open (family);
+                    if (b == 0) { bus.l[family][0] = bus.r[family][0] = bus.overL[family][0] = bus.overR[family][0] = 1.0f; }
+                    float l[kControlBlock] = {}, r[kControlBlock] = {};
+                    bodies->process (bus, 0.0f, 0.0f, l, r, kControlBlock);
+                    for (int i = 0; i < kControlBlock; ++i) { ir[0][(size_t) (b * kControlBlock + i)] = l[i]; ir[1][(size_t) (b * kControlBlock + i)] = r[i]; }
+                }
+                for (int side = 0; side < 2; ++side)
+                {
+                    const auto& x = ir[(size_t) side];
+                    // how long it rings: the time after which less than a millionth of its energy is left
+                    double total = 0.0, left = 0.0;
+                    for (double v : x) total += v * v;
+                    int at = n - 1;
+                    for (; at > 0; --at) { left += x[(size_t) at] * x[(size_t) at]; if (left > 1.0e-6 * total) break; }
+                    longest = std::max (longest, at / rate);
+                    // quarter-tone bands from 200 Hz to 6 kHz: the click's spectrum against the curve
+                    for (int band = 0; band < 118; ++band)
+                    {
+                        const double lo = 200.0 * std::pow (2.0, band / 24.0), hi = lo * std::pow (2.0, 1.0 / 24.0);
+                        double measured = 0.0, curve = 0.0;
+                        const int points = 6;
+                        for (int k = 0; k < points; ++k)
+                        {
+                            const double hz = lo + (hi - lo) * (k + 0.5) / points, w = kTwoPi * hz / rate;
+                            // (one line of the spectrum: a pointer that turns by w with every sample)
+                            const double turnRe = std::cos (w), turnIm = -std::sin (w);
+                            double re = 0.0, im = 0.0, pr = 1.0, pi = 0.0;
+                            for (int i = 0; i < n; ++i)
+                            {
+                                re += x[(size_t) i] * pr; im += x[(size_t) i] * pi;
+                                const double next = pr * turnRe - pi * turnIm;
+                                pi = pr * turnIm + pi * turnRe;
+                                pr = next;
+                            }
+                            measured += re * re + im * im;
+                            curve += std::pow (10.0, 0.1 * (double) AcousticBodies::responseDb (family, side, 0.0f, 0.0f, (float) hz));
+                        }
+                        worst = std::max (worst, std::abs (10.0 * std::log10 (measured / curve)));
+                    }
+                }
+            }
+            std::printf ("  the violin's boxes against their curve, in quarter-tone bands at 44.1, 48 and 96 kHz: within %.2f dB; they ring for %.0f ms\n", worst, 1000.0 * longest);
+            check (worst < 1.2, "Body: the violin's boxes do what their curve says, at every sample rate");
+            check (longest < 0.2, "Body: a box rings out within a fifth of a second");
+        }
+
+        // t) A vibrato moves the overtones, each by its own amount. One violin on G4 with its vibrato,
+        //    with the boxes' small resonances and without (as the test bench can): the level of
+        //    overtones 3 to 8 over a few seconds, in steps of 5 ms. On a real violin some overtones
+        //    swell and fade by 10 to 20 dB with every wave of the hand while others hardly move, some
+        //    rising while others fall; the tone as a whole moves by about 2 dB (Fletcher and Sanders 1967).
+        {
+            auto solo = [&] (float smallResonances)
+            {
+                auto p = bowed (kViolins);
+                p.layers.acPlayers = 1; p.layers.acHuman = 0.0f; p.layers.acRosin = 0.0f;
+                p.layers.acMovement = 0.0f; p.layers.acTexture = 0.0f;        // (the bow at rest: what moves is the vibrato)
+                p.layers.acSmallResonances = smallResonances;
+                return p;
+            };
+            const int note = 67, first = 3, last = 8, steps = 500;
+            const double f0 = hzOf (note), from = 1.0, hop = 0.005, window = 0.02;
+            double middle[2] = { 0.0, 0.0 }, most[2] = { 0.0, 0.0 }, whole[2] = { 0.0, 0.0 }, apart = 1.0;
+            for (int with = 0; with < 2; ++with)
+            {
+                std::vector<float> L, R;
+                play (solo ((float) with), { note }, 4.0, L, R);
+                const int n = (int) (window * kSampleRate);
+                std::vector<std::vector<double>> track ((size_t) (last - first + 1), std::vector<double> ((size_t) steps));
+                std::vector<double> all ((size_t) steps);
+                for (int t = 0; t < steps; ++t)
+                {
+                    const int at = (int) ((from + hop * t) * kSampleRate);
+                    for (int k = first; k <= last; ++k)
+                    {
+                        const double w0 = kTwoPi * f0 * k / kSampleRate;
+                        double re = 0.0, im = 0.0;
+                        for (int i = 0; i < n; ++i)
+                        {
+                            const double w = 0.5 - 0.5 * std::cos (kTwoPi * i / (n - 1));
+                            re += L[(size_t) (at + i)] * w * std::cos (w0 * i); im += L[(size_t) (at + i)] * w * std::sin (w0 * i);
+                        }
+                        track[(size_t) (k - first)][(size_t) t] = 10.0 * std::log10 (std::max (1e-30, re * re + im * im));
+                    }
+                    double sum = 0.0;
+                    for (int i = 0; i < n; ++i) sum += (double) L[(size_t) (at + i)] * L[(size_t) (at + i)];
+                    all[(size_t) t] = 10.0 * std::log10 (std::max (1e-30, sum));
+                }
+                auto span = [] (std::vector<double> v)       // from the 5th to the 95th of a hundred
+                {
+                    std::sort (v.begin(), v.end());
+                    return v[v.size() * 95 / 100] - v[v.size() * 5 / 100];
+                };
+                std::vector<double> spans;
+                for (const auto& tr : track) spans.push_back (span (tr));
+                most[with] = *std::max_element (spans.begin(), spans.end());
+                std::sort (spans.begin(), spans.end());
+                middle[with] = 0.5 * (spans[spans.size() / 2 - 1] + spans[spans.size() / 2]);
+                whole[with] = span (all);
+                if (with == 1)
+                    for (size_t a = 0; a < track.size(); ++a)
+                        for (size_t b = a + 1; b < track.size(); ++b)
+                        {
+                            // do the two rise and fall together (+1), or one as the other falls (-1)?
+                            double ma = 0.0, mb = 0.0, ab = 0.0, aa = 0.0, bb = 0.0;
+                            for (int t = 0; t < steps; ++t) { ma += track[a][(size_t) t] / steps; mb += track[b][(size_t) t] / steps; }
+                            for (int t = 0; t < steps; ++t)
+                            {
+                                const double da = track[a][(size_t) t] - ma, db = track[b][(size_t) t] - mb;
+                                ab += da * db; aa += da * da; bb += db * db;
+                            }
+                            apart = std::min (apart, ab / std::sqrt (std::max (1e-30, aa * bb)));
+                        }
+            }
+            std::printf ("  a vibrato on G4 moves overtones 3 to 8 by %.1f dB (the middle one; the most %.1f), the whole tone by %.1f dB; without the small resonances %.1f (most %.1f) and %.1f dB\n",
+                         middle[1], most[1], whole[1], middle[0], most[0], whole[0]);
+            std::printf ("  the two overtones least alike move against each other: %.2f (1 together, -1 one up as the other comes down)\n", apart);
+            check (middle[1] > middle[0] + 2.0 && most[1] > 8.0, "Body: a vibrato moves a violin's overtones by several dB, some by 10 and more");
+            check (apart < -0.3, "Body: under a vibrato some overtones rise while others fall");
+            check (whole[1] < 4.0 && whole[1] < whole[0] + 2.0, "Body: the tone as a whole stays steady under its vibrato");
+        }
+
+        // u) The small resonances change how a box rings, not how loud or how bright it is: the
+        //    violin's curve in third-octave bands with them stays close to the curve without them
+        //    (the direct sound gives up what they add). The curve is the one for what goes round
+        //    them: a note's overtones.
+        {
+            const int family = 3;
+            double worstBand = 0.0, wholeDb = 0.0, with = 0.0, without = 0.0;
+            for (int band = 0; band < 14; ++band)                       // 250 Hz to 5 kHz
+            {
+                const double centre = 250.0 * std::pow (2.0, band / 3.0);
+                double a = 0.0, b = 0.0;
+                for (int k = 0; k < 200; ++k)
+                {
+                    const double hz = centre * std::pow (2.0, ((k + 0.5) / 200.0 - 0.5) / 3.0);
+                    for (int side = 0; side < 2; ++side)
+                    {
+                        const double all = std::pow (10.0, 0.1 * (double) AcousticBodies::responseDb (family, side, 0.0f, 0.0f, (float) hz));
+                        const double small = std::norm (AcousticBodies::woodGain (family, side, (float) hz));
+                        a += all; b += all / std::max (1e-9, small);
+                    }
+                }
+                worstBand = std::max (worstBand, std::abs (10.0 * std::log10 (a / b)));
+                with += a; without += b;
+            }
+            wholeDb = 10.0 * std::log10 (with / without);
+            std::printf ("  with its small resonances the violin's box is %.2f dB from the box without them over all, %.2f dB in the third-octave band that differs most\n", wholeDb, worstBand);
+            check (std::abs (wholeDb) < 1.5 && worstBand < 2.5, "Body: the small resonances add neither loudness nor brightness (within 2.5 dB in any third of an octave)");
+        }
+
+        // v) A note keeps its loudness and its place. Only a note's overtones go round the small
+        //    resonances: its fundamental comes out of each box as it does without them. One steady
+        //    violin along its range, every note with the small resonances and without (as the test
+        //    bench can): the fundamental on either side, and how far the whole note leans to one
+        //    side. (With the whole note going round, the two sides came out up to 20 dB apart on
+        //    the fundamentals of the upper notes, worked out from the boxes' curves; the boxes'
+        //    big resonances alone make a note lean by up to 5 dB.)
+        {
+            double worstFundamental = 0.0, worstLean = 0.0;
+            for (int note = 64; note <= 100; note += 3)
+            {
+                std::vector<float> L[2], R[2];
+                for (int with = 0; with < 2; ++with)
+                {
+                    auto p = steady (kViolins);
+                    p.layers.acSmallResonances = (float) with;
+                    play (p, { note }, 2.2, L[with], R[with]);
+                }
+                const double hz = hzOf (note);
+                worstFundamental = std::max ({ worstFundamental,
+                                               std::abs (10.0 * std::log10 (power (L[1], 1.0, 1.0, hz) / power (L[0], 1.0, 1.0, hz))),
+                                               std::abs (10.0 * std::log10 (power (R[1], 1.0, 1.0, hz) / power (R[0], 1.0, 1.0, hz))) });
+                worstLean = std::max (worstLean, std::abs (20.0 * std::log10 (rms (L[1], 1.0, 2.0) / rms (R[1], 1.0, 2.0))));
+            }
+            std::printf ("  along the violin's range the small resonances change a note's fundamental by %.2f dB at most; the note that leans most to one side leans by %.1f dB\n", worstFundamental, worstLean);
+            check (worstFundamental < 3.5, "Body: the small resonances leave a note's fundamental as it was (within 3.5 dB on either side, up to E7)");
+            check (worstLean < 6.5, "Body: no note of the violin leans to one side by more than 6.5 dB");
         }
 
         // j) The cost: eight notes of four players each, and against the string machine in the
