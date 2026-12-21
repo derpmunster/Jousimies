@@ -118,6 +118,20 @@ namespace ParamIDs
     // Added in 0.4.0 (at the end of the layout)
     inline constexpr auto vowelEnvSrc  = "vowelEnvSrc";
     inline constexpr auto vowelEnvAmt  = "vowelEnvAmt";
+    // Envelope bends (-1..1 per segment): "ampCurveA", "fCurveD", "modCurveR", ...
+    inline juce::String envCurve (int envelope, int segment)   // envelope 0 amp, 1 filter, 2 mod; segment 0 attack, 1 decay, 2 release
+    {
+        static const char* const env[] = { "amp", "f", "mod" };
+        static const char* const seg[] = { "A", "D", "R" };
+        return juce::String (env[envelope]) + "Curve" + seg[segment];
+    }
+    // The Strings panel
+    inline constexpr auto strSection   = "strSection";
+    inline constexpr auto strBow       = "strBow";
+    inline constexpr auto strBody      = "strBody";
+    inline constexpr auto strBright    = "strBright";
+    inline constexpr auto strSize      = "strSize";
+    inline constexpr auto strVibrato   = "strVibrato";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -146,7 +160,8 @@ private:
     std::atomic<float> *granMix, *grainSize, *granPitch, *granDensity, *granSpread,
                        *choirOn, *vowelA, *vowelB, *vowelMorph, *vowelLfoRate, *vowelLfoDepth, *choirAir,
                        *choirTone, *choirVibrato, *xyX, *xyY, *modEnvA, *modEnvD, *modEnvS, *modEnvR,
-                       *vowelEnvSrc, *vowelEnvAmt;
+                       *vowelEnvSrc, *vowelEnvAmt, *strSection, *strBow, *strBody, *strBright, *strSize, *strVibrato;
+    std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};
     std::array<std::atomic<float>*, 2> lfoShape {}, lfoRate {}, lfoSync {}, lfoDiv {};
     std::array<std::atomic<float>*, dsp::kNumModSlots> modSrc {}, modDst {}, modAmt {};
 

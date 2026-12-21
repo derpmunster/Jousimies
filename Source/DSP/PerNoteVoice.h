@@ -50,12 +50,17 @@ struct ExpressionParams
     float choirVibratoCents       = 8.0f;
     float choirVibratoDelay       = 0.3f;
     float choirVibratoRateHz      = 4.5f;
+
+    // The Strings panel's Vibrato: every player starts it a moment after the note, at their own
+    // speed and depth, as a section does (the speed is the Vib Rate knob).
+    float stringVibratoCents      = 0.0f;   // 0..40
 };
 
 /** Mod envelope + mod matrix routing. */
 struct ModulationParams
 {
     float modEnvAttack = 0.5f, modEnvDecay = 1.0f, modEnvSustain = 0.0f, modEnvRelease = 1.0f;
+    float modEnvCurveA = 0.0f, modEnvCurveD = 0.0f, modEnvCurveR = 0.0f;
     ModMatrix matrix {};
 };
 
@@ -91,6 +96,9 @@ public:
         vibratoRateJitter = 1.0f + r.nextBipolar() * 0.04f;
         spreadSide = ((index & 1) ? 1.0f : -1.0f) * (0.5f + 0.5f * r.nextUnipolar());
         vibratoPhase = r.nextUnipolar();
+        stringVibDepth = 1.0f + r.nextBipolar() * 0.3f;
+        stringVibDelay = 0.18f + 0.16f * r.nextUnipolar();
+        stringVibRate  = 1.0f + r.nextBipolar() * 0.07f;
         key = kInvalidNoteKey;
         hasPending = false;
     }
@@ -119,6 +127,7 @@ public:
             volumeSmoother.reset (expr.volume);
             vibratoPhase = 0.0f;
             choirVibPhase = randomSeed.nextUnipolar();
+            stringVibPhase = choirVibPhase;
         }
 
         noteSeconds = 0.0f;
@@ -176,6 +185,9 @@ public:
     int      getNote() const noexcept     { return hasPending ? pendingNote : note; }
     uint64_t getAge() const noexcept      { return startAge; }
     float    getLevel() const noexcept    { return engine.getLevel(); }
+    const AdsrEnvelope& getAmpEnv() const noexcept    { return engine.getAmpEnv(); }
+    const AdsrEnvelope& getFilterEnv() const noexcept { return engine.getFilterEnv(); }
+    const AdsrEnvelope& getModEnv() const noexcept    { return modEnv; }
 
     /** Current pitch in fractional MIDI notes, without drift/detune (tests). */
     float getCurrentPitch() const noexcept { return (float) note + bendSmoother.get(); }
@@ -208,7 +220,8 @@ public:
         const float volume   = volumeSmoother.process (expression.volume);
 
         // ---- Mod sources for this voice -----------------------------------------
-        modEnv.setParameters (mp.modEnvAttack, mp.modEnvDecay, mp.modEnvSustain, mp.modEnvRelease);
+        modEnv.setParameters (mp.modEnvAttack, mp.modEnvDecay, mp.modEnvSustain, mp.modEnvRelease,
+                              mp.modEnvCurveA, mp.modEnvCurveD, mp.modEnvCurveR);
         sources[(size_t) ModSource::none]     = 0.0f;
         sources[(size_t) ModSource::lfo1]     = g.lfo1;
         sources[(size_t) ModSource::lfo2]     = g.lfo2;
@@ -232,6 +245,14 @@ public:
         if (vibratoPhase >= 1.0f) vibratoPhase -= 1.0f;
         const float vibCents = ep.baseVibratoCents + pressure * ep.pressureToVibratoCents;
         float vibrato = std::sin (kTwoPi * vibratoPhase) * vibCents * 0.01f;
+
+        if (ep.stringVibratoCents > 0.0f)
+        {
+            stringVibPhase += ep.vibratoRateHz * stringVibRate * dt;
+            if (stringVibPhase >= 1.0f) stringVibPhase -= 1.0f;
+            const float fadeIn = clampf ((noteSeconds - stringVibDelay) / 0.45f, 0.0f, 1.0f);
+            vibrato += std::sin (kTwoPi * stringVibPhase) * ep.stringVibratoCents * stringVibDepth * fadeIn * fadeIn * 0.01f;
+        }
 
         if (g.choirAmount > 0.0f)
         {
@@ -283,6 +304,7 @@ private:
     OnePoleSmoother bendSmoother, pressureSmoother, timbreSmoother, panSmoother, volumeSmoother;
 
     float vibratoPhase = 0.0f, vibratoRateJitter = 1.0f, spreadSide = 0.0f;
+    float stringVibDepth = 1.0f, stringVibDelay = 0.25f, stringVibRate = 1.0f, stringVibPhase = 0.0f;
     float choirVibPhase = 0.0f, choirVibRateJitter = 1.0f;
     float noteSeconds = 0.0f, randomValue = 0.0f;
     AdsrEnvelope modEnv;

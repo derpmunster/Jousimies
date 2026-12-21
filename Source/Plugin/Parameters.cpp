@@ -20,13 +20,18 @@ namespace
         return r;
     }
 
+    // Values can be typed (click a knob's read-out, double-click a number field). What is typed
+    // may have a unit or not, and a comma for the decimal point.
+    float typedNumber (const juce::String& text) { return text.replaceCharacter (',', '.').trimStart().getFloatValue(); }
+
     Attr withLabel (const juce::String& label, int decimals = 2)
     {
         return Attr().withLabel (label)
                      .withStringFromValueFunction ([decimals, label] (float v, int)
                      {
                          return label.isEmpty() ? juce::String (v, decimals) : juce::String (v, decimals) + " " + label;
-                     });
+                     })
+                     .withValueFromStringFunction ([] (const juce::String& t) { return typedNumber (t); });
     }
 
     Attr seconds()
@@ -35,6 +40,14 @@ namespace
         {
             return v < 1.0f ? juce::String (juce::roundToInt (v * 1000.0f)) + " ms"
                             : juce::String (v, 2) + " s";
+        })
+        .withValueFromStringFunction ([] (const juce::String& t)
+        {
+            const float v = typedNumber (t);
+            const auto lower = t.toLowerCase();
+            if (lower.contains ("ms")) return v * 0.001f;
+            if (lower.containsChar ('s')) return v;
+            return v > 30.0f ? v * 0.001f : v;      // a bare number: 250 means ms, 2.5 means seconds
         });
     }
 
@@ -46,6 +59,10 @@ namespace
                  : v < 100.0f  ? juce::String (v, 1) + " Hz"
                  : v < 1000.0f ? juce::String (juce::roundToInt (v)) + " Hz"
                                : juce::String (v / 1000.0f, 2) + " kHz";
+        })
+        .withValueFromStringFunction ([] (const juce::String& t)
+        {
+            return typedNumber (t) * (t.toLowerCase().containsChar ('k') ? 1000.0f : 1.0f);
         });
     }
 
@@ -54,7 +71,20 @@ namespace
         return Attr().withLabel ("%").withStringFromValueFunction ([] (float v, int)
         {
             return juce::String (juce::roundToInt (v * 100.0f)) + " %";
-        });
+        })
+        .withValueFromStringFunction ([] (const juce::String& t) { return typedNumber (t) * 0.01f; });
+    }
+
+    /** A percentage with a word after it for where on the knob it is ("55 %  Violas"). */
+    Attr named (std::vector<std::pair<float, juce::String>> upTo)
+    {
+        return Attr().withLabel ("%").withStringFromValueFunction ([upTo] (float v, int)
+        {
+            juce::String name;
+            for (auto& [limit, n] : upTo) { name = n; if (v <= limit) break; }
+            return juce::String (juce::roundToInt (v * 100.0f)) + " %  " + name;
+        })
+        .withValueFromStringFunction ([] (const juce::String& t) { return typedNumber (t) * 0.01f; });
     }
 
     /** Exponential range (TapparSAW's "Log" kind): value = lo * (hi / lo) ^ normalised. */
@@ -71,11 +101,21 @@ namespace
         const juce::String unit (info.unit);
         if (unit == "%")  return info.kind == dsp::fx::FxKind::bipolar
                                    ? Attr().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return std::abs (v) < 0.005f ? juce::String ("C") : (v < 0 ? "L " : "R ") + juce::String (juce::roundToInt (std::abs (v) * 100.0f)); })
+                                           .withValueFromStringFunction ([] (const juce::String& t)
+                                           {
+                                               const auto u = t.trim().toUpperCase();
+                                               if (u.startsWithChar ('C')) return 0.0f;
+                                               const float v = std::abs (typedNumber (u.trimCharactersAtStart ("LR "))) * 0.01f;
+                                               return u.startsWithChar ('L') || u.startsWithChar ('-') ? -v : v;
+                                           })
                                    : percent();
         if (unit == "Hz") return hertz();
-        if (unit == "ms") return Attr().withLabel ("ms").withStringFromValueFunction ([] (float v, int) { return v < 10.0f ? juce::String (v, 1) + " ms" : v < 1000.0f ? juce::String (juce::roundToInt (v)) + " ms" : juce::String (v / 1000.0f, 2) + " s"; });
-        if (unit == "s")  return Attr().withLabel ("s").withStringFromValueFunction ([] (float v, int) { return juce::String (v, v < 10.0f ? 2 : 1) + " s"; });
-        if (unit == ":1") return Attr().withLabel (":1").withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + ":1"; });
+        if (unit == "ms") return Attr().withLabel ("ms").withStringFromValueFunction ([] (float v, int) { return v < 10.0f ? juce::String (v, 1) + " ms" : v < 1000.0f ? juce::String (juce::roundToInt (v)) + " ms" : juce::String (v / 1000.0f, 2) + " s"; })
+                                 .withValueFromStringFunction ([] (const juce::String& t) { const auto l = t.toLowerCase(); return typedNumber (t) * (l.containsChar ('s') && ! l.contains ("ms") ? 1000.0f : 1.0f); });
+        if (unit == "s")  return Attr().withLabel ("s").withStringFromValueFunction ([] (float v, int) { return juce::String (v, v < 10.0f ? 2 : 1) + " s"; })
+                                 .withValueFromStringFunction ([] (const juce::String& t) { return typedNumber (t) * (t.toLowerCase().contains ("ms") ? 0.001f : 1.0f); });
+        if (unit == ":1") return Attr().withLabel (":1").withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + ":1"; })
+                                 .withValueFromStringFunction ([] (const juce::String& t) { return typedNumber (t); });
         if (unit == "dB") return withLabel ("dB", 1);
         return withLabel ("", 2);
     }
@@ -282,6 +322,23 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
                                                                juce::StringArray { "Off", "Filter Env", "Volume Env", "Mod Env" }, 0));
     addFloat (vowelEnvAmt, "Vowel Envelope Amount", Range (-1.0f, 1.0f), 0.5f, percent());
 
+    // Envelope bends: 0 is the analog shape, +100 % moves early, -100 % moves late.
+    {
+        const char* const envName[] = { "Amp", "Filter", "Mod Env" };
+        const char* const segName[] = { "Attack", "Decay", "Release" };
+        for (int e = 0; e < 3; ++e)
+            for (int g = 0; g < 3; ++g)
+                addFloat (envCurve (e, g), juce::String (envName[e]) + " " + segName[g] + " Curve", Range (-1.0f, 1.0f), 0.0f, percent());
+    }
+
+    // The Strings panel (the defaults leave sounds from 0.3.x as they were)
+    addFloat (strSection, "Strings Section",    Range (0.0f, 1.0f), 0.5f, named ({ { 0.08f, "Solo" }, { 0.4f, "Duo" }, { 0.62f, "Desk" }, { 0.85f, "Section" }, { 1.0f, "Full" } }));
+    addFloat (strBow,     "Strings Bow",        Range (0.0f, 1.0f), 0.0f, named ({ { 0.05f, "Off" }, { 0.35f, "Soft" }, { 0.7f, "Firm" }, { 1.0f, "Hard" } }));
+    addFloat (strBody,    "Strings Body",       Range (0.0f, 1.0f), 0.0f, named ({ { 0.05f, "Off" }, { 0.35f, "Light" }, { 0.7f, "Wood" }, { 1.0f, "Full" } }));
+    addFloat (strBright,  "Strings Brightness", Range (0.0f, 1.0f), 0.5f, named ({ { 0.25f, "Fingerboard" }, { 0.42f, "Soft" }, { 0.58f, "Natural" }, { 0.78f, "Bright" }, { 1.0f, "Bridge" } }));
+    addFloat (strSize,    "Strings Size",       Range (0.0f, 1.0f), 0.5f, named ({ { 0.2f, "Small" }, { 0.45f, "Violins" }, { 0.68f, "Violas" }, { 0.9f, "Cellos" }, { 1.0f, "Basses" } }));
+    addFloat (strVibrato, "Strings Vibrato",    Range (0.0f, 1.0f), 0.0f, named ({ { 0.03f, "Off" }, { 0.35f, "Light" }, { 0.7f, "Warm" }, { 1.0f, "Wide" } }));
+
     return { p.begin(), p.end() };
 }
 
@@ -306,6 +363,12 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     spread   = get (s, ParamIDs::spread);     saturation = get (s, ParamIDs::saturation);
     outputGain = get (s, ParamIDs::outputGain);
     vowelEnvSrc = get (s, ParamIDs::vowelEnvSrc); vowelEnvAmt = get (s, ParamIDs::vowelEnvAmt);
+    strSection = get (s, ParamIDs::strSection); strBow = get (s, ParamIDs::strBow);
+    strBody = get (s, ParamIDs::strBody);       strBright = get (s, ParamIDs::strBright);
+    strSize = get (s, ParamIDs::strSize);       strVibrato = get (s, ParamIDs::strVibrato);
+    for (int e = 0; e < 3; ++e)
+        for (int g = 0; g < 3; ++g)
+            envCurve[(size_t) e][(size_t) g] = get (s, ParamIDs::envCurve (e, g));
 
     using namespace ParamIDs;
     granMix = get (s, ParamIDs::granMix);       grainSize = get (s, ParamIDs::grainSize);
@@ -387,6 +450,13 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     a.ampSustain       = ampSustain->load();
     a.ampRelease       = ampRelease->load();
     a.velocitySens     = velSens->load();
+    a.ampCurveA  = envCurve[0][0]->load();  a.ampCurveD  = envCurve[0][1]->load();  a.ampCurveR  = envCurve[0][2]->load();
+    a.filtCurveA = envCurve[1][0]->load();  a.filtCurveD = envCurve[1][1]->load();  a.filtCurveR = envCurve[1][2]->load();
+    a.section    = strSection->load();
+    a.bow        = strBow->load();
+    out.strings.body       = strBody->load();
+    out.strings.size       = strSize->load();
+    out.strings.brightness = strBright->load();
 
     out.ensemble.mix     = ensMix->load();
     out.ensemble.rateHz  = ensRate->load();
@@ -398,6 +468,7 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     e.timbreToCutoffOct      = timbreCutoff->load();
     e.vibratoRateHz          = vibratoRate->load();
     e.voiceSpread            = spread->load();
+    e.stringVibratoCents     = strVibrato->load() * 40.0f;
 
     out.master.driveDb      = saturation->load();
     out.master.outputGainDb = outputGain->load();
@@ -438,6 +509,9 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     m.modEnvDecay   = modEnvD->load();
     m.modEnvSustain = modEnvS->load();
     m.modEnvRelease = modEnvR->load();
+    m.modEnvCurveA  = envCurve[2][0]->load();
+    m.modEnvCurveD  = envCurve[2][1]->load();
+    m.modEnvCurveR  = envCurve[2][2]->load();
     for (size_t i = 0; i < (size_t) dsp::kNumModSlots; ++i)
     {
         m.matrix[i].source = (dsp::ModSource) juce::jlimit (0, dsp::kNumModSources - 1, choice (modSrc[i]));

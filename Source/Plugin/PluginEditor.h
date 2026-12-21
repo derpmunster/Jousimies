@@ -2,9 +2,11 @@
   ==============================================================================
     Jousimies - PluginEditor.h
 
-    Single-page UI. Everything is laid out on a fixed 1440 x 880 design canvas
-    that is scaled as a whole, so the UI is freely resizable and stays crisp on
-    HiDPI / Retina screens (all drawing is vector).
+    Everything is laid out on a fixed 1840 x 880 design canvas that is scaled
+    as a whole, so the window is freely resizable and stays crisp on HiDPI /
+    Retina screens (all drawing is vector). The left 1440 is the synth as it
+    was; the column on the right holds what is edited by drawing: the envelopes
+    and the Strings panel.
   ==============================================================================
 */
 #pragma once
@@ -15,6 +17,7 @@
 #include "Widgets.h"
 #include "FxPage.h"
 #include "BowshotsPage.h"
+#include "EnvelopeEditor.h"
 
 namespace jousimies
 {
@@ -95,8 +98,9 @@ public:
     void focusOfChildComponentChanged (FocusChangeType) override;
     void visibilityChanged() override;
 
-    static constexpr int kDesignWidth  = 1440;
+    static constexpr int kDesignWidth  = 1840;
     static constexpr int kDesignHeight = 880;
+    static constexpr int kMainWidth    = 1440;   // the part left of the drawing column
 
 private:
     class Canvas : public juce::Component
@@ -142,7 +146,9 @@ private:
     // Widgets that need custom placement, in layout order per panel.
     std::map<Panel*, std::vector<juce::Component*>> rows;
     Panel *xyPanel = nullptr, *choirPanel = nullptr, *granPanel = nullptr, *matrixPanel = nullptr, *gatePanel = nullptr,
-          *bowPanel = nullptr, *lfoPanel[2] = { nullptr, nullptr };
+          *bowPanel = nullptr, *lfoPanel[2] = { nullptr, nullptr }, *envPanel = nullptr, *stringsPanel = nullptr;
+    EnvelopeEditor* envEditor = nullptr;
+    StringsPanel* stringsView = nullptr;
     XYPad* xyPad = nullptr;
     GateGrid* gateGrid = nullptr;
     juce::ComboBox* gatePatternBox = nullptr;

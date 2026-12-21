@@ -10,9 +10,11 @@
     The Sagittarius sign (Jousimies is Finnish for Sagittarius, the archer) is
     drawn as a path: the badge in the logo and a large decal in the XY pad.
 
-    Font: Barlow and Barlow Condensed (SIL Open Font License 1.1, see
-    Resources/Fonts/OFL.txt), embedded so the window looks the same on every
-    computer.
+    Fonts: Lato for everything you read and set (the typeface of Vital and
+    Surge XT), and Michroma, a revival of the Microgramma of 1970s and 80s
+    synthesizer panels, for the name and the page tabs. Both under the SIL Open
+    Font License 1.1 (Resources/Fonts/OFL-*.txt), embedded so the window looks
+    the same on every computer.
   ==============================================================================
 */
 #pragma once
@@ -45,10 +47,10 @@ struct Typefaces
 {
     static juce::Typeface::Ptr make (const char* data, int size) { return juce::Typeface::createSystemTypefaceFor (data, (size_t) size); }
 
-    juce::Typeface::Ptr medium        = make (BinaryData::BarlowMedium_ttf,            BinaryData::BarlowMedium_ttfSize);
-    juce::Typeface::Ptr semiBold      = make (BinaryData::BarlowSemiBold_ttf,          BinaryData::BarlowSemiBold_ttfSize);
-    juce::Typeface::Ptr condensed     = make (BinaryData::BarlowCondensedSemiBold_ttf, BinaryData::BarlowCondensedSemiBold_ttfSize);
-    juce::Typeface::Ptr condensedBold = make (BinaryData::BarlowCondensedBold_ttf,     BinaryData::BarlowCondensedBold_ttfSize);
+    juce::Typeface::Ptr regular = make (BinaryData::LatoRegular_ttf,     BinaryData::LatoRegular_ttfSize);
+    juce::Typeface::Ptr bold    = make (BinaryData::LatoBold_ttf,        BinaryData::LatoBold_ttfSize);
+    juce::Typeface::Ptr black   = make (BinaryData::LatoBlack_ttf,       BinaryData::LatoBlack_ttfSize);
+    juce::Typeface::Ptr display = make (BinaryData::MichromaRegular_ttf, BinaryData::MichromaRegular_ttfSize);
 };
 
 namespace Fonts
@@ -61,13 +63,19 @@ namespace Fonts
     inline juce::Font text (float height, bool bold = false)
     {
         juce::SharedResourcePointer<Typefaces> f;
-        return make (bold ? f->semiBold : f->medium, height);
+        return make (bold ? f->bold : f->regular, height);
     }
-    /** Captions and titles: condensed capitals, slightly spaced. */
+    /** Captions and titles: bold capitals, slightly spaced. */
     inline juce::Font caption (float height, bool bold = false)
     {
         juce::SharedResourcePointer<Typefaces> f;
-        return make (bold ? f->condensedBold : f->condensed, height * 1.12f).withExtraKerningFactor (0.05f);
+        return make (bold ? f->black : f->bold, height * 0.98f).withExtraKerningFactor (0.06f);
+    }
+    /** The name and the page tabs: wide, squared capitals, as on a synthesizer's front panel. */
+    inline juce::Font display (float height)
+    {
+        juce::SharedResourcePointer<Typefaces> f;
+        return make (f->display, height);
     }
 }
 
@@ -128,11 +136,11 @@ public:
         setColour (juce::ScrollBar::thumbColourId, Colours::panelEdge.brighter (0.3f));
     }
 
-    /** Every default font in the window (menus, tool tips, dialogs) uses Barlow. */
+    /** Every default font in the window (menus, tool tips, dialogs) uses Lato. */
     juce::Typeface::Ptr getTypefaceForFont (const juce::Font& f) override
     {
         if (f.getTypefaceName() == juce::Font::getDefaultSansSerifFontName())
-            if (auto t = f.isBold() ? faces->semiBold : faces->medium)
+            if (auto t = f.isBold() ? faces->bold : faces->regular)
                 return t;
         return LookAndFeel_V4::getTypefaceForFont (f);
     }
@@ -250,7 +258,10 @@ public:
     juce::Font getLabelFont (juce::Label&) override                    { return Fonts::text (14.0f); }
     juce::Font getComboBoxFont (juce::ComboBox&) override              { return Fonts::text (15.0f); }
     juce::Font getPopupMenuFont() override                             { return Fonts::text (16.0f); }
-    juce::Font getTextButtonFont (juce::TextButton&, int) override     { return Fonts::caption (14.0f, true); }
+    juce::Font getTextButtonFont (juce::TextButton& b, int) override
+    {
+        return b.getProperties().contains ("display") ? Fonts::display (11.5f).withExtraKerningFactor (0.06f) : Fonts::caption (14.0f, true);
+    }
     juce::Font getAlertWindowMessageFont() override                    { return Fonts::text (15.0f); }
     juce::Font getAlertWindowTitleFont() override                      { return Fonts::caption (18.0f, true); }
 

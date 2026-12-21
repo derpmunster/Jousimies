@@ -502,8 +502,8 @@ int main (int argc, char** argv)
         if (ok)
         {
             const HWND w = (HWND) plug->EditorHandle;
-            const int y = (int) (r.bottom * 175 / 880);   // the row of large knobs on the SYNTH page (the window is designed at 1440 x 880)
-            for (int x = (int) (r.right * 400 / 1440); x < (int) (r.right * 1400 / 1440) && menuAsked == 0; x += std::max (4, (int) (r.right / 120)))
+            const int y = (int) (r.bottom * 175 / 880);   // the row of large knobs on the SYNTH page (the window is designed at 1840 x 880)
+            for (int x = (int) (r.right * 400 / 1840); x < (int) (r.right * 1400 / 1840) && menuAsked == 0; x += std::max (4, (int) (r.right / 150)))
             {
                 PostMessageA (w, WM_MOUSEMOVE, 0, MAKELPARAM (x, y));
                 PostMessageA (w, WM_RBUTTONDOWN, MK_RBUTTON, MAKELPARAM (x, y));

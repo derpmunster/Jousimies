@@ -72,12 +72,39 @@ public:
     Knob (APVTS& state, const juce::String& paramID, const juce::String& caption, bool large);
     void resized() override;
     void paint (juce::Graphics&) override;
+    void setTooltip (const juce::String& text) { slider.setTooltip (text + " (double-click to reset, click the number to type, right-click for the menu)"); }
 
 private:
     ParamSlider slider;
     juce::String caption;
     bool large;
     std::unique_ptr<APVTS::SliderAttachment> attachment;
+};
+
+/** A value to drag or type: a small caption over a boxed read-out. Drag up or down (Shift: fine
+    steps), use the mouse wheel, double-click to type a value, Ctrl-click to reset. */
+class NumberField : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    NumberField (APVTS& state, const juce::String& paramID, const juce::String& caption);
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    juce::RangedAudioParameter& getParameter() noexcept { return param; }
+
+private:
+    juce::Rectangle<int> box() const { return getLocalBounds().withTrimmedTop (15); }
+    void closeEditor (bool keep);
+
+    juce::RangedAudioParameter& param;
+    juce::ParameterAttachment attachment;
+    juce::String caption;
+    std::unique_ptr<juce::TextEditor> editor;
+    float startValue = 0.0f;
+    bool dragging = false, menuClick = false;
 };
 
 /** Small caption + combo box attached to a choice parameter. */

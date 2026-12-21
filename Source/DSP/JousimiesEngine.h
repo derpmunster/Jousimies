@@ -36,6 +36,7 @@
 #include "Granular.h"
 #include "MasterBus.h"
 #include "PerNoteVoice.h"
+#include "StringBody.h"
 #include "TranceGate.h"
 #include <array>
 #include <atomic>
@@ -82,11 +83,19 @@ struct EngineParameters
     ModulationParams modulation;
     std::array<LfoParams, 2> lfo;
     EnsembleParams   ensemble;
+    StringBodyParams strings;
     LayerParams      layers;
     TranceGateParams gate;
     BowSettings      bowshots;
     fx::FxParameters fx;
     MasterParams     master;
+};
+
+/** One envelope of the newest note, for the playhead in the window (written by the audio thread). */
+struct EnvelopeView
+{
+    std::atomic<int>   stage { 0 };            // AdsrEnvelope::Stage as an int
+    std::atomic<float> level { 0.0f }, releaseStart { 0.0f };
 };
 
 /** How often any engine in this process had to start itself clean (see JousimiesEngine::recover).
@@ -111,6 +120,7 @@ public:
         granular.prepare (sr, 0x6A0001u);
         airGrains.prepare (sr, 0x6A0002u);
         formant.prepare (sr);
+        stringBody.prepare (sr);
         saturation.prepare (sr);
         limiter.prepare (sr);
         effects.prepare (sr);
@@ -122,7 +132,8 @@ public:
         lfos[1].prepare (0x1F02u);
 
         for (auto* s : { &sCutoff, &sRes, &sSaw, &sSub, &sDetune, &sDrift, &sFenv, &sOutGain,
-                         &sStrings, &sChoir, &sGranSend, &sAir, &sMorph, &sChoirTone })
+                         &sStrings, &sChoir, &sGranSend, &sAir, &sMorph, &sChoirTone,
+                         &sSection, &sBow, &sBody, &sSize, &sBright, &sStringVib })
             s->prepare (controlRate, 0.03f);
 
         choirTone[0] = choirTone[1] = 0.0f;
@@ -276,6 +287,7 @@ public:
         granular.reset();
         airGrains.reset();
         formant.reset();
+        stringBody.reset();
         gate.reset();
     }
 
@@ -292,6 +304,7 @@ public:
         granular.reset();
         airGrains.reset();
         formant.reset();
+        stringBody.reset();
         gate.reset();
         saturation.reset();
         limiter.reset();
@@ -410,15 +423,26 @@ public:
             a.detuneCents      = sDetune.next();
             a.driftAmount      = sDrift.next();
             a.filterEnvOctaves = sFenv.next();
+            a.section          = sSection.next();
+            a.bow              = sBow.next();
+            ExpressionParams expr = targets.expression;
+            expr.stringVibratoCents = sStringVib.next();
 
             float cl[kControlBlock] = {}, cr[kControlBlock] = {};
             for (auto& v : voices)
-                v.render (a, targets.expression, targets.modulation, g, l, r,
+                v.render (a, expr, targets.modulation, g, l, r,
                           choirActive ? cl : nullptr, choirActive ? cr : nullptr, n);
 
             for (int i = 0; i < n; ++i) { l[i] *= kVoiceMixGain; r[i] *= kVoiceMixGain; }
             if (faultForTest) { l[0] = r[0] = std::numeric_limits<float>::quiet_NaN(); faultForTest = false; }
             if (! clean (l, r, n) || ! clean (cl, cr, n)) { startClean(); continue; }     // the voices
+
+            // ---- The Strings panel: the instrument's body, before the ensemble --------
+            StringBodyParams body;
+            body.body       = sBody.next();
+            body.size       = sSize.next();
+            body.brightness = sBright.next();
+            stringBody.process (body, l, r, n);
 
             // ---- Engine B: ensemble on the string body ---------------------------
             EnsembleParams ens = targets.ensemble;
@@ -530,7 +554,21 @@ public:
 
             if (! clean (l, r, n)) startClean();                                           // saturation, limiter
         }
+
+        // The newest note's envelopes, for the playhead in the envelope editor.
+        const bool sounding = newestVoice != nullptr && newestVoice->isActive();
+        const AdsrEnvelope* envs[3] = { sounding ? &newestVoice->getAmpEnv() : nullptr, sounding ? &newestVoice->getFilterEnv() : nullptr,
+                                        sounding ? &newestVoice->getModEnv() : nullptr };
+        for (size_t i = 0; i < 3; ++i)
+        {
+            envelopeViews[i].stage.store (envs[i] != nullptr ? (int) envs[i]->getStage() : 0, std::memory_order_relaxed);
+            envelopeViews[i].level.store (envs[i] != nullptr ? envs[i]->getLevel() : 0.0f, std::memory_order_relaxed);
+            envelopeViews[i].releaseStart.store (envs[i] != nullptr ? envs[i]->getReleaseStart() : 0.0f, std::memory_order_relaxed);
+        }
     }
+
+    /** 0 amp, 1 filter, 2 mod envelope of the newest note (any thread may read it). */
+    const EnvelopeView& getEnvelopeView (int which) const noexcept { return envelopeViews[(size_t) std::min (2, std::max (0, which))]; }
 
     /** How often the safety net had to start the engine clean (0 in a healthy run; tests check it). */
     int getRecoveryCount() const noexcept { return recoveries; }
@@ -603,7 +641,9 @@ private:
             { &sCutoff, std::log2 (std::max (20.0f, a.cutoffHz)) }, { &sRes, a.resonance }, { &sSaw, a.sawLevel },
             { &sSub, a.subLevel }, { &sDetune, a.detuneCents }, { &sDrift, a.driftAmount },
             { &sFenv, a.filterEnvOctaves }, { &sOutGain, dbToGain (targets.master.outputGainDb) },
-            { &sAir, L.choirAir }, { &sMorph, L.vowelMorph }, { &sChoirTone, L.choirToneHz }
+            { &sAir, L.choirAir }, { &sMorph, L.vowelMorph }, { &sChoirTone, L.choirToneHz },
+            { &sSection, a.section }, { &sBow, a.bow }, { &sBody, targets.strings.body }, { &sSize, targets.strings.size },
+            { &sBright, targets.strings.brightness }, { &sStringVib, targets.expression.stringVibratoCents }
         };
 
         for (auto& [s, v] : pairs)
@@ -634,6 +674,8 @@ private:
     Ensemble ensemble, choirEnsemble;
     GranularLayer granular, airGrains;
     FormantFilter formant;
+    StringBody stringBody;
+    std::array<EnvelopeView, 3> envelopeViews;
     float choirTone[2] = { 0.0f, 0.0f };
     TapeSaturation saturation;
     SoftLimiter limiter;
@@ -656,7 +698,8 @@ private:
     bool faultForTest = false;
 
     LinearSmoother sCutoff, sRes, sSaw, sSub, sDetune, sDrift, sFenv, sOutGain,
-                   sStrings, sChoir, sGranSend, sAir, sMorph, sChoirTone;
+                   sStrings, sChoir, sGranSend, sAir, sMorph, sChoirTone,
+                   sSection, sBow, sBody, sSize, sBright, sStringVib;
 };
 
 } // namespace jousimies::dsp

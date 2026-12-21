@@ -22,6 +22,10 @@
          Hold, song sync (joining a chord under way), Play with no key, MIDI export.
      13. FX suite: every effect is active and safe; reordering does not click.
      14. LFO -> pitch through the mod matrix.     15. CPU with everything on.
+      0.4.0:
+     18. Envelope bends: a bend changes a segment's shape, never its time, and the
+         engine plays the curve the window draws.
+     19. Strings panel: Body / Size / Brightness filter, Section, Vibrato, Bow.
 
     Usage: JousimiesRenderTests [outputDir]
   ==============================================================================
@@ -105,6 +109,11 @@ EngineParameters loadPreset (const std::string& name, uint32_t* fxOrderOut = nul
     a.ampAttack = value ("ampAttack", a.ampAttack);      a.ampDecay = value ("ampDecay", a.ampDecay);
     a.ampSustain = value ("ampSustain", a.ampSustain);   a.ampRelease = value ("ampRelease", a.ampRelease);
     a.velocitySens = value ("velSens", a.velocitySens);
+    a.ampCurveA = value ("ampCurveA", 0.0f);   a.ampCurveD = value ("ampCurveD", 0.0f);   a.ampCurveR = value ("ampCurveR", 0.0f);
+    a.filtCurveA = value ("fCurveA", 0.0f);    a.filtCurveD = value ("fCurveD", 0.0f);    a.filtCurveR = value ("fCurveR", 0.0f);
+    a.section = value ("strSection", a.section);          a.bow = value ("strBow", a.bow);
+    p.strings.body = value ("strBody", p.strings.body);   p.strings.size = value ("strSize", p.strings.size);
+    p.strings.brightness = value ("strBright", p.strings.brightness);
     p.ensemble.mix = value ("ensMix", p.ensemble.mix);   p.ensemble.rateHz = value ("ensRate", p.ensemble.rateHz);
     p.ensemble.depthMs = value ("ensDepth", p.ensemble.depthMs);
     auto& e = p.expression;
@@ -114,6 +123,7 @@ EngineParameters loadPreset (const std::string& name, uint32_t* fxOrderOut = nul
     e.vibratoRateHz = value ("vibratoRate", e.vibratoRateHz);
     e.voiceSpread = value ("spread", e.voiceSpread);
     e.choirVibratoCents = value ("choirVibrato", e.choirVibratoCents);
+    e.stringVibratoCents = value ("strVibrato", 0.0f) * 40.0f;
     p.master.driveDb = value ("saturation", p.master.driveDb);
     p.master.outputGainDb = value ("outputGain", p.master.outputGainDb);
 
@@ -141,6 +151,7 @@ EngineParameters loadPreset (const std::string& name, uint32_t* fxOrderOut = nul
     auto& m = p.modulation;
     m.modEnvAttack = value ("modEnvA", m.modEnvAttack);   m.modEnvDecay = value ("modEnvD", m.modEnvDecay);
     m.modEnvSustain = value ("modEnvS", m.modEnvSustain); m.modEnvRelease = value ("modEnvR", m.modEnvRelease);
+    m.modEnvCurveA = value ("modCurveA", 0.0f); m.modEnvCurveD = value ("modCurveD", 0.0f); m.modEnvCurveR = value ("modCurveR", 0.0f);
     for (int i = 0; i < kNumModSlots; ++i)
     {
         const std::string n = "mod" + std::to_string (i + 1);
@@ -1087,6 +1098,268 @@ int main (int argc, char** argv)
         std::printf ("  intermodulation: ensemble %.1f dB, tape (2.5 dB drive) %.1f dB, both %.1f dB\n", ensImd, tapeImd, bothImd);
         check (ensImd < -50.0 && tapeImd < -50.0 && bothImd < -45.0,
                "a loud chord stays clean through the ensemble and the tape stage (0.3.1: about -30 dB)");
+    }
+
+    //==========================================================================
+    std::printf ("\n18) Envelope bends: a bend changes the shape of a segment, never its time\n");
+    {
+        const float A = 0.2f, D = 0.3f, S = 0.5f, Rl = 0.4f;
+        for (float c : { -1.0f, -0.5f, 0.0f, 0.5f, 1.0f })
+        {
+            AdsrEnvelope env;
+            env.prepare ((float) kSampleRate);
+            env.setParameters (A, D, S, Rl, c, c, c);
+            env.noteOn();
+            const int offAt = (int) kSampleRate;                       // the key goes up after 1 s
+            double attackEnd = -1, decayEnd = -1, releaseEnd = -1, worst = 0.0;
+            float halfAttack = 0, quarterRelease = 0, prev = 0;
+            bool oneWay = true;
+            for (int i = 0; i < (int) (2.0 * kSampleRate); ++i)
+            {
+                if (i == offAt) env.noteOff();
+                const auto before = env.getStage();
+                const float v = env.process();
+                const double t = (double) (i + 1) / kSampleRate;
+                if (attackEnd < 0 && env.getStage() == AdsrEnvelope::Stage::decay)   attackEnd = t;
+                if (decayEnd < 0 && env.getStage() == AdsrEnvelope::Stage::sustain)  decayEnd = t;
+                if (releaseEnd < 0 && i >= offAt && ! env.isActive())                releaseEnd = t - 1.0;
+                if (i == (int) (0.5 * A * kSampleRate))                              halfAttack = v;
+                if (i == offAt + (int) (0.25 * Rl * kSampleRate))                    quarterRelease = v / S;
+                if (before == AdsrEnvelope::Stage::attack && v < prev - 1.0e-6f)     oneWay = false;
+                if ((before == AdsrEnvelope::Stage::decay || before == AdsrEnvelope::Stage::release) && v > prev + 1.0e-6f) oneWay = false;
+                prev = v;
+
+                // The window draws attackShape() / fallShape(): the engine must play the same curve.
+                float drawn = v;
+                if (t <= A)                              drawn = AdsrEnvelope::attackShape ((float) (t / A), c);
+                else if (t <= A + D)                     drawn = S + (1.0f - S) * AdsrEnvelope::fallShape ((float) ((t - A) / D), AdsrEnvelope::kDecaySharpness, c);
+                else if (t > 1.0 && t <= 1.0 + Rl)       drawn = S * AdsrEnvelope::fallShape ((float) ((t - 1.0) / Rl), AdsrEnvelope::kReleaseSharpness, c);
+                worst = std::max (worst, (double) std::abs (drawn - v));
+            }
+            std::printf ("  bend %+.1f: attack %.1f ms, decay %.1f ms, release over after %.1f ms; half-way up %.2f, a quarter into the release %.2f; off the drawn curve by %.4f at most\n",
+                         (double) c, attackEnd * 1000, (decayEnd - attackEnd) * 1000, releaseEnd * 1000, (double) halfAttack, (double) quarterRelease, worst);
+            const std::string tag = "bend " + std::to_string ((int) std::lround (c * 100)) + " %: ";
+            check (std::abs (attackEnd - A) < 0.003 && std::abs (decayEnd - attackEnd - D) < 0.006,
+                   tag + "attack and decay take their set time (200 ms, 300 ms)");
+            // A release bent early is under -100 dB (and switched off) before its time is up; it is never late.
+            check (releaseEnd > 0 && releaseEnd <= Rl + 0.004 && (c > 0.0f || releaseEnd > Rl * 0.97),
+                   tag + "release is over on time (400 ms)");
+            check (oneWay && worst < 0.01, tag + "moves one way only and follows the curve the window draws");
+            if (c == 1.0f)  check (halfAttack > 0.9f && quarterRelease < 0.08f, "bend +100 %: moves early (snappy attack, plucked release)");
+            if (c == 0.0f)  check (halfAttack > 0.6f && halfAttack < 0.75f && quarterRelease > 0.12f && quarterRelease < 0.25f, "no bend: the analog shape of 0.3.9");
+            if (c == -1.0f) check (halfAttack < 0.15f && quarterRelease > 0.9f, "bend -100 %: waits, then moves late (a swell, a level that holds and drops)");
+        }
+
+        // Long segments at a high sample rate: a step of the level is smaller there than a
+        // float can hold, so an envelope that steps its level stands still. Every segment
+        // must still end on time (8 s each, 192 kHz, every bend).
+        {
+            bool onTime = true;
+            double worstMs = 0.0;
+            for (float c : { -1.0f, -0.3f, 0.0f, 0.3f, 1.0f })
+            {
+                const double sr = 192000.0;
+                AdsrEnvelope env;
+                env.prepare ((float) sr);
+                env.setParameters (8.0f, 8.0f, 0.6f, 8.0f, c, c, c);
+                env.noteOn();
+                double attackEnd = -1, decayEnd = -1, releaseEnd = -1;
+                const int offAt = (int) (17.0 * sr);
+                for (int i = 0; i < (int) (26.0 * sr); ++i)
+                {
+                    if (i == offAt) env.noteOff();
+                    env.process();
+                    const double t = (double) (i + 1) / sr;
+                    if (attackEnd < 0 && env.getStage() == AdsrEnvelope::Stage::decay)  attackEnd = t;
+                    if (decayEnd < 0 && env.getStage() == AdsrEnvelope::Stage::sustain) decayEnd = t;
+                    if (releaseEnd < 0 && i >= offAt && ! env.isActive())               releaseEnd = t - 17.0;
+                }
+                const bool ok = std::abs (attackEnd - 8.0) < 0.02 && std::abs (decayEnd - 16.0) < 0.02 && releaseEnd > 0 && releaseEnd < 8.02 && (c > 0.0f || releaseEnd > 7.7);
+                if (! ok) std::printf ("  !! bend %+.1f: attack ends at %.3f s, decay at %.3f s, release after %.3f s\n", (double) c, attackEnd, decayEnd, releaseEnd);
+                onTime = onTime && ok;
+                worstMs = std::max ({ worstMs, std::abs (attackEnd - 8.0) * 1000, std::abs (decayEnd - 16.0) * 1000 });
+            }
+            check (onTime, "8-second segments at 192 kHz end on time with every bend (attack and decay within " + std::to_string (worstMs) + " ms): no note can hang");
+        }
+
+        // The bend reaches the sound: the same 600 ms attack, bent early and late.
+        auto early = [&] (float curve)
+        {
+            auto p = measurementPreset();
+            p.engineA.ampAttack = 0.6f; p.engineA.ampCurveA = curve; p.engineA.cutoffHz = 2000.0f;
+            JousimiesEngine e;
+            e.prepare (kSampleRate);
+            e.setParameters (p, true);
+            e.noteOn (1, 57, 0.9f);
+            std::vector<float> L, R;
+            render (e, 1.2, L, R);
+            return 20.0 * std::log10 (std::max (1e-9, rms (L, 0.10, 0.20)) / std::max (1e-9, rms (L, 0.9, 1.1)));
+        };
+        const double snappy = early (1.0f), plain = early (0.0f), swell = early (-1.0f);
+        std::printf ("  a note 100-200 ms into a 600 ms attack, against its full level: bend +100 %% %.1f dB, none %.1f dB, -100 %% %.1f dB\n", snappy, plain, swell);
+        check (snappy > -3.0 && plain < snappy - 3.0 && swell < plain - 10.0, "the amp envelope's bend is heard in the note");
+    }
+
+    //==========================================================================
+    std::printf ("\n19) Strings panel: Body, Size, Brightness, Section, Vibrato, Bow\n");
+    {
+        // -- Body off and Brightness in the middle: nothing is changed.
+        {
+            StringBodyParams off;
+            float worst = 0.0f;
+            for (float hz = 60.0f; hz <= 12000.0f; hz *= 1.1f) worst = std::max (worst, std::abs (StringBody::responseDb (off, hz)));
+            check (worst < 0.2f, "Body off: flat from 60 Hz to 12 kHz (" + std::to_string (worst) + " dB at most)");
+        }
+        // -- The filter does what the picture shows (sines through the real filter).
+        {
+            double worst = 0.0;
+            for (const StringBodyParams sp : { StringBodyParams { 1.0f, 0.35f, 0.5f }, StringBodyParams { 0.6f, 0.8f, 0.2f }, StringBodyParams { 1.0f, 0.1f, 0.9f } })
+                for (double hz : { 70.0, 150.0, 280.0, 490.0, 800.0, 1150.0, 2650.0, 5000.0, 9000.0 })
+                {
+                    StringBody sb; sb.prepare ((float) kSampleRate);
+                    const int n = 24000;
+                    std::vector<float> l ((size_t) n), r ((size_t) n);
+                    for (int i = 0; i < n; ++i) l[(size_t) i] = r[(size_t) i] = 0.25f * (float) std::sin (kTwoPi * hz * i / kSampleRate);
+                    for (int pos = 0; pos < n; pos += kControlBlock) sb.process (sp, l.data() + pos, r.data() + pos, std::min (kControlBlock, n - pos));
+                    double sum = 0.0;
+                    for (int i = n / 2; i < n; ++i) sum += (double) l[(size_t) i] * l[(size_t) i];
+                    const double measured = 20.0 * std::log10 (std::sqrt (sum / (n / 2)) / (0.25 / std::sqrt (2.0)));
+                    worst = std::max (worst, std::abs (measured - (double) StringBody::responseDb (sp, (float) hz)));
+                }
+            check (worst < 0.6, "the filter matches the picture (within " + std::to_string (worst) + " dB over 27 points)");
+        }
+        // -- What the knobs do to the tone.
+        {
+            const StringBodyParams violins { 1.0f, 0.35f, 0.5f }, cellos { 1.0f, 0.8f, 0.5f };
+            const float lowV = StringBody::responseDb (violins, 80.0f), lowC = StringBody::responseDb (cellos, 80.0f);
+            const float hill = StringBody::responseDb (violins, 2650.0f);
+            StringBodyParams dark, bright; dark.brightness = 0.0f; bright.brightness = 1.0f;
+            const float tiltDark = StringBody::responseDb (dark, 6000.0f) - StringBody::responseDb (dark, 150.0f);
+            const float tiltBright = StringBody::responseDb (bright, 6000.0f) - StringBody::responseDb (bright, 150.0f);
+            std::printf ("  Body full: violins %.1f dB at 80 Hz and %+.1f dB at 2.65 kHz, cellos %.1f dB at 80 Hz; Brightness tilts 150 Hz - 6 kHz by %+.1f to %+.1f dB\n",
+                         (double) lowV, (double) hill, (double) lowC, (double) tiltDark, (double) tiltBright);
+            check (lowV < -12.0f && hill > 4.0f, "Body: a violin section has no bass and a singing range around 2.6 kHz");
+            check (lowC > lowV + 9.0f, "Size: cellos keep the low notes that violins leave out");
+            check (tiltDark < -9.0f && tiltBright > 9.0f, "Brightness: from over the fingerboard (dark) to near the bridge (bright)");
+        }
+
+        // -- Section: one to four players at about the same level; more players, more movement.
+        auto sectionRun = [&] (float section, double& levelDb, double& movementDb)
+        {
+            auto p = measurementPreset();
+            p.engineA.detuneCents = 7.0f; p.engineA.cutoffHz = 3000.0f; p.engineA.section = section;
+            JousimiesEngine e;
+            e.prepare (kSampleRate);
+            e.setParameters (p, true);
+            e.noteOn (1, 57, 0.9f);
+            std::vector<float> L, R;
+            render (e, 6.5, L, R);
+            levelDb = 20.0 * std::log10 (std::max (1e-9, rms (L, 0.5, 6.5)));
+            double lo = 1e9, hi = -1e9;
+            for (double t = 0.5; t < 6.45; t += 0.05)
+            {
+                const double w = 20.0 * std::log10 (std::max (1e-9, rms (L, t, t + 0.05)));
+                lo = std::min (lo, w); hi = std::max (hi, w);
+            }
+            movementDb = hi - lo;
+        };
+        double level[3], movement[3];
+        sectionRun (0.0f, level[0], movement[0]); sectionRun (0.5f, level[1], movement[1]); sectionRun (1.0f, level[2], movement[2]);
+        std::printf ("  Section solo / duo / full: level %.1f / %.1f / %.1f dB, movement of the level %.1f / %.1f / %.1f dB\n",
+                     level[0], level[1], level[2], movement[0], movement[1], movement[2]);
+        check (std::abs (level[0] - level[1]) < 3.0 && std::abs (level[2] - level[1]) < 3.0, "Section: the level stays within 3 dB from one player to four");
+        check (movement[0] < 0.5 && movement[1] > 3.0 && movement[2] > 3.0, "Section: one player stands still, more players beat against each other");
+
+        // -- Vibrato: starts after the note has settled, then wide; no two notes alike.
+        {
+            auto p = measurementPreset();
+            p.expression.stringVibratoCents = 40.0f;
+            JousimiesEngine e;
+            e.prepare (kSampleRate);
+            e.setParameters (p, true);
+            e.noteOn (1, 57, 0.9f);
+            e.noteOn (2, 64, 0.9f);
+            std::vector<float> L, R;
+            double earlyMax = 0.0, lo[2] = { 1e9, 1e9 }, hi[2] = { -1e9, -1e9 }, apart = 0.0;
+            render (e, 2.5, L, R, [&] (double t)
+            {
+                const auto* v1 = e.getVoiceForKey (1); const auto* v2 = e.getVoiceForKey (2);
+                if (v1 == nullptr || v2 == nullptr || v1->getDebugFrequency() <= 0.0f || v2->getDebugFrequency() <= 0.0f) return;
+                const double c1 = centsBetween (v1->getDebugFrequency(), 220.0), c2 = centsBetween (v2->getDebugFrequency(), 220.0 * std::pow (2.0, 7.0 / 12.0));
+                if (t > 0.02 && t < 0.16) earlyMax = std::max ({ earlyMax, std::abs (c1), std::abs (c2) });
+                if (t > 1.2)
+                {
+                    lo[0] = std::min (lo[0], c1); hi[0] = std::max (hi[0], c1);
+                    lo[1] = std::min (lo[1], c2); hi[1] = std::max (hi[1], c2);
+                    apart = std::max (apart, std::abs (c1 - c2));
+                }
+            });
+            std::printf ("  Vibrato at 100 %%: %.2f cents in the first 160 ms, then %.0f and %.0f cents peak to peak; the two notes are up to %.0f cents apart\n",
+                         earlyMax, hi[0] - lo[0], hi[1] - lo[1], apart);
+            check (earlyMax < 1.0, "Vibrato: the note starts straight");
+            check (hi[0] - lo[0] > 50.0 && hi[0] - lo[0] < 110.0 && hi[1] - lo[1] > 50.0 && hi[1] - lo[1] < 110.0, "Vibrato: wide once the note is held (about +/-40 cents)");
+            check (apart > 8.0, "Vibrato: every player has their own (two notes do not move together)");
+        }
+
+        // -- Bow: the note starts a little flat, bright and noisy, then settles.
+        {
+            auto bowRun = [&] (float bow, double& scoop, double& settled, double& onsetAir, double& rosin)
+            {
+                auto p = measurementPreset();
+                p.engineA.bow = bow; p.engineA.cutoffHz = 1200.0f; p.engineA.keyTrack = 0.0f;
+                JousimiesEngine e;
+                e.prepare (kSampleRate);
+                e.setParameters (p, true);
+                e.noteOn (1, 57, 0.9f);
+                std::vector<float> L, R;
+                scoop = 0.0; settled = 0.0;
+                render (e, 1.5, L, R, [&] (double t)
+                {
+                    const auto* v = e.getVoiceForKey (1);
+                    if (v == nullptr || v->getDebugFrequency() <= 0.0f) return;
+                    const double c = centsBetween (v->getDebugFrequency(), 220.0);
+                    if (t < 0.02) scoop = std::min (scoop, c);
+                    if (t > 0.5)  settled = std::max (settled, std::abs (c));
+                });
+                // "Air" at the start: what is left above 5 kHz (two differences in a row), against the whole note.
+                {
+                    const size_t a = (size_t) (0.005 * kSampleRate), b = (size_t) (0.08 * kSampleRate);
+                    double high = 0.0, all = 0.0;
+                    for (size_t i = a + 2; i < b; ++i)
+                    {
+                        const double d = (double) L[i] - 2.0 * (double) L[i - 1] + (double) L[i - 2];
+                        high += d * d; all += (double) L[i] * (double) L[i];
+                    }
+                    onsetAir = 10.0 * std::log10 (std::max (1e-18, high) / std::max (1e-18, all));
+                }
+                // Rosin on the held note: what sounds between the harmonics of the note (220 Hz), against its fundamental.
+                {
+                    const int from = (int) (0.9 * kSampleRate), n = (int) (0.5 * kSampleRate);
+                    auto power = [&] (double hz)
+                    {
+                        double re = 0, im = 0;
+                        for (int i = 0; i < n; ++i)
+                        {
+                            const double w = 0.5 - 0.5 * std::cos (kTwoPi * i / (n - 1)), ph = kTwoPi * hz * i / kSampleRate;
+                            re += L[(size_t) (from + i)] * w * std::cos (ph); im += L[(size_t) (from + i)] * w * std::sin (ph);
+                        }
+                        return re * re + im * im;
+                    };
+                    double between = 0.0;
+                    for (double hz = 300.0; hz < 1200.0; hz += 220.0)
+                        for (double off : { 0.0, 13.0, 27.0, 41.0, 59.0 }) between += power (hz + off) / 20.0;
+                    rosin = 10.0 * std::log10 (std::max (1e-30, between) / std::max (1e-30, power (220.0)));
+                }
+            };
+            double scoop0, settled0, onset0, rosin0, scoop1, settled1, onset1, rosin1;
+            bowRun (0.0f, scoop0, settled0, onset0, rosin0);
+            bowRun (1.0f, scoop1, settled1, onset1, rosin1);
+            std::printf ("  Bow off: start %.1f cents, air at the start %.1f dB, between the harmonics %.0f dB.  Bow hard: start %.1f cents, settles to %.2f; air at the start %.1f dB, rosin between the harmonics %.0f dB\n",
+                         scoop0, onset0, rosin0, scoop1, settled1, onset1, rosin1);
+            check (std::abs (scoop0) < 0.5 && scoop1 < -12.0 && scoop1 > -24.0 && settled1 < 0.5, "Bow: the note starts up to 22 cents flat and settles in tune");
+            check (onset1 > onset0 + 5.0, "Bow: a brighter, noisier start");
+            check (rosin0 < -80.0 && rosin1 > -65.0 && rosin1 < -25.0, "Bow: a little rosin while the note is held, and none with Bow off");
+        }
     }
 
     std::printf ("\n%s (%d failure%s)\n", failures == 0 ? "ALL TESTS PASSED" : "TESTS FAILED", failures, failures == 1 ? "" : "s");

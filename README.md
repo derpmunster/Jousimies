@@ -64,7 +64,7 @@ Source/Midi/       MidiExpressionRouter: MIDI / MPE -> per-note engine calls
 Source/FL/         native FL Studio plugin (FL SDK voices -> engine NoteKeys), hosts the JUCE processor + window
 Source/Plugin/     JUCE processor, parameters, presets, UI (look: JousimiesLookAndFeel.h)
 Presets/           factory .preset files (XML, real units); docs/PRESETS.md describes them
-Resources/Fonts/   Barlow and Barlow Condensed (SIL OFL 1.1), embedded in the plugin
+Resources/Fonts/   Lato and Michroma (SIL OFL 1.1), embedded in the plugin
 Tests/             headless render + behaviour tests (no JUCE needed)
 tools/             make_presets.py (writes Presets/), port_fx.py (re-ports the TapparSAW FX)
 ```

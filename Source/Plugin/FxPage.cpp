@@ -773,7 +773,8 @@ void FxPage::resized()
     distPanel->setBounds (margin, y1, 330, h1);
     phPanel  ->setBounds (margin + 330 + gap, y1, 250, h1);
     chPanel  ->setBounds (margin + 330 + 250 + 2 * gap, y1, 250, h1);
-    dlPanel  ->setBounds (margin + 330 + 500 + 3 * gap, y1, W - margin - (margin + 830 + 3 * gap), h1);
+    dlPanel  ->setBounds (margin + 330 + 500 + 3 * gap, y1, 520, h1);
+    rvPanel  ->setBounds (margin + 830 + 520 + 4 * gap, y1, W - margin - (margin + 1350 + 4 * gap), h1);
 
     {
         auto c = distPanel->content();
@@ -811,16 +812,16 @@ void FxPage::resized()
 
     // ---- Row 2 -------------------------------------------------------------------
     const int y2 = y1 + h1 + gap, h2 = 880 - 16 - y2;
-    rvPanel  ->setBounds (margin, y2, 250, h2);
-    eqPanel  ->setBounds (margin + 250 + gap, y2, 590, h2);
-    compPanel->setBounds (margin + 840 + 2 * gap, y2, W - margin - (margin + 840 + 2 * gap), h2);
+    const int compW = 740;
+    eqPanel  ->setBounds (margin, y2, W - 2 * margin - compW - gap, h2);     // the EQ is edited by drawing: it gets the room
+    compPanel->setBounds (W - margin - compW, y2, compW, h2);
 
     {
         auto c = rvPanel->content().withTrimmedTop (6);
         auto& it = items[rvPanel];
-        grid (it, 0, 3, c.removeFromTop (110), 3, 110);
+        grid (it, 0, 3, c.removeFromTop (118).reduced (20, 0), 3, 118);
         c.removeFromTop (12);
-        grid (it, 3, 5, c.removeFromTop (110).reduced (c.getWidth() / 6, 0), 2, 110);
+        grid (it, 3, 5, c.removeFromTop (118).reduced (c.getWidth() / 6 + 14, 0), 2, 118);
     }
     {
         auto c = eqPanel->content();

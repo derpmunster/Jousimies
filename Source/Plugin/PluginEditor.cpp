@@ -54,7 +54,7 @@ Knob::Knob (APVTS& state, const juce::String& paramID, const juce::String& capti
     : caption (captionText), large (isLarge)
 {
     slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slider.setTextBoxStyle (juce::Slider::TextBoxBelow, true, 80, 16);
+    slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 96, 16);   // click the read-out to type a value
     slider.setRotaryParameters (juce::MathConstants<float>::pi * 1.25f, juce::MathConstants<float>::pi * 2.75f, true);
     slider.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
     slider.setColour (juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
@@ -66,7 +66,7 @@ Knob::Knob (APVTS& state, const juce::String& paramID, const juce::String& capti
     if (auto* p = state.getParameter (paramID))
     {
         slider.setDoubleClickReturnValue (true, p->convertFrom0to1 (p->getDefaultValue()));
-        slider.setTooltip (p->getName (64) + " (double-click to reset, right-click for the menu)");
+        slider.setTooltip (p->getName (64) + " (double-click to reset, click the number to type, right-click for the menu)");
         slider.setMenuParameter (p);
     }
 }
@@ -83,6 +83,104 @@ void Knob::paint (juce::Graphics& g)
     g.setColour (Colours::text.withAlpha (large ? 0.95f : 0.8f));
     g.setFont (captionFont (large ? 14.0f : 11.0f, large));
     g.drawText (caption.toUpperCase(), getLocalBounds().removeFromTop (large ? 22 : 16), juce::Justification::centred);
+}
+
+//==============================================================================
+NumberField::NumberField (APVTS& state, const juce::String& paramID, const juce::String& captionText)
+    : param (*state.getParameter (paramID)), attachment (param, [this] (float) { repaint(); }, nullptr), caption (captionText)
+{
+    attachment.sendInitialUpdate();
+    setTooltip (param.getName (64) + " (drag up or down, Shift for fine steps, double-click to type, Ctrl-click to reset)");
+}
+
+void NumberField::paint (juce::Graphics& g)
+{
+    g.setColour (Colours::text.withAlpha (0.8f));
+    g.setFont (captionFont (11.0f));
+    g.drawText (caption.toUpperCase(), getLocalBounds().removeFromTop (15), juce::Justification::centred);
+
+    const auto r = box().toFloat().reduced (0.5f);
+    g.setColour (Colours::background);
+    g.fillRoundedRectangle (r, 3.0f);
+    g.setColour (dragging || isMouseOver() ? Colours::gold.withAlpha (0.7f) : Colours::panelEdge);
+    g.drawRoundedRectangle (r, 3.0f, 1.0f);
+    // a thin bar along the bottom shows where the value sits in its range
+    const float norm = param.getValue();
+    g.setColour (Colours::gold.withAlpha (0.85f));
+    g.fillRect (r.getX() + 2.0f, r.getBottom() - 3.0f, (r.getWidth() - 4.0f) * norm, 2.0f);
+    if (editor == nullptr)
+    {
+        g.setColour (Colours::text);
+        g.setFont (Fonts::text (13.0f, true));
+        g.drawText (param.getCurrentValueAsText(), box().reduced (3, 0), juce::Justification::centred);
+    }
+}
+
+void NumberField::mouseDown (const juce::MouseEvent& e)
+{
+    menuClick = e.mods.isPopupMenu();
+    if (menuClick) { showParameterMenu (*this, param); return; }
+    if (e.mods.isCommandDown())
+    {
+        attachment.setValueAsCompleteGesture (param.convertFrom0to1 (param.getDefaultValue()));
+        menuClick = true;   // nothing more to do with this click
+        return;
+    }
+    startValue = param.getValue();
+    dragging = true;
+    attachment.beginGesture();
+    repaint();
+}
+
+void NumberField::mouseDrag (const juce::MouseEvent& e)
+{
+    if (! dragging) return;
+    const float travel = (float) (e.getDistanceFromDragStartX() - e.getDistanceFromDragStartY());
+    const float norm = juce::jlimit (0.0f, 1.0f, startValue + travel / (e.mods.isShiftDown() ? 1600.0f : 240.0f));
+    attachment.setValueAsPartOfGesture (param.convertFrom0to1 (norm));
+}
+
+void NumberField::mouseUp (const juce::MouseEvent&)
+{
+    if (dragging) attachment.endGesture();
+    dragging = menuClick = false;
+    repaint();
+}
+
+void NumberField::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
+{
+    const float step = (e.mods.isShiftDown() ? 0.002f : 0.01f) * (wheel.deltaY >= 0.0f ? 1.0f : -1.0f);
+    if (std::abs (wheel.deltaY) > 0.0f)
+        attachment.setValueAsCompleteGesture (param.convertFrom0to1 (juce::jlimit (0.0f, 1.0f, param.getValue() + step)));
+}
+
+void NumberField::mouseDoubleClick (const juce::MouseEvent& e)
+{
+    if (e.mods.isPopupMenu() || editor != nullptr) return;
+    if (dragging) { attachment.endGesture(); dragging = false; }
+    editor = std::make_unique<juce::TextEditor>();
+    editor->setFont (Fonts::text (13.0f, true));
+    editor->setJustification (juce::Justification::centred);
+    editor->setText (param.getCurrentValueAsText(), false);
+    editor->setBounds (box());
+    addAndMakeVisible (*editor);
+    editor->selectAll();
+    editor->grabKeyboardFocus();
+    editor->onReturnKey = [this] { closeEditor (true); };
+    editor->onEscapeKey = [this] { closeEditor (false); };
+    editor->onFocusLost = [this] { closeEditor (true); };
+    repaint();
+}
+
+void NumberField::closeEditor (bool keep)
+{
+    if (editor == nullptr) return;
+    auto closing = std::move (editor);          // the callbacks below can come back here
+    removeChildComponent (closing.get());
+    if (keep && closing->getText().trim().isNotEmpty())
+        attachment.setValueAsCompleteGesture (param.convertFrom0to1 (juce::jlimit (0.0f, 1.0f, param.getValueForText (closing->getText()))));
+    juce::MessageManager::callAsync ([old = std::shared_ptr<juce::TextEditor> (std::move (closing))] {});   // not inside its own callback
+    repaint();
 }
 
 //==============================================================================
@@ -402,17 +500,19 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     knobs (osc, { { detune, "Detune" }, { subLevel, "Sub" }, { sawLevel, "Saws" }, { velSens, "Velocity" } });
     auto& flt = makePanel ("Filter");
     knobs (flt, { { resonance, "Reso" }, { keyTrack, "Key Trk" }, { filterEnvAmt, "Env Amt" } });
-    auto& fenv = makePanel ("Filter Env");
-    knobs (fenv, { { fAttack, "A" }, { fDecay, "D" }, { fSustain, "S" }, { fRelease, "R" } });
-    auto& amp = makePanel ("Amp");
-    knobs (amp, { { ampDecay, "Decay" }, { ampSustain, "Sustain" } });
     auto& ens = makePanel ("Ensemble");
     knobs (ens, { { ensRate, "Rate" }, { ensDepth, "Depth" } });
     auto& expr = makePanel ("Per-Note Expression");
     knobs (expr, { { bendRange, "Bend" }, { atCutoff, "AT>Cut" }, { atVibrato, "AT>Vib" }, { timbreCutoff, "Slide>Cut" }, { vibratoRate, "Vib Rate" } });
     auto& master = makePanel ("Master");
     knobs (master, { { spread, "Spread" }, { outputGain, "Output" } });
-    rowB = { &osc, &flt, &fenv, &amp, &ens, &expr, &master };
+    rowB = { &osc, &flt, &ens, &expr, &master };
+
+    // ---- The drawing column: envelopes and the Strings panel ------------------------
+    envPanel = &makePanel ("Envelopes");
+    envEditor = &envPanel->add<EnvelopeEditor> (processor);
+    stringsPanel = &makePanel ("Strings  -  the instrument");
+    stringsView = &stringsPanel->add<StringsPanel> (processor);
 
     // ---- Row C: modulation, gate, Bowshots -----------------------------------------
     for (int i = 0; i < 2; ++i)
@@ -424,9 +524,6 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
         rows[&pnl].push_back (&pnl.add<ChoiceBox> (state, lfoDiv (i), "Sync Rate"));
         rows[&pnl].push_back (&pnl.add<Knob> (state, lfoRate (i), "Rate", false));
     }
-
-    auto& modEnv = makePanel ("Mod Env");
-    knobs (modEnv, { { modEnvA, "A" }, { modEnvD, "D" }, { modEnvS, "S" }, { modEnvR, "R" } });
 
     matrixPanel = &makePanel ("Mod Matrix  -  source / destination / amount");
     for (int i = 0; i < dsp::kNumModSlots; ++i)
@@ -465,7 +562,7 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     bowOnToggle.setTooltip ("On: a key you hold plays the phrase in that key's chord, and letting go stops it. Off: keys play the synth as usual");
     bowHoldToggle.setTooltip ("Hold: the phrase keeps playing after you let go, until the next chord or Stop on the BOWSHOTS page");
 
-    rowC = { lfoPanel[0], lfoPanel[1], &modEnv, matrixPanel, gatePanel, bowPanel };
+    rowC = { lfoPanel[0], lfoPanel[1], matrixPanel, gatePanel, bowPanel };
 
     // ---- Header -------------------------------------------------------------------
     canvas.addAndMakeVisible (presetBox);
@@ -504,6 +601,7 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
         canvas.addAndMakeVisible (*t);
         t->setClickingTogglesState (true);
         t->setRadioGroupId (0x7AB5);
+        t->getProperties().set ("display", true);   // the panel typeface (see the look-and-feel)
     }
     tabSynth.setTooltip ("Strings, choir, granular, modulation, trance gate");
     tabFx.setTooltip ("Distortion, phaser, chorus, delay, reverb, EQ and compressor, in any order");
@@ -518,7 +616,7 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     setResizeLimits (kDesignWidth / 2, kDesignHeight / 2, kDesignWidth * 2, kDesignHeight * 2);
     if (auto* c = getConstrainer())
         c->setFixedAspectRatio ((double) kDesignWidth / (double) kDesignHeight);
-    setSize (kDesignWidth * 3 / 4, kDesignHeight * 3 / 4);
+    setSize (kDesignWidth * 4 / 5, kDesignHeight * 4 / 5);
 
     startTimerHz (15);
 }
@@ -656,36 +754,45 @@ void JousimiesEditor::paintCanvas (juce::Graphics& g)
     drawSagittarius (g, badge.reduced (17.0f), Colours::text, 4.0f);
 
     g.setColour (Colours::text);
-    g.setFont (Fonts::caption (36.0f, true).withExtraKerningFactor (0.22f));
-    g.drawText ("JOUSIMIES", juce::Rectangle<int> (92, 10, 300, 40), juce::Justification::centredLeft);
+    g.setFont (Fonts::display (30.0f).withExtraKerningFactor (0.1f));
+    g.drawText ("JOUSIMIES", juce::Rectangle<int> (92, 8, 420, 40), juce::Justification::centredLeft);
     g.setColour (Colours::gold);
     g.setFont (Fonts::caption (12.0f, true).withExtraKerningFactor (0.14f));
-    g.drawText ("STRINGS  /  PADS  /  CHOIR", juce::Rectangle<int> (94, 48, 170, 16), juce::Justification::centredLeft);
+    g.drawText ("STRINGS  /  PADS  /  CHOIR", juce::Rectangle<int> (94, 48, 200, 16), juce::Justification::centredLeft);
 
     g.setColour (Colours::dimText);
     g.setFont (Fonts::caption (12.0f).withExtraKerningFactor (0.1f));
-    g.drawText (juce::String ("FREEWARE  -  V") + JousimiesProcessor::kVersionString, juce::Rectangle<int> (268, 48, 140, 16), juce::Justification::centredLeft);
+    g.drawText (juce::String ("FREEWARE  -  V") + JousimiesProcessor::kVersionString, juce::Rectangle<int> (296, 48, 180, 16), juce::Justification::centredLeft);
 }
 
 void JousimiesEditor::layoutCanvas()
 {
-    const int W = kDesignWidth, margin = 20, gap = 10;
+    const int full = kDesignWidth, W = kMainWidth, margin = 20, gap = 10;
 
     // ---- Header -------------------------------------------------------------------
-    prevButton .setBounds (W - 600, 20, 26, 30);
-    presetBox  .setBounds (W - 572, 20, 300, 30);
-    nextButton .setBounds (W - 270, 20, 26, 30);
-    saveButton .setBounds (W - 236, 20, 66, 30);
-    panicButton.setBounds (W - 160, 20, 140, 30);
-    mpeToggle  .setBounds (W - 600, 52, 80, 22);
-    voiceLabel .setBounds (W - 510, 52, 490, 22);
-    tabSynth   .setBounds (560, 20, 80, 30);
-    tabFx      .setBounds (644, 20, 60, 30);
-    tabBow     .setBounds (708, 20, 112, 30);
+    prevButton .setBounds (full - 700, 20, 28, 30);
+    presetBox  .setBounds (full - 670, 20, 400, 30);
+    nextButton .setBounds (full - 268, 20, 28, 30);
+    saveButton .setBounds (full - 232, 20, 66, 30);
+    panicButton.setBounds (full - 156, 20, 136, 30);
+    mpeToggle  .setBounds (full - 700, 52, 80, 22);
+    voiceLabel .setBounds (full - 610, 52, 590, 22);
+    tabSynth   .setBounds (600, 20, 110, 30);
+    tabFx      .setBounds (714, 20, 80, 30);
+    tabBow     .setBounds (798, 20, 150, 30);
 
-    synthPage.setBounds (0, 0, W, kDesignHeight);
-    fxPage->setBounds (0, 0, W, kDesignHeight);
-    bowPage->setBounds (0, 0, W, kDesignHeight);
+    synthPage.setBounds (0, 0, full, kDesignHeight);
+    fxPage->setBounds (0, 0, full, kDesignHeight);
+    bowPage->setBounds (0, 0, full, kDesignHeight);
+
+    // ---- The drawing column -------------------------------------------------------
+    {
+        const int x = W - margin + gap, w = full - margin - x, top = 92, envH = 374;
+        envPanel->setBounds (x, top, w, envH);
+        envEditor->setBounds (envPanel->content().withTrimmedTop (2));
+        stringsPanel->setBounds (x, top + envH + gap, w, kDesignHeight - 16 - (top + envH + gap));
+        stringsView->setBounds (stringsPanel->content().withTrimmedTop (2));
+    }
 
     auto rowOfWidgets = [] (std::vector<juce::Component*>& items, size_t from, size_t to, juce::Rectangle<int> r)
     {
@@ -745,7 +852,7 @@ void JousimiesEditor::layoutCanvas()
     // ---- Row C --------------------------------------------------------------------
     {
         const int y = rowAY + 330 + gap + 150 + gap, h = kDesignHeight - y - 16;
-        const int widths[] = { 140, 140, 150, 340, 340, 0 };
+        const int widths[] = { 150, 150, 420, 400, 0 };
         int x = margin;
         for (size_t i = 0; i < rowC.size(); ++i)
         {
@@ -764,17 +871,6 @@ void JousimiesEditor::layoutCanvas()
             c.removeFromTop (4);
             it[2]->setBounds (c.removeFromTop (40));
             c.removeFromTop (4);
-            it[3]->setBounds (c);
-        }
-
-        {   // Mod env as a 2 x 2 grid
-            auto* me = rowC[2];
-            auto c = me->content();
-            auto& it = rows[me];
-            auto top = c.removeFromTop (c.getHeight() / 2);
-            it[0]->setBounds (top.removeFromLeft (top.getWidth() / 2));
-            it[1]->setBounds (top);
-            it[2]->setBounds (c.removeFromLeft (c.getWidth() / 2));
             it[3]->setBounds (c);
         }
 
