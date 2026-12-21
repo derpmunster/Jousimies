@@ -70,7 +70,9 @@ RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cu
     bowOn=(0, 1), bowPhrase=(0, 4095), bowRate=(0, 2), bowSwell=(0, 1), bowLegato=(.25, 1.25), bowOctave=(-2, 2), bowLatch=(0, 1),
     bowFlair=(0, 1), bowSeed=(1, 999),
     spread=(0, 1), saturation=(0, 12), outputGain=(-24, 6), vowelEnvSrc=(0, 3), vowelEnvAmt=(-1, 1),
-    strSection=(0, 1), strBow=(0, 1), strBody=(0, 1), strBright=(0, 1), strSize=(0, 1), strVibrato=(0, 1))
+    strSection=(0, 1), strBow=(0, 1), strBody=(0, 1), strBright=(0, 1), strSize=(0, 1), strVibrato=(0, 1),
+    choirEngine=(0, 1), voiceSingers=(1, 6), voiceEffort=(0, 1), voiceBreath=(0, 1), voiceHuman=(0, 1), voiceSize=(-1, 1),
+    voiceConsonant=(0, 14), voiceConStrength=(0, 1), voiceGender=(0, 3), voiceMouth=(0, 1), voiceVibVar=(0, 1), voiceQuality=(0, 2))
 for _e in ("amp", "f", "mod"):
     for _s in "ADR": RANGES[f"{_e}Curve{_s}"] = (-1, 1)
 for _i in (1, 2):
@@ -88,7 +90,10 @@ BASE = dict(sawLevel=1.0, subLevel=0.15, detune=6.0, drift=0.5, cutoff=3500, res
     atVibrato=15, timbreCutoff=1.0, vibratoRate=5.0, spread=0.3, saturation=2.5, outputGain=0.0,
     granMix=0.0, grainSize=0.35, granPitch=-12, granDensity=6, granSpread=0.6,
     choirOn=0, vowelA=0, vowelB=3, vowelMorph=0.5, vowelLfoRate=0.1, vowelLfoDepth=0.3, choirAir=0.35, choirTone=6000, choirVibrato=8,
-    xyX=0.5, xyY=0.5, gateOn=0, bowOn=0, strSection=0.5, strBow=0.0, strBody=0.0, strBright=0.5, strSize=0.5, strVibrato=0.0)
+    xyX=0.5, xyY=0.5, gateOn=0, bowOn=0, strSection=0.5, strBow=0.0, strBody=0.0, strBright=0.5, strSize=0.5, strVibrato=0.0,
+    # the Voices engine (0.5.0): off, and at its defaults, unless a recipe turns it on
+    choirEngine=0, voiceSingers=4, voiceEffort=0.5, voiceBreath=0.3, voiceHuman=0.5, voiceSize=0.0, voiceConsonant=0,
+    voiceConStrength=0.7, voiceGender=0, voiceMouth=0.5, voiceVibVar=0.5, voiceQuality=1)
 
 GLUE = dict(zip(["fxCPush", "fxCMix", "fxCLow", "fxCHigh", "fxCKnee", "fxCOut",
                  "fxC1Thr", "fxC1Ratio", "fxC1Att", "fxC1Rel", "fxC1Up", "fxC1Gain",
@@ -503,6 +508,79 @@ def choir_breath(s):
     s.what = "More breath than voice: an airy, whispering choir"
     s.nouns = ["Whisper Choir", "Breath Choir", "Air Choir", "Sigh", "Ghost Choir", "Exhale", "Mist Choir"]
 
+def choir_stab(s):
+    """A sung stab ('Doh', 'Hey' ...): the syllable itself is set in to_voices."""
+    choir_envelope(s)
+
+def choir_ensemble(s):
+    """The two engines together (the owner, 2026-12-21): a string section with singers on top."""
+    r = s.r; a, b = r.pick([(A_, O_), (O_, U_), (A_, AE_), (O_, A_), (U_, O_), (E_, A_)])
+    choir_base(s, a, b, r.lg(3500, 7000), r.u(.15, .35), y=r.u(.45, .68))
+    s.set(subLevel=r.u(.1, .25), detune=r.u(5, 9), cutoff=s.cut(1800, 5200), ensMix=r.u(.45, .75), ensRate=r.u(.15, .3), ensDepth=r.u(2, 3),
+          strSection=r.u(.5, .9), strBody=r.u(.1, .4), strBright=r.u(.35, .6), strVibrato=r.u(0, .3))
+    env(s, s.slow(r.u(.35, 1.0)), s.slow(r.u(1.6, 3.2)))
+    s.lowcut(r.u(80, 120), shelf=r.u(0, 2)); s.space(1.2)
+    s.what = "Strings and singers together: a string section with a choir on top"
+    s.nouns = ["Strings & Choir", "Ensemble", "Choir Strings", "Voices & Strings", "Grand Ensemble", "String Chorale", "Symphonic Choir"]
+
+# ---- The Voices engine (0.5.0) ---------------------------------------------------------------
+# Every preset of the Choirs category is sung by the Voices engine (the owner, 2026-12-21: the
+# classic string-machine choirs go). A choir recipe is made as before and then handed to the
+# singers here, with a random stream of its own, so that no other preset changes by it.
+C_NONE, C_D, C_B, C_G, C_T, C_K, C_P, C_H, C_S, C_SH, C_M, C_N, C_L, C_W, C_Y = range(15)
+BY_KEY, MALE, FEMALE, MIXED = range(4)
+STABS = [   # word, consonant, vowel A, vowel B, how far the vowel moves, pitch fall in semitones, effort
+    ("Doh", C_D, O_, U_, .7, -2.5, .65), ("Dah", C_D, A_, AE_, .2, 0, .65), ("Bah", C_B, A_, O_, .2, 0, .65), ("Hey", C_H, E_, I_, .9, 0, .85),
+    ("Ha", C_H, A_, AE_, .1, 0, .7), ("Yeah", C_Y, AE_, A_, .8, -1, .7), ("Hoo", C_H, U_, U_, 0, 0, .6), ("Wow", C_W, A_, U_, 1.0, 0, .65),
+    ("Tah", C_T, A_, A_, 0, 0, .7), ("Nah", C_N, A_, A_, 0, 0, .6), ("Boh", C_B, O_, U_, .5, -1.5, .6), ("Gah", C_G, A_, AE_, .2, 0, .7)]
+SYLLABLES = {MM_: [C_M, C_N], U_: [C_W, C_L, C_D], O_: [C_L, C_B, C_W], A_: [C_L, C_D, C_N], E_: [C_Y, C_L, C_H], I_: [C_Y, C_L]}
+
+def to_voices(s, recipe, k):
+    r = rng_for("voices", s.genre, recipe, k)
+    s.r_y = s.p["xyY"]          # where the recipe put the XY pad (the ensemble recipe keeps it)
+    s.set(choirEngine=1, choirOn=1, xyY=1.0, voiceQuality=1, voiceSingers=4, voiceConsonant=C_NONE, voiceSize=0.0, voiceGender=BY_KEY,
+          voiceEffort=r.u(.42, .62), voiceBreath=r.u(.2, .4), voiceHuman=r.u(.4, .6), voiceMouth=r.u(.45, .62), voiceVibVar=r.u(.4, .6),
+          choirAir=s.p["choirAir"] * .35, choirTone=max(s.p["choirTone"], 9000.0), granMix=min(s.p["granMix"], .12))
+    if recipe == "choir_ensemble":
+        s.set(xyY=s.r_y, voiceGender=r.pick([BY_KEY, MIXED, MIXED]), voiceEffort=r.u(.45, .62), voiceBreath=r.u(.15, .3))
+        s.tips.append("The XY pad sets the balance: strings at the bottom, voices at the top")
+    elif recipe == "choir_aah":
+        s.set(voiceGender=r.pick([BY_KEY, BY_KEY, MIXED, MIXED, MALE, FEMALE]))
+        s.what = "A full choir of singers on 'aah', drifting towards a second vowel"
+    elif recipe == "choir_ooh":
+        s.set(voiceEffort=r.u(.24, .4), voiceBreath=r.u(.3, .5), voiceMouth=r.u(.28, .45), voiceGender=r.pick([BY_KEY, BY_KEY, MIXED, FEMALE]))
+        s.what = "A soft choir of singers on 'ooh'"
+    elif recipe == "choir_boys":
+        s.set(voiceSize=r.u(.55, .8), voiceGender=FEMALE, voiceEffort=r.u(.4, .55), voiceBreath=r.u(.3, .45), voiceHuman=r.u(.3, .45))
+        s.what = "A bright treble choir, children's voices with little vibrato"
+    elif recipe == "choir_monks":
+        s.set(voiceSize=r.u(-.7, -.4), voiceGender=MALE, voiceEffort=r.u(.35, .5), voiceBreath=r.u(.1, .25), voiceMouth=r.u(.32, .48), voiceHuman=r.u(.5, .7))
+        s.what = "Deep men's voices: hold a low note and let the vowels wander"
+    elif recipe == "choir_breath":
+        s.set(voiceEffort=r.u(.08, .22), voiceBreath=r.u(.8, 1), voiceMouth=r.u(.35, .5), voiceGender=r.pick([FEMALE, MIXED, BY_KEY]))
+        s.what = "More breath than voice: singers at a whisper"
+    elif recipe == "choir_talk":
+        s.set(voiceHuman=r.u(.15, .3), voiceVibVar=r.u(.2, .4), voiceEffort=r.u(.5, .7), voiceBreath=r.u(.1, .25))
+        s.what = s.what.replace("A choir that talks", "Singers who talk")
+    elif recipe in ("choir_envelope", "choir_stab"):
+        if recipe == "choir_stab":      # one short syllable, spoken hard; every word comes up in turn
+            word, con, a, b, move, fall, effort = STABS[(k + 5 * GENRES.index(s.genre)) % len(STABS)]
+            many = r.pick([1, 2, 3, 3, 4])
+            s.set(vowelA=a, vowelB=b, vowelMorph=0.0, vowelLfoDepth=0.0, vowelEnvSrc=3, vowelEnvAmt=move, voiceConsonant=con, voiceConStrength=r.u(.65, .85),
+                  voiceSingers=many, voiceEffort=effort + r.u(-.05, .08), voiceBreath=r.u(.1, .22), voiceHuman=r.u(.25, .5),
+                  voiceGender=r.pick([MALE, MALE, BY_KEY, MIXED, FEMALE]), voiceSize=r.u(-.35, .15), choirVibrato=r.u(2, 5), choirAir=0.0,
+                  ampAttack=r.u(.008, .016), ampDecay=r.u(.28, .5), ampSustain=r.u(.25, .45), ampRelease=r.u(.14, .25),
+                  # (a long release on the mod envelope: pitch and vowel stay where they got to while the note dies)
+                  modEnvA=r.u(.14, .24), modEnvD=.3, modEnvS=1.0, modEnvR=2.0)
+            if fall: s.mod(MODENV, PITCH, fall / 24.0)
+            s.what = f"A sung stab: '{word}'" + (", falling in pitch" if fall else "") + (", one voice" if many == 1 else "")
+            s.nouns = [f"{word} Stab", f"{word} Voices", f"{word} Hit", f"{word} Shout", f"{word} Chop", f"{word} Stabs"]
+            s.tips.append("Starts with picks the consonant, Strength how hard it is spoken")
+        else:                   # a syllable on every note
+            con = r.pick(SYLLABLES.get(int(s.p["vowelA"]), [C_L, C_M]))
+            s.set(voiceConsonant=con, voiceConStrength=r.u(.5, .8), vowelEnvSrc=3, modEnvA=r.u(.12, .3), modEnvD=.3, modEnvS=1.0, modEnvR=2.0)
+            s.what = f"Every note is a syllable: the singers open from {VOWEL_NAMES[int(s.p['vowelA'])]} to {VOWEL_NAMES[int(s.p['vowelB'])]}"
+
 # ---- Brass -----------------------------------------------------------------------------------
 def brass_base(s):
     r = s.r
@@ -802,7 +880,8 @@ RECIPES = {   # (recipe, weights per genre in GENRES order)
     "Pads": [(pad_warm, [3, 4, 5, 4, 6]), (pad_sweep, [5, 4, 3, 3, 3]), (pad_glass, [4, 2, 6, 3, 3]), (pad_dark, [2, 2, 5, 7, 1]),
              (pad_tape, [1, 3, 5, 2, 4]), (pad_phased, [3, 4, 3, 2, 3]), (pad_vox, [3, 2, 5, 5, 3]), (pad_juno, [3, 5, 2, 1, 6]), (pad_pump, [6, 7, 0, 0, 3])],
     "Choirs": [(choir_aah, [5, 4, 4, 5, 6]), (choir_ooh, [3, 4, 5, 4, 6]), (choir_boys, [5, 2, 5, 5, 3]), (choir_monks, [1, 1, 5, 7, 1]),
-               (choir_envelope, [3, 4, 3, 3, 4]), (choir_talk, [5, 6, 1, 1, 4]), (choir_breath, [2, 2, 6, 4, 2])],
+               (choir_envelope, [3, 4, 3, 3, 4]), (choir_talk, [5, 6, 1, 1, 4]), (choir_breath, [2, 2, 6, 4, 2]),
+               (choir_ensemble, [4, 3, 4, 5, 4]), (choir_stab, [5, 6, 1, 2, 5])],
     "Brass": [(brass_swell, [3, 2, 3, 5, 3]), (brass_stab, [5, 6, 0, 2, 5]), (brass_soft, [1, 2, 5, 5, 3])],
     "Leads": [(lead_sing, [7, 4, 1, 2, 4]), (lead_soft, [2, 3, 5, 3, 4]), (lead_vox, [3, 3, 3, 3, 3]), (lead_bowed, [1, 1, 4, 6, 2])],
     "Keys & Plucks": [(pluck_pizz, [2, 2, 2, 5, 4]), (pluck_synth, [7, 5, 1, 1, 4]), (pluck_bell, [3, 2, 7, 4, 3]), (keys_organ, [1, 5, 2, 1, 4]),
@@ -827,7 +906,7 @@ def make_morphing(s):
             s.set(choirOn=1, vowelA=a, vowelB=b, choirAir=r.u(.2, .45), choirTone=r.lg(3500, 8000), vowelLfoDepth=r.u(.3, .7))
         if s.category == "Choirs":      # a choir stays a choir: the strings only come and go under it
             s.set(xyY=.8); s.mod(src, XYY, r.u(.15, .2))
-            done.append("strings rise and fall under the choir (the XY pad)"); return True
+            done.append("strings rise and fall under the voices (the XY pad)"); return True
         s.set(xyY=.5); s.mod(src, XYY, r.u(.38, .5))
         done.append("the XY pad drifts between strings and choir"); return True
     def xy_grains():
@@ -1015,6 +1094,7 @@ def build():
                     t = (order[k] + 0.5) / n                     # spreads each kind from dark to bright
                     s = Sound(r, genre, category, t)
                     recipe(s, phrases) if recipe is rhy_bowshots else recipe(s)
+                    if category == "Choirs": to_voices(s, recipe.__name__, k)
                     s.character = CHARACTERS[(slot + gi) % len(CHARACTERS)]
                     slot += 1
                     if s.character == "Classic":        pass

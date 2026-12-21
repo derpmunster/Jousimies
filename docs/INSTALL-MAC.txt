@@ -1,4 +1,4 @@
-JOUSIMIES 0.4.1 - INSTALLING ON macOS
+JOUSIMIES 0.5.0 - INSTALLING ON macOS
 =====================================
 
 Jousimies is freeware: free for everyone, no activation, no account, and it never goes online.

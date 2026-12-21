@@ -161,3 +161,33 @@ From the owner's first notes on 0.4.0.
 - **macOS.** A `mac` job in the GitHub build: universal VST3, AU and standalone, signed ad hoc, not
   notarised (`docs/INSTALL-MAC.txt` says how to open it). The render tests run on macOS too. The
   native FL Studio plugin is not built for macOS yet.
+
+## 0.5.0: the Voices engine
+
+The owner's priority after 0.4.1: "improve the choir/voice engine drastically", then: keep the
+classic choir and add a separate engine "that sounds more like authentic human voices".
+
+- `Source/DSP/Voices.h`: per note one to six singers. A singer is a vocal-fold pulse (the slope of
+  a glottal flow, band-limited at the closing step), two roll-offs, and five formant resonators in
+  series, with a fixed "person" (throat size, formant and bandwidth offsets), a place in the
+  stereo picture, a fixed tuning for each note, slow drift, a sine vibrato of their own (speed,
+  depth, onset), a late entry and a scoop. Around them: breath as one quiet band of air from 3 to
+  6 kHz, consonants, a mouth that opens and closes, a singer's formant near 3 kHz, three early
+  reflections, a faint chest tone, a 90 Hz low cut.
+- Twelve parameters appended (`choirEngine` first, `voiceQuality` last): 255 in all.
+- What the owner's listening found, and what it was:
+  - "hiss in the Da's and Doh's": the noise burst of D, B and G as the mouth opens (not breath).
+  - "a guttural, growly drone", "like a low pitched sawtooth or low density white noise": the
+    length and loudness of each fold cycle were drawn afresh every cycle, which is white noise
+    sampled at the note's pitch, 20 to 27 dB under the voice and inside its own band. They now
+    drift from cycle to cycle (40 to 47 dB under). The breath was also switched on and off by
+    every cycle; it is steady now, and dark vowels and low notes get far less of it.
+  - Low notes: a darker, rounder pulse (roll-off corner 2 % lower per semitone below middle C),
+    and on Ooh and Uuh a first formant that is lifted, broad and 4 dB lower.
+- When measuring the engine with a factory preset: clear the mod matrix and set Drift to zero
+  first, or the string engine's saws and the pitch drift are taken for noise.
+- Render test 20 covers the engine: every vowel sounds and is level, no noise between the
+  overtones of a low note, Human spreads the singers, a consonant holds the start back, Eco sings.
+- CPU (one core of a 2.1 GHz server, bench build): 8 notes with 4 singers about 10 % including the
+  string engine underneath.
+

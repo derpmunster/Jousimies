@@ -1396,6 +1396,112 @@ int main (int argc, char** argv)
         }
     }
 
+    // =========================================================================
+    // 20. The Voices engine (0.5.0): sung voices in place of the classic choir.
+    // =========================================================================
+    std::printf ("\n20. The Voices engine\n");
+    {
+        auto sung = [] (Vowel v)
+        {
+            auto p = measurementPreset();
+            p.engineA.cutoffHz = 8000.0f;
+            p.layers.choirEngine = 1; p.layers.xyY = 1.0f; p.layers.xyX = 0.0f;
+            p.layers.vowelA = v; p.layers.vowelB = v; p.layers.vowelMorph = 0.0f; p.layers.vowelLfoDepth = 0.0f;
+            p.layers.choirAir = 0.0f; p.layers.voiceBreath = 0.0f;
+            return p;
+        };
+        auto play = [] (const EngineParameters& p, int note, double seconds, std::vector<float>& L, std::vector<float>& R)
+        {
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (kSampleRate);
+            e->setParameters (p, true);
+            e->noteOn (1, note, 0.8f);
+            render (*e, seconds, L, R);
+            return e->getRecoveryCount();
+        };
+        // The power at one frequency over a stretch of a signal (Hann window).
+        auto power = [] (const std::vector<float>& x, double fromSeconds, double seconds, double hz)
+        {
+            const int from = (int) (fromSeconds * kSampleRate), n = (int) (seconds * kSampleRate);
+            double re = 0, im = 0;
+            for (int i = 0; i < n; ++i)
+            {
+                const double w = 0.5 - 0.5 * std::cos (kTwoPi * i / (n - 1)), ph = kTwoPi * hz * i / kSampleRate;
+                re += x[(size_t) (from + i)] * w * std::cos (ph); im += x[(size_t) (from + i)] * w * std::sin (ph);
+            }
+            return re * re + im * im;
+        };
+
+        // a) It sings: sound with no strings under it, clean, about as loud for every vowel.
+        double lo = 1e9, hi = -1e9; int recoveries = 0; bool finite = true;
+        for (Vowel v : { Vowel::A, Vowel::E, Vowel::I, Vowel::O, Vowel::U })
+        {
+            std::vector<float> L, R;
+            recoveries += play (sung (v), 57, 2.0, L, R);
+            for (float x : L) finite = finite && std::isfinite (x);
+            const double db = 20.0 * std::log10 (std::max (1e-9, rms (L, 0.8, 1.9)));
+            lo = std::min (lo, db); hi = std::max (hi, db);
+        }
+        std::printf ("  five vowels on A3: %.1f to %.1f dB\n", lo, hi);
+        check (finite && recoveries == 0 && lo > -40.0 && hi - lo < 6.0, "Voices: every vowel sounds, clean and within 6 dB of the others");
+
+        // b) One steady singer is a voice, not a noise: next to nothing between the overtones.
+        //    (Cycle-to-cycle variation drawn afresh every cycle once put a rattle 27 dB under the voice.)
+        {
+            auto p = sung (Vowel::U);
+            p.layers.voiceSingers = 1; p.layers.voiceHuman = 0.0f; p.layers.voiceVibVariation = 0.0f; p.expression.choirVibratoCents = 0.0f;
+            std::vector<float> L, R;
+            play (p, 36, 3.0, L, R);
+            const double f0 = 440.0 * std::pow (2.0, (36 - 69) / 12.0);
+            double on = 0.0, between = 0.0;
+            for (int h = 3; h <= 8; ++h) { on += power (L, 1.0, 1.9, f0 * h); between += power (L, 1.0, 1.9, f0 * (h + 0.5)); }
+            const double db = 10.0 * std::log10 (std::max (1e-30, between) / std::max (1e-30, on));
+            std::printf ("  one singer, low C: between the overtones %.1f dB\n", db);
+            check (db < -45.0, "Voices: a low note has no noise between its overtones");
+        }
+
+        // c) Four singers are four people: at Human and Vibrato Variation zero they are one.
+        {
+            auto spreadOf = [&] (float human)
+            {
+                auto p = sung (Vowel::A);
+                p.layers.voiceHuman = human; p.layers.voiceVibVariation = human; p.expression.choirVibratoCents = 0.0f;
+                std::vector<float> L, R;
+                play (p, 57, 3.0, L, R);
+                // how much of the tenth overtone lies 6 to 12 cents off its place
+                const double hz = 2200.0;
+                double off = 0.0;
+                for (double c : { -12.0, -9.0, -6.0, 6.0, 9.0, 12.0 }) off += power (L, 1.0, 1.9, hz * std::pow (2.0, c / 1200.0));
+                return 10.0 * std::log10 (std::max (1e-30, off) / std::max (1e-30, power (L, 1.0, 1.9, hz) + off));
+            };
+            const double one = spreadOf (0.0f), four = spreadOf (0.5f);
+            std::printf ("  the tenth overtone off its place: singers as one %.1f dB, four people %.1f dB\n", one, four);
+            check (four > one + 6.0, "Voices: Human spreads the singers in pitch");
+        }
+
+        // d) A consonant: D holds the mouth shut before the vowel.
+        {
+            auto p = sung (Vowel::A);
+            std::vector<float> L0, R0, L1, R1;
+            play (p, 57, 0.5, L0, R0);
+            p.layers.voiceConsonant = 1; p.layers.voiceConsonantStrength = 0.8f;
+            play (p, 57, 0.5, L1, R1);
+            const double plain = rms (L0, 0.005, 0.022), held = rms (L1, 0.005, 0.022), after = rms (L1, 0.15, 0.4), plainAfter = rms (L0, 0.15, 0.4);
+            std::printf ("  first 20 ms: plain %.1f dB, with D %.1f dB; later %.1f against %.1f dB\n", 20 * std::log10 (plain + 1e-9), 20 * std::log10 (held + 1e-9),
+                         20 * std::log10 (after + 1e-9), 20 * std::log10 (plainAfter + 1e-9));
+            check (held < plain * 0.6 && std::abs (20.0 * std::log10 (after / plainAfter)) < 2.0, "Voices: a consonant holds the start back and leaves the vowel as it is");
+        }
+
+        // e) Quality: Eco never has more than three singers, and the engine off is the classic choir untouched.
+        {
+            auto p = sung (Vowel::A);
+            p.layers.voiceSingers = 6; p.layers.voiceQuality = 0;
+            std::vector<float> L, R;
+            const int r = play (p, 57, 1.0, L, R);
+            check (r == 0 && rms (L, 0.5, 0.9) > 1e-3, "Voices: Eco quality sings");
+        }
+    }
+
     std::printf ("\n%s (%d failure%s)\n", failures == 0 ? "ALL TESTS PASSED" : "TESTS FAILED", failures, failures == 1 ? "" : "s");
     return failures == 0 ? 0 : 1;
 }

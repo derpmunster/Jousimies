@@ -6,7 +6,7 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 
 > *Jousi* is Finnish for "bow", and a *jousimies* is an archer.
 
-Status: **version 0.4.1**. All three engines, the trance gate, the FX suite and Bowshots
+Status: **version 0.5.0**. All three engines, the trance gate, the FX suite and Bowshots
 work; 900 factory presets with a browser, 1,200 Bowshots phrases, a wide window with drawn
 envelopes and a Strings panel. See [docs/V04_NOTES.md](docs/V04_NOTES.md) for what changed
 since 0.3.1, and [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
@@ -49,6 +49,7 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
   Ensemble.h         Engine B: triple BBD ensemble
   MasterBus.h        tape saturation + look-ahead soft limiter
   Formant.h          formant choir layer
+  Voices.h           the Voices engine: sung voices (vocal-fold pulse, five formants per singer)
   Granular.h         granular pad send
   Modulation.h       LFOs, mod envelope, mod matrix
   TranceGate.h       trance gate and its patterns

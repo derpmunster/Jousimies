@@ -2,11 +2,21 @@ Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of t
 
 ## Download and install
 
-Download `Jousimies-0.4.1-Windows.zip` or `Jousimies-0.4.1-Mac.zip` below and unzip it. `INSTALL.txt` in the zip has the steps. On Windows, in short:
+Download `Jousimies-0.5.0-Windows.zip` or `Jousimies-0.5.0-Mac.zip` below and unzip it. `INSTALL.txt` in the zip has the steps. On Windows, in short:
 
 - **FL Studio (recommended there):** copy the folder `FL Studio\Jousimies` into `...\Image-Line\FL Studio <version>\Plugins\Fruity\Generators\`, then scan for plugins. Only this native version gets FL Studio's slide notes and per-note pitch, pan, volume, Mod X and Mod Y.
 - **VST3:** copy `VST3\Jousimies.vst3` to `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** run `Standalone\Jousimies.exe`. It can be played from the computer keyboard.
+
+## New in 0.5.0
+
+**Voices: a choir engine that sings**
+- A second choir engine built like a voice instead of a string machine: every note has one to six singers, and each singer has their own vocal folds, throat, tuning, vibrato and timing. It is synthesis like everything else in Jousimies, with no samples.
+- The Instrument panel on the SYNTH page now has two sides, STRINGS and VOICES. Turn ENGINE: ON on the Voices side and the singers take the place of the classic choir; the XY pad then blends strings at the bottom with voices at the top.
+- Controls: Singers, Effort (whisper to shout), Breath, Human (how loose the group is), Vib Vary (how different the singers' vibratos are), Size (giants to children), Mouth (closed to wide), Voices (men, women, mixed, or by key) and Quality (Eco, Normal, High) for lighter or fuller use of the computer.
+- Consonants: "Starts with" puts D, B, G, T, K, P, H, S, Sh, M, N, L, W or Y in front of every note, with a Strength control. That makes sung stabs such as "Doh", "Hey" and "Wow", and syllables such as "La".
+- All 140 presets in the Choirs category are now sung by the Voices engine: full, soft, treble and men's choirs, whispers, talking choirs, syllables, 16 sung stabs and 16 ensembles of strings with voices. The other 760 presets are unchanged. The classic string-machine choir is still in the synth (ENGINE: OFF) and in presets of other categories.
+- Projects saved with 0.4 load and sound as before: the new parameters are added at the end and are off by default.
 
 ## New in 0.4.1
 
