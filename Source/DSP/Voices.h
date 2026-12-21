@@ -206,7 +206,7 @@ public:
             s.throatSize = 1.0f + person.nextBipolar() * 0.035f;
             for (int f = 0; f < 5; ++f)
             {
-                s.formantOff[f] = 1.0f + person.nextBipolar() * (f == 0 ? 0.03f : 0.045f);
+                s.formantOff[f] = 1.0f + person.nextBipolar() * (f == 0 ? 0.06f : 0.05f);   // (the first formants well apart: together they would ring as one)
                 s.widthOff[f]   = 1.0f + person.nextBipolar() * 0.25f;
             }
             s.place = person.nextBipolar();
@@ -483,14 +483,16 @@ public:
         const float bandLevel  = breathBase * kBreathBand / std::sqrt ((float) count);
         ringBand.set (sr, clampf (3000.0f * scale, 2500.0f, 3500.0f), 1.6f);
         // The chest: a body hums along under the voice. One quiet sine an octave under the note,
-        // where a chest resonates (80 to 160 Hz), about 15 dB under the voice, less for women.
+        // where a chest resonates (80 to 160 Hz), about 24 dB under the voice, less for women: more
+        // than that is heard as a hum of its own.
         // (Low notes have their fundamental there already and get nothing; from about E4 up it
         // fades out, since no chest hums two octaves under a soprano.)
         const float chestInc   = 0.5f * f0 / sr;
         const float chestLevel = f0 < 160.0f ? 0.0f : kChest * kLevel * (1.0f - 0.5f * womanlyMean) * clampf ((360.0f - f0) / 80.0f, 0.0f, 1.0f);
         const float ringLevel  = kRing * (0.5f + effort);
-        const float jitterNow  = 0.0035f + 0.006f * (1.0f - effort) + 0.003f * human;   // of a cycle's length
-        const float shimmerNow = 0.03f + 0.05f * (1.0f - effort);
+        // (Small: a healthy voice varies by a few parts in a thousand. More, and on low notes it growls.)
+        const float jitterNow  = 0.0012f + 0.002f * (1.0f - effort) + 0.001f * human;   // of a cycle's length
+        const float shimmerNow = 0.012f + 0.016f * (1.0f - effort);
         // The top of the voice: what a throat lets through above its fifth formant, and the air up there.
         topA.set (sr, 5200.0f * scale, 1.1f);
         topB.set (sr, 8300.0f * scale, 1.3f);
@@ -587,7 +589,7 @@ public:
     static constexpr float kMouthDown[5] = { 0.2f, 0.26f, 0.1f, 0.06f, 0.05f };    // octaves at nearly closed
     static constexpr float kBreathHeld = 0.15f, kBreathStart = 0.3f, kBreathSeconds = 0.12f, kBreathBand = 1.0f;
     static constexpr float kRing = 0.2f;
-    static constexpr float kChest = 0.42f;
+    static constexpr float kChest = 0.15f;
     static constexpr float kVowelPull = 25.0f, kVowelDamp = 0.6f;   // settles in a quarter of a second, 10 % past the mark on the way
     // What is left between the vowels after that, measured with chords in four registers: every
     // vowel sits about 1.5 dB above the string engine, like the classic choir.
@@ -630,7 +632,9 @@ private:
             if (f == 0)
             {
                 if (pull < 0.5f) hz = std::max (hz, f0 * 1.02f);          // the vowel opens on a high note
-                bw = std::max ({ bw * kFirstWidth, hz * 0.14f, f0 * 0.4f });   // wide enough to hold a harmonic
+                // Wide and low: a narrow first formant is one loud band that every note of a chord feeds, a
+                // nasal drone that a reverb then holds on to.
+                bw = std::max ({ bw * kFirstWidth, hz * 0.26f, f0 * 0.4f });
             }
             else
             {
@@ -638,7 +642,7 @@ private:
                 // (the upper three ring more with effort: the carrying ring of a trained voice)
                 // All a third wider than the book has them: book values are one trained voice, measured;
                 // narrow peaks on a group ring like a vocoder.
-                bw = std::max (bw * (f >= 2 ? 1.75f - 0.7f * effort : 1.5f), f0 * 0.25f);
+                bw = std::max ({ bw * (f >= 2 ? 1.75f - 0.7f * effort : 1.5f), f0 * 0.25f, f == 1 ? hz * 0.16f : 0.0f });
             }
             below = hz;
             out.hz[f] = hz;
