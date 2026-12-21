@@ -126,3 +126,5 @@ jobs:
             else                         gh release create "$tag" --verify-tag --title "Jousimies $version" --notes-file docs/RELEASE_NOTES.md --latest || true; fi
           fi
           gh release upload "$tag" "$NAME.zip" --clobber
+          # The demo reel and its timings (Reel/, the approved ones) go on every release, for the website.
+          if [ -f Reel/Jousimies-demo-reel.mp3 ]; then gh release upload "$tag" Reel/Jousimies-demo-reel.mp3 Reel/Jousimies-demo-reel-timings.txt --clobber; fi

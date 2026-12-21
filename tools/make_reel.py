@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The demo reel: 35 factory presets, eight seconds each, one at a time while its knobs move
+"""The demo reel: 37 factory presets, eight seconds each, one at a time while its knobs move
 (filter, XY pad, vowels, the Strings panel, envelopes, effects, per-note slides and pressure),
 each ringing out under the next. Every sound is Jousimies itself; nothing is added but level.
 
@@ -147,6 +147,14 @@ def air_up(g):
     g.ramp("choirAir", 0, SEG * .85, .05, 1.0); g.say("Air goes from none to all breath")
 def detune_spreads(g):
     g.ramp("detune", 0, SEG * .8, 1.0, 12.0); g.ramp("spread", 0, SEG * .8, .1, 1.0); g.say("Detune and Spread widen")
+def effort_up(g):
+    g.ramp("voiceEffort", 0, SEG * .85, .12, .92); g.say("Effort goes from a hum to full voice")
+def mouth_opens(g):
+    g.ramp("voiceMouth", 0, SEG * .85, .08, .95); g.say("Mouth opens from closed to wide")
+def human_up(g):
+    g.ramp("voiceHuman", 0, SEG * .8, 0.0, .8); g.say("Human turns one voice into a section of singers")
+def to_voices(g, a=.08, b=.95):
+    g.ramp("xyY", SEG * .1, SEG * .8, a, b); g.say("the XY pad goes from the strings to the singers")
 def swell_up(g):
     g.ramp("bowSwell", 0, SEG * .8, .1, .95); g.say("Swell rises")
 
@@ -160,12 +168,14 @@ PLAN = [   # recipe, genre, character, playing, moves
     ("str_staccato", "House", "Classic", lambda g, p: stabs(g, p), [deeper_envelope, echo_throw]),
     ("str_tremolo", "Cinematic", "Classic", lambda g, p: chords(g, p), [open_filter, reverb_grows]),
     ("str_swell", "Ambient", "Morphing", lambda g, p: hold(g, p), [size_shift]),
-    ("choir_aah", "Cinematic", "Classic", lambda g, p: chords(g, p), [vowel_walk, wheel_up]),
-    ("choir_ooh", "Pop", "Classic", lambda g, p: chords(g, p), [vowel_walk, reverb_grows]),
-    ("choir_boys", "Ambient", "Classic", lambda g, p: chords(g, p, octave=24, wide=False), [air_up, reverb_grows]),
-    ("choir_monks", "Cinematic", "Classic", lambda g, p: hold(g, p, octave=0), [vowel_walk, open_filter]),
-    ("choir_envelope", "Pop", "Classic", lambda g, p: chords(g, p, length=BAR / 2), [deeper_envelope]),
-    ("choir_talk", "Trance", "Classic", lambda g, p: chords(g, p), [open_filter, echo_throw]),
+    ("choir_aah", "Cinematic", "Classic", lambda g, p: chords(g, p), [vowel_walk, effort_up]),
+    ("choir_ooh", "Pop", "Classic", lambda g, p: chords(g, p), [mouth_opens, reverb_grows]),
+    ("choir_boys", "Ambient", "Classic", lambda g, p: chords(g, p, octave=24, wide=False), [human_up, reverb_grows]),
+    ("choir_monks", "Cinematic", "Classic", lambda g, p: hold(g, p, octave=0), [vowel_walk, effort_up]),
+    ("choir_envelope", "Pop", "Classic", lambda g, p: chords(g, p, length=BAR / 2), [effort_up]),
+    ("choir_stab", "House", "Classic", lambda g, p: stabs(g, p, hits=(0, 1.5, 2.25, 3), length=.3), [echo_throw]),
+    ("choir_talk", "Trance", "Classic", lambda g, p: chords(g, p), [mouth_opens, echo_throw]),
+    ("choir_ensemble", "Cinematic", "Classic", lambda g, p: chords(g, p), [to_voices, reverb_grows]),
     ("pad_warm", "Pop", "Classic", lambda g, p: chords(g, p), [close_open, detune_spreads]),
     ("pad_sweep", "Trance", "Unique", lambda g, p: chords(g, p), [resonance_up, deeper_envelope]),
     ("pad_glass", "Ambient", "Classic", lambda g, p: hold(g, p, octave=12), [to_grains], "Glass Pad"),
