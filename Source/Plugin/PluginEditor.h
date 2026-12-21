@@ -43,6 +43,7 @@ private:
     juce::RangedAudioParameter* py;
     juce::RangedAudioParameter* choirOn;
     juce::RangedAudioParameter* choirEngine;
+    juce::RangedAudioParameter* stringEngine;
 };
 
 /** 16-step trance-gate editor: drag bars to set step levels. */

@@ -326,7 +326,7 @@ void Panel::paint (juce::Graphics& g)
 //==============================================================================
 XYPad::XYPad (APVTS& s)
     : px (s.getParameter (ParamIDs::xyX)), py (s.getParameter (ParamIDs::xyY)), choirOn (s.getParameter (ParamIDs::choirOn)),
-      choirEngine (s.getParameter (ParamIDs::choirEngine))
+      choirEngine (s.getParameter (ParamIDs::choirEngine)), stringEngine (s.getParameter (ParamIDs::stringEngine))
 {
     setTooltip ("X: Ensemble <-> Granular   Y: Strings <-> Choir (turn Choir on)   Double-click to centre");
     startTimerHz (30);
@@ -376,7 +376,7 @@ void XYPad::paint (juce::Graphics& g)
     g.setFont (captionFont (10.5f, true));
     g.setColour (Colours::dimText);
     g.drawText (voices ? "VOICES" : choir ? "CHOIR" : "CHOIR (TURN ON)", getLocalBounds().removeFromTop (18), juce::Justification::centred);
-    g.drawText ("STRINGS", getLocalBounds().removeFromBottom (18), juce::Justification::centred);
+    g.drawText (stringEngine->getValue() > 0.5f ? "ACOUSTIC" : "STRINGS", getLocalBounds().removeFromBottom (18), juce::Justification::centred);
 
     // Side labels, rotated to run along the pad edges.
     auto drawSide = [&] (const juce::String& text, float cx, float angle)
@@ -601,7 +601,7 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     // ---- The drawing column: envelopes and the Strings panel ------------------------
     envPanel = &makePanel ("Envelopes");
     envEditor = &envPanel->add<EnvelopeEditor> (processor);
-    stringsPanel = &makePanel ("Instrument  -  strings or voices");
+    stringsPanel = &makePanel ("Instrument  -  strings, acoustic, voices");
     stringsView = &stringsPanel->add<StringsPanel> (processor);
 
     // ---- Row C: modulation, gate, Bowshots -----------------------------------------

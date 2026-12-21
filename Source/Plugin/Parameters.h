@@ -145,6 +145,27 @@ namespace ParamIDs
     inline constexpr auto voiceMouth   = "voiceMouth";
     inline constexpr auto voiceVibVar  = "voiceVibVar";
     inline constexpr auto voiceQuality = "voiceQuality";
+    // The Acoustic engine
+    inline constexpr auto stringEngine   = "stringEngine";
+    inline constexpr auto acPlayers      = "acPlayers";
+    inline constexpr auto acBow          = "acBow";
+    inline constexpr auto acPosition     = "acPosition";
+    inline constexpr auto acVibrato      = "acVibrato";
+    inline constexpr auto acHuman        = "acHuman";
+    inline constexpr auto acSize         = "acSize";
+    inline constexpr auto acMute         = "acMute";
+    inline constexpr auto acRosin        = "acRosin";
+    inline constexpr auto acMachine      = "acMachine";
+    inline constexpr auto acArticulation = "acArticulation";
+    inline constexpr auto acFrill        = "acFrill";
+    inline constexpr auto acFrillAmount  = "acFrillAmount";
+    inline constexpr auto acInstrument   = "acInstrument";
+    inline constexpr auto acQuality      = "acQuality";
+    inline constexpr auto acMovement     = "acMovement";
+    inline constexpr auto acTexture      = "acTexture";
+    inline constexpr auto acStrings      = "acStrings";
+    inline constexpr auto acViolin       = "acViolin";
+    inline constexpr auto acSolo         = "acSolo";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -174,7 +195,9 @@ private:
                        *choirOn, *vowelA, *vowelB, *vowelMorph, *vowelLfoRate, *vowelLfoDepth, *choirAir,
                        *choirTone, *choirVibrato, *xyX, *xyY, *modEnvA, *modEnvD, *modEnvS, *modEnvR,
                        *vowelEnvSrc, *vowelEnvAmt, *strSection, *strBow, *strBody, *strBright, *strSize, *strVibrato,
-                       *choirEngine, *voiceSingers, *voiceEffort, *voiceBreath, *voiceHuman, *voiceSize, *voiceConsonant, *voiceConStrength, *voiceGender, *voiceMouth, *voiceVibVar, *voiceQuality;
+                       *choirEngine, *voiceSingers, *voiceEffort, *voiceBreath, *voiceHuman, *voiceSize, *voiceConsonant, *voiceConStrength, *voiceGender, *voiceMouth, *voiceVibVar, *voiceQuality,
+                       *stringEngine, *acPlayers, *acBow, *acPosition, *acVibrato, *acHuman, *acSize, *acMute, *acRosin, *acMachine,
+                       *acArticulation, *acFrill, *acFrillAmount, *acInstrument, *acQuality, *acMovement, *acTexture, *acStrings, *acViolin, *acSolo;
     std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};
     std::array<std::atomic<float>*, 2> lfoShape {}, lfoRate {}, lfoSync {}, lfoDiv {};
     std::array<std::atomic<float>*, dsp::kNumModSlots> modSrc {}, modDst {}, modAmt {};

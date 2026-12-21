@@ -587,6 +587,9 @@ public:
             watched.push_back (state.getParameter (id));
     }
 
+    /** False: the Acoustic engine plays in place of the string machine, and nothing of this is heard. */
+    void setHeard (bool shouldBeHeard) { if (shouldBeHeard != heard) { heard = shouldBeHeard; repaint(); } }
+
     void tick()
     {
         float sum = 0.0f;
@@ -632,13 +635,14 @@ public:
             const float y = yOf (dsp::StringBody::responseDb (p, hz));
             if (i == 0) curve.startNewSubPath (plot.getX(), y); else curve.lineTo (xOf (hz), y);
         }
+        const auto colour = heard ? Colours::gold : Colours::dimText;
         juce::Path fill (curve);
         fill.lineTo (plot.getRight(), plot.getBottom());
         fill.lineTo (plot.getX(), plot.getBottom());
         fill.closeSubPath();
-        g.setGradientFill (juce::ColourGradient (Colours::gold.withAlpha (0.25f), 0.0f, plot.getY(), Colours::gold.withAlpha (0.02f), 0.0f, plot.getBottom(), false));
+        g.setGradientFill (juce::ColourGradient (colour.withAlpha (0.25f), 0.0f, plot.getY(), colour.withAlpha (0.02f), 0.0f, plot.getBottom(), false));
         g.fillPath (fill);
-        g.setColour (Colours::gold);
+        g.setColour (colour);
         g.strokePath (curve, juce::PathStrokeType (1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
         // The players: one mark per voice of the Section, spread as far as they are out of tune
@@ -647,12 +651,15 @@ public:
         g.setFont (captionFont (10.0f, true));
         g.setColour (Colours::text.withAlpha (0.85f));
         g.drawText (juce::String (players) + (players == 1 ? " PLAYER" : " PLAYERS"), plot.withHeight (12.0f).toNearestInt(), juce::Justification::topRight);
+        if (! heard)
+            g.drawText ("ACOUSTIC PLAYS (MACHINE AT 0 %)", plot.withHeight (12.0f).toNearestInt(), juce::Justification::topLeft);
     }
 
 private:
     APVTS& state;
     std::vector<juce::RangedAudioParameter*> watched;
     float lastSum = -1.0f;
+    bool heard = true;
 };
 
 /** The vowel as the Voices engine's throats shape it: the formants from 100 Hz to 6 kHz. */
@@ -741,18 +748,19 @@ private:
 
 StringsPanel::StringsPanel (JousimiesProcessor& p) : state (p.getState())
 {
-    const char* const tabNames[] = { "STRINGS", "VOICES" };
-    const char* const tabTips[] = { "The string instrument: players, bow, body",
+    const char* const tabNames[] = { "STRINGS", "ACOUSTIC", "VOICES" };
+    const char* const tabTips[] = { "The string machine: players, bow, body",
+                                    "The Acoustic engine: bowed players on wooden instruments, in place of the string machine",
                                     "The Voices engine: singers on every note, in place of the classic choir" };
-    for (int i = 0; i < 2; ++i)
+    for (int i = 0; i < 3; ++i)
     {
         auto& b = tabs[(size_t) i];
         b.setButtonText (tabNames[i]);
         b.setTooltip (tabTips[i]);
         b.setClickingTogglesState (true);
         b.setRadioGroupId (0xE2F1);
-        b.setConnectedEdges (i == 0 ? juce::Button::ConnectedOnRight : juce::Button::ConnectedOnLeft);
-        b.onClick = [this, i] { if (tabs[(size_t) i].getToggleState()) showVoices (i == 1); };
+        b.setConnectedEdges ((i > 0 ? juce::Button::ConnectedOnLeft : 0) | (i < 2 ? juce::Button::ConnectedOnRight : 0));
+        b.onClick = [this, i] { if (tabs[(size_t) i].getToggleState()) showSide (i); };
         addAndMakeVisible (b);
     }
 
@@ -772,6 +780,10 @@ StringsPanel::StringsPanel (JousimiesProcessor& p) : state (p.getState())
         knobs.back()->setTooltip (tip);
         addAndMakeVisible (*knobs.back());
     }
+
+    // ---- Acoustic ------------------------------------------------------------------
+    acousticView = std::make_unique<AcousticView> (p);
+    addChildComponent (*acousticView);
 
     // ---- Voices --------------------------------------------------------------------
     engineButton.setTooltip ("Voices engine on: every note is sung by its own singers, and the XY pad goes from strings (bottom) to voices (top). Off: the classic string-machine choir");
@@ -822,18 +834,27 @@ StringsPanel::StringsPanel (JousimiesProcessor& p) : state (p.getState())
 
 StringsPanel::~StringsPanel() { stopTimer(); }
 
-void StringsPanel::showVoices (bool voices)
+void StringsPanel::showSide (int side)
 {
-    voicesShown = voices;
-    tabs[voices ? 1 : 0].setToggleState (true, juce::dontSendNotification);
-    picture->setVisible (! voices);
-    for (auto& k : knobs) k->setVisible (! voices);
-    engineButton.setVisible (voices);
-    consonant->setVisible (voices);
-    gender->setVisible (voices);
-    quality->setVisible (voices);
-    voicePicture->setVisible (voices);
-    for (auto& k : voiceKnobs) k->setVisible (voices);
+    shown = side;
+    tabs[(size_t) side].setToggleState (true, juce::dontSendNotification);
+    picture->setVisible (side == strings);
+    for (auto& k : knobs) k->setVisible (side == strings);
+    acousticView->setVisible (side == acoustic);
+    engineButton.setVisible (side == voices);
+    consonant->setVisible (side == voices);
+    gender->setVisible (side == voices);
+    quality->setVisible (side == voices);
+    voicePicture->setVisible (side == voices);
+    for (auto& k : voiceKnobs) k->setVisible (side == voices);
+}
+
+int StringsPanel::sideThatPlays() const
+{
+    const bool players = state.getRawParameterValue (ParamIDs::stringEngine)->load() > 0.5f;
+    const bool singers = state.getRawParameterValue (ParamIDs::choirEngine)->load() > 0.5f;
+    if (players && singers) return state.getRawParameterValue (ParamIDs::xyY)->load() < 0.5f ? acoustic : voices;
+    return players ? acoustic : singers ? voices : strings;
 }
 
 void StringsPanel::resized()
@@ -841,10 +862,12 @@ void StringsPanel::resized()
     auto r = getLocalBounds();
     {
         auto row = r.removeFromTop (22);
-        tabs[0].setBounds (row.removeFromLeft (row.getWidth() / 2));
-        tabs[1].setBounds (row);
+        tabs[0].setBounds (row.removeFromLeft (row.getWidth() / 3));
+        tabs[1].setBounds (row.removeFromLeft (row.getWidth() / 2));
+        tabs[2].setBounds (row);
         r.removeFromTop (6);
     }
+    acousticView->setBounds (r);
     auto knobArea = r.removeFromBottom (2 * 104);
     r.removeFromBottom (6);
 
@@ -876,15 +899,29 @@ void StringsPanel::resized()
 
 void StringsPanel::timerCallback()
 {
-    const int engine = juce::roundToInt (state.getRawParameterValue (ParamIDs::choirEngine)->load());
-    if (engine != lastEngine)   // a preset or the host changed it: show the side that plays
+    const int choir = juce::roundToInt (state.getRawParameterValue (ParamIDs::choirEngine)->load());
+    const int bowed = juce::roundToInt (state.getRawParameterValue (ParamIDs::stringEngine)->load());
+    if (choir != lastChoir || bowed != lastStrings)   // a preset, the host or a button changed an engine: show the side that plays
     {
-        lastEngine = engine;
-        engineButton.setButtonText (engine == 1 ? "ENGINE: ON" : "ENGINE: OFF");
-        engineButton.setToggleState (engine == 1, juce::dontSendNotification);
-        showVoices (engine == 1);
+        // (whoever has just switched an engine on in front of them stays where they are)
+        const bool stay = (shown == acoustic && bowed == 1 && lastStrings == 0) || (shown == voices && choir == 1 && lastChoir == 0);
+        lastChoir = choir;
+        lastStrings = bowed;
+        engineButton.setButtonText (choir == 1 ? "ENGINE: ON" : "ENGINE: OFF");
+        engineButton.setToggleState (choir == 1, juce::dontSendNotification);
+        if (! stay) showSide (sideThatPlays());
+    }
+    // The string machine is silent under the players unless Machine brings it back (the classic choir sings with its saws).
+    const bool heard = bowed == 0 || state.getRawParameterValue (ParamIDs::acMachine)->load() > 0.005f
+                       || (choir == 0 && state.getRawParameterValue (ParamIDs::choirOn)->load() > 0.5f);
+    if (heard != machineHeard)
+    {
+        machineHeard = heard;
+        picture->setHeard (heard);
+        for (auto& k : knobs) k->setAlpha (heard ? 1.0f : 0.4f);
     }
     picture->tick();
+    acousticView->tick();
     voicePicture->tick();
 }
 

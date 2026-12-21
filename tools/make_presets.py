@@ -72,13 +72,16 @@ RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cu
     spread=(0, 1), saturation=(0, 12), outputGain=(-24, 6), vowelEnvSrc=(0, 3), vowelEnvAmt=(-1, 1),
     strSection=(0, 1), strBow=(0, 1), strBody=(0, 1), strBright=(0, 1), strSize=(0, 1), strVibrato=(0, 1),
     choirEngine=(0, 1), voiceSingers=(1, 6), voiceEffort=(0, 1), voiceBreath=(0, 1), voiceHuman=(0, 1), voiceSize=(-1, 1),
-    voiceConsonant=(0, 14), voiceConStrength=(0, 1), voiceGender=(0, 3), voiceMouth=(0, 1), voiceVibVar=(0, 1), voiceQuality=(0, 2))
+    voiceConsonant=(0, 14), voiceConStrength=(0, 1), voiceGender=(0, 3), voiceMouth=(0, 1), voiceVibVar=(0, 1), voiceQuality=(0, 2),
+    stringEngine=(0, 1), acPlayers=(1, 6), acBow=(0, 1), acPosition=(0, 1), acVibrato=(0, 1), acHuman=(0, 1), acSize=(-1, 1), acMute=(0, 1),
+    acRosin=(0, 1), acMachine=(0, 1), acArticulation=(0, 8), acFrill=(0, 9), acFrillAmount=(0, 1), acInstrument=(0, 4), acQuality=(0, 2),
+    acMovement=(0, 1), acTexture=(0, 1), acStrings=(0, 3), acViolin=(0, 2), acSolo=(0, 1))
 for _e in ("amp", "f", "mod"):
     for _s in "ADR": RANGES[f"{_e}Curve{_s}"] = (-1, 1)
 for _i in (1, 2):
     RANGES.update({f"lfo{_i}Shape": (0, 6), f"lfo{_i}Rate": (.01, 20), f"lfo{_i}Sync": (0, 1), f"lfo{_i}Div": (0, 13)})
 for _i in range(1, 9):
-    RANGES.update({f"mod{_i}Src": (0, 11), f"mod{_i}Dst": (0, 12), f"mod{_i}Amt": (-1, 1)})
+    RANGES.update({f"mod{_i}Src": (0, 11), f"mod{_i}Dst": (0, 14), f"mod{_i}Amt": (-1, 1)})
 for _i in range(1, 17): RANGES[f"gateStep{_i}"] = (0, 1)
 for _m in re.finditer(r'\{ "(fx\w+)",[^}]*?FxKind::\w+,\s*([-\d.]+)f?,\s*([-\d.]+)f?,', open(os.path.join(ROOT, "Source/DSP/FxParams.h")).read()):
     RANGES[_m.group(1)] = (float(_m.group(2)), float(_m.group(3)))

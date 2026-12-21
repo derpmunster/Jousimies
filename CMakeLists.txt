@@ -92,6 +92,7 @@ if (JOUSIMIES_BUILD_PLUGIN)
         Source/Plugin/PresetsPage.cpp
         Source/Plugin/FxPage.cpp
         Source/Plugin/EnvelopeEditor.cpp
+        Source/Plugin/AcousticView.cpp
         Source/Plugin/BowshotsPage.cpp)
 
     target_include_directories (Jousimies PRIVATE Source)

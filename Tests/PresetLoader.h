@@ -146,6 +146,8 @@ inline EngineParameters parametersFromValues (const std::map<std::string, float>
     L.acVibrato = value ("acVibrato", L.acVibrato);       L.acHuman = value ("acHuman", L.acHuman);
     L.acSize = value ("acSize", L.acSize);                L.acMute = value ("acMute", L.acMute);
     L.acRosin = value ("acRosin", L.acRosin);             L.acMachine = value ("acMachine", L.acMachine);
+    L.acArticulation = std::clamp (ivalue ("acArticulation", 0), 0, (int) AcousticArticulation::count - 1);
+    L.acFrill = std::clamp (ivalue ("acFrill", 0), 0, (int) AcousticFrill::count - 1);   L.acFrillAmount = value ("acFrillAmount", L.acFrillAmount);
     L.acInstrument = std::clamp (ivalue ("acInstrument", 0), 0, (int) AcousticInstrument::count - 1);
     L.acQuality = std::clamp (ivalue ("acQuality", L.acQuality), 0, 2);
     L.acMovement = value ("acMovement", L.acMovement);    L.acTexture = value ("acTexture", L.acTexture);

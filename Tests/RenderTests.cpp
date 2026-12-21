@@ -34,6 +34,7 @@
          its noise, and the boxes of the violins with their small resonances.
      23. The three violins, the strings (even, gut, synthetic, steel) with the open ones ringing
          along, and the soloist.
+     24. The Acoustic engine's controls: moved under held notes, and its two mod destinations.
 
     Usage: JousimiesRenderTests [outputDir [section ...]]
            (JousimiesRenderTests /tmp/renders 9b 21 runs those two sections only)
@@ -2838,6 +2839,132 @@ int main (int argc, char** argv)
             change ("Solo 100 % to 0",  1, [] (LayerParams& l) { l.acSolo = 1.0f; }, [] (LayerParams& l) { l.acSolo = 0.0f; });
             std::printf ("  eight changes under a held chord: largest step %+.1f dB against the steady sound (%s), deepest hole %.1f dB\n", worstStep, worstName, deepest);
             check (recoveries == 0 && worstStep < 1.0 && deepest > -4.0, "Violin, Strings and Solo change under a held chord without a click or a hole");
+        }
+    }
+
+    // =========================================================================
+    // 24. The controls: every one of them can be turned, switched or automated while notes are
+    //     held, and the two bow destinations of the mod matrix move one note's bow, nobody else's.
+    // =========================================================================
+    if (section ("24", "The Acoustic engine: its controls under held notes"))
+    {
+        // a) Every control jumps from one end to the other under a held chord and later back again,
+        //    harder than a hand or an automation curve moves it. A click would show as a step between
+        //    two samples larger than the sound itself has, or as a burst above 12 kHz, where a bowed
+        //    chord has next to nothing.
+        {
+            struct Control { const char* name; float from, to; std::function<void (EngineParameters&, float)> set; };
+            const std::vector<Control> controls = {
+                { "Players",    1.0f, 6.0f, [] (EngineParameters& p, float v) { p.layers.acPlayers = (int) v; } },
+                { "Bow",        0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acBow = v; } },
+                { "Position",   0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acPosition = v; } },
+                { "Vibrato",    0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acVibrato = v; } },
+                { "Human",      0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acHuman = v; } },
+                { "Size",      -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acSize = v; } },
+                { "Mute",       0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acMute = v; } },
+                { "Rosin",      0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acRosin = v; } },
+                { "Machine",    0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acMachine = v; } },
+                { "Instrument", 1.0f, 4.0f, [] (EngineParameters& p, float v) { p.layers.acInstrument = (int) v; } },
+                { "Quality",    0.0f, 2.0f, [] (EngineParameters& p, float v) { p.layers.acPlayers = 6; p.layers.acQuality = (int) v; } },
+                { "Movement",   0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acMovement = v; } },
+                { "Texture",    0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acRosin = 1.0f; p.layers.acTexture = v; } },
+                { "Strings",    0.0f, 3.0f, [] (EngineParameters& p, float v) { p.layers.acStrings = (int) v; } },
+                { "Violin",     0.0f, 2.0f, [] (EngineParameters& p, float v) { p.layers.acViolin = (int) v; } },
+                { "Solo",       0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acPlayers = 1; p.layers.acSolo = v; } },
+                { "Bow Pressure", -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.modulation.matrix[0] = { ModSource::ampEnv, ModDest::bowPressure, v }; } },
+                { "Bow Position", -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.modulation.matrix[0] = { ModSource::ampEnv, ModDest::bowPosition, v }; } } };
+            double worstStep = -1e9, worstBurst = -1e9; int recoveries = 0;
+            const char *stepName = "", *burstName = "";
+            for (const auto& c : controls)
+            {
+                auto p = bowed (0); p.expression.voiceSpread = 0.4f; p.layers.acRosin = 0.0f;
+                c.set (p, c.from);
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                int key = 1;
+                for (int n : { 45, 57, 64, 73 }) e->noteOn (key++, n, 0.8f);
+                std::vector<float> L, R;
+                const double changes[2] = { 1.5, 3.0 };
+                int next = 0;
+                render (*e, 4.5, L, R, [&] (double t) { if (next < 2 && t >= changes[next]) { c.set (p, next == 0 ? c.to : c.from); e->setParameters (p); ++next; } });
+                recoveries += e->getRecoveryCount();
+                std::vector<float> high (L.size());
+                {
+                    std::vector<float> mono (L.size());
+                    for (size_t i = 0; i < mono.size(); ++i) mono[i] = 0.5f * (L[i] + R[i]);
+                    const auto low = lowpassed (mono, 12000.0);
+                    for (size_t i = 0; i < mono.size(); ++i) high[i] = mono[i] - low[i];
+                }
+                auto maxStep = [&] (double a, double b)
+                {
+                    float m = 0.0f;
+                    for (size_t i = (size_t) (a * kSampleRate) + 1; i < (size_t) (b * kSampleRate); ++i) m = std::max ({ m, std::abs (L[i] - L[i - 1]), std::abs (R[i] - R[i - 1]) });
+                    return (double) m;
+                };
+                auto loudestHigh = [&] (double a, double b) { double m = 1e-9; for (double t = a; t + 0.002 < b; t += 0.001) m = std::max (m, rms (high, t, t + 0.002)); return m; };
+                for (double at : changes)
+                {
+                    const double step  = 20.0 * std::log10 (maxStep (at, at + 0.06) / std::max (maxStep (at - 0.8, at), maxStep (at + 0.5, at + 1.3)));
+                    const double burst = 20.0 * std::log10 (loudestHigh (at, at + 0.06) / std::max (loudestHigh (at - 0.8, at), loudestHigh (at + 0.5, at + 1.3)));
+                    if (step > worstStep) { worstStep = step; stepName = c.name; }
+                    if (burst > worstBurst) { worstBurst = burst; burstName = c.name; }
+                }
+            }
+            std::printf ("  18 controls thrown from end to end and back: largest step %+.1f dB against the steady sound (%s), above 12 kHz %+.1f dB (%s)\n", worstStep, stepName, worstBurst, burstName);
+            check (recoveries == 0 && worstStep < 1.0 && worstBurst < 8.0, "Acoustic: every control moves under held notes without a click");
+        }
+
+        // b) Bow Pressure and Bow Position in the mod matrix belong to one note: of two held notes the
+        //    one that gets the modulation changes its overtones, the other keeps its own.
+        for (const bool pressure : { true, false })
+        {
+            const int still = 57, moved = 63;           // (no overtone of the one lies near one of the other, up to the eleventh)
+            auto p = steady (kCellos); p.expression.pressureToCutoffOct = 0.0f; p.expression.pressureToVibratoCents = 0.0f;
+            double level[2][2] = {};                    // [routed][note]: the eighth to eleventh overtone against the first two
+            for (int routed = 0; routed < 2; ++routed)
+            {
+                p.modulation.matrix[0] = { ModSource::pressure, pressure ? ModDest::bowPressure : ModDest::bowPosition, routed == 1 ? -0.6f : 0.0f };
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                e->noteOn (1, still, 0.8f); e->noteOn (2, moved, 0.8f); e->setNotePressure (2, 1.0f);
+                std::vector<float> L, R;
+                render (*e, 1.6, L, R);
+                for (int n = 0; n < 2; ++n)
+                {
+                    const double f0 = hzOf (n == 0 ? still : moved);
+                    double low = 0.0, high = 0.0;
+                    for (int h : { 1, 2, 8, 9, 10, 11 }) (h <= 2 ? low : high) += power (L, 0.8, 0.7, h * f0);
+                    level[routed][n] = 10.0 * std::log10 (high / low);
+                }
+            }
+            const double other = level[1][0] - level[0][0], own = level[1][1] - level[0][1];
+            std::printf ("  %s on one of two notes: its upper overtones %+.1f dB, the other note's %+.2f dB\n", pressure ? "Bow Pressure" : "Bow Position", own, other);
+            check (own < -2.0 && std::abs (other) < 0.3, pressure ? "Mod matrix: Bow Pressure moves one note's bow and leaves the other's" : "Mod matrix: Bow Position moves one note's bow and leaves the other's");
+        }
+
+        // c) What the window draws: the newest note's players, their instrument and their bows, and
+        //    nobody when nothing sounds or the string machine plays.
+        {
+            auto p = bowed (0); p.layers.acPlayers = 5; p.layers.acQuality = 2;
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (kSampleRate); e->setParameters (p, true);
+            const auto& view = e->getPlayersView();
+            std::vector<float> L, R;
+            render (*e, 0.1, L, R);
+            const int before = view.players.load();
+            e->noteOn (1, 40, 0.8f);
+            render (*e, 0.5, L, R);
+            const int five = view.players.load(); const float cellos = view.instrument.load(), was = view.bow[0].load();
+            render (*e, 0.5, L, R);
+            const float moved = std::abs (view.bow[0].load() - was);
+            e->noteOff (1);
+            render (*e, 1.5, L, R);
+            const int after = view.players.load();
+            p.layers.stringEngine = 0; e->setParameters (p);
+            e->noteOn (2, 40, 0.8f);
+            render (*e, 0.5, L, R);
+            check (before == 0 && five == 5 && std::abs (cellos - 1.0f) < 0.2f && moved > 0.05f && moved < 0.6f && after == 0 && view.players.load() == 0,
+                   "Acoustic: the window is told who plays, on what, and where the bows are");
         }
     }
 

@@ -98,6 +98,9 @@ struct LayerParams
     float acMute           = 0.0f;    // 0..1: the mute on the bridge
     float acRosin          = 0.5f;    // 0..1: the bow's noise
     float acMachine        = 0.0f;    // 0..1: how much of the string machine plays under the players
+    int   acArticulation   = 0;       // see AcousticArticulation in Acoustic.h
+    int   acFrill          = 0;       // see AcousticFrill in Acoustic.h
+    float acFrillAmount    = 0.5f;    // 0..1: how far the frill goes
     int   acInstrument     = 0;       // see AcousticInstrument in Acoustic.h
     int   acQuality        = 1;       // 0 eco, 1 normal, 2 high: how many players a note may have
     float acMovement       = 0.5f;    // 0..1: how much of the bow's travel is heard (0.5 as players bow)
@@ -135,6 +138,14 @@ struct EnvelopeView
 {
     std::atomic<int>   stage { 0 };            // AdsrEnvelope::Stage as an int
     std::atomic<float> level { 0.0f }, releaseStart { 0.0f };
+};
+
+/** The players of the newest note of the Acoustic engine, for the picture in the window (written by the audio thread). */
+struct PlayersView
+{
+    std::atomic<int>   players { 0 };         // how many play it (0: no such note sounds)
+    std::atomic<float> instrument { 3.0f };   // which instrument they play: 0 basses .. 3 violins
+    std::array<std::atomic<float>, (size_t) AcousticNote::kMaxPlayers> bow {};   // where each bow stands: 0 at the frog .. 1 at the tip
 };
 
 /** How often any engine in this process had to start itself clean (see JousimiesEngine::recover).
@@ -685,10 +696,23 @@ public:
             envelopeViews[i].level.store (envs[i] != nullptr ? envs[i]->getLevel() : 0.0f, std::memory_order_relaxed);
             envelopeViews[i].releaseStart.store (envs[i] != nullptr ? envs[i]->getReleaseStart() : 0.0f, std::memory_order_relaxed);
         }
+
+        // Its players and their bows, for the picture of the Acoustic engine.
+        const AcousticNote* desk = sounding && targets.layers.stringEngine == 1 ? &newestVoice->getPlayers() : nullptr;
+        playersView.players.store (desk != nullptr ? desk->playersNow() : 0, std::memory_order_relaxed);
+        if (desk != nullptr)
+        {
+            playersView.instrument.store (desk->instrumentNow(), std::memory_order_relaxed);
+            for (int i = 0; i < AcousticNote::kMaxPlayers; ++i)
+                playersView.bow[(size_t) i].store (desk->bowPlace (i), std::memory_order_relaxed);
+        }
     }
 
     /** 0 amp, 1 filter, 2 mod envelope of the newest note (any thread may read it). */
     const EnvelopeView& getEnvelopeView (int which) const noexcept { return envelopeViews[(size_t) std::min (2, std::max (0, which))]; }
+
+    /** The newest note's players and their bows (any thread may read it). */
+    const PlayersView& getPlayersView() const noexcept { return playersView; }
 
     /** How often the safety net had to start the engine clean (0 in a healthy run; tests check it). */
     int getRecoveryCount() const noexcept { return recoveries; }
@@ -810,6 +834,7 @@ private:
     int acousticTail = 0, acousticTailBlocks = 3000;
     StringBody stringBody;
     std::array<EnvelopeView, 3> envelopeViews;
+    PlayersView playersView;
     float choirTone[2] = { 0.0f, 0.0f };
     TapeSaturation saturation;
     SoftLimiter limiter;

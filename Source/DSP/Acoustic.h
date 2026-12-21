@@ -63,6 +63,16 @@ inline constexpr const char* kAcousticStringSetNames[] = { "Even", "Gut", "Synth
 enum class AcousticViolin : int { full = 0, smooth, bright, count };
 inline constexpr const char* kAcousticViolinNames[] = { "Full", "Smooth", "Bright" };
 
+/** How the notes are played. New entries only ever go at the end. */
+enum class AcousticArticulation : int { sustain = 0, staccato, spiccato, marcato, pizzicato, snapPizzicato, tremolo, harmonics, colLegno, count };
+inline constexpr const char* kAcousticArticulationNames[] = { "Sustain", "Staccato", "Spiccato", "Marcato", "Pizzicato", "Snap pizzicato",
+                                                              "Tremolo", "Harmonics", "Col legno" };
+
+/** The ornament a note gets. New entries only ever go at the end. */
+enum class AcousticFrill : int { none = 0, scoop, slideUp, fall, graceBelow, graceAbove, trillHalf, trillWhole, swell, fortepiano, count };
+inline constexpr const char* kAcousticFrillNames[] = { "None", "Scoop", "Slide up", "Fall", "Grace below", "Grace above",
+                                                       "Trill half step", "Trill whole step", "Swell", "Fortepiano" };
+
 /** The parts of the travelling bow. Each has a switch of its own for the test bench:
     a listening pair then changes one thing, and any part can be left out without touching the
     others. They are not parameters: the instrument always plays with all of them. */
@@ -1167,6 +1177,7 @@ public:
 
         // ---- Which instrument plays the note -----------------------------------------
         const float place   = placeOf (p.instrument, pitchSlow);            // 0 basses .. 3 violins
+        placeNow = place;
         const int   lower   = std::clamp ((int) place, 0, kFamilies - 2);
         const float between = clampf (place - (float) lower, 0.0f, 1.0f);
         const auto& ta = kTraits[(size_t) lower];
@@ -1765,6 +1776,8 @@ public:
     float bowPlace (int player) const noexcept    { return players[(size_t) std::clamp (player, 0, kMaxPlayers - 1)].bowAt; }
     bool  bowGoesDown (int player) const noexcept { return players[(size_t) std::clamp (player, 0, kMaxPlayers - 1)].bowDir > 0.0f; }
     int   playersNow() const noexcept             { return live; }
+    /** Which instrument plays the note: 0 basses .. 3 violins, in between where one hands over to the next. */
+    float instrumentNow() const noexcept          { return placeNow; }
 
     /** How long the note rings once the bow has left, against the release time of its volume
         envelope: shorter the higher up its string the note is stopped, two and a half times as
@@ -1955,7 +1968,7 @@ private:
 
     float sr = 48000.0f, rateTrim = 1.0f, seconds = 0.0f, lastLevel = 0.0f, pitchSlow = 60.0f, normNow = 0.0f;
     float bowContact = 1.0f, releaseLevel = 1.0f, waNow = 0.0f, wbNow = 0.0f, glNow = 0.0f, grNow = 0.0f;
-    float seatWidth = -1.0f, noiseHz = 0.0f;
+    float seatWidth = -1.0f, noiseHz = 0.0f, placeNow = 3.0f;
     float notePace = 0.5f, sinceTurn = 10.0f, loud = 0.0f, contact = 0.0f;      // the note's bow speed in its range; seconds since anybody turned; see render
     float overZ[4] = { 0.0f, 0.0f, 0.0f, 0.0f }, overA1 = 1.0f, overA2 = 0.0f, overA3 = 0.0f, overPitch = -1000.0f;   // the high-pass on the note's way to the small resonances
     // the strings: what they were last worked out for, how long the note rings and how many of its

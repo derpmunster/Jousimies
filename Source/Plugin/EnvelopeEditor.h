@@ -18,14 +18,17 @@
       envelope chosen in "Vowel follows" (filter, volume or mod envelope) and
       how far that envelope moves the vowel from A towards B.
 
-    StringsPanel is the box under it: six big controls that define a string
-    sound, with a picture of the body they shape.
+    StringsPanel is the box under it, the instrument that plays. It has three
+    sides: STRINGS (the string machine: six big controls that define a string
+    sound, with a picture of the body they shape), ACOUSTIC (players on wooden
+    instruments, see AcousticView.h) and VOICES (singers).
   ==============================================================================
 */
 #pragma once
 
 #include <array>
 
+#include "AcousticView.h"
 #include "PluginProcessor.h"
 #include "Widgets.h"
 
@@ -75,20 +78,23 @@ public:
     class VoicePicture;
 
 private:
+    enum Side { strings = 0, acoustic, voices };
     void timerCallback() override;
-    void showVoices (bool voices);
+    void showSide (int side);
+    int  sideThatPlays() const;                      // what the engine switches (and with both on, the XY pad) make heard
 
     APVTS& state;
-    std::array<juce::TextButton, 2> tabs;            // STRINGS | VOICES: which controls are shown
+    std::array<juce::TextButton, 3> tabs;            // STRINGS | ACOUSTIC | VOICES: which controls are shown
     std::unique_ptr<Picture> picture;
     std::vector<std::unique_ptr<Knob>> knobs;
+    std::unique_ptr<AcousticView> acousticView;
     // The Voices engine's side of the panel
     juce::TextButton engineButton;                   // plays the Voices engine in place of the classic choir
     std::unique_ptr<ChoiceBox> consonant, gender, quality;
     std::unique_ptr<VoicePicture> voicePicture;
     std::vector<std::unique_ptr<Knob>> voiceKnobs;
-    bool voicesShown = false;
-    int lastEngine = -1;
+    int shown = strings, lastStrings = -1, lastChoir = -1;
+    bool machineHeard = true;                        // off: the Acoustic engine plays without the string machine under it
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (StringsPanel)
 };

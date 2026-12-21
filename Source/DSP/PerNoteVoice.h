@@ -90,6 +90,8 @@ public:
         timbreSmoother  .prepare (controlRate, 15.0f);
         panSmoother     .prepare (controlRate, 20.0f);
         volumeSmoother  .prepare (controlRate, 10.0f);
+        bowPressSmoother.prepare (controlRate, 8.0f);
+        bowPlaceSmoother.prepare (controlRate, 15.0f);
 
         modEnv.prepare (controlRate);
         modEnv.reset();
@@ -136,6 +138,7 @@ public:
             stringVibPhase = choirVibPhase;
         }
 
+        bowFresh    = ! engine.isActive();
         noteSeconds = 0.0f;
         randomValue = randomSeed.nextBipolar();
         modEnv.noteOn();
@@ -329,7 +332,14 @@ public:
                                    : vowelEnvSource == 3 ? sources[(size_t) ModSource::modEnv] : 0.0f;
                 singers.render (*vp, m.pitchNote, engine.getLevel(), velocity, vowelEnvAmount * envNow, m.gainL, m.gainR, choirL, choirR, n);
             }
-            players.render (*ap, plainPitch, engine.getLevel(), brightHz, velocity, pressure, timbre, ! held,
+            // Bow Pressure and Bow Position of the mod matrix move this note's own bow (an arm has
+            // weight: a step in the matrix takes it a hundredth of a second).
+            const float pressBy = mod[(size_t) ModDest::bowPressure], placeBy = mod[(size_t) ModDest::bowPosition];
+            if (bowFresh) { bowPressSmoother.reset (pressBy); bowPlaceSmoother.reset (placeBy); bowFresh = false; }
+            AcousticParams own = *ap;
+            own.bow      = clampf (own.bow      + bowPressSmoother.process (pressBy), 0.0f, 1.0f);
+            own.position = clampf (own.position + bowPlaceSmoother.process (placeBy), 0.0f, 1.0f);
+            players.render (own, plainPitch, engine.getLevel(), brightHz, velocity, pressure, timbre, ! held,
                             m.gainL * acousticGain, m.gainR * acousticGain, *ab, n);
             return;
         }
@@ -371,6 +381,8 @@ private:
 
     NoteExpression expression;
     OnePoleSmoother bendSmoother, pressureSmoother, timbreSmoother, panSmoother, volumeSmoother;
+    OnePoleSmoother bowPressSmoother, bowPlaceSmoother;   // what the mod matrix does to this note's bow
+    bool bowFresh = true;
 
     float vibratoPhase = 0.0f, vibratoRateJitter = 1.0f, spreadSide = 0.0f;
     float stringVibDepth = 1.0f, stringVibDelay = 0.25f, stringVibRate = 1.0f, stringVibPhase = 0.0f;

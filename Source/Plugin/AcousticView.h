@@ -1,0 +1,53 @@
+/*
+  ==============================================================================
+    Jousimies - AcousticView.h
+
+    The ACOUSTIC side of the Instrument panel: the switch of the Acoustic engine
+    (players on wooden instruments, in place of the string machine), a picture of
+    the instrument that plays with its players' bows, and the engine's controls
+    on two pages:
+
+      PLAYING      what the hands do: players, bow, position, vibrato,
+                   movement, texture, rosin, human
+      INSTRUMENT   what they play: instrument, strings, violin, quality,
+                   size, mute, machine, solo
+  ==============================================================================
+*/
+#pragma once
+
+#include <array>
+
+#include "PluginProcessor.h"
+#include "Widgets.h"
+
+namespace jousimies
+{
+
+class AcousticView : public juce::Component
+{
+public:
+    explicit AcousticView (JousimiesProcessor&);
+    ~AcousticView() override;
+
+    void resized() override;
+    void paint (juce::Graphics&) override;
+    void tick();                        // 20 times a second: follows the parameters, the notes and the bows
+
+    class Picture;
+
+private:
+    void showPage (int page);           // 0 playing, 1 instrument
+    void switchEngine();
+
+    APVTS& state;
+    juce::TextButton engineButton;      // plays the Acoustic engine in place of the string machine
+    std::unique_ptr<Picture> picture;
+    std::array<juce::TextButton, 2> pages;
+    std::vector<std::unique_ptr<Knob>> playing, instrument;
+    std::vector<std::unique_ptr<ChoiceBox>> choices;
+    int lastEngine = -1;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AcousticView)
+};
+
+} // namespace jousimies

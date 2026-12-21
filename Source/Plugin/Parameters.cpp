@@ -371,6 +371,36 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     addFloat (voiceVibVar, "Voices Vibrato Variation", Range (0.0f, 1.0f), 0.5f, percent());
     p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { voiceQuality, 1 }, "Voices Quality", juce::StringArray { "Eco", "Normal", "High" }, 1));
 
+    // ==== The Acoustic engine (the defaults leave every older sound as it was: String Engine is Classic) ====
+    auto addChoice = [&p] (const juce::String& id, const juce::String& name, const char* const* words, int count, int def)
+    {
+        juce::StringArray list;
+        for (int i = 0; i < count; ++i) list.add (words[i]);
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { id, 1 }, name, list, def));
+    };
+    static const char* const engines[] = { "Classic", "Acoustic" };
+    static const char* const quality[] = { "Eco", "Normal", "High" };
+    addChoice (stringEngine, "String Engine", engines, 2, 0);
+    p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { acPlayers, 1 }, "Acoustic Players", 1, dsp::AcousticNote::kMaxPlayers, 4));
+    addFloat (acBow,      "Acoustic Bow",      Range (0.0f, 1.0f),  0.55f, named ({ { 0.2f, "Airy" }, { 0.42f, "Soft" }, { 0.65f, "Natural" }, { 0.85f, "Firm" }, { 1.0f, "Hard" } }));
+    addFloat (acPosition, "Acoustic Position", Range (0.0f, 1.0f),  0.5f,  named ({ { 0.25f, "Fingerboard" }, { 0.42f, "Soft" }, { 0.58f, "Natural" }, { 0.78f, "Bright" }, { 1.0f, "Bridge" } }));
+    addFloat (acVibrato,  "Acoustic Vibrato",  Range (0.0f, 1.0f),  0.5f,  named ({ { 0.03f, "Off" }, { 0.35f, "Light" }, { 0.7f, "Warm" }, { 1.0f, "Wide" } }));
+    addFloat (acHuman,    "Acoustic Human",    Range (0.0f, 1.0f),  0.5f,  named ({ { 0.02f, "As one" }, { 0.25f, "Tight" }, { 0.6f, "Section" }, { 0.85f, "Loose" }, { 1.0f, "Crowd" } }));
+    addFloat (acSize,     "Acoustic Size",     Range (-1.0f, 1.0f), 0.0f,  named ({ { -0.6f, "Tiny" }, { -0.2f, "Small" }, { 0.2f, "Natural" }, { 0.6f, "Large" }, { 1.0f, "Giant" } }));
+    addFloat (acMute,     "Acoustic Mute",     Range (0.0f, 1.0f),  0.0f,  named ({ { 0.03f, "Off" }, { 0.6f, "Veiled" }, { 1.0f, "Muted" } }));
+    addFloat (acRosin,    "Acoustic Rosin",    Range (0.0f, 1.0f),  0.5f,  named ({ { 0.03f, "None" }, { 0.35f, "Clean" }, { 0.65f, "Natural" }, { 1.0f, "Rough" } }));
+    addFloat (acMachine,  "Acoustic Machine",  Range (0.0f, 1.0f),  0.0f,  percent());
+    addChoice (acArticulation, "Acoustic Articulation", dsp::kAcousticArticulationNames, (int) dsp::AcousticArticulation::count, 0);
+    addChoice (acFrill,        "Acoustic Frill",        dsp::kAcousticFrillNames,        (int) dsp::AcousticFrill::count, 0);
+    addFloat (acFrillAmount, "Acoustic Frill Amount", Range (0.0f, 1.0f), 0.5f, percent());
+    addChoice (acInstrument,   "Acoustic Instrument",   dsp::kAcousticInstrumentNames,   (int) dsp::AcousticInstrument::count, 0);
+    addChoice (acQuality,      "Acoustic Quality",      quality, 3, 1);
+    addFloat (acMovement, "Acoustic Movement", Range (0.0f, 1.0f), 0.5f, named ({ { 0.02f, "Still" }, { 0.35f, "Calm" }, { 0.65f, "Natural" }, { 1.0f, "Restless" } }));
+    addFloat (acTexture,  "Acoustic Texture",  Range (0.0f, 1.0f), 0.5f, named ({ { 0.02f, "Smooth" }, { 0.35f, "Fine" }, { 0.65f, "Natural" }, { 1.0f, "Gritty" } }));
+    addChoice (acStrings,      "Acoustic Strings",      dsp::kAcousticStringSetNames,    (int) dsp::AcousticStringSet::count, 0);
+    addChoice (acViolin,       "Acoustic Violin",       dsp::kAcousticViolinNames,       (int) dsp::AcousticViolin::count, 0);
+    addFloat (acSolo,     "Acoustic Solo",     Range (0.0f, 1.0f), 0.0f, percent());
+
     return { p.begin(), p.end() };
 }
 
@@ -403,6 +433,16 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     voiceHuman = get (s, ParamIDs::voiceHuman);       voiceSize = get (s, ParamIDs::voiceSize);
     voiceConsonant = get (s, ParamIDs::voiceConsonant); voiceConStrength = get (s, ParamIDs::voiceConStrength);
     voiceGender = get (s, ParamIDs::voiceGender);   voiceMouth = get (s, ParamIDs::voiceMouth);   voiceVibVar = get (s, ParamIDs::voiceVibVar);   voiceQuality = get (s, ParamIDs::voiceQuality);
+    stringEngine = get (s, ParamIDs::stringEngine);     acPlayers = get (s, ParamIDs::acPlayers);
+    acBow = get (s, ParamIDs::acBow);                   acPosition = get (s, ParamIDs::acPosition);
+    acVibrato = get (s, ParamIDs::acVibrato);           acHuman = get (s, ParamIDs::acHuman);
+    acSize = get (s, ParamIDs::acSize);                 acMute = get (s, ParamIDs::acMute);
+    acRosin = get (s, ParamIDs::acRosin);               acMachine = get (s, ParamIDs::acMachine);
+    acArticulation = get (s, ParamIDs::acArticulation); acFrill = get (s, ParamIDs::acFrill);
+    acFrillAmount = get (s, ParamIDs::acFrillAmount);   acInstrument = get (s, ParamIDs::acInstrument);
+    acQuality = get (s, ParamIDs::acQuality);           acMovement = get (s, ParamIDs::acMovement);
+    acTexture = get (s, ParamIDs::acTexture);           acStrings = get (s, ParamIDs::acStrings);
+    acViolin = get (s, ParamIDs::acViolin);             acSolo = get (s, ParamIDs::acSolo);
     for (int e = 0; e < 3; ++e)
         for (int g = 0; g < 3; ++g)
             envCurve[(size_t) e][(size_t) g] = get (s, ParamIDs::envCurve (e, g));
@@ -540,6 +580,26 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.voiceVibVariation = voiceVibVar->load();
     L.voiceQuality    = juce::jlimit (0, 2, choice (voiceQuality));
     L.voiceGender     = juce::jlimit (0, (int) dsp::VoiceGender::count - 1, choice (voiceGender));
+    L.stringEngine    = juce::jlimit (0, 1, choice (stringEngine));
+    L.acPlayers       = juce::jlimit (1, dsp::AcousticNote::kMaxPlayers, choice (acPlayers));
+    L.acBow           = acBow->load();
+    L.acPosition      = acPosition->load();
+    L.acVibrato       = acVibrato->load();
+    L.acHuman         = acHuman->load();
+    L.acSize          = acSize->load();
+    L.acMute          = acMute->load();
+    L.acRosin         = acRosin->load();
+    L.acMachine       = acMachine->load();
+    L.acArticulation  = juce::jlimit (0, (int) dsp::AcousticArticulation::count - 1, choice (acArticulation));
+    L.acFrill         = juce::jlimit (0, (int) dsp::AcousticFrill::count - 1, choice (acFrill));
+    L.acFrillAmount   = acFrillAmount->load();
+    L.acInstrument    = juce::jlimit (0, (int) dsp::AcousticInstrument::count - 1, choice (acInstrument));
+    L.acQuality       = juce::jlimit (0, 2, choice (acQuality));
+    L.acMovement      = acMovement->load();
+    L.acTexture       = acTexture->load();
+    L.acStrings       = juce::jlimit (0, (int) dsp::AcousticStringSet::count - 1, choice (acStrings));
+    L.acViolin        = juce::jlimit (0, (int) dsp::AcousticViolin::count - 1, choice (acViolin));
+    L.acSolo          = acSolo->load();
     L.xyX             = xyX->load();
     L.xyY             = xyY->load();
     e.choirVibratoCents = choirVibrato->load();
