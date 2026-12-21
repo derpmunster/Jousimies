@@ -33,6 +33,7 @@
 
 #include "../Source/DSP/JousimiesEngine.h"
 #include "../Source/DSP/BowshotsMidi.h"
+#include "PresetLoader.h"
 
 #include <algorithm>
 #include <chrono>
@@ -46,9 +47,13 @@
 #include <map>
 #include <set>
 #include <string>
+#include <thread>
+#include <atomic>
+#include <memory>
 #include <vector>
 
 using namespace jousimies::dsp;
+namespace presets = jousimies::presets;
 
 namespace
 {
@@ -78,116 +83,28 @@ void writeWav (const std::string& path, const std::vector<float>& l, const std::
 #ifndef JOUSIMIES_PRESET_DIR
  #define JOUSIMIES_PRESET_DIR "Presets"
 #endif
+#ifndef JOUSIMIES_TEST_DIR
+ #define JOUSIMIES_TEST_DIR "Tests"
+#endif
 
-/** Loads a factory .preset file (real-unit values) into engine parameters, using
-    the same mapping as Source/Plugin/Parameters.cpp (ParameterReader::read).
-    Tiny ad-hoc parser so the test-bench needs no XML library. */
+/** The factory bank, read once. */
+const std::vector<presets::BankPreset>& factoryBank()
+{
+    static const auto bank = presets::readBank (std::string (JOUSIMIES_PRESET_DIR) + "/Factory.jbank");
+    return bank;
+}
+
+/** The presets the tests measure things on: the 0.3 set, kept as it was (Tests/TestPresets.jbank),
+    so that voicing the factory presets never moves a test. */
 EngineParameters loadPreset (const std::string& name, uint32_t* fxOrderOut = nullptr)
 {
-    std::ifstream f (std::string (JOUSIMIES_PRESET_DIR) + "/" + name + ".preset");
-    if (! f) { std::printf ("  !! cannot open preset %s\n", name.c_str()); ++failures; return {}; }
-    const std::string text ((std::istreambuf_iterator<char> (f)), std::istreambuf_iterator<char>());
-
-    std::map<std::string, float> values;
-    for (size_t pos = text.find ("<Param id=\""); pos != std::string::npos; pos = text.find ("<Param id=\"", pos + 1))
-    {
-        const size_t idStart = pos + 11, idEnd = text.find ('"', idStart);
-        const size_t v = text.find ("value=\"", idEnd);
-        values[text.substr (idStart, idEnd - idStart)] = std::stof (text.substr (v + 7));
-    }
-    auto value = [&] (const std::string& id, float fallback) { auto it = values.find (id); return it != values.end() ? it->second : fallback; };
-    auto ivalue = [&] (const std::string& id, int fallback) { return (int) std::lround (value (id, (float) fallback)); };
-
-    EngineParameters p;
-    auto& a = p.engineA;
-    a.sawLevel = value ("sawLevel", a.sawLevel);         a.subLevel = value ("subLevel", a.subLevel);
-    a.detuneCents = value ("detune", a.detuneCents);     a.driftAmount = value ("drift", a.driftAmount);
-    a.cutoffHz = value ("cutoff", a.cutoffHz);           a.resonance = value ("resonance", a.resonance);
-    a.keyTrack = value ("keyTrack", a.keyTrack);         a.filterEnvOctaves = value ("filterEnvAmt", a.filterEnvOctaves);
-    a.filtAttack = value ("fAttack", a.filtAttack);      a.filtDecay = value ("fDecay", a.filtDecay);
-    a.filtSustain = value ("fSustain", a.filtSustain);   a.filtRelease = value ("fRelease", a.filtRelease);
-    a.ampAttack = value ("ampAttack", a.ampAttack);      a.ampDecay = value ("ampDecay", a.ampDecay);
-    a.ampSustain = value ("ampSustain", a.ampSustain);   a.ampRelease = value ("ampRelease", a.ampRelease);
-    a.velocitySens = value ("velSens", a.velocitySens);
-    a.ampCurveA = value ("ampCurveA", 0.0f);   a.ampCurveD = value ("ampCurveD", 0.0f);   a.ampCurveR = value ("ampCurveR", 0.0f);
-    a.filtCurveA = value ("fCurveA", 0.0f);    a.filtCurveD = value ("fCurveD", 0.0f);    a.filtCurveR = value ("fCurveR", 0.0f);
-    a.section = value ("strSection", a.section);          a.bow = value ("strBow", a.bow);
-    p.strings.body = value ("strBody", p.strings.body);   p.strings.size = value ("strSize", p.strings.size);
-    p.strings.brightness = value ("strBright", p.strings.brightness);
-    p.ensemble.mix = value ("ensMix", p.ensemble.mix);   p.ensemble.rateHz = value ("ensRate", p.ensemble.rateHz);
-    p.ensemble.depthMs = value ("ensDepth", p.ensemble.depthMs);
-    auto& e = p.expression;
-    e.pressureToCutoffOct = value ("atCutoff", e.pressureToCutoffOct);
-    e.pressureToVibratoCents = value ("atVibrato", e.pressureToVibratoCents);
-    e.timbreToCutoffOct = value ("timbreCutoff", e.timbreToCutoffOct);
-    e.vibratoRateHz = value ("vibratoRate", e.vibratoRateHz);
-    e.voiceSpread = value ("spread", e.voiceSpread);
-    e.choirVibratoCents = value ("choirVibrato", e.choirVibratoCents);
-    e.stringVibratoCents = value ("strVibrato", 0.0f) * 40.0f;
-    p.master.driveDb = value ("saturation", p.master.driveDb);
-    p.master.outputGainDb = value ("outputGain", p.master.outputGainDb);
-
-    auto& L = p.layers;
-    L.granularMix = value ("granMix", L.granularMix);         L.grainSeconds = value ("grainSize", L.grainSeconds);
-    L.granularPitch = value ("granPitch", L.granularPitch);   L.granularDensity = value ("granDensity", L.granularDensity);
-    L.granularSpread = value ("granSpread", L.granularSpread);
-    L.choirOn = value ("choirOn", 0) > 0.5f;
-    L.vowelA = (Vowel) std::clamp (ivalue ("vowelA", (int) L.vowelA), 0, kNumVowels - 1);
-    L.vowelB = (Vowel) std::clamp (ivalue ("vowelB", (int) L.vowelB), 0, kNumVowels - 1);
-    L.vowelEnvSource = std::clamp (ivalue ("vowelEnvSrc", 0), 0, 3);   L.vowelEnvAmount = value ("vowelEnvAmt", 0.5f);
-    L.vowelMorph = value ("vowelMorph", L.vowelMorph);       L.vowelLfoRateHz = value ("vowelLfoRate", L.vowelLfoRateHz);
-    L.vowelLfoDepth = value ("vowelLfoDepth", L.vowelLfoDepth); L.choirAir = value ("choirAir", L.choirAir);
-    L.choirToneHz = value ("choirTone", L.choirToneHz);       L.xyX = value ("xyX", L.xyX);  L.xyY = value ("xyY", L.xyY);
-
-    for (int i = 0; i < 2; ++i)
-    {
-        const std::string n = "lfo" + std::to_string (i + 1);
-        auto& lp = p.lfo[(size_t) i];
-        lp.shape = (LfoShape) std::clamp (ivalue (n + "Shape", (int) lp.shape), 0, (int) LfoShape::count - 1);
-        lp.rateHz = value (n + "Rate", lp.rateHz);
-        lp.sync = value (n + "Sync", 0) > 0.5f;
-        lp.syncDiv = ivalue (n + "Div", lp.syncDiv);
-    }
-    auto& m = p.modulation;
-    m.modEnvAttack = value ("modEnvA", m.modEnvAttack);   m.modEnvDecay = value ("modEnvD", m.modEnvDecay);
-    m.modEnvSustain = value ("modEnvS", m.modEnvSustain); m.modEnvRelease = value ("modEnvR", m.modEnvRelease);
-    m.modEnvCurveA = value ("modCurveA", 0.0f); m.modEnvCurveD = value ("modCurveD", 0.0f); m.modEnvCurveR = value ("modCurveR", 0.0f);
-    for (int i = 0; i < kNumModSlots; ++i)
-    {
-        const std::string n = "mod" + std::to_string (i + 1);
-        m.matrix[(size_t) i].source = (ModSource) std::clamp (ivalue (n + "Src", 0), 0, kNumModSources - 1);
-        m.matrix[(size_t) i].dest   = (ModDest)   std::clamp (ivalue (n + "Dst", 0), 0, kNumModDests - 1);
-        m.matrix[(size_t) i].amount = value (n + "Amt", 0.0f);
-    }
-
-    auto& gt = p.gate;
-    gt.on = value ("gateOn", 0) > 0.5f;            gt.division = ivalue ("gateDiv", gt.division);
-    gt.steps = ivalue ("gateSteps", gt.steps);     gt.depth = value ("gateDepth", gt.depth);
-    gt.length = value ("gateLength", gt.length);   gt.swing = value ("gateSwing", gt.swing);
-    gt.attackMs = value ("gateAttack", gt.attackMs); gt.releaseMs = value ("gateRelease", gt.releaseMs);
-    for (int i = 0; i < kGateMaxSteps; ++i) gt.levels[(size_t) i] = value ("gateStep" + std::to_string (i + 1), gt.levels[(size_t) i]);
-
-    auto& b = p.bowshots;
-    b.on = value ("bowOn", 0) > 0.5f ? 1 : 0;      b.phrase = ivalue ("bowPhrase", 0);
-    b.speed = ivalue ("bowRate", 1);               b.swell = value ("bowSwell", 0.6f);
-    b.length = value ("bowLegato", 0.95f);         b.octave = ivalue ("bowOctave", 0);
-    b.hold = value ("bowLatch", 0) > 0.5f ? 1 : 0; b.key = ivalue ("bowKey", 0) - 1;
-    b.scale = ivalue ("bowScale", 0);              b.swing = ivalue ("bowSwing", -1);
-    b.loose = value ("bowLoose", 0) > 0.5f ? 1 : 0; b.flair = value ("bowFlair", 0) > 0.5f ? 1 : 0;
-    b.seed = std::max (1, ivalue ("bowSeed", 1));
-
-    for (int i = 0; i < fx::kNumFxParams; ++i) p.fx.v[(size_t) i] = value (fx::kFxParams[i].id, fx::kFxParams[i].def);
-    for (int fxi = 0; fxi < fx::kNumFx; ++fxi)
-        if (fx::kFxMixParam[fxi] >= 0 && value (fx::kFxOnIds[fxi], 0.0f) < 0.5f)
-            p.fx.v[(size_t) fx::kFxMixParam[fxi]] = 0.0f;
-    for (int bell = 0; bell < 2; ++bell)
-        if (p.fx.v[(size_t) fx::eqBellOn (bell)] < 0.5f) p.fx.v[(size_t) fx::eqBellG (bell)] = 0.0f;
-    {
-        const auto at = text.find ("fxOrder=\"");
-        p.fx.order = at != std::string::npos ? (uint32_t) std::stoul (text.substr (at + 9)) : fx::packOrder (fx::kFxDefault);
-        if (fxOrderOut != nullptr) *fxOrderOut = p.fx.order;
-    }
-    return p;
+    static const auto bank = presets::readBank (std::string (JOUSIMIES_TEST_DIR) + "/TestPresets.jbank");
+    for (const auto& p : bank)
+        if (p.name == name)
+            return presets::parametersFrom (p.text, fxOrderOut);
+    std::printf ("  !! no test preset called %s\n", name.c_str());
+    ++failures;
+    return {};
 }
 
 EngineParameters solinaPreset() { return loadPreset ("Solina Strings 77"); }
@@ -1020,25 +937,23 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n16) Every factory preset: the same 4-chord phrase (Cm Ab Eb Bb, 2 s each, then 4 s of tail)\n");
+    std::printf ("\n16) Every factory preset: one chord (Cm, 2.4 s and its tail); every %dth one the whole phrase (Cm Ab Eb Bb, 2 s each, 4 s of tail)\n",
+                 std::max (1, (int) factoryBank().size() / 30));
     {
-        std::vector<std::string> names;
-        for (auto& f : std::filesystem::directory_iterator (JOUSIMIES_PRESET_DIR))
-            if (f.path().extension() == ".preset") names.push_back (f.path().stem().string());
-        std::sort (names.begin(), names.end());
+        const auto& bank = factoryBank();
+        const int every = std::max (1, (int) bank.size() / 30);
         std::filesystem::create_directories (outDir + "/presets");
 
-        // The plugin reads presets with JUCE's XML parser, which drops a preset with a bare
+        // The plugin reads the bank with JUCE's XML parser, which drops a preset with a bare
         // '&' or '<' in an attribute (0.3.1 lost two presets and garbled a menu heading).
-        // Check each file is clean XML text and has the header attributes the menu needs.
+        // Check each preset is clean XML text, has what the browser needs, and a name of its own.
         {
             int clean = 0;
-            for (const auto& name : names)
+            std::set<std::string> seen;
+            for (const auto& bp : bank)
             {
-                std::ifstream f (std::string (JOUSIMIES_PRESET_DIR) + "/" + name + ".preset");
-                const std::string text ((std::istreambuf_iterator<char> (f)), std::istreambuf_iterator<char>());
-                bool ok = text.find ("<JousimiesPreset name=\"") != std::string::npos
-                       && text.find (" category=\"") != std::string::npos && text.find (" order=\"") != std::string::npos;
+                const std::string& text = bp.text;
+                bool ok = ! bp.name.empty() && ! bp.category.empty() && seen.insert (bp.name).second;
                 for (size_t i = text.find ('&'); ok && i != std::string::npos; i = text.find ('&', i + 1))
                 {
                     const std::string rest = text.substr (i, 6);
@@ -1046,22 +961,85 @@ int main (int argc, char** argv)
                       || rest.rfind ("&quot;", 0) == 0 || rest.rfind ("&apos;", 0) == 0 || rest.rfind ("&#", 0) == 0;
                 }
                 // Inside the opening tag, '<' may only start it.
-                const size_t tagStart = text.find ("<JousimiesPreset"), tagEnd = text.find ('>', tagStart);
-                if (ok && tagStart != std::string::npos && tagEnd != std::string::npos)
-                    ok = text.substr (tagStart + 1, tagEnd - tagStart - 1).find ('<') == std::string::npos;
-                if (! ok) std::printf ("  !! %s is not clean XML (escape & < > and quotes)\n", name.c_str());
+                const size_t tagEnd = text.find ('>');
+                if (ok && tagEnd != std::string::npos)
+                    ok = text.substr (1, tagEnd - 1).find ('<') == std::string::npos;
+                if (! ok) std::printf ("  !! %s is not clean XML, has no category, or its name is taken\n", bp.name.c_str());
                 clean += ok ? 1 : 0;
             }
-            check (clean == (int) names.size() && names.size() >= 22,
-                   "all " + std::to_string (names.size()) + " factory presets are clean XML with a name, category and order");
+            check (clean == (int) bank.size() && bank.size() == 900,
+                   "all " + std::to_string (bank.size()) + " factory presets are clean XML with a category and a name of their own");
+
+            std::map<std::string, int> genres, characters;
+            for (const auto& bp : bank) { ++genres[bp.genre]; ++characters[bp.character]; }
+            check (genres.size() == 5 && genres["Trance"] == 180 && genres["House"] == 180 && genres["Ambient"] == 180
+                     && genres["Cinematic"] == 180 && genres["Pop"] == 180,
+                   "180 presets for each genre: Trance, House, Ambient, Cinematic, Pop");
+            check (characters.size() == 4 && characters["Classic"] == 300 && characters["Morphing"] == 300
+                     && characters["Unique"] == 150 && characters["Experimental"] == 150,
+                   "a third Classic, a third Morphing, a sixth Unique, a sixth Experimental");
         }
 
         const int chords[4][4] = { { 48, 51, 55, 60 }, { 44, 48, 51, 56 }, { 51, 55, 58, 63 }, { 46, 50, 53, 58 } };
         std::printf ("  %-28s %8s %8s %8s %9s %6s\n", "preset", "peak dB", "rms dB", "tail dB", "bright Hz", "corr");
-        for (const auto& name : names)
+        // The short check (one chord, clean and in level) for all the others, on every core.
+        struct ShortCheck { bool finite = true; float peak = 0.0f; double rmsDb = -200.0; };
+        std::vector<ShortCheck> shortChecks (bank.size());
         {
-            auto p = loadPreset (name);
-            p.bowshots.on = 0;   // Bowshots waits for Play anyway; this renders the sound itself
+            std::atomic<size_t> next { 0 };
+            std::vector<std::thread> pool;
+            for (unsigned t = 0; t < std::max (1u, std::thread::hardware_concurrency()); ++t)
+                pool.emplace_back ([&]
+                {
+                    for (size_t index = next++; index < bank.size(); index = next++)
+                    {
+                        if (index % (size_t) every == 0) continue;
+                        auto p = presets::parametersFrom (bank[index].text);
+                        p.bowshots.on = 0;
+                        auto engine = std::make_unique<JousimiesEngine>();
+                        auto& e = *engine;
+                        e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, true);
+                        std::vector<float> L, R;
+                        for (int n = 0; n < 4; ++n) e.noteOn ((NoteKey) (1 + n), chords[0][n], 0.6f + 0.08f * (float) n);
+                        render (e, 2.4, L, R);
+                        for (int n = 0; n < 4; ++n) e.noteOff ((NoteKey) (1 + n));
+                        const size_t held = L.size();
+                        render (e, 1.2, L, R);
+                        ShortCheck sc; double best = 0.0;
+                        for (size_t i = 0; i < L.size(); ++i)
+                        {
+                            sc.finite = sc.finite && std::isfinite (L[i]) && std::isfinite (R[i]);
+                            sc.peak = std::max (sc.peak, std::max (std::abs (L[i]), std::abs (R[i])));
+                        }
+                        // Slow sounds are loudest late and plucks early: the loudest 0.4 s counts.
+                        const size_t win = (size_t) (0.4 * kSampleRate);
+                        for (size_t from = 0; from + win <= held; from += win / 2)
+                        {
+                            double sum = 0;
+                            for (size_t i = from; i < from + win; ++i) sum += 0.5 * ((double) L[i] * L[i] + (double) R[i] * R[i]);
+                            best = std::max (best, std::sqrt (sum / (double) win));
+                        }
+                        sc.rmsDb = 20 * std::log10 (std::max (1e-9, best));
+                        shortChecks[index] = sc;
+                    }
+                });
+            for (auto& t : pool) t.join();
+        }
+        int inLevel = 0, shortOnes = 0;
+        for (size_t index = 0; index < bank.size(); ++index)
+        {
+            const auto& name = bank[index].name;
+            auto p = presets::parametersFrom (bank[index].text);
+            p.bowshots.on = 0;   // the sound itself, not a phrase
+            if (index % (size_t) every != 0)
+            {
+                const auto& sc = shortChecks[index];
+                const bool ok = sc.finite && sc.peak <= dbToGain (-0.1f) + 1e-6f && sc.rmsDb > -40.0 && sc.rmsDb < -8.0;   // the slowest swells are still on their way up
+                if (! ok) std::printf ("  !! %s: peak %.1f dB, loudest 0.4 s %.1f dB\n", name.c_str(), 20 * std::log10 (std::max (1e-9f, sc.peak)), sc.rmsDb);
+                inLevel += ok ? 1 : 0;
+                ++shortOnes;
+                continue;
+            }
             JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, true);
             std::vector<float> L, R;
             NoteKey key = 1;
@@ -1106,6 +1084,7 @@ int main (int argc, char** argv)
             check (finite && peak <= dbToGain (-0.1f) + 1e-6f && rmsDb > -30.0 && rmsDb < -9.0,
                    name + ": clean and in level (peak " + std::to_string ((int) std::lround (peakDb)) + " dB, rms " + std::to_string ((int) std::lround (rmsDb)) + " dB)");
         }
+        check (inLevel == shortOnes, "the other " + std::to_string (shortOnes) + " presets: one chord each, clean and in level");
     }
 
     std::printf ("\n17) Chords stay clean: intermodulation in the stages every note passes through\n");

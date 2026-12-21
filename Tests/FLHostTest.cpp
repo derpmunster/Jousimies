@@ -270,6 +270,7 @@ int main (int argc, char** argv)
     // A plain, steady sound so pitches can be measured
     setp ("Detune", 0); setp ("Drift", 0); setp ("Sub Level", 0); setp ("Ensemble Mix", 0); setp ("Granular Mix", 0);
     setp ("Choir", 0); setp ("Gate", 0); setp ("Bowshots", 0); setp ("Attack", 0); setp ("Velocity", 0);
+    setp ("Delay Mix", 0); setp ("Reverb Mix", 0);      // the opening preset has a little of both
     check (getp ("Ensemble Mix") == 0 && getp ("Detune") == 0, "parameters set by FL read back");
     {
         char text[300] = {}; const int i = param ("Cutoff");

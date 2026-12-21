@@ -163,6 +163,7 @@ public:
         box.updateContent();
         lastSeen = -2;
         refresh();
+        if (rowOf (presets.getCurrentIndex()) < 0) box.setVerticalPosition (0.0);   // the loaded preset is not in this list: start at its top
         box.repaint();
     }
 

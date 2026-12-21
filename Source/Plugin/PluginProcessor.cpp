@@ -19,7 +19,13 @@ JousimiesProcessor::JousimiesProcessor()
     apvts.state.addListener (this);
 
     // Sound great out of the box: start on the first factory preset.
-    presetManager.loadPreset (0);
+    {
+        int first = 0;
+        const auto& all = presetManager.getPresets();
+        for (int i = 0; i < all.size(); ++i)
+            if (all.getReference (i).isFactory && all.getReference (i).name == "Solina Strings 77") { first = i; break; }
+        presetManager.loadPreset (first);
+    }
 }
 
 JousimiesProcessor::~JousimiesProcessor()

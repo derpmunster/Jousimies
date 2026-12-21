@@ -98,12 +98,23 @@ void PresetManager::refresh()
 
 juce::StringArray PresetManager::valuesOf (int which) const
 {
-    juce::StringArray out;
+    // The factory's own come first and in its order, then whatever packs and your presets add.
+    static const juce::StringArray known[] = {
+        { "Strings", "Pads", "Choirs", "Brass", "Leads", "Keys & Plucks", "Basses", "Textures", "Rhythmic" },
+        { "Trance", "House", "Ambient", "Cinematic", "Pop" },
+        { "Classic", "Morphing", "Unique", "Experimental" },
+        { "Factory" } };
+    juce::StringArray found;
     for (const auto& p : presets)
     {
         const auto& v = which == 0 ? p.category : which == 1 ? p.genre : which == 2 ? p.character : p.pack;
-        if (v.isNotEmpty()) out.addIfNotAlreadyThere (v);
+        if (v.isNotEmpty()) found.addIfNotAlreadyThere (v);
     }
+    juce::StringArray out;
+    for (const auto& k : known[which])
+        if (found.contains (k)) out.add (k);
+    for (const auto& f : found)
+        out.addIfNotAlreadyThere (f);
     return out;
 }
 

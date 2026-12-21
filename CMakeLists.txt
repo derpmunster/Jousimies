@@ -168,7 +168,10 @@ endif()
 if (JOUSIMIES_BUILD_TESTS)
     add_executable (JousimiesRenderTests Tests/RenderTests.cpp)
     target_compile_definitions (JousimiesRenderTests PRIVATE
-        JOUSIMIES_PRESET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Presets")
+        JOUSIMIES_PRESET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Presets"
+        JOUSIMIES_TEST_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Tests")
+    find_package (Threads REQUIRED)      # the preset check runs on every core
+    target_link_libraries (JousimiesRenderTests PRIVATE Threads::Threads)
     if (MSVC)
         target_compile_options (JousimiesRenderTests PRIVATE /W4)
         # The tests keep many engines as locals of main(): more than Windows' 1 MB default stack.

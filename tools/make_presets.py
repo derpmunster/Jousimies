@@ -1,190 +1,1082 @@
-# Usage: python3 tools/make_presets.py Presets
-# Writes the factory .preset files (real units; missing parameters use their defaults).
-import sys, os
+#!/usr/bin/env python3
+"""Writes the factory presets: Presets/Factory.jbank, the bank compiled into the plug-in.
+
+    python3 tools/make_presets.py Presets                 # write the bank
+    python3 tools/make_presets.py Presets --level TOOL    # ... and level it: TOOL is the built
+                                                          # tools/preset_stats.cpp (see its header)
+
+900 presets: 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the same instrument
+categories in every genre, and in every genre a third Classic, a third Morphing (a classic sound
+that moves by itself), a sixth Unique and a sixth Experimental.
+
+A preset is made by a recipe (a kind of sound: a string machine, a bowed section, a monk choir ...)
+from a seed that depends only on its place, so the same presets come out every time. The genre
+bends the recipe (brightness, speed, space), the character adds what its name says. Levels come
+from tools/preset_trims.json, which --level rewrites from measurements. Edit recipes here, never
+the bank.
+"""
+import sys, os, re, json, random, hashlib, subprocess
 from xml.sax.saxutils import escape
 
-def attr(text):
-    """Text made safe for an XML attribute: & < > and quotes escaped (JUCE refuses a bare &)."""
-    return escape(str(text), {'"': '&quot;'})
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+TRIMS = os.path.join(HERE, "preset_trims.json")
+TARGET_DB = -20.0          # the loudest 0.2 s of a held C minor chord
 
-out = sys.argv[1]
-base = dict(sawLevel=1.0, subLevel=0.25, detune=6.0, drift=0.5, cutoff=3500, resonance=0.08, keyTrack=0.4, filterEnvAmt=0.8,
-   fAttack=0.3, fDecay=0.8, fSustain=0.5, fRelease=1.2, ampAttack=0.25, ampDecay=0.3, ampSustain=0.8, ampRelease=1.0,
-   velSens=0.4, ensMix=0.5, ensRate=0.33, ensDepth=2.5, mpeEnabled=1, bendRange=48, masterBend=2, atCutoff=1.5,
-   atVibrato=15, timbreCutoff=1.0, vibratoRate=5.0, spread=0.3, saturation=2.5, outputGain=0.0,
-   granMix=0.0, grainSize=0.35, granPitch=-12, granDensity=6, granSpread=0.6,
-   choirOn=0, vowelA=0, vowelB=3, vowelMorph=0.5, vowelLfoRate=0.1, vowelLfoDepth=0.5, choirAir=0.35, choirTone=6000, choirVibrato=8,
-   xyX=0.5, xyY=0.5, gateOn=0, bowOn=0)
-P = {}
-def reverb(mix, size=0.7, decay=3.5, damp=0.5, air=0.2):
-    return dict(fxRvOn=1, fxRvMix=mix, fxRvSize=size, fxRvDecay=decay, fxRvDamp=damp, fxRvAir=air)
-def pack(order):
-    return sum(o << (4 * i) for i, o in enumerate(order))
-GLUE = dict(zip(["fxCPush","fxCMix","fxCLow","fxCHigh","fxCKnee","fxCOut",
-                 "fxC1Thr","fxC1Ratio","fxC1Att","fxC1Rel","fxC1Up","fxC1Gain",
-                 "fxC2Thr","fxC2Ratio","fxC2Att","fxC2Rel","fxC2Up","fxC2Gain",
-                 "fxC3Thr","fxC3Ratio","fxC3Att","fxC3Rel","fxC3Up","fxC3Gain"],
+GENRES = ["Trance", "House", "Ambient", "Cinematic", "Pop"]
+CATEGORIES = [("Strings", 40), ("Pads", 36), ("Choirs", 28), ("Brass", 12), ("Leads", 14),
+              ("Keys & Plucks", 18), ("Basses", 10), ("Textures", 12), ("Rhythmic", 10)]   # 180 per genre
+CHARACTERS = ["Classic", "Morphing", "Classic", "Morphing", "Unique", "Experimental"]     # 2 : 2 : 1 : 1
+
+# ---- What the plug-in knows ------------------------------------------------------------------
+LFO1, LFO2, MODENV, VEL, PRESSURE, SLIDE, WHEEL, KEYTRACK, RANDOM, FILTENV, AMPENV = range(1, 12)
+CUTOFF, RESO, PITCH, PAN, VOLUME, DRIFT, VOWEL, GRANPOS, GRANMIX, ENSMIX, XYX, XYY = range(1, 13)
+SINE, TRI, SAWUP, SAWDOWN, SQUARE, SANDH, SMOOTH = range(7)
+A_, E_, I_, O_, U_, AE_, OE_, Y_, ER_, MM_ = range(10)
+VOWEL_NAMES = ["A", "E", "I", "O", "U", "AE", "OE", "Y", "ER", "MM"]
+BARS8, BARS4, BARS2, BAR1, D2, D4, D8, D16 = range(8)          # LFO sync divisions
+DIST = ["Warm", "Hard", "Fold", "Tube", "Tape", "Diode", "Overdrive", "Fuzz", "Octave", "Zigzag",
+        "Bitcrush", "Lo-fi", "Console", "Transformer", "Exciter", "Rectify", "Bias", "Squash"]
+CHORUS = ["Wide", "June I", "June II", "June I+II", "Jove 4", "Solana", "Polyhex", "C-sharp 80", "Space D"]
+GATE_PATTERNS = {
+    "Classic 16ths": [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+    "Trance Drive":  [1,0,1,1, 0,1,0,1, 1,0,1,1, 0,1,1,0],
+    "Offbeat":       [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+    "Pump":          [.1,.45,.8,1, .1,.45,.8,1, .1,.45,.8,1, .1,.45,.8,1],
+    "Gallop":        [1,0,1,1, 1,0,1,1, 1,0,1,1, 1,0,1,1],
+    "Dotted 3-3-2":  [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,0,1,0],
+    "Broken Beat":   [1,0,0,1, 0,1,0,0, 1,0,1,0, 0,1,0,1],
+    "Stutter":       [1,1,1,1, 0,0,0,0, 1,0,1,0, 1,1,0,0],
+    "Half Time":     [1,1,1,0, 0,0,0,0, 1,1,1,0, 0,0,0,0],
+    "Accents":       [1,.3,.6,.3, 1,.3,.6,.3, 1,.3,.6,.3, 1,.3,.6,.3],
+    "Build Up":      [.1,0,.2,0, .3,0,.4,.2, .5,.3,.6,.4, .8,.6,.9,1],
+    "Morse":         [1,0,1,1, 1,0,1,0, 0,1,1,1, 0,1,0,0],
+    "Swell Pulse":   [.2,.4,.6,.8, 1,.8,.6,.4, .2,.4,.6,.8, 1,.8,.6,.4],
+    "Ghost Notes":   [1,.25,.25,1, .25,.25,1,.25, 1,.25,.25,1, .25,1,.25,.25],
+}
+
+# Ranges of the synth's own parameters (the effects' come from FxParams.h), to catch a slip here.
+RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cutoff=(40, 18000), resonance=(0, .2), keyTrack=(0, 1),
+    filterEnvAmt=(0, 5), fAttack=(.005, 5), fDecay=(.01, 5), fSustain=(0, 1), fRelease=(.05, 8),
+    ampAttack=(.005, 5), ampDecay=(.01, 5), ampSustain=(0, 1), ampRelease=(.05, 8), velSens=(0, 1),
+    ensMix=(0, 1), ensRate=(.05, 1.2), ensDepth=(1, 4), mpeEnabled=(0, 1), bendRange=(1, 96), masterBend=(0, 24),
+    atCutoff=(0, 4), atVibrato=(0, 50), timbreCutoff=(0, 3), vibratoRate=(3, 8),
+    granMix=(0, .4), grainSize=(.2, .5), granPitch=(-24, 12), granDensity=(2, 8), granSpread=(.1, 1.5),
+    choirOn=(0, 1), vowelA=(0, 9), vowelB=(0, 9), vowelMorph=(0, 1), vowelLfoRate=(.05, .2), vowelLfoDepth=(0, 1),
+    choirAir=(0, 1), choirTone=(1000, 12000), choirVibrato=(0, 20), xyX=(0, 1), xyY=(0, 1),
+    modEnvA=(.001, 8), modEnvD=(.01, 8), modEnvS=(0, 1), modEnvR=(.01, 8),
+    gateOn=(0, 1), gateDiv=(0, 7), gateSteps=(1, 16), gateDepth=(0, 1), gateLength=(.05, 1), gateSwing=(0, .5),
+    gateAttack=(.5, 100), gateRelease=(1, 500),
+    bowOn=(0, 1), bowPhrase=(0, 4095), bowRate=(0, 2), bowSwell=(0, 1), bowLegato=(.25, 1.25), bowOctave=(-2, 2), bowLatch=(0, 1),
+    bowFlair=(0, 1), bowSeed=(1, 999),
+    spread=(0, 1), saturation=(0, 12), outputGain=(-24, 6), vowelEnvSrc=(0, 3), vowelEnvAmt=(-1, 1),
+    strSection=(0, 1), strBow=(0, 1), strBody=(0, 1), strBright=(0, 1), strSize=(0, 1), strVibrato=(0, 1))
+for _e in ("amp", "f", "mod"):
+    for _s in "ADR": RANGES[f"{_e}Curve{_s}"] = (-1, 1)
+for _i in (1, 2):
+    RANGES.update({f"lfo{_i}Shape": (0, 6), f"lfo{_i}Rate": (.01, 20), f"lfo{_i}Sync": (0, 1), f"lfo{_i}Div": (0, 13)})
+for _i in range(1, 9):
+    RANGES.update({f"mod{_i}Src": (0, 11), f"mod{_i}Dst": (0, 12), f"mod{_i}Amt": (-1, 1)})
+for _i in range(1, 17): RANGES[f"gateStep{_i}"] = (0, 1)
+for _m in re.finditer(r'\{ "(fx\w+)",[^}]*?FxKind::\w+,\s*([-\d.]+)f?,\s*([-\d.]+)f?,', open(os.path.join(ROOT, "Source/DSP/FxParams.h")).read()):
+    RANGES[_m.group(1)] = (float(_m.group(2)), float(_m.group(3)))
+for _id in ("fxDistOn", "fxPhOn", "fxChOn", "fxDlOn", "fxRvOn", "fxCompOn"): RANGES[_id] = (0, 1)
+
+BASE = dict(sawLevel=1.0, subLevel=0.15, detune=6.0, drift=0.5, cutoff=3500, resonance=0.08, keyTrack=0.4, filterEnvAmt=0.8,
+    fAttack=0.3, fDecay=0.8, fSustain=0.5, fRelease=1.2, ampAttack=0.25, ampDecay=0.3, ampSustain=0.8, ampRelease=1.0,
+    velSens=0.4, ensMix=0.5, ensRate=0.2, ensDepth=2.5, mpeEnabled=1, bendRange=48, masterBend=2, atCutoff=1.5,
+    atVibrato=15, timbreCutoff=1.0, vibratoRate=5.0, spread=0.3, saturation=2.5, outputGain=0.0,
+    granMix=0.0, grainSize=0.35, granPitch=-12, granDensity=6, granSpread=0.6,
+    choirOn=0, vowelA=0, vowelB=3, vowelMorph=0.5, vowelLfoRate=0.1, vowelLfoDepth=0.3, choirAir=0.35, choirTone=6000, choirVibrato=8,
+    xyX=0.5, xyY=0.5, gateOn=0, bowOn=0, strSection=0.5, strBow=0.0, strBody=0.0, strBright=0.5, strSize=0.5, strVibrato=0.0)
+
+GLUE = dict(zip(["fxCPush", "fxCMix", "fxCLow", "fxCHigh", "fxCKnee", "fxCOut",
+                 "fxC1Thr", "fxC1Ratio", "fxC1Att", "fxC1Rel", "fxC1Up", "fxC1Gain",
+                 "fxC2Thr", "fxC2Ratio", "fxC2Att", "fxC2Rel", "fxC2Up", "fxC2Gain",
+                 "fxC3Thr", "fxC3Ratio", "fxC3Att", "fxC3Rel", "fxC3Up", "fxC3Gain"],
                 [0, 1, 120, 2500, 12, 3.5, -15, 2, 30, 200, 0, 0, -16, 2, 30, 180, 0, 0, -20, 2, 15, 120, 0, 0]))
-P["Solina Strings 77"] = dict(order=1, category="Strings", desc="Pure VA + triple BBD ensemble, fast attack. The 1977 string machine.", p=dict(
-   subLevel=0.22, detune=6.0, drift=0.4, cutoff=5200, resonance=0.06, filterEnvAmt=0.6, fAttack=0.12, fDecay=0.6, fSustain=0.7, fRelease=1.0,
-   ampAttack=0.09, ampSustain=0.85, ampRelease=0.9, velSens=0.3, ensMix=0.7, ensRate=0.34, ensDepth=3.0, xyX=0.3))
-P["Vapor Strings"] = dict(order=2, category="Strings", desc="Wide +12 cent detune, heavy tape saturation, slow drift. Faded VHS strings.", p=dict(
-   subLevel=0.35, detune=12.0, drift=0.85, cutoff=2600, resonance=0.1, keyTrack=0.3, filterEnvAmt=0.4, fAttack=0.8, fDecay=1.5, fSustain=0.6, fRelease=2.5,
-   ampAttack=0.6, ampDecay=0.5, ampSustain=0.9, ampRelease=2.5, velSens=0.2, ensMix=0.6, ensRate=0.23, ensDepth=3.6, atVibrato=12, vibratoRate=4.6,
-   spread=0.6, saturation=9.0, outputGain=-2.0, granMix=0.06,
-   **reverb(0.2, 0.7, 3.5, 0.6, 0.1), fxELoCut=60))
-P["Analog Choir Pad"] = dict(order=3, category="Choir", desc="Formant choir morphing A to O, slow attack, heavy ensemble. Push the XY pad down for strings.", p=dict(
-   subLevel=0.2, cutoff=3000, drift=0.5, ampAttack=1.2, ampSustain=0.9, ampRelease=2.5, ensMix=0.9, ensRate=0.3, ensDepth=3.6,
-   choirOn=1, vowelA=0, vowelB=3, vowelMorph=0.5, vowelLfoRate=0.08, vowelLfoDepth=1.0, choirAir=0.4, choirTone=5500, choirVibrato=8,
-   granMix=0.12, xyX=0.4, xyY=0.85, saturation=3.0,
-   lfo1Shape=0, lfo1Rate=0.12, mod1Src=1, mod1Dst=1, mod1Amt=0.06,
-   **reverb(0.22, 0.8, 4.0, 0.5, 0.3)))
-P["Glass Pad"] = dict(order=4, category="Pads", desc="Granular-heavy shimmer (+12 st grains), 4 s release. LFOs wander the grain position and filter.", p=dict(
-   subLevel=0.1, detune=5.0, cutoff=6500, resonance=0.12, filterEnvAmt=0.8, ampAttack=0.7, ampSustain=0.85, ampRelease=4.0, fRelease=4.0,
-   ensMix=0.7, granMix=0.4, granPitch=12, grainSize=0.45, granDensity=7, granSpread=1.2, xyX=0.85,
-   lfo1Shape=6, lfo1Rate=0.07, lfo2Shape=0, lfo2Rate=0.15,
-   mod1Src=1, mod1Dst=8, mod1Amt=0.6, mod2Src=2, mod2Dst=1, mod2Amt=0.08, saturation=2.0,
-   fxDlOn=1, fxDlTime=6, fxDlFeed=0.45, fxDlTone=0.5, fxDlRoute=0, fxDlMix=0.18, **reverb(0.3, 0.85, 6.0, 0.4, 0.3)))
-P["Dark Choir"] = dict(order=5, category="Choir", desc="Formant U to O, lowpassed, -12 st granular underneath. Mod wheel opens the vowel.", p=dict(
-   subLevel=0.4, cutoff=1400, drift=0.6, ampAttack=1.5, ampSustain=0.9, ampRelease=3.0, ensMix=0.8, ensDepth=3.2,
-   choirOn=1, vowelA=4, vowelB=3, vowelMorph=0.4, vowelLfoRate=0.06, vowelLfoDepth=0.8, choirTone=2200, choirAir=0.3,
-   granMix=0.3, granPitch=-12, xyX=0.6, xyY=0.9, saturation=3.5, mod1Src=7, mod1Dst=7, mod1Amt=0.5,
-   **reverb(0.25, 0.8, 5.0, 0.7, 0.2)))
-P["TEST Trance Gate Strings"] = dict(order=90, category="Feature Tests", desc="Trance gate showcase: 1/16 pattern with swing, synced to the host tempo.", p=dict(
-   subLevel=0.3, cutoff=4200, filterEnvAmt=0.5, ampAttack=0.02, ampSustain=1.0, ampRelease=0.4, ensMix=0.7,
-   gateOn=1, gateDiv=2, gateSteps=16, gateDepth=1.0, gateLength=0.55, gateSwing=0.12, gateAttack=2.0, gateRelease=35.0,
-   **{f"gateStep{i+1}": v for i, v in enumerate([1,0,0.6,1, 0,1,0.6,0, 1,0,0.6,1, 0,0.8,1,0.5])},
-   granMix=0.08, xyX=0.5, saturation=4.0,
-   fxDlOn=1, fxDlTime=3, fxDlFeed=0.45, fxDlRoute=0, fxDlFilter=3, fxDlCut=400, fxDlRes=0.2, fxDlMix=0.22, **reverb(0.15, 0.6, 2.5, 0.5, 0.2)))
-P["TEST Bowshots Melancholy"] = dict(order=91, category="Feature Tests", desc="Bowshots showcase: hold one key - chords swell in through a i-VI-III-VII progression. Hold and Flair are on; hold a minor or major third to change the mood. Stop on the BOWSHOTS page ends it.", p=dict(
-   subLevel=0.25, cutoff=2800, ampAttack=0.3, ampSustain=0.9, ampRelease=2.2, ensMix=0.8, ensDepth=3.2,
-   choirOn=1, vowelA=0, vowelB=3, vowelMorph=0.3, vowelLfoDepth=0.6, xyY=0.35, granMix=0.15, xyX=0.5,
-   bowOn=1, bowPhrase=0, bowRate=1, bowSwell=0.75, bowLegato=1.0, bowOctave=0, bowLatch=1, bowFlair=1, bowSeed=7, saturation=3.0,
-   **reverb(0.3, 0.85, 5.0, 0.5, 0.35)))
-P["TEST Mod Matrix Motion"] = dict(order=93, category="Feature Tests", desc="Mod matrix showcase: synced LFOs on cutoff, vowel and grain position; mod env pitch swoop; pressure / slide per note.", p=dict(
-   cutoff=1800, resonance=0.15, filterEnvAmt=0.3, ampAttack=0.4, ampRelease=1.8, ensMix=0.6,
-   choirOn=1, xyY=0.5, granMix=0.25, xyX=0.6, vowelLfoDepth=0.0,
-   lfo1Shape=1, lfo1Sync=1, lfo1Div=3, lfo2Shape=5, lfo2Sync=1, lfo2Div=6,
-   modEnvA=0.001, modEnvD=0.35, modEnvS=0.0, modEnvR=0.3,
-   mod1Src=1, mod1Dst=1, mod1Amt=0.35, mod2Src=1, mod2Dst=7, mod2Amt=0.9, mod3Src=2, mod3Dst=8, mod3Amt=0.5,
-   mod4Src=3, mod4Dst=3, mod4Amt=-0.04, mod5Src=5, mod5Dst=1, mod5Amt=0.3, mod6Src=6, mod6Dst=4, mod6Amt=0.4,
-   fxPhOn=1, fxPhRate=0.2, fxPhDepth=0.7, fxPhFeed=0.5, fxPhMix=0.4))
-P["TEST FX Chain"] = dict(order=94, category="Feature Tests", desc="FX showcase: tape distortion, Jove 4 chorus, phaser, EQ and glue compressor, then ping-pong delay and an airy reverb - in a custom order (see the FX page).", order_fx=pack([0, 2, 1, 6, 5, 3, 4]), p=dict(
-   subLevel=0.25, cutoff=3800, ampAttack=0.15, ampSustain=0.9, ampRelease=1.6, ensMix=0.5, granMix=0.1, saturation=2.0, outputGain=-1.0,
-   fxDistOn=1, fxDistType=4, fxDistDrive=0.35, fxDistTone=0.7, fxDistMix=0.6,
-   fxChOn=1, fxChType=4, fxChRate=0.5, fxChDepth=0.5, fxChMix=0.5,
-   fxPhOn=1, fxPhRate=0.15, fxPhDepth=0.6, fxPhFeed=0.3, fxPhPan=0.0, fxPhMix=0.3,
-   fxELoCut=80, fxE1F=300, fxE1G=-3.0, fxE1Q=1.0, fxEHiF=8000, fxEHiG=3.0,
-   fxCompOn=1, **GLUE,
-   fxDlOn=1, fxDlTime=5, fxDlFeed=0.4, fxDlRoute=0, fxDlFilter=1, fxDlCut=3000, fxDlRes=0.2, fxDlMix=0.25,
-   **reverb(0.3, 0.75, 4.0, 0.45, 0.4)))
-P["TEST Bowshots Dark Pulse"] = dict(order=92, category="Feature Tests", desc="Bowshots showcase: a swung, syncopated i - bII push in Phrygian that locks to the song. Press Play in your DAW and hold a key.", p=dict(
-   subLevel=0.35, cutoff=2200, resonance=0.12, filterEnvAmt=1.2, fAttack=0.01, fDecay=0.35, fSustain=0.4, ampAttack=0.01, ampDecay=0.4, ampSustain=0.8, ampRelease=0.35,
-   ensMix=0.6, granMix=0.05, saturation=4.0,
-   bowOn=1, bowPhrase=2, bowRate=1, bowSwell=0.15, bowLegato=0.9, bowFlair=1, bowSeed=3,
-   fxDistOn=1, fxDistType=0, fxDistDrive=0.3, fxDistTone=0.6, fxDistMix=0.35,
-   fxDlOn=1, fxDlTime=3, fxDlFeed=0.35, fxDlRoute=0, fxDlFilter=3, fxDlCut=500, fxDlMix=0.2, **reverb(0.18, 0.6, 2.5, 0.6, 0.3)))
 
-P["TEST Vowel Envelope"] = dict(order=95, category="Feature Tests", desc="Vowel envelope showcase: every note opens from a hum (MM) to A with the filter envelope and closes again. Try Volume Env or Mod Env in the Choir box, and the Env Amt knob.", p=dict(
-   subLevel=0.15, cutoff=3200, filterEnvAmt=1.0, fAttack=0.9, fDecay=1.6, fSustain=0.25, fRelease=1.5, ampAttack=0.05, ampSustain=0.9, ampRelease=1.6,
-   ensMix=0.7, ensDepth=3.0, choirOn=1, vowelA=9, vowelB=0, vowelMorph=0.0, vowelLfoDepth=0.0, vowelEnvSrc=1, vowelEnvAmt=1.0,
-   choirAir=0.3, choirTone=6000, xyY=1.0, xyX=0.3, saturation=2.5, **reverb(0.2, 0.7, 3.5, 0.5, 0.3)))
+# What a genre does to any recipe: how bright, how slow, how much space, how long the reverb.
+GENRE = {
+    "Trance":    dict(bright=+0.45, slow=0.9,  wet=1.05, decay=(3.0, 6.0),  delay=0.6,  times=[3, 3, 2, 5],  lfo=[BARS4, BARS4, BARS2]),
+    "House":     dict(bright=+0.25, slow=0.6,  wet=0.6,  decay=(1.4, 2.8),  delay=0.35, times=[2, 5, 3],     lfo=[BARS4, BARS2, BAR1]),
+    "Ambient":   dict(bright=-0.15, slow=1.9,  wet=1.6,  decay=(6.0, 15.0), delay=0.5,  times=[6, 7, 5],     lfo=None),
+    "Cinematic": dict(bright=-0.35, slow=1.35, wet=1.25, decay=(3.5, 8.0),  delay=0.15, times=[5, 7],        lfo=None),
+    "Pop":       dict(bright=+0.10, slow=0.85, wet=0.75, decay=(1.8, 3.5),  delay=0.3,  times=[2, 5, 3],     lfo=None),
+}
 
-# ---- Sound-quality set (v0.3.1): one of each kind of sound the engine makes -------------------------
-def delay(time, feed, mix, route=0, filt=0, cut=2000, res=0.2, tone=0.6):
-    return dict(fxDlOn=1, fxDlTime=time, fxDlFeed=feed, fxDlMix=mix, fxDlRoute=route, fxDlFilter=filt, fxDlCut=cut, fxDlRes=res, fxDlTone=tone)
-P["Omni Strings 79"] = dict(order=6, category="Strings", desc="Bright, busy string ensemble in the spirit of the late-70s polyphonic string machines: fast ensemble, open filter, short room.", p=dict(
-   subLevel=0.15, detune=7.0, drift=0.45, cutoff=6500, resonance=0.04, keyTrack=0.5, filterEnvAmt=0.4, fAttack=0.15, fDecay=0.9, fSustain=0.8, fRelease=1.3,
-   ampAttack=0.12, ampDecay=0.4, ampSustain=0.9, ampRelease=1.3, velSens=0.35, ensMix=0.85, ensRate=0.47, ensDepth=3.4, spread=0.35, saturation=2.0, outputGain=2.0,
-   granMix=0.05, xyX=0.25, **reverb(0.18, 0.65, 2.8, 0.5, 0.25)))
-P["Synthex Silk"] = dict(order=7, category="Strings", desc="Slow, silky strings: wide detune, the ensemble plus a dual chorus, long hall. Pressure adds vibrato.", p=dict(
-   subLevel=0.25, detune=9.0, drift=0.55, cutoff=3800, resonance=0.06, filterEnvAmt=0.5, fAttack=0.5, fDecay=1.2, fSustain=0.7, fRelease=2.2,
-   ampAttack=0.45, ampSustain=0.9, ampRelease=2.2, velSens=0.3, ensMix=0.75, ensRate=0.28, ensDepth=3.0, atVibrato=18, spread=0.7, saturation=2.5, outputGain=3.0,
-   fxChOn=1, fxChType=3, fxChRate=0.5, fxChDepth=0.5, fxChMix=0.35, **reverb(0.25, 0.8, 4.5, 0.5, 0.3)))
-P["Cello Section"] = dict(order=8, category="Strings", desc="Low, dark section strings with a bowed attack. Velocity is the bow pressure, the mod wheel opens the filter, aftertouch adds vibrato.", p=dict(
-   subLevel=0.45, detune=5.0, drift=0.4, cutoff=1100, resonance=0.08, keyTrack=0.7, filterEnvAmt=0.9, fAttack=0.35, fDecay=1.2, fSustain=0.6, fRelease=1.4,
-   ampAttack=0.35, ampDecay=0.5, ampSustain=0.9, ampRelease=1.4, velSens=0.6, ensMix=0.55, ensRate=0.25, ensDepth=2.2,
-   granMix=0.1, granPitch=-12, xyX=0.5, saturation=4.0, atCutoff=2.0, atVibrato=20, vibratoRate=5.2, outputGain=2.0,
-   mod1Src=7, mod1Dst=1, mod1Amt=0.25, fxELoCut=40, **reverb(0.22, 0.75, 3.8, 0.6, 0.2)))
-P["Pizzicato Machine"] = dict(order=9, category="Keys & Plucks", desc="Plucked strings: a snappy filter envelope, no sustain, a dotted-eighth echo. Play it hard or soft.", p=dict(
-   subLevel=0.2, detune=4.0, drift=0.3, cutoff=900, resonance=0.12, keyTrack=0.8, filterEnvAmt=3.2, fAttack=0.005, fDecay=0.22, fSustain=0.0, fRelease=0.25,
-   ampAttack=0.005, ampDecay=0.55, ampSustain=0.0, ampRelease=0.35, velSens=0.7, ensMix=0.5, saturation=3.0, granMix=0.0, outputGain=6.0,
-   **delay(3, 0.3, 0.18, route=0, filt=3, cut=600), **reverb(0.2, 0.55, 2.0, 0.5, 0.3)))
-P["Phased Strings 76"] = dict(order=10, category="Strings", desc="The classic string machine through a slow, deep phaser - the sweeping sound of late-70s electronic albums.", p=dict(
-   subLevel=0.2, detune=6.0, drift=0.45, cutoff=4800, resonance=0.05, filterEnvAmt=0.5, fAttack=0.2, fSustain=0.75,
-   ampAttack=0.2, ampSustain=0.9, ampRelease=1.5, velSens=0.3, ensMix=0.7, ensRate=0.33, ensDepth=3.0, spread=0.5, saturation=2.5, outputGain=4.0,
-   fxPhOn=1, fxPhRate=0.12, fxPhDepth=0.85, fxPhFeed=0.6, fxPhPan=0.0, fxPhMix=0.55, **reverb(0.25, 0.8, 4.0, 0.5, 0.3)))
-P["Analog Brass Swell"] = dict(order=11, category="Brass & Leads", desc="Saw brass: the filter opens slowly behind each note, so chords swell. Harder notes are brighter; pressure opens it further.", p=dict(
-   subLevel=0.3, detune=8.0, drift=0.5, cutoff=520, resonance=0.1, keyTrack=0.6, filterEnvAmt=3.0, fAttack=0.45, fDecay=1.1, fSustain=0.45, fRelease=0.6,
-   ampAttack=0.08, ampDecay=0.6, ampSustain=0.85, ampRelease=0.6, velSens=0.6, ensMix=0.35, ensRate=0.39, ensDepth=1.8, saturation=6.5,
-   atCutoff=2.5, atVibrato=20, vibratoRate=5.5, granMix=0.0, mod1Src=4, mod1Dst=1, mod1Amt=0.2,
-   fxCompOn=1, **GLUE, **reverb(0.16, 0.6, 2.2, 0.5, 0.2)))
-P["Expressive Lead"] = dict(order=12, category="Brass & Leads", desc="A singing lead for single lines. Made for slides and per-note pitch in FL Studio: pressure (Mod Y) adds vibrato and brightness, Mod X opens the filter.", p=dict(
-   subLevel=0.35, detune=10.0, drift=0.35, cutoff=1500, resonance=0.13, keyTrack=0.8, filterEnvAmt=1.6, fAttack=0.06, fDecay=0.5, fSustain=0.55, fRelease=0.5,
-   ampAttack=0.03, ampDecay=0.3, ampSustain=0.95, ampRelease=0.5, velSens=0.5, ensMix=0.4, granMix=0.0, saturation=5.0,
-   atCutoff=2.5, atVibrato=30, timbreCutoff=2.0, vibratoRate=5.8, spread=0.1, outputGain=-2.0,
-   fxDistOn=1, fxDistType=3, fxDistDrive=0.3, fxDistTone=0.7, fxDistMix=0.4,
-   **delay(6, 0.35, 0.22, route=0, filt=1, cut=3500), **reverb(0.18, 0.6, 2.6, 0.5, 0.2)))
-P["Angel Choir"] = dict(order=13, category="Choir", desc="Bright choir drifting between E and A, airy breath, shimmer grains an octave up, a big hall.", p=dict(
-   subLevel=0.1, cutoff=5200, drift=0.5, ampAttack=0.9, ampSustain=0.9, ampRelease=3.5, ensMix=0.85, ensDepth=3.5,
-   choirOn=1, vowelA=1, vowelB=0, vowelMorph=0.5, vowelLfoRate=0.07, vowelLfoDepth=0.6, choirAir=0.6, choirTone=8500, choirVibrato=10,
-   xyY=0.95, xyX=0.55, granMix=0.15, granPitch=12, grainSize=0.45, saturation=2.0, fxELoCut=120,
-   **delay(5, 0.3, 0.12, route=0, filt=3, cut=800), **reverb(0.35, 0.9, 7.0, 0.45, 0.5)))
-P["Monk Drone"] = dict(order=14, category="Choir", desc="Deep U-O chant over grains two octaves down. Hold one low note and let the vowels wander.", p=dict(
-   subLevel=0.5, cutoff=900, drift=0.7, ampAttack=2.5, ampSustain=0.95, ampRelease=5.0, fRelease=5.0, ensMix=0.7, ensRate=0.19, ensDepth=3.8,
-   choirOn=1, vowelA=4, vowelB=3, vowelMorph=0.3, vowelLfoRate=0.05, vowelLfoDepth=0.7, choirAir=0.2, choirTone=1800, choirVibrato=4,
-   xyY=0.85, xyX=0.7, granMix=0.35, granPitch=-24, grainSize=0.5, granDensity=7, granSpread=1.2, saturation=4.0,
-   lfo1Shape=6, lfo1Rate=0.08, mod1Src=1, mod1Dst=7, mod1Amt=0.3, **reverb(0.3, 0.95, 9.0, 0.7, 0.2)))
-P["Frozen Cathedral"] = dict(order=15, category="Pads", desc="A vast, slowly moving pad: shimmer grains at full blend, a breath of choir, a 14-second space. Long attack and release.", p=dict(
-   subLevel=0.15, detune=7.0, cutoff=4500, resonance=0.05, filterEnvAmt=0.4, ampAttack=2.0, ampSustain=0.9, ampRelease=6.0, fRelease=6.0,
-   ensMix=0.8, granMix=0.4, granPitch=12, grainSize=0.5, granDensity=8, granSpread=1.5, xyX=1.0,
-   choirOn=1, xyY=0.3, vowelA=0, vowelB=1, choirAir=0.5, choirTone=9000, saturation=2.0, outputGain=-4.0,
-   lfo1Shape=6, lfo1Rate=0.05, lfo2Shape=0, lfo2Rate=0.11, mod1Src=1, mod1Dst=8, mod1Amt=0.7, mod2Src=2, mod2Dst=4, mod2Amt=0.25,
-   fxELoCut=90, **delay(7, 0.5, 0.15, route=0, filt=0, tone=0.4), **reverb(0.45, 1.0, 14.0, 0.35, 0.6)))
-P["Worn Tape Pad"] = dict(order=16, category="Pads", desc="A pad from an old cassette: wow and flutter, heavy drift, lo-fi grit, rolled-off highs.", p=dict(
-   subLevel=0.3, detune=11.0, drift=1.0, cutoff=2200, resonance=0.05, filterEnvAmt=0.4, ampAttack=0.5, ampSustain=0.9, ampRelease=2.5,
-   ensMix=0.6, ensRate=0.22, ensDepth=3.8, saturation=9.0, granMix=0.08, xyX=0.5,
-   lfo1Shape=6, lfo1Rate=0.6, lfo2Shape=0, lfo2Rate=6.5, mod1Src=1, mod1Dst=3, mod1Amt=0.002, mod2Src=2, mod2Dst=3, mod2Amt=0.0005,
-   fxDistOn=1, fxDistType=11, fxDistDrive=0.25, fxDistTone=0.5, fxDistMix=0.35,
-   fxELoCut=110, fxEHiCut=5500, fxE1F=400, fxE1G=2.0, fxE1Q=0.8, **reverb(0.2, 0.6, 2.5, 0.7, 0.0)))
-P["Pumping Pad"] = dict(order=17, category="Pads", desc="A dance pad that ducks on every beat (the trance gate at 1/4 with a slow attack), synced to the host tempo.", p=dict(
-   subLevel=0.3, detune=9.0, cutoff=3000, resonance=0.1, filterEnvAmt=0.6, ampAttack=0.15, ampSustain=1.0, ampRelease=0.9, velSens=0.2,
-   ensMix=0.7, granMix=0.1, xyX=0.5, saturation=4.0,
-   gateOn=1, gateDiv=0, gateSteps=4, gateDepth=0.75, gateLength=0.85, gateSwing=0.0, gateAttack=100.0, gateRelease=40.0,
-   **{f"gateStep{i+1}": 1 for i in range(16)},
-   fxCompOn=1, **GLUE, **delay(2, 0.3, 0.12, route=0, filt=3, cut=500), **reverb(0.2, 0.6, 2.5, 0.5, 0.2)))
-# What each preset is filed under in the browser, besides its category.
-TAGS = {"Solina Strings 77": ("Pop", "Classic"), "Vapor Strings": ("Ambient", "Unique"), "Analog Choir Pad": ("Ambient", "Morphing"),
-        "Glass Pad": ("Ambient", "Unique"), "Dark Choir": ("Cinematic", "Morphing"), "Omni Strings 79": ("Pop", "Classic"),
-        "Synthex Silk": ("Pop", "Classic"), "Cello Section": ("Cinematic", "Classic"), "Pizzicato Machine": ("Pop", "Classic"),
-        "Phased Strings 76": ("Pop", "Classic"), "Analog Brass Swell": ("Cinematic", "Classic"), "Expressive Lead": ("Trance", "Classic"),
-        "Angel Choir": ("Cinematic", "Morphing"), "Monk Drone": ("Ambient", "Experimental"), "Frozen Cathedral": ("Ambient", "Experimental"),
-        "Worn Tape Pad": ("Ambient", "Unique"), "Pumping Pad": ("House", "Classic")}
+# ---- Words for names -------------------------------------------------------------------------
+GENRE_WORDS = {
+    "Trance": "Uplift Sunrise Anthem Euphoria Horizon Aurora Zenith Voyager Nebula Afterglow Laser Stratos Dawn Altitude Velocity "
+              "Supernova Daybreak Lightyear Prism Summit Arena Stardust Radiant Orbit Skyward Elysium Solstice Mirage Nova Pulsar "
+              "Ascend Beacon Quasar Halcyon Infinity Mainstage Skydive Solar Cosmic Vortex Tidal Liftoff Epic Neon Polaris".split(),
+    "House":  "Disco Velvet Rooftop Deep Loft Garage Sunset Poolside Boogie Filter Soulful Midnight Warehouse Groove Balearic "
+              "Mirrorball Uptown Basement Jackin Paradise Vinyl Afterhours Lounge Terrace Shuffle Swing Cocktail Downtown Funky "
+              "Marble Daylight Weekend Tropic Studio Parquet Dusty Smoky Sunday Backroom Gold Satin Cabana Classic Dub Night".split(),
+    "Ambient": "Drift Mist Glacier Dusk Cloud Stillness Lumen Halo Moss Aether Floating Hush Fog Tundra Lagoon Sleep Weightless "
+               "Polar Solace Meadow Distant Ocean Ember Twilight Snowfall Breath Haze Lichen Tideline Slow Quiet Pale Hollow Soft "
+               "Faraway Nimbus Dew Frost Willow Lantern Harbour Aurora Inland Overcast Petal".split(),
+    "Cinematic": "Noir Empire Frontier Requiem Tension Trailer Heroic Shadow Odyssey Fallen Kingdom Overture Suspense Storm Titan "
+                 "Legend Elegy Citadel Exodus Vista Battle Wasteland Prophecy Monolith Vigil Saga Ashes Cathedral Eclipse Dread "
+                 "Valor Abyss Solemn Ruin Oracle Tempest Verdict Outpost Lament Crown Iron Obsidian Winter Exile Dynasty".split(),
+    "Pop":    "Radio Bright Sweet Summer Candy Hook Chart Polaroid Heartbeat Daydream Bubble Smooth Ballad Chorus Indie Retro "
+              "Pastel Starlet Glow Postcard Silk Cherry Moonlight Sugar Sparkle Crush Honey Prom Rollerskate Cassette Lipstick "
+              "Popcorn Sunny Dreamy Lovers Teenage Glitter Mixtape Holiday Friday Diary Arcade Blush Pocket Stereo".split(),
+}
+CHAR_WORDS = {
+    "Classic":  "Classic Vintage Warm Pure Golden Analog Mellow Open Clear Honest Simple True Plain Faithful Grand Silver Old-School Noble".split(),
+    "Morphing": "Shifting Evolving Unfolding Blooming Turning Wandering Breathing Drifting Morphing Waking Rising Flowing Changing "
+                "Moving Rolling Swaying Restless Tidal".split(),
+    "Unique":   "Curious Odd Rare Bespoke Signature Peculiar Secret Hidden Strange Hybrid Crossed Twin Painted Carved Woven Uncommon".split(),
+    "Experimental": "Broken Mutant Alien Glitch Warped Fractured Feral Lab Anomaly Static Haunted Melted Scrambled Unstable Bent "
+                    "Rogue Radioactive Twisted".split(),
+}
 
-def preset_xml(name, d, indent=""):
-    vals = dict(base); vals.update(d["p"])
-    genre, character = TAGS.get(name, ("", ""))
-    head = f'{indent}<JousimiesPreset name="{attr(name)}" category="{attr(d["category"])}"'
-    if genre:     head += f' genre="{attr(genre)}"'
-    if character: head += f' character="{attr(character)}"'
-    head += f' order="{d["order"]}" version="1"' + (f' fxOrder="{d["order_fx"]}"' if "order_fx" in d else '')
-    lines = [head, f'{indent}                 description="{attr(d["desc"])}">']
-    for k, v in vals.items():
-        lines.append(f'{indent}  <Param id="{k}" value="{v}"/>')
-    lines.append(f'{indent}</JousimiesPreset>')
-    return lines
+def clamp(v, lo, hi): return max(lo, min(hi, v))
 
-for name, d in P.items():
+class Rng(random.Random):
+    def u(self, lo, hi): return lo + (hi - lo) * self.random()
+    def lg(self, lo, hi): return lo * (hi / lo) ** self.random()
+    def pick(self, seq): return seq[int(self.random() * len(seq)) % len(seq)]
+    def chance(self, p): return self.random() < p
+
+def rng_for(*key):
+    return Rng(int(hashlib.sha1("|".join(map(str, key)).encode()).hexdigest()[:12], 16))
+
+class Sound:
+    """One preset in the making."""
+    def __init__(self, r, genre, category, t):
+        self.r, self.genre, self.category, self.t = r, genre, category, t
+        self.g = GENRE[genre]
+        self.p = dict(BASE)
+        self.what = ""            # the first sentence of the description
+        self.notes = []           # more sentences
+        self.tips = []            # how to play it
+        self.nouns = ["Sound"]
+        self.mods = 0
+        self.lfos = 0
+        self.full = False         # True: keep its bass (basses, a few big pads)
+        self.fx_order = None
+
+    def set(self, **kw): self.p.update(kw)
+
+    def cut(self, lo, hi):
+        """A cutoff between lo and hi by this preset's place among its kind, bent by the genre."""
+        return clamp(lo * (hi / lo) ** self.t * 2 ** (self.g["bright"] * 0.6), 60, 16000)
+
+    def slow(self, seconds): return seconds * self.g["slow"]
+
+    def mod(self, src, dst, amt):
+        if self.mods >= 8: return False
+        self.mods += 1
+        self.p.update({f"mod{self.mods}Src": src, f"mod{self.mods}Dst": dst, f"mod{self.mods}Amt": amt})
+        return True
+
+    def lfo(self, shape, rate=None, div=None):
+        """Takes the next free LFO. Returns its source number, or None when both are taken."""
+        if self.lfos >= 2: return None
+        self.lfos += 1
+        i = self.lfos
+        self.p[f"lfo{i}Shape"] = shape
+        if div is not None: self.p.update({f"lfo{i}Sync": 1, f"lfo{i}Div": div})
+        else:               self.p.update({f"lfo{i}Sync": 0, f"lfo{i}Rate": rate})
+        return i
+
+    def slow_lfo(self, shape=None):
+        """A slow LFO: in time with the song in dance genres, free elsewhere."""
+        r = self.r
+        shape = shape if shape is not None else r.pick([SINE, TRI, SMOOTH])
+        if self.g["lfo"] and r.chance(0.6): return self.lfo(shape, div=r.pick(self.g["lfo"]))
+        return self.lfo(shape, rate=r.lg(0.06, 0.25))
+
+    def lowcut(self, hz, shelf=0.0):
+        """Room for the bass and the kick: a low cut, and a shelf down in the low mids if asked."""
+        self.set(fxEOn=1, fxELoCut=hz)
+        if shelf: self.set(fxELoF=self.r.u(180, 260), fxELoG=-shelf)
+
+    def space(self, amount=1.0, delay=1.0):
+        r, g = self.r, self.g
+        big = self.genre in ("Ambient", "Cinematic")
+        self.set(fxRvOn=1, fxRvMix=clamp(r.u(.14, .24) * g["wet"] * amount, 0.03, 0.55),
+                 fxRvSize=r.u(.7, 1.0) if big else r.u(.5, .8), fxRvDecay=r.lg(*g["decay"]),
+                 fxRvDamp=r.u(.35, .65), fxRvAir=r.u(0, .4))
+        if delay > 0 and r.chance(g["delay"] * delay):
+            self.set(fxDlOn=1, fxDlTime=r.pick(g["times"]), fxDlFeed=r.u(.25, .5), fxDlMix=clamp(r.u(.1, .2) * amount, 0, .3),
+                     fxDlRoute=r.pick([0, 0, 1]), fxDlFilter=r.pick([0, 3, 1]), fxDlCut=r.lg(400, 900), fxDlTone=r.u(.4, .7))
+            if self.p["fxDlFilter"] == 1: self.p["fxDlCut"] = r.lg(2000, 5000)
+
+    def chorus(self, kind, mix=None):
+        r = self.r
+        self.set(fxChOn=1, fxChType=CHORUS.index(kind), fxChRate=r.lg(.25, .9), fxChDepth=r.u(.35, .65), fxChMix=mix or r.u(.3, .5))
+
+    def phaser(self, depth=None, mix=None):
+        r = self.r
+        self.set(fxPhOn=1, fxPhRate=r.lg(.05, .3), fxPhDepth=depth or r.u(.6, .9), fxPhFeed=r.u(.3, .65), fxPhPan=0.0, fxPhMix=mix or r.u(.35, .55))
+
+    def dist(self, kind, drive, mix, tone=None):
+        self.set(fxDistOn=1, fxDistType=DIST.index(kind), fxDistDrive=drive, fxDistTone=tone or self.r.u(.5, .8), fxDistMix=mix, fxDistGain=-2.0)
+
+    def glue(self, out=None):
+        self.set(fxCompOn=1, **GLUE)
+        if out is not None: self.p["fxCOut"] = out      # short sounds need the make-up gain
+
+    def gate(self, pattern, div=2, depth=1.0, length=0.6, swing=0.0, attack=3.0, release=40.0, steps=16):
+        self.set(gateOn=1, gateDiv=div, gateSteps=steps, gateDepth=depth, gateLength=length, gateSwing=swing, gateAttack=attack, gateRelease=release,
+                 **{f"gateStep{i + 1}": v for i, v in enumerate(GATE_PATTERNS[pattern])})
+
+    def choir(self, a, b, y, morph=0.5):
+        self.set(choirOn=1, vowelA=a, vowelB=b, xyY=y, vowelMorph=morph)
+
+    def wheel_opens(self, amount=None):
+        if self.mod(WHEEL, CUTOFF, amount or self.r.u(.15, .3)): self.tips.append("The mod wheel opens the filter")
+
+# ==============================================================================================
+# Recipes. Each fills a Sound: its parameters, what it is, and nouns for its name.
+# ==============================================================================================
+def env(s, attack, release, sustain=None, decay=None):
+    r = s.r
+    s.set(ampAttack=attack, ampRelease=release, ampSustain=sustain if sustain is not None else r.u(.82, .95),
+          ampDecay=decay if decay is not None else r.u(.3, .6))
+
+def fenv(s, amount, attack, decay, sustain, release=None):
+    s.set(filterEnvAmt=amount, fAttack=attack, fDecay=decay, fSustain=sustain, fRelease=release if release is not None else s.p["ampRelease"])
+
+# ---- Strings ---------------------------------------------------------------------------------
+def str_machine(s):
+    r = s.r
+    s.set(strSection=r.u(.5, .9), strBody=r.u(0, .2), strBright=r.u(.45, .7), strSize=r.u(.35, .6), subLevel=r.u(.04, .16),
+          detune=r.u(5, 8), drift=r.u(.35, .6), cutoff=s.cut(2600, 8500), resonance=r.u(.03, .09), keyTrack=r.u(.4, .6),
+          velSens=r.u(.2, .4), ensMix=r.u(.65, .95), ensRate=r.u(.14, .34), ensDepth=r.u(2.6, 3.6), spread=r.u(.3, .6), saturation=r.u(1.5, 3.5))
+    env(s, s.slow(r.u(.06, .28)), s.slow(r.u(.7, 1.6)))
+    fenv(s, r.u(.5, 1.3), r.u(.08, .4), r.u(.6, 1.6), r.u(.5, .8))
+    s.lowcut(r.u(95, 140), shelf=r.u(1.5, 3.5)); s.space(.9); s.wheel_opens()
+    s.what = "A string machine through the triple ensemble"
+    s.nouns = ["String Machine", "Ensemble Strings", "Poly Strings", "String Ensemble", "Stringer", "Solina", "Machine Strings", "Omni Strings"]
+
+def str_section(s):
+    r = s.r
+    s.set(strSection=r.u(.72, 1), strBow=r.u(.3, .7), strBody=r.u(.4, .8), strBright=r.u(.4, .7), strSize=r.u(.35, .7), strVibrato=r.u(.2, .6),
+          subLevel=r.u(0, .1), detune=r.u(5, 9), drift=r.u(.5, .8), cutoff=s.cut(1900, 5200), resonance=r.u(.03, .08), keyTrack=r.u(.5, .7),
+          velSens=r.u(.4, .65), ensMix=r.u(.22, .5), ensRate=r.u(.1, .22), ensDepth=r.u(2, 3), spread=r.u(.5, .85), saturation=r.u(1, 3),
+          atVibrato=r.u(15, 30), vibratoRate=r.u(4.8, 5.8))
+    env(s, s.slow(r.u(.14, .45)), s.slow(r.u(.8, 1.8)))
+    fenv(s, r.u(.9, 1.8), s.slow(r.u(.25, .7)), r.u(1.0, 2.2), r.u(.45, .7))
+    s.lowcut(r.u(85, 130), shelf=r.u(2, 4)); s.space(1.0, delay=.4)
+    s.mod(VEL, CUTOFF, r.u(.1, .2)); s.tips.append("Play harder for a brighter bow; pressure adds vibrato")
+    s.what = "A bowed string section with a wooden body"
+    s.nouns = ["String Section", "Orchestra Strings", "Bowed Section", "Violins", "Section", "Concert Strings", "Strings", "Arco Strings"]
+
+def str_chamber(s):
+    r = s.r
+    s.set(strSection=r.u(.05, .4), strBow=r.u(.5, .9), strBody=r.u(.6, 1), strBright=r.u(.35, .7), strSize=r.u(.3, .75), strVibrato=r.u(.45, .9),
+          subLevel=0, detune=r.u(2, 5), drift=r.u(.5, .8), cutoff=s.cut(2000, 5500), resonance=r.u(.04, .1), keyTrack=r.u(.55, .8),
+          velSens=r.u(.5, .75), ensMix=r.u(0, .22), spread=r.u(.15, .4), saturation=r.u(1, 2.5), atVibrato=r.u(20, 35), vibratoRate=r.u(5, 6))
+    env(s, r.u(.07, .22), r.u(.5, 1.1))
+    fenv(s, r.u(1, 2), r.u(.1, .35), r.u(.8, 1.6), r.u(.5, .7))
+    s.lowcut(r.u(80, 120), shelf=r.u(1, 3)); s.space(.9, delay=.3)
+    s.mod(VEL, CUTOFF, r.u(.12, .22)); s.tips.append("A few players, close up: velocity is the bow, pressure the vibrato")
+    s.what = "A small group of bowed strings, almost dry"
+    s.nouns = ["Chamber Strings", "Quartet", "Solo Strings", "Trio", "Chamber", "Duo Strings", "Desk Strings", "Small Section"]
+
+def str_low(s):
+    r = s.r
+    s.set(strSection=r.u(.6, 1), strBow=r.u(.4, .8), strBody=r.u(.5, .9), strBright=r.u(.3, .55), strSize=r.u(.82, 1), strVibrato=r.u(.15, .5),
+          subLevel=r.u(.15, .4), detune=r.u(4, 7), drift=r.u(.4, .7), cutoff=s.cut(800, 2400), resonance=r.u(.05, .1), keyTrack=r.u(.6, .8),
+          velSens=r.u(.5, .7), ensMix=r.u(.3, .6), ensRate=r.u(.1, .2), ensDepth=r.u(2, 2.8), spread=r.u(.3, .6), saturation=r.u(2.5, 5), atVibrato=r.u(15, 25))
+    env(s, s.slow(r.u(.15, .4)), s.slow(r.u(.9, 1.6)))
+    fenv(s, r.u(.9, 1.6), r.u(.2, .5), r.u(.9, 1.6), r.u(.5, .7))
+    s.lowcut(r.u(40, 60)); s.full = True; s.space(.9, delay=.2); s.wheel_opens()
+    s.what = "Low strings, cellos and basses, with weight"
+    s.nouns = ["Cellos", "Low Strings", "Celli", "Basses", "Cello Section", "Contrabass", "Deep Strings", "Low Section"]
+
+def str_high(s):
+    r = s.r
+    s.set(strSection=r.u(.6, 1), strBow=r.u(.15, .5), strBody=r.u(.2, .5), strBright=r.u(.7, 1), strSize=r.u(.15, .4), strVibrato=r.u(.2, .5),
+          subLevel=0, detune=r.u(6, 10), drift=r.u(.4, .7), cutoff=s.cut(5200, 12000), resonance=r.u(.02, .07), keyTrack=r.u(.5, .7),
+          ensMix=r.u(.5, .8), ensRate=r.u(.14, .28), ensDepth=r.u(2.6, 3.4), spread=r.u(.5, .9), saturation=r.u(1, 2.5),
+          granMix=r.u(.08, .2), granPitch=12, grainSize=r.u(.35, .5), xyX=r.u(.45, .6))
+    env(s, s.slow(r.u(.2, .6)), s.slow(r.u(1.2, 2.4)))
+    fenv(s, r.u(.4, .9), r.u(.3, .8), 1.2, r.u(.6, .85))
+    s.lowcut(r.u(140, 220), shelf=r.u(2, 4)); s.space(1.15); s.wheel_opens()
+    s.what = "High, airy violins with a shimmer an octave above"
+    s.nouns = ["High Strings", "Violins", "Air Strings", "Silver Strings", "Harmonics", "Sky Strings", "Shimmer Strings", "Top Line"]
+
+def str_staccato(s):
+    r = s.r
+    s.set(strSection=r.u(.6, 1), strBow=r.u(.7, 1), strBody=r.u(.4, .8), strBright=r.u(.5, .8), strSize=r.u(.35, .7),
+          subLevel=r.u(0, .15), detune=r.u(4, 7), drift=r.u(.3, .5), cutoff=s.cut(1100, 3000), resonance=r.u(.05, .12), keyTrack=r.u(.6, .8),
+          velSens=r.u(.45, .65), ensMix=r.u(.3, .6), spread=r.u(.4, .7), saturation=r.u(2, 4.5))
+    env(s, .005, r.u(.18, .4), sustain=r.u(.1, .4), decay=r.u(.3, .6))
+    s.glue(out=r.u(6, 8))
+    fenv(s, r.u(2, 3.4), .005, r.u(.15, .4), r.u(0, .25), r.u(.2, .4))
+    s.set(ampCurveD=r.u(-.5, .1))
+    s.lowcut(r.u(70, 120), shelf=r.u(1, 3)); s.space(.8, delay=.6)
+    s.what = "Short, bitten string notes for stabs and ostinatos"
+    s.tips.append("Velocity is how hard the bow bites")
+    s.nouns = ["Staccato", "Spiccato", "String Stabs", "Marcato", "Short Strings", "Ostinato Strings", "Stab Section", "Disco Stabs"]
+
+def str_tremolo(s):
+    r = s.r
+    str_section(s)
+    src = s.lfo(r.pick([TRI, SINE, SMOOTH]), rate=r.u(7, 12))
+    if src: s.mod(src, VOLUME, -r.u(.25, .5))
+    s.set(strBow=r.u(.6, .95), drift=r.u(.7, 1))
+    s.what = "Tremolo strings: the bows shiver on every note"
+    s.nouns = ["Tremolo Strings", "Tremolando", "Shiver Strings", "Tremolo Section", "Nervous Strings", "Flutter Strings"]
+
+def str_swell(s):
+    r = s.r
+    s.set(strSection=r.u(.7, 1), strBow=r.u(.1, .4), strBody=r.u(.3, .7), strBright=r.u(.4, .65), strSize=r.u(.4, .75), strVibrato=r.u(.2, .5),
+          subLevel=r.u(.05, .2), detune=r.u(6, 10), drift=r.u(.5, .8), cutoff=s.cut(700, 2600), resonance=r.u(.04, .1), keyTrack=.5,
+          ensMix=r.u(.5, .8), ensRate=r.u(.1, .2), ensDepth=r.u(2.6, 3.4), spread=r.u(.5, .9), saturation=r.u(1.5, 3))
+    a = s.slow(r.u(.8, 2.2))
+    env(s, a, s.slow(r.u(1.6, 3.2)), sustain=1.0)
+    fenv(s, r.u(1.6, 3), a * r.u(1.1, 1.8), 2.0, r.u(.8, 1))
+    s.set(ampCurveA=r.u(-.6, .2), fCurveA=r.u(-.5, .3))
+    s.lowcut(r.u(80, 120), shelf=r.u(1, 3)); s.space(1.2)
+    s.what = "Strings that swell in slowly: the filter opens behind the bow"
+    s.nouns = ["Swell Strings", "Crescendo", "Rising Strings", "Slow Strings", "Bloom Strings", "Long Bows", "Adagio", "Legato Strings"]
+
+# ---- Pads ------------------------------------------------------------------------------------
+def pad_base(s):
+    r = s.r
+    s.set(strSection=r.u(.4, .8), subLevel=r.u(.1, .3), detune=r.u(6, 11), drift=r.u(.45, .8), resonance=r.u(.04, .11), keyTrack=r.u(.3, .5),
+          velSens=r.u(.15, .35), ensMix=r.u(.5, .85), ensRate=r.u(.1, .26), ensDepth=r.u(2.6, 3.8), spread=r.u(.5, .9), saturation=r.u(2, 4))
+    env(s, s.slow(r.u(.35, .9)), s.slow(r.u(1.6, 3.2)))
+
+def pad_warm(s):
+    r = s.r; pad_base(s)
+    s.set(cutoff=s.cut(650, 2400))
+    fenv(s, r.u(.4, 1.2), s.slow(r.u(.5, 1.4)), 2.0, r.u(.6, .9))
+    s.lowcut(r.u(55, 95), shelf=r.u(0, 2.5)); s.space(1.0); s.wheel_opens()
+    s.what = "An analog pad for chords"
+    s.nouns = ["Warm Pad", "Analog Pad", "Pad", "Soft Pad", "Blanket", "Wool Pad", "Mellow Pad", "Poly Pad"]
+
+def pad_sweep(s):
+    r = s.r; pad_base(s)
+    s.set(cutoff=s.cut(350, 1100), resonance=r.u(.1, .18))
+    fenv(s, r.u(2.4, 4), s.slow(r.u(1.2, 3)), s.slow(r.u(2, 4)), r.u(.3, .7))
+    s.set(fCurveA=r.u(-.4, .4))
+    s.lowcut(r.u(60, 100)); s.space(1.0); s.wheel_opens(.2)
+    s.what = "A pad whose filter sweeps open on every chord, with a little resonance"
+    s.nouns = ["Sweep Pad", "Opening Pad", "Filter Pad", "Sweeper", "Resonant Pad", "Sunrise Pad", "Unfold Pad"]
+
+def pad_glass(s):
+    r = s.r; pad_base(s)
+    s.set(subLevel=r.u(0, .1), cutoff=s.cut(4200, 9000), granMix=r.u(.28, .4), granPitch=12, grainSize=r.u(.38, .5), granDensity=r.u(6, 8),
+          granSpread=r.u(.8, 1.4), xyX=r.u(.7, .95))
+    fenv(s, r.u(.4, .9), .5, 1.5, .8)
+    src = s.lfo(SMOOTH, rate=r.lg(.05, .12))
+    if src: s.mod(src, GRANPOS, r.u(.4, .7))
+    s.lowcut(r.u(110, 180), shelf=r.u(1, 3)); s.space(1.3)
+    s.what = "A glassy pad: grains an octave up shimmer over the chord"
+    s.nouns = ["Glass Pad", "Crystal Pad", "Shimmer Pad", "Ice Pad", "Prism Pad", "Glitter Pad", "Frost Pad"]
+
+def pad_dark(s):
+    r = s.r; pad_base(s)
+    s.set(subLevel=r.u(.3, .5), cutoff=s.cut(380, 1100), granMix=r.u(.2, .35), granPitch=r.pick([-12, -12, -24]), grainSize=.5, granDensity=r.u(5, 8),
+          granSpread=r.u(.8, 1.4), xyX=r.u(.55, .8), saturation=r.u(3, 5.5))
+    env(s, s.slow(r.u(.8, 2)), s.slow(r.u(2.5, 5)))
+    fenv(s, r.u(.3, .8), 1.0, 2.0, .7)
+    s.lowcut(r.u(35, 55)); s.full = True; s.space(1.2, delay=.3)
+    s.what = "A dark, heavy pad with grains an octave or two below"
+    s.nouns = ["Dark Pad", "Drone Pad", "Undertow", "Shadow Pad", "Deep Pad", "Night Pad", "Cellar Pad"]
+
+def pad_tape(s):
+    r = s.r; pad_base(s)
+    s.set(cutoff=s.cut(1400, 3600), drift=r.u(.85, 1), saturation=r.u(7, 10), detune=r.u(9, 12))
+    fenv(s, r.u(.3, .7), .5, 1.2, .7)
+    a, b = s.lfo(SMOOTH, rate=r.u(.4, .8)), s.lfo(SINE, rate=r.u(5.5, 7.5))
+    if a: s.mod(a, PITCH, r.u(.0015, .003))
+    if b: s.mod(b, PITCH, r.u(.0003, .0007))
+    s.dist(r.pick(["Tape", "Lo-fi", "Console"]), r.u(.2, .35), r.u(.25, .4), tone=.5)
+    s.set(fxEHiCut=r.lg(4500, 8000)); s.lowcut(r.u(90, 130)); s.space(.8, delay=.4)
+    s.what = "A pad from a worn cassette: wow, flutter and soft grit"
+    s.nouns = ["Tape Pad", "Cassette Pad", "VHS Pad", "Wobble Pad", "Worn Pad", "Dusty Pad", "Faded Pad"]
+
+def pad_phased(s):
+    r = s.r; pad_base(s)
+    s.set(cutoff=s.cut(1800, 5500))
+    fenv(s, r.u(.4, .9), .4, 1.2, .75)
+    s.phaser(); s.lowcut(r.u(80, 120), shelf=r.u(1, 3)); s.space(1.0); s.wheel_opens()
+    s.what = "A pad through a slow, deep phaser"
+    s.nouns = ["Phase Pad", "Phaser Pad", "Jet Pad", "Swirl Pad", "Spiral Pad", "Whirl Pad"]
+
+def pad_vox(s):
+    r = s.r; pad_base(s)
+    a, b = r.pick([(A_, O_), (O_, U_), (E_, A_), (AE_, O_), (OE_, U_), (A_, MM_)])
+    s.choir(a, b, r.u(.35, .6), r.u(.3, .7))
+    s.set(cutoff=s.cut(1500, 4200), vowelLfoRate=r.u(.05, .12), vowelLfoDepth=r.u(.4, .9), choirAir=r.u(.25, .5), choirTone=r.lg(3500, 8000), choirVibrato=r.u(4, 10))
+    fenv(s, r.u(.4, 1), s.slow(.6), 1.5, .7)
+    s.lowcut(r.u(80, 120), shelf=r.u(1, 3)); s.space(1.1); s.wheel_opens()
+    s.tips.append("Drag the XY pad up for more voices, down for more strings")
+    s.what = f"Strings and voices in one pad ({VOWEL_NAMES[a]} to {VOWEL_NAMES[b]})"
+    s.nouns = ["Vox Pad", "Voice Pad", "Human Pad", "Choral Pad", "Breath Pad", "Angel Pad", "Halo Pad"]
+
+def pad_juno(s):
+    r = s.r; pad_base(s)
+    s.set(strSection=r.u(.15, .45), ensMix=r.u(0, .2), cutoff=s.cut(1200, 4200), subLevel=r.u(.2, .4), detune=r.u(3, 6))
+    fenv(s, r.u(.6, 1.6), s.slow(r.u(.3, .9)), 1.4, r.u(.5, .8))
+    s.chorus(r.pick(["June I", "June II", "June I+II", "Jove 4", "C-sharp 80", "Solana"]), mix=r.u(.4, .6))
+    s.lowcut(r.u(60, 100), shelf=r.u(0, 2)); s.space(.9); s.wheel_opens()
+    s.what = f"A simple poly-synth pad through the {CHORUS[int(s.p['fxChType'])]} chorus instead of the ensemble"
+    s.nouns = ["Chorus Pad", "Poly Pad", "Synth Pad", "June Pad", "Hollow Pad", "Square Pad", "Eighties Pad"]
+
+def pad_pump(s):
+    r = s.r; pad_base(s)
+    s.set(cutoff=s.cut(1600, 5000))
+    env(s, r.u(.05, .2), r.u(.6, 1.2), sustain=1.0)
+    fenv(s, r.u(.5, 1.1), .2, 1.0, .7)
+    s.gate("Pump", div=2, depth=r.u(.7, .95), length=1.0, attack=r.u(8, 20), release=r.u(30, 60))
+    s.glue(); s.lowcut(r.u(90, 130), shelf=r.u(1, 3)); s.space(.8)
+    s.what = "A dance pad that ducks on every beat, as if side-chained to the kick"
+    s.nouns = ["Pump Pad", "Sidechain Pad", "Ducking Pad", "Breathing Pad", "Bounce Pad", "Club Pad"]
+
+# ---- Choirs ----------------------------------------------------------------------------------
+def choir_base(s, a, b, tone, air, y=None):
+    r = s.r
+    s.choir(a, b, y if y is not None else r.u(.86, 1), r.u(.3, .7))
+    s.set(subLevel=r.u(.05, .25), detune=r.u(5, 9), drift=r.u(.55, .9), cutoff=s.cut(tone * .45, tone * .9), resonance=r.u(.03, .08),
+          velSens=r.u(.25, .5), ensMix=r.u(.55, .9), ensRate=r.u(.1, .22), ensDepth=r.u(2.8, 3.8), spread=r.u(.5, .9), saturation=r.u(1.5, 3.5),
+          vowelLfoRate=r.u(.05, .14), vowelLfoDepth=r.u(.3, .8), choirAir=air, choirTone=clamp(tone * 2 ** (s.g["bright"] * .4), 1000, 12000),
+          choirVibrato=r.u(5, 12), atVibrato=r.u(10, 25))
+    env(s, s.slow(r.u(.3, .9)), s.slow(r.u(1.4, 3)))
+    fenv(s, r.u(.5, 1.3), s.slow(r.u(.3, .8)), 1.5, r.u(.6, .85))
+    s.mod(WHEEL, VOWEL, r.u(.35, .6)); s.tips.append("The mod wheel moves the vowel")
+
+def choir_aah(s):
+    r = s.r; choir_base(s, A_, r.pick([O_, AE_, E_]), r.lg(4500, 8000), r.u(.25, .45))
+    s.lowcut(r.u(100, 140), shelf=r.u(1, 3)); s.space(1.15)
+    s.what = "A full choir on 'aah', drifting towards a second vowel"
+    s.nouns = ["Choir", "Aah Choir", "Mixed Choir", "Tape Choir", "Chorale", "Voices", "Grand Choir"]
+
+def choir_ooh(s):
+    r = s.r; choir_base(s, r.pick([O_, U_]), r.pick([U_, OE_, MM_]), r.lg(1800, 3600), r.u(.15, .35))
+    s.lowcut(r.u(90, 130), shelf=r.u(0, 2)); s.space(1.15)
+    s.what = "A soft, dark choir on 'ooh'"
+    s.nouns = ["Ooh Choir", "Soft Choir", "Velvet Choir", "Night Choir", "Hush Choir", "Low Voices", "Dark Choir"]
+
+def choir_boys(s):
+    r = s.r; choir_base(s, r.pick([E_, I_, Y_]), r.pick([A_, AE_, E_]), r.lg(6500, 10500), r.u(.4, .7))
+    s.set(subLevel=0, granMix=r.u(.05, .15), granPitch=12, xyX=.5, choirVibrato=r.u(3, 7))
+    s.lowcut(r.u(150, 220), shelf=r.u(1, 3)); s.space(1.3)
+    s.what = "A bright, breathy treble choir with a halo an octave above"
+    s.nouns = ["Boys Choir", "Angel Choir", "Treble Choir", "Bright Choir", "Soprano Choir", "Seraphim", "Halo Choir"]
+
+def choir_monks(s):
+    r = s.r; choir_base(s, U_, r.pick([O_, MM_, OE_]), r.lg(1400, 2400), r.u(.1, .25), y=r.u(.8, .95))
+    s.set(subLevel=r.u(.35, .55), granMix=r.u(.15, .3), granPitch=r.pick([-12, -24]), grainSize=.5, xyX=r.u(.55, .7), choirVibrato=r.u(2, 5))
+    env(s, s.slow(r.u(1, 2.2)), s.slow(r.u(2.5, 4.5)))
+    s.lowcut(r.u(40, 60)); s.full = True; s.space(1.3, delay=.2)
+    s.what = "A deep chant over low grains: hold a low note and let the vowels wander"
+    s.nouns = ["Monks", "Chant", "Monk Choir", "Bass Choir", "Cloister", "Deep Voices", "Plainsong"]
+
+def choir_envelope(s):
+    r = s.r; a, b = r.pick([(MM_, A_), (U_, A_), (MM_, E_), (O_, AE_), (U_, I_), (MM_, O_)])
+    choir_base(s, a, b, r.lg(4000, 7500), r.u(.2, .4))
+    src = r.pick([1, 2])
+    s.set(vowelMorph=0.0, vowelLfoDepth=0.0, vowelEnvSrc=src, vowelEnvAmt=1.0)
+    env(s, r.u(.03, .15), s.slow(r.u(1, 2)))
+    fenv(s, r.u(.8, 1.6), s.slow(r.u(.4, 1.2)), s.slow(r.u(1, 2.2)), r.u(.2, .5))
+    s.lowcut(r.u(100, 140), shelf=r.u(1, 3)); s.space(1.1)
+    s.what = f"Every note opens its mouth: from {VOWEL_NAMES[a]} to {VOWEL_NAMES[b]} with the {'filter' if src == 1 else 'volume'} envelope"
+    s.nouns = ["Opening Choir", "Speaking Choir", "Mouth Choir", "Syllable Choir", "Wah Choir", "Vowel Choir"]
+
+def choir_talk(s):
+    r = s.r; a, b = r.pick([(A_, I_), (E_, O_), (I_, U_), (AE_, U_), (Y_, O_), (ER_, A_)])
+    choir_base(s, a, b, r.lg(4000, 8000), r.u(.2, .4))
+    s.set(vowelLfoDepth=0.0)
+    src = s.lfo(r.pick([TRI, SINE, SQUARE, SAWUP]), div=r.pick([BAR1, D2, D4, D4, D8]))
+    if src: s.mod(src, VOWEL, r.u(.6, 1))
+    env(s, r.u(.02, .12), r.u(.5, 1.2))
+    s.lowcut(r.u(100, 140), shelf=r.u(1, 3)); s.space(.9, delay=1.2)
+    s.what = f"A choir that talks in time with the song: {VOWEL_NAMES[a]}-{VOWEL_NAMES[b]} on an LFO"
+    s.nouns = ["Talking Choir", "Rhythm Choir", "Yoy Choir", "Chatter Choir", "Vocoder Choir", "Robot Choir"]
+
+def choir_breath(s):
+    r = s.r; choir_base(s, r.pick([A_, E_, AE_]), r.pick([O_, ER_]), r.lg(7000, 11000), r.u(.75, 1))
+    s.set(cutoff=s.cut(5000, 11000), granMix=r.u(.1, .25), granPitch=r.pick([0, 12]), xyX=.55, strBow=r.u(.3, .6))
+    s.lowcut(r.u(180, 260), shelf=r.u(2, 4)); s.space(1.3)
+    s.what = "More breath than voice: an airy, whispering choir"
+    s.nouns = ["Whisper Choir", "Breath Choir", "Air Choir", "Sigh", "Ghost Choir", "Exhale", "Mist Choir"]
+
+# ---- Brass -----------------------------------------------------------------------------------
+def brass_base(s):
+    r = s.r
+    s.set(strSection=r.u(.25, .6), subLevel=r.u(.1, .3), detune=r.u(5, 9), drift=r.u(.35, .6), resonance=r.u(.06, .12), keyTrack=r.u(.5, .7),
+          velSens=r.u(.5, .7), ensMix=r.u(.15, .45), ensRate=r.u(.15, .3), ensDepth=r.u(1.5, 2.4), spread=r.u(.3, .6), saturation=r.u(4.5, 7.5),
+          atCutoff=r.u(1.8, 2.8), atVibrato=r.u(15, 25), vibratoRate=r.u(5, 6))
+    s.mod(VEL, CUTOFF, r.u(.15, .25)); s.tips.append("Harder notes are brighter; pressure opens it further")
+
+def brass_swell(s):
+    r = s.r; brass_base(s)
+    s.set(cutoff=s.cut(380, 900))
+    env(s, r.u(.05, .14), r.u(.4, .9), sustain=r.u(.8, .9))
+    fenv(s, r.u(2.4, 3.4), s.slow(r.u(.3, .7)), r.u(.9, 1.6), r.u(.4, .6), r.u(.4, .8))
+    s.glue(); s.lowcut(r.u(70, 110), shelf=r.u(1, 3)); s.space(.8, delay=.3)
+    s.what = "Saw brass that swells: the filter opens behind each note"
+    s.nouns = ["Brass Swell", "Swell Brass", "Horns", "Analog Brass", "Slow Brass", "Brass Section"]
+
+def brass_stab(s):
+    r = s.r; brass_base(s)
+    s.set(cutoff=s.cut(500, 1200))
+    env(s, .005, r.u(.15, .35), sustain=r.u(.5, .8), decay=r.u(.3, .6))
+    fenv(s, r.u(2.6, 3.8), .008, r.u(.18, .4), r.u(.2, .45), .3)
+    s.glue(); s.lowcut(r.u(80, 120), shelf=r.u(1, 3)); s.space(.7, delay=.8)
+    s.what = "Punchy synth brass for stabs and riffs"
+    s.nouns = ["Brass Stab", "Power Brass", "Stab Brass", "Punch Brass", "Jump Brass", "Riff Brass"]
+
+def brass_soft(s):
+    r = s.r; brass_base(s)
+    s.set(cutoff=s.cut(420, 900), saturation=r.u(2, 4), strBody=r.u(.2, .5), strSize=r.u(.6, .9), strBright=r.u(.25, .45))
+    env(s, s.slow(r.u(.08, .25)), s.slow(r.u(.5, 1.1)))
+    fenv(s, r.u(1.1, 1.9), s.slow(r.u(.15, .4)), 1.2, r.u(.5, .7))
+    s.lowcut(r.u(60, 90)); s.space(1.1, delay=.2)
+    s.what = "Soft, round horns"
+    s.nouns = ["Soft Horns", "French Horns", "Mellow Brass", "Flugel", "Round Brass", "Horn Pad"]
+
+# ---- Leads -----------------------------------------------------------------------------------
+def lead_base(s):
+    r = s.r
+    s.set(keyTrack=r.u(.7, .9), velSens=r.u(.4, .6), spread=r.u(.05, .25), atCutoff=r.u(1.8, 2.8), atVibrato=r.u(22, 38),
+          timbreCutoff=r.u(1.5, 2.5), vibratoRate=r.u(5.2, 6.2), drift=r.u(.3, .5))
+    s.tips.append("Made for slides and per-note pitch: pressure adds vibrato and brightness")
+
+def lead_sing(s):
+    r = s.r; lead_base(s)
+    s.set(strSection=r.u(.3, .7), subLevel=r.u(.2, .4), detune=r.u(7, 11), cutoff=s.cut(1100, 3200), resonance=r.u(.09, .16), ensMix=r.u(.2, .45), saturation=r.u(4, 6.5))
+    env(s, r.u(.01, .05), r.u(.3, .6), sustain=.95)
+    fenv(s, r.u(1.2, 2.2), r.u(.03, .1), r.u(.4, .8), r.u(.45, .65), .4)
+    if r.chance(.6): s.dist(r.pick(["Tube", "Warm", "Overdrive"]), r.u(.2, .4), r.u(.3, .45))
+    s.lowcut(r.u(90, 130)); s.space(.8, delay=1.6)
+    s.what = "A singing saw lead for single lines"
+    s.nouns = ["Lead", "Saw Lead", "Singing Lead", "Solo Lead", "Anthem Lead", "Soaring Lead", "Hero Lead"]
+
+def lead_soft(s):
+    r = s.r; lead_base(s)
+    s.set(strSection=r.u(0, .25), subLevel=r.u(.25, .5), detune=r.u(0, 3), cutoff=s.cut(700, 1800), resonance=r.u(.08, .14), ensMix=r.u(0, .2),
+          saturation=r.u(1.5, 3), strBow=r.u(.2, .5), strBody=r.u(.2, .5))
+    env(s, r.u(.04, .12), r.u(.3, .6))
+    fenv(s, r.u(.8, 1.5), r.u(.06, .2), .6, .6, .4)
+    s.lowcut(r.u(90, 130)); s.space(1.0, delay=1.3)
+    s.what = "A soft, flute-like lead with a breath of bow noise"
+    s.nouns = ["Soft Lead", "Flute Lead", "Whistle", "Pipe Lead", "Recorder", "Gentle Lead", "Ocarina"]
+
+def lead_vox(s):
+    r = s.r; lead_base(s)
+    a, b = r.pick([(A_, E_), (O_, A_), (E_, I_), (AE_, A_), (U_, O_)])
+    s.choir(a, b, r.u(.8, 1), .3)
+    s.set(subLevel=r.u(.1, .3), detune=r.u(3, 6), cutoff=s.cut(2200, 5000), ensMix=r.u(.2, .45), choirAir=r.u(.2, .45), choirTone=r.lg(4500, 8000),
+          choirVibrato=r.u(6, 12), vowelLfoDepth=0, saturation=r.u(2, 4))
+    s.mod(PRESSURE, VOWEL, r.u(.5, .8)); s.mod(SLIDE, VOWEL, r.u(.4, .7))
+    env(s, r.u(.03, .1), r.u(.3, .7))
+    fenv(s, r.u(.6, 1.2), .1, .6, .7, .4)
+    s.lowcut(r.u(110, 150)); s.space(1.0, delay=1.3)
+    s.tips.append("Pressure and Mod X change the vowel")
+    s.what = f"A solo voice ({VOWEL_NAMES[a]} to {VOWEL_NAMES[b]}) for melodies"
+    s.nouns = ["Vox Lead", "Voice Lead", "Solo Voice", "Diva", "Soprano", "Tenor", "Aria Lead"]
+
+def lead_bowed(s):
+    r = s.r; lead_base(s)
+    s.set(strSection=0.0, strBow=r.u(.6, .95), strBody=r.u(.7, 1), strBright=r.u(.4, .7), strSize=r.u(.3, .85), strVibrato=r.u(.5, .85),
+          subLevel=0, detune=0, drift=r.u(.5, .8), cutoff=s.cut(1800, 4800), resonance=r.u(.05, .1), ensMix=r.u(0, .12), saturation=r.u(1.5, 3.5))
+    env(s, r.u(.05, .14), r.u(.3, .6))
+    fenv(s, r.u(1, 1.8), r.u(.08, .25), .8, .6, .4)
+    s.mod(VEL, CUTOFF, r.u(.12, .22))
+    s.lowcut(r.u(80, 130)); s.space(1.0, delay=.6)
+    s.what = "One bowed string: a solo violin, viola or cello by Size, with its own vibrato"
+    s.nouns = ["Solo Violin", "Solo Cello", "Fiddle", "Solo Viola", "First Chair", "Soloist", "Bowed Lead"]
+
+# ---- Keys & plucks -----------------------------------------------------------------------------
+def pluck_base(s, decay, amount):
+    r = s.r
+    s.set(keyTrack=r.u(.7, .9), velSens=r.u(.45, .65), drift=r.u(.25, .45), spread=r.u(.3, .6))
+    env(s, .005, decay * r.u(.5, .8), sustain=0.0, decay=decay)
+    s.set(ampCurveD=r.u(-.5, -.1))          # the level holds on a little before it falls
+    s.glue(out=r.u(7, 9))
+    fenv(s, amount, .005, decay * r.u(.35, .7), 0.0, decay * .6)
+    s.tips.append("Play it hard or soft: velocity is the pluck")
+
+def pluck_pizz(s):
+    r = s.r; pluck_base(s, r.u(.45, .85), r.u(2.2, 3.2))
+    s.set(strSection=r.u(.4, .9), strBody=r.u(.5, 1), strSize=r.u(.3, .8), strBright=r.u(.4, .7), subLevel=r.u(.1, .25), detune=r.u(3, 6),
+          cutoff=s.cut(900, 2400), resonance=r.u(.08, .14), ensMix=r.u(.3, .6), saturation=r.u(2, 4))
+    s.lowcut(r.u(70, 110)); s.space(.9, delay=1.4)
+    s.what = "Plucked strings with a wooden body"
+    s.nouns = ["Pizzicato", "Pizz Section", "Plucked Strings", "Pizz", "Finger Strings", "Pluck Section"]
+
+def pluck_synth(s):
+    r = s.r; pluck_base(s, r.u(.35, .7), r.u(2.4, 3.4))
+    s.set(strSection=r.u(.3, .8), subLevel=r.u(.15, .35), detune=r.u(6, 11), cutoff=s.cut(700, 1900), resonance=r.u(.1, .18), ensMix=r.u(.2, .5), saturation=r.u(3, 5.5))
+    s.lowcut(r.u(90, 130)); s.space(.9, delay=1.8)
+    s.what = "A bright synth pluck with an echo"
+    s.nouns = ["Pluck", "Synth Pluck", "Arp Pluck", "Trance Pluck", "Pluck Keys", "Sparkle Pluck", "Staccato Synth"]
+
+def pluck_bell(s):
+    r = s.r; pluck_base(s, r.u(.8, 1.8), r.u(1.6, 2.6))
+    s.set(strSection=r.u(.1, .4), subLevel=0, detune=r.u(2, 5), cutoff=s.cut(1500, 4000), resonance=r.u(.1, .18), ensMix=r.u(.3, .6), saturation=r.u(1, 2.5),
+          granMix=r.u(.25, .4), granPitch=12, grainSize=r.u(.3, .45), granDensity=r.u(5, 8), xyX=r.u(.6, .8), ampRelease=r.u(1.2, 2.4))
+    s.lowcut(r.u(130, 190)); s.space(1.3, delay=1.2)
+    s.what = "A bell-like pluck whose tail turns into shimmering grains"
+    s.nouns = ["Bell Pluck", "Glass Keys", "Chime", "Music Box", "Crystal Keys", "Star Keys", "Celesta"]
+
+def keys_organ(s):
+    r = s.r
+    s.set(strSection=r.u(.1, .35), subLevel=r.u(.4, .65), detune=r.u(1, 4), drift=r.u(.2, .4), cutoff=s.cut(1400, 4500), resonance=r.u(.04, .1),
+          keyTrack=.6, velSens=r.u(0, .2), ensMix=r.u(0, .25), spread=r.u(.3, .6), saturation=r.u(3, 6))
+    env(s, .008, r.u(.08, .2), sustain=1.0)
+    fenv(s, r.u(.3, .8), .005, .3, .7, .2)
+    s.chorus(r.pick(["Wide", "June I", "Space D", "Polyhex"]), mix=r.u(.3, .5))
+    s.lowcut(r.u(70, 100)); s.space(.8, delay=.5); s.wheel_opens()
+    s.what = "Organ-like keys: saw and sub octave, a chorus, no ensemble"
+    s.nouns = ["Organ", "Synth Organ", "Combo Organ", "Reed Keys", "Chapel Keys", "Drawbar Keys"]
+
+def keys_vox(s):
+    r = s.r; pluck_base(s, r.u(.5, 1.1), r.u(1.2, 2.2))
+    a, b = r.pick([(A_, O_), (E_, A_), (O_, U_), (I_, E_), (AE_, MM_)])
+    s.choir(a, b, r.u(.75, 1), 0.0)
+    s.set(subLevel=r.u(.05, .2), cutoff=s.cut(2200, 5200), ensMix=r.u(.4, .7), choirAir=r.u(.2, .4), choirTone=r.lg(4000, 8000), vowelLfoDepth=0,
+          vowelEnvSrc=2, vowelEnvAmt=r.u(.7, 1), saturation=r.u(1.5, 3))
+    s.lowcut(r.u(110, 150)); s.space(1.0, delay=1.4)
+    s.what = f"A plucked voice: each note says {VOWEL_NAMES[b]}-{VOWEL_NAMES[a]} as it fades"
+    s.nouns = ["Vox Pluck", "Voice Keys", "Choir Keys", "Doo Keys", "Scat Keys", "Mallet Voices"]
+
+def keys_stab(s):
+    r = s.r
+    s.set(strSection=r.u(.5, .9), subLevel=r.u(.1, .3), detune=r.u(7, 11), drift=r.u(.3, .5), cutoff=s.cut(700, 2000), resonance=r.u(.08, .15),
+          keyTrack=.7, velSens=r.u(.5, .7), ensMix=r.u(.4, .7), spread=r.u(.5, .8), saturation=r.u(3.5, 6))
+    env(s, .005, r.u(.12, .3), sustain=r.u(.3, .6), decay=r.u(.25, .5))
+    fenv(s, r.u(2, 3.2), .005, r.u(.2, .45), r.u(.15, .4), .25)
+    s.glue(out=r.u(6, 8)); s.lowcut(r.u(90, 130), shelf=r.u(1, 3)); s.space(.8, delay=1.3)
+    s.what = "Chord stabs: short, wide and punchy"
+    s.nouns = ["Chord Stab", "Stab", "Rave Stab", "Chord Hit", "Organ Stab", "Piano Stab", "Stab Keys"]
+
+# ---- Basses ----------------------------------------------------------------------------------
+def bass_base(s):
+    r = s.r
+    s.set(ensMix=r.u(0, .12), spread=r.u(0, .12), keyTrack=r.u(.5, .8), velSens=r.u(.4, .6), drift=r.u(.2, .4), detune=r.u(0, 4), strSection=r.u(0, .35))
+    s.full = True; s.set(fxEOn=1, fxELoCut=25)
+
+def bass_sub(s):
+    r = s.r; bass_base(s)
+    s.set(sawLevel=r.u(.3, .7), subLevel=r.u(.8, 1), cutoff=s.cut(180, 500), resonance=r.u(.04, .1), saturation=r.u(3, 6))
+    env(s, .008, r.u(.12, .3), sustain=1.0)
+    fenv(s, r.u(.6, 1.4), .005, r.u(.2, .5), .4, .2)
+    s.space(.25, delay=0)
+    s.what = "A round sub bass"
+    s.nouns = ["Sub Bass", "Round Bass", "Deep Bass", "Low End", "Floor Bass", "808 Sub"]
+
+def bass_pluck(s):
+    r = s.r; bass_base(s)
+    s.set(subLevel=r.u(.5, .8), cutoff=s.cut(220, 600), resonance=r.u(.1, .18), saturation=r.u(4, 7))
+    env(s, .005, r.u(.1, .22), sustain=r.u(0, .5), decay=r.u(.25, .5))
+    fenv(s, r.u(2.4, 3.6), .005, r.u(.14, .3), r.u(.05, .25), .2)
+    s.space(.3, delay=.3)
+    s.what = "A plucky analog bass with a snappy filter"
+    s.nouns = ["Pluck Bass", "Analog Bass", "Snap Bass", "Synth Bass", "Rubber Bass", "Funk Bass"]
+
+def bass_bowed(s):
+    r = s.r; bass_base(s)
+    s.set(strSection=r.u(.2, .6), strBow=r.u(.5, .9), strBody=r.u(.6, 1), strSize=1.0, strBright=r.u(.3, .5), subLevel=r.u(.4, .7),
+          cutoff=s.cut(450, 1200), saturation=r.u(3, 5.5), ensMix=r.u(.1, .3))
+    env(s, s.slow(r.u(.06, .2)), r.u(.4, .9))
+    fenv(s, r.u(.9, 1.6), .15, .8, .55)
+    s.space(.6, delay=0)
+    s.what = "Bowed double basses"
+    s.nouns = ["Bowed Bass", "Double Bass", "Contrabass", "Arco Bass", "Upright Bows", "Bass Section"]
+
+def bass_growl(s):
+    r = s.r; bass_base(s)
+    s.set(subLevel=r.u(.4, .7), detune=r.u(6, 11), strSection=r.u(.4, .8), cutoff=s.cut(250, 700), resonance=r.u(.12, .2), saturation=r.u(7, 11))
+    env(s, .008, r.u(.15, .35), sustain=.95)
+    fenv(s, r.u(1.5, 2.8), r.u(.01, .12), r.u(.3, .7), .35, .2)
+    s.dist(r.pick(["Hard", "Overdrive", "Fuzz", "Diode", "Transformer"]), r.u(.3, .55), r.u(.35, .55), tone=r.u(.4, .65))
+    src = s.lfo(r.pick([SINE, TRI, SAWDOWN]), div=r.pick([D4, D8, D8, D16]))
+    if src: s.mod(src, CUTOFF, r.u(.1, .22))
+    s.wheel_opens(.3); s.space(.25, delay=0)
+    s.what = "A detuned, distorted bass whose filter moves in time with the song"
+    s.nouns = ["Growl Bass", "Reese Bass", "Dirty Bass", "Wobble Bass", "Grit Bass", "Saw Bass"]
+
+# ---- Textures --------------------------------------------------------------------------------
+def tex_cloud(s):
+    r = s.r
+    s.set(strSection=r.u(.4, .9), subLevel=r.u(0, .2), detune=r.u(7, 12), drift=r.u(.7, 1), cutoff=s.cut(1800, 7000), ensMix=r.u(.3, .7),
+          spread=r.u(.7, 1), saturation=r.u(1.5, 3.5), granMix=.4, granPitch=r.pick([12, 12, 0, -12, 7]), grainSize=r.u(.3, .5),
+          granDensity=r.u(4, 8), granSpread=r.u(1, 1.5), xyX=r.u(.85, 1))
+    env(s, s.slow(r.u(1, 2.5)), s.slow(r.u(3, 6)))
+    fenv(s, r.u(.3, .8), 1.0, 2.0, .8)
+    a = s.lfo(SMOOTH, rate=r.lg(.04, .1))
+    if a: s.mod(a, GRANPOS, r.u(.6, 1))
+    s.lowcut(r.u(90, 160)); s.space(1.5)
+    s.what = "A cloud of grains around the chord, with the string machine far behind"
+    s.nouns = ["Grain Cloud", "Cloud", "Particles", "Nebula", "Swarm", "Dust", "Granular Veil"]
+
+def tex_drone(s):
+    r = s.r
+    s.set(strSection=r.u(.5, 1), subLevel=r.u(.3, .55), detune=r.u(8, 12), drift=1.0, cutoff=s.cut(350, 1300), resonance=r.u(.06, .14), ensMix=r.u(.5, .8),
+          ensRate=r.u(.06, .12), spread=r.u(.6, 1), saturation=r.u(3.5, 6.5), granMix=r.u(.25, .4), granPitch=r.pick([-24, -12, -12]), grainSize=.5,
+          granDensity=r.u(6, 8), granSpread=1.5, xyX=r.u(.6, .85))
+    env(s, s.slow(r.u(1.5, 3)), s.slow(r.u(4, 7)), sustain=1.0)
+    fenv(s, r.u(.2, .6), 2.0, 3.0, .8)
+    a = s.lfo(SMOOTH, rate=r.lg(.02, .07))
+    if a: s.mod(a, CUTOFF, r.u(.1, .2))
+    s.lowcut(r.u(30, 45)); s.full = True; s.space(1.5, delay=.3)
+    s.what = "A slow drone that never quite stands still: hold one or two low notes"
+    s.nouns = ["Drone", "Undercurrent", "Bedrock", "Hum", "Abyss Drone", "Monolith", "Engine Room"]
+
+def tex_wind(s):
+    r = s.r
+    s.choir(r.pick([A_, AE_, E_]), r.pick([O_, U_, ER_]), r.u(.8, 1), .5)
+    s.set(sawLevel=r.u(.2, .5), subLevel=0, strBow=r.u(.7, 1), strSection=r.u(.5, 1), drift=r.u(.8, 1), cutoff=s.cut(3500, 10000), ensMix=r.u(.4, .8),
+          spread=1.0, choirAir=1.0, choirTone=r.lg(5000, 11000), vowelLfoRate=r.u(.05, .12), vowelLfoDepth=1.0, granMix=r.u(.15, .35),
+          granPitch=r.pick([0, 12]), xyX=r.u(.55, .8), saturation=r.u(1, 2.5))
+    env(s, s.slow(r.u(.8, 2)), s.slow(r.u(2.5, 5)))
+    a = s.lfo(SMOOTH, rate=r.lg(.08, .3))
+    if a: s.mod(a, VOLUME, -r.u(.2, .45)); s.mod(a, PAN, r.u(.3, .6))
+    s.lowcut(r.u(180, 300), shelf=r.u(2, 4)); s.space(1.4)
+    s.what = "Wind and breath with a hint of pitch: rosin and air, gusting by themselves"
+    s.nouns = ["Wind", "Breath", "Air", "Gusts", "Sea Breeze", "Draught", "Exhale"]
+
+def tex_reverse(s):
+    r = s.r
+    s.set(strSection=r.u(.5, .9), subLevel=r.u(.05, .2), detune=r.u(6, 10), cutoff=s.cut(900, 3000), ensMix=r.u(.5, .8), spread=r.u(.6, .9), saturation=r.u(2, 4))
+    a = s.slow(r.u(1.2, 2.6))
+    env(s, a, r.u(.08, .25), sustain=1.0)
+    fenv(s, r.u(2, 3.4), a, .5, 1.0, .2)
+    s.set(ampCurveA=r.u(-1, -.6), fCurveA=r.u(-1, -.5))
+    s.lowcut(r.u(80, 130)); s.space(1.1, delay=.8)
+    s.what = "A sound played backwards: it creeps in, rushes up and stops when you let go"
+    s.tips.append("Press the keys early: the note peaks after its attack time")
+    s.nouns = ["Reverse Swell", "Backwards", "Rewind", "Inhale", "Reverse Strings", "Suck Up", "Riser"]
+
+# ---- Rhythmic --------------------------------------------------------------------------------
+def rhy_gate(s):
+    r = s.r
+    str_machine(s) if r.chance(.6) else pad_warm(s)
+    pattern = r.pick(["Classic 16ths", "Trance Drive", "Offbeat", "Gallop", "Dotted 3-3-2", "Broken Beat", "Accents", "Ghost Notes", "Half Time"])
+    env(s, .01, r.u(.3, .7), sustain=1.0)
+    s.set(cutoff=s.cut(2200, 7000))
+    s.gate(pattern, div=r.pick([2, 2, 2, 1, 5]), depth=r.u(.85, 1), length=r.u(.4, .7), swing=r.pick([0, 0, .1, .16]), attack=r.u(1.5, 4), release=r.u(25, 60))
+    s.set(fxDlOn=1, fxDlTime=r.pick([3, 3, 2]), fxDlFeed=r.u(.3, .5), fxDlMix=r.u(.15, .25), fxDlRoute=0, fxDlFilter=3, fxDlCut=r.lg(350, 700))
+    s.what = f"Held chords chopped by the trance gate ({pattern}), in time with the song"
+    s.tips = ["Hold a chord and let the gate play it"]
+    s.nouns = ["Gate", "Trance Gate", "Chopper", "Gated Strings", "Stutter Chords", "Rhythm Gate", "Pulse Chords"]
+
+def rhy_lfo(s):
+    r = s.r; pad_base(s)
+    s.set(cutoff=s.cut(380, 1100), resonance=r.u(.1, .18))
+    env(s, .02, r.u(.4, .9), sustain=1.0)
+    fenv(s, r.u(.3, .8), .01, .5, .6)
+    src = s.lfo(r.pick([SAWDOWN, SAWDOWN, SQUARE, TRI, SANDH]), div=r.pick([D4, D8, D8, D16, 10]))
+    if src: s.mod(src, CUTOFF, r.u(.3, .5))
+    b = s.lfo(r.pick([SINE, TRI]), div=r.pick([BARS2, BARS4, BARS8]))
+    if b: s.mod(b, CUTOFF, r.u(.1, .2))
+    s.lowcut(r.u(80, 120)); s.space(.8, delay=1.6)
+    s.what = "A filter that ticks in time with the song while a slower LFO opens and closes it"
+    s.tips = ["Hold a chord: the rhythm comes from the LFOs"]
+    s.nouns = ["Filter Sequence", "Tick Pad", "Step Filter", "Motor Pad", "Sequenced Pad", "Clockwork", "Pulse Pad"]
+
+def rhy_bowshots(s, phrases):
+    r = s.r
+    kind = r.pick([str_section, str_machine, pad_warm, choir_aah, pluck_synth, str_staccato])
+    kind(s)
+    wanted = {"Trance": [5], "House": [6], "Ambient": [0, 1], "Cinematic": [1, 1, 0], "Pop": [3, 4, 7, 2]}[s.genre]
+    genre = r.pick(wanted)
+    short = kind in (pluck_synth, str_staccato)
+    pool = [p for p in phrases if p["genre"] == genre and ((p["role"] in (2, 3)) if short else (p["role"] in (0, 1)))]
+    ph = r.pick(pool)
+    s.set(bowOn=1, bowPhrase=ph["index"], bowRate=1, bowSwell=r.u(.1, .3) if short else r.u(.4, .8), bowLegato=r.u(.7, .95) if short else r.u(.95, 1.1),
+          bowOctave=0, bowLatch=0, bowFlair=1, bowSeed=r.randint(1, 99))
+    base = s.what[0].lower() + s.what[1:]
+    s.what = f'Bowshots is on: hold one key and it plays "{ph["name"]}"' + (f' ({ph["chords"]})' if ph["chords"] else "") + f" in that key, on {base}"
+    s.tips = ["Hold adds Hold on the BOWSHOTS page; switch Bowshots off to play the sound yourself"]
+    s.notes = []
+    s.nouns = ["Phrase", "Bowshots", "Progression", "Motif", "Sequence", "Player", "Pattern"]
+
+RECIPES = {   # (recipe, weights per genre in GENRES order)
+    "Strings": [(str_machine, [5, 6, 3, 2, 8]), (str_section, [4, 3, 4, 7, 6]), (str_chamber, [1, 2, 3, 4, 4]), (str_low, [2, 1, 3, 6, 2]),
+                (str_high, [5, 3, 5, 3, 3]), (str_staccato, [3, 6, 0, 4, 3]), (str_tremolo, [1, 0, 2, 4, 1]), (str_swell, [3, 1, 6, 5, 2])],
+    "Pads": [(pad_warm, [3, 4, 5, 4, 6]), (pad_sweep, [5, 4, 3, 3, 3]), (pad_glass, [4, 2, 6, 3, 3]), (pad_dark, [2, 2, 5, 7, 1]),
+             (pad_tape, [1, 3, 5, 2, 4]), (pad_phased, [3, 4, 3, 2, 3]), (pad_vox, [3, 2, 5, 5, 3]), (pad_juno, [3, 5, 2, 1, 6]), (pad_pump, [6, 7, 0, 0, 3])],
+    "Choirs": [(choir_aah, [5, 4, 4, 5, 6]), (choir_ooh, [3, 4, 5, 4, 6]), (choir_boys, [5, 2, 5, 5, 3]), (choir_monks, [1, 1, 5, 7, 1]),
+               (choir_envelope, [3, 4, 3, 3, 4]), (choir_talk, [5, 6, 1, 1, 4]), (choir_breath, [2, 2, 6, 4, 2])],
+    "Brass": [(brass_swell, [3, 2, 3, 5, 3]), (brass_stab, [5, 6, 0, 2, 5]), (brass_soft, [1, 2, 5, 5, 3])],
+    "Leads": [(lead_sing, [7, 4, 1, 2, 4]), (lead_soft, [2, 3, 5, 3, 4]), (lead_vox, [3, 3, 3, 3, 3]), (lead_bowed, [1, 1, 4, 6, 2])],
+    "Keys & Plucks": [(pluck_pizz, [2, 2, 2, 5, 4]), (pluck_synth, [7, 5, 1, 1, 4]), (pluck_bell, [3, 2, 7, 4, 3]), (keys_organ, [1, 5, 2, 1, 4]),
+                      (keys_vox, [2, 3, 3, 2, 3]), (keys_stab, [4, 7, 0, 1, 3])],
+    "Basses": [(bass_sub, [3, 4, 3, 3, 4]), (bass_pluck, [4, 5, 1, 1, 4]), (bass_bowed, [0, 0, 3, 5, 1]), (bass_growl, [4, 3, 1, 2, 2])],
+    "Textures": [(tex_cloud, [3, 2, 5, 3, 3]), (tex_drone, [1, 1, 5, 6, 1]), (tex_wind, [1, 1, 4, 4, 1]), (tex_reverse, [5, 5, 2, 4, 4])],
+    "Rhythmic": [(rhy_gate, [6, 4, 1, 2, 3]), (rhy_lfo, [3, 4, 2, 2, 3]), (rhy_bowshots, [3, 3, 4, 5, 4])],
+}
+
+# ==============================================================================================
+# Characters
+# ==============================================================================================
+def make_morphing(s):
+    """A classic sound that moves by itself: something slow on the XY pad, the filter or the vowel."""
+    r, done = s.r, []
+    sustained = s.p["ampSustain"] > 0.5
+    def xy_voices():
+        src = s.slow_lfo()
+        if not src: return False
+        if not s.p["choirOn"]:
+            a, b = r.pick([(A_, O_), (O_, U_), (E_, A_), (AE_, O_), (A_, MM_), (OE_, A_)])
+            s.set(choirOn=1, vowelA=a, vowelB=b, choirAir=r.u(.2, .45), choirTone=r.lg(3500, 8000), vowelLfoDepth=r.u(.3, .7))
+        s.set(xyY=.5); s.mod(src, XYY, r.u(.38, .5))
+        done.append("the XY pad drifts between strings and choir"); return True
+    def xy_grains():
+        src = s.slow_lfo()
+        if not src: return False
+        if s.p["granMix"] < .2: s.set(granMix=r.u(.28, .4), granPitch=r.pick([12, 12, -12, 0]), grainSize=r.u(.35, .5), granDensity=r.u(5, 8))
+        s.set(xyX=.5); s.mod(src, XYX, r.u(.4, .5))
+        done.append("the XY pad drifts between the ensemble and the grains"); return True
+    def cutoff_lfo():
+        src = s.slow_lfo()
+        if not src: return False
+        s.mod(src, CUTOFF, r.u(.14, .28)); done.append("a slow LFO opens and closes the filter"); return True
+    def modenv_opens():
+        s.set(modEnvA=r.u(2.5, 6), modEnvD=2.0, modEnvS=1.0, modEnvR=s.p["ampRelease"], modCurveA=r.u(-.3, .4))
+        s.mod(MODENV, r.pick([CUTOFF, CUTOFF, GRANMIX, ENSMIX]), r.u(.2, .4))
+        done.append("it keeps changing for seconds while you hold it (the mod envelope)"); return True
+    def vowel_lfo():
+        if not s.p["choirOn"]: return False
+        src = s.slow_lfo()
+        if not src: return False
+        s.set(vowelLfoDepth=0.0); s.mod(src, VOWEL, r.u(.6, 1)); done.append("an LFO walks from one vowel to the other"); return True
+    def pan_lfo():
+        src = s.slow_lfo(SINE)
+        if not src: return False
+        s.mod(src, PAN, r.u(.35, .6)); s.mod(src, ENSMIX, r.u(.15, .3)); done.append("it sways from side to side"); return True
+    first = [xy_voices, xy_grains] if r.chance(.5) else [xy_grains, xy_voices]
+    if s.category == "Basses" or not sustained: first = [cutoff_lfo, pan_lfo]
+    if r.chance(.6) or s.category in ("Pads", "Textures", "Choirs"):
+        for f in first:
+            if f(): break
+    rest = [cutoff_lfo, modenv_opens, vowel_lfo, pan_lfo]
+    r.shuffle(rest)
+    for f in rest:
+        if len(done) >= 2: break
+        if sustained or f is not modenv_opens: f()
+    if not done: modenv_opens()
+    s.notes.append("It moves by itself: " + " and ".join(done[:2]))
+
+def make_unique(s):
+    r = s.r
+    sustained = s.p["ampSustain"] > 0.5
+    twists = []
+    def hybrid():
+        if s.p["choirOn"]: return False
+        a, b = r.pick([(MM_, A_), (O_, AE_), (Y_, U_), (ER_, O_), (I_, MM_), (OE_, E_)])
+        s.set(choirOn=1, vowelA=a, vowelB=b, xyY=r.u(.35, .55), vowelMorph=r.u(.2, .8), choirAir=r.u(.2, .5), choirTone=r.lg(3000, 8000))
+        s.notes.append(f"Unusual: a choir on {VOWEL_NAMES[a]}-{VOWEL_NAMES[b]} sings inside it"); return True
+    def phased():
+        if s.p.get("fxPhOn"): return False
+        s.phaser(depth=r.u(.8, 1), mix=r.u(.45, .6)); s.notes.append("Unusual: a deep phaser turns slowly through it"); return True
+    def bent():
+        s.set(ampCurveA=r.pick([-1, -.7, .7, 1]), ampCurveR=r.pick([-1, -.6, .6, 1]), fCurveA=r.pick([-1, 1]), fCurveD=r.pick([-.8, .8]))
+        s.notes.append("Unusual: its envelopes are bent, so notes start and end their own way (see the envelope pictures)"); return True
+    def fifths():
+        s.set(granMix=r.u(.25, .4), granPitch=r.pick([7, 7, -5, 5]), grainSize=r.u(.3, .45), granDensity=r.u(5, 8), xyX=r.u(.6, .8))
+        s.notes.append(f"Unusual: grains {int(s.p['granPitch']):+d} semitones from the notes follow every chord"); return True
+    def ponticello():
+        if s.category not in ("Strings", "Leads", "Keys & Plucks", "Basses"): return False
+        if r.chance(.5):
+            s.set(strBright=1.0, strBody=r.u(.7, 1), strBow=max(s.p["strBow"], r.u(.6, .9))); s.notes.append("Unusual: bowed at the bridge, thin and glassy")
+        else:
+            s.set(strBright=r.u(0, .15), strBody=r.u(.8, 1), strBow=max(s.p["strBow"], r.u(.3, .5))); s.notes.append("Unusual: bowed over the fingerboard, soft and flute-like")
+        return True
+    def other_chorus():
+        if s.p.get("fxChOn"): return False
+        kind = r.pick(["Polyhex", "Space D", "C-sharp 80", "Solana", "Jove 4"])
+        s.chorus(kind, mix=r.u(.45, .6)); s.set(ensMix=s.p["ensMix"] * .3, fxChNoise=r.u(.1, .3))
+        s.notes.append(f"Unusual: the {kind} chorus (with its hiss) does the widening, not the ensemble"); return True
+    def every_note_differs():
+        s.mod(RANDOM, PAN, r.u(.5, .9)); s.mod(RANDOM, CUTOFF, r.u(.1, .2)); s.mod(KEYTRACK, PAN, r.u(.3, .5))
+        s.notes.append("Unusual: every note gets its own place and brightness, low notes left, high notes right"); return True
+    def band_echo():
+        s.set(fxDlOn=1, fxDlTime=r.pick([3, 6, 4, 1]), fxDlFeed=r.u(.5, .65), fxDlMix=r.u(.22, .32), fxDlRoute=0, fxDlFilter=5, fxDlCut=r.lg(700, 2400), fxDlRes=r.u(.3, .6))
+        s.notes.append("Unusual: a thin, band-passed echo answers every note"); return True
+    def pressure_voice():
+        if s.p["choirOn"]: return False
+        s.set(choirOn=1, vowelA=r.pick([A_, E_, O_]), vowelB=r.pick([I_, U_, AE_]), xyY=0.0, choirAir=r.u(.2, .4))
+        s.mod(PRESSURE, XYY, r.u(.6, .9)); s.mod(WHEEL, XYY, r.u(.6, .9))
+        s.notes.append("Unusual: pressure or the mod wheel turns it into a choir"); return True
+    twists = [hybrid, phased, bent, fifths, ponticello, other_chorus, every_note_differs, band_echo, pressure_voice]
+    if not sustained: twists = [bent, fifths, ponticello, other_chorus, every_note_differs, band_echo]
+    r.shuffle(twists)
+    for f in twists:
+        if f(): break
+
+def make_experimental(s):
+    r, done = s.r, 0
+    def sandh_filter():
+        src = s.lfo(SANDH, div=r.pick([D16, D8, D8, 13]))
+        if not src: return False
+        s.set(resonance=r.u(.14, .2)); s.mod(src, CUTOFF, r.u(.2, .4)); s.notes.append("Experimental: a random filter step on every sixteenth or eighth"); return True
+    def seasick():
+        src = s.lfo(r.pick([SMOOTH, SANDH, SINE]), rate=r.lg(.1, 2))
+        if not src: return False
+        s.mod(src, PITCH, r.u(.008, .035)); s.mod(RANDOM, PITCH, r.u(.003, .012)); s.set(drift=1.0)
+        s.notes.append("Experimental: the pitch will not hold still, and no two notes agree"); return True
+    def low_grains():
+        s.set(granMix=.4, granPitch=r.pick([-24, -24, 7, -5, -19]), grainSize=.5, granDensity=r.u(2, 3.5), granSpread=1.5, xyX=r.u(.85, 1))
+        s.notes.append(f"Experimental: sparse grains {int(s.p['granPitch']):+d} semitones away take over"); return True
+    def wrecked():
+        kind = r.pick(["Fold", "Fuzz", "Octave", "Zigzag", "Bitcrush", "Rectify", "Bias", "Squash"])
+        s.dist(kind, r.u(.35, .7), r.u(.35, .6)); s.notes.append(f"Experimental: run through the {kind} distortion"); return True
+    def flutter():
+        src = s.lfo(r.pick([SQUARE, TRI, SANDH]), rate=r.u(6, 16))
+        if not src: return False
+        dst = VOWEL if s.p["choirOn"] else r.pick([VOLUME, PAN])
+        s.mod(src, dst, r.u(.5, .9) * (-1 if dst == VOLUME else 1)); s.notes.append("Experimental: a fast LFO makes it flutter"); return True
+    def cavern():
+        s.set(fxRvOn=1, fxRvMix=r.u(.45, .6), fxRvSize=1.0, fxRvDecay=r.u(14, 20), fxRvDamp=r.u(.2, .5), fxRvAir=r.u(.4, .8))
+        s.notes.append("Experimental: it plays into a 15 to 20 second space"); return True
+    def odd_gate():
+        if s.p["gateOn"]: return False
+        pattern = r.pick(["Morse", "Stutter", "Broken Beat", "Build Up", "Swell Pulse", "Ghost Notes"])
+        s.gate(pattern, div=r.pick([2, 5, 7, 3]), depth=r.u(.7, 1), length=r.u(.3, .8), swing=r.pick([0, .2, .33]), steps=r.pick([16, 12, 7, 5, 11]))
+        s.notes.append(f"Experimental: a gate of {int(s.p['gateSteps'])} steps ({pattern}) cuts it up against the bar"); return True
+    def swoop():
+        s.set(modEnvA=.001, modEnvD=r.u(.15, 1.5), modEnvS=0.0, modEnvR=.3)
+        s.mod(MODENV, PITCH, r.pick([-1, 1]) * r.u(.04, .5)); s.notes.append("Experimental: every note falls or rises into its pitch"); return True
+    moves = [sandh_filter, seasick, low_grains, wrecked, flutter, cavern, odd_gate, swoop]
+    r.shuffle(moves)
+    for f in moves:
+        if done >= 2: break
+        if f(): done += 1
+
+# ==============================================================================================
+def tone_word(s):
+    c = s.p["cutoff"] * 2 ** (min(s.p["filterEnvAmt"], 3) * s.p["fSustain"] * .5)
+    return "very dark" if c < 700 else "dark" if c < 1500 else "warm" if c < 3200 else "open" if c < 6500 else "bright"
+
+def speed_word(s):
+    a = s.p["ampAttack"]
+    return "instant" if a < .02 else "quick" if a < .12 else "a soft start" if a < .4 else "slow" if a < 1.2 else "very slow"
+
+def describe(s):
+    feel = f"{tone_word(s)}, {speed_word(s)}"
+    if getattr(s, "fixed_text", None): return s.fixed_text
+    text = f"{s.what}. {feel[0].upper()}{feel[1:]}."
+    # "Experimental: a. Experimental: b." reads better as one sentence
+    notes, wild = [], [n[len("Experimental: "):] for n in s.notes if n.startswith("Experimental: ")]
+    for n in s.notes:
+        if not n.startswith("Experimental: "): notes.append(n)
+    if wild: notes.append("Experimental: " + " and ".join(wild))
+    for n in notes: text += " " + n.rstrip(".") + "."
+    for t in s.tips[:2]: text += " " + t.rstrip(".") + "."
+    return text
+
+def read_phrases():
+    text = open(os.path.join(ROOT, "Source/DSP/BowshotsLibraryData.h")).read()
+    text = text[text.index("kBowPhrases[]"):]
+    rows = re.findall(r'\{ "([^"]*)", "([^"]*)", (\d+), (\d+), (\d+), (\d+), (\d+), (\d+), (\d+), (\d+) \}', text)
+    return [dict(index=i, name=row[0], chords=row[1], genre=int(row[2]), role=int(row[4])) for i, row in enumerate(rows)]
+
+def apportion(weights, total):
+    """Shares `total` places by weight (largest remainders)."""
+    whole = sum(weights)
+    exact = [w * total / whole for w in weights]
+    counts = [int(e) for e in exact]
+    for i in sorted(range(len(weights)), key=lambda i: exact[i] - counts[i], reverse=True)[:total - sum(counts)]:
+        counts[i] += 1
+    return counts
+
+def build():
+    phrases = read_phrases()
+    used, presets = set(), []
+    for gi, genre in enumerate(GENRES):
+        slot = 0
+        for category, count in CATEGORIES:
+            recipes = RECIPES[category]
+            counts = apportion([w[gi] for _, w in recipes], count)
+            for (recipe, _), n in zip(recipes, counts):
+                order = list(range(n))
+                rng_for("order", genre, recipe.__name__).shuffle(order)
+                for k in range(n):
+                    r = rng_for(genre, category, recipe.__name__, k)
+                    t = (order[k] + 0.5) / n                     # spreads each kind from dark to bright
+                    s = Sound(r, genre, category, t)
+                    recipe(s, phrases) if recipe is rhy_bowshots else recipe(s)
+                    s.character = CHARACTERS[(slot + gi) % len(CHARACTERS)]
+                    slot += 1
+                    if s.character == "Classic":        pass
+                    elif s.character == "Morphing":     make_morphing(s)
+                    elif s.character == "Unique":       make_unique(s)
+                    else:                               make_experimental(s)
+                    # A name of its own
+                    words = GENRE_WORDS[genre]
+                    for attempt in range(400):
+                        word = r.pick(CHAR_WORDS[s.character]) if r.chance(.35) else r.pick(words)
+                        name = f"{word} {r.pick(s.nouns)}"
+                        if name not in used and word.lower() not in name[len(word):].lower(): break
+                    else:
+                        raise SystemExit(f"ran out of names for {genre} {category}")
+                    used.add(name)
+                    s.name = name
+                    s.recipe = recipe.__name__
+                    presets.append(s)
+    # "Glass Pad" of 0.3 was liked as it was: it stays, value for value, in place of one of its kind.
+    keep = re.search(r'<JousimiesPreset name="Glass Pad".*?</JousimiesPreset>', open(os.path.join(ROOT, "Tests/TestPresets.jbank")).read(), re.S).group(0)
+    glass = next(s for s in presets if s.genre == "Ambient" and s.recipe == "pad_glass" and s.character == "Classic")
+    glass.p = {k: float(v) for k, v in re.findall(r'<Param id="(\w+)" value="([^"]*)"', keep)}
+    glass.name, glass.fixed_text = "Glass Pad", "Granular-heavy shimmer (+12 st grains), 4 s release. LFOs wander the grain position and the filter."
+    # The sound the plug-in opens with keeps the name it had.
+    first = next(s for s in presets if s.genre == "Pop" and s.recipe == "str_machine" and s.character == "Classic")
+    used.discard(first.name)
+    first.name = "Solina Strings 77"
+    first.p["fxDlOn"] = 0
+    return presets
+
+def write(presets, out, trims):
+    def attr(text): return escape(str(text), {'"': '&quot;'})
+    order = {c: i for i, (c, _) in enumerate(CATEGORIES)}
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
-             '<!-- Jousimies factory preset. Freeware - free to use, free to share. -->'] + preset_xml(name, d)
-    open(os.path.join(out, f"{name}.preset"), "w").write("\n".join(lines) + "\n")
+             '<!-- Jousimies factory presets. Freeware - free to use, free to share. Written by tools/make_presets.py. -->',
+             '<JousimiesBank name="Factory" version="1">']
+    for s in sorted(presets, key=lambda s: (order[s.category], s.name)):
+        p = dict(s.p)
+        p["outputGain"] = clamp(p["outputGain"] + trims.get(s.name, 0.0), -24, 6)
+        lines.append(f'  <JousimiesPreset name="{attr(s.name)}" category="{attr(s.category)}" genre="{s.genre}" character="{s.character}" version="1"')
+        lines.append(f'                   description="{attr(describe(s))}">')
+        for k, v in p.items():
+            if k not in RANGES: raise SystemExit(f"{s.name}: unknown parameter {k}")
+            lo, hi = RANGES[k]
+            v = clamp(v, lo, hi)
+            lines.append(f'    <Param id="{k}" value="{round(v, 5) if isinstance(v, float) else v}"/>')
+        lines.append('  </JousimiesPreset>')
+    lines.append('</JousimiesBank>')
+    open(os.path.join(out, "Factory.jbank"), "w").write("\n".join(lines) + "\n")
 
-# The bank that is compiled into the plug-in: every preset above, in browser order.
-bank = ['<?xml version="1.0" encoding="UTF-8"?>',
-        '<!-- Jousimies factory presets. Freeware - free to use, free to share. Written by tools/make_presets.py. -->',
-        '<JousimiesBank name="Factory" version="1">']
-for name, d in sorted(P.items(), key=lambda kv: kv[1]["order"]):
-    bank += preset_xml(name, d, "  ")
-bank.append('</JousimiesBank>')
-open(os.path.join(out, "Factory.jbank"), "w").write("\n".join(bank) + "\n")
-print(len(P))
+def main():
+    out = sys.argv[1]
+    trims = json.load(open(TRIMS)) if os.path.exists(TRIMS) else {}
+    presets = build()
+    write(presets, out, trims)
+    from collections import Counter
+    print(len(presets), "presets;", dict(Counter(s.genre for s in presets)), dict(Counter(s.character for s in presets)))
+    print(dict(Counter(s.category for s in presets)))
+    if "--meta" in sys.argv:      # for looking into the measurements: which recipe made which preset
+        json.dump({s.name: dict(recipe=s.recipe, category=s.category, genre=s.genre, character=s.character) for s in presets},
+                  open(sys.argv[sys.argv.index("--meta") + 1], "w"))
+
+    if "--level" in sys.argv:
+        tool = sys.argv[sys.argv.index("--level") + 1]
+        for round_ in range(3):
+            csv = os.path.join("/tmp", "jousimies_preset_stats.csv")
+            subprocess.run([tool, os.path.join(out, "Factory.jbank"), csv], check=True)
+            rows = [l.rstrip("\n").split("\t") for l in open(csv)][1:]
+            worst = 0.0
+            for name, peak, loud, *_ in rows:
+                off = TARGET_DB - float(loud)
+                worst = max(worst, abs(off))
+                trims[name] = round(clamp(trims.get(name, 0.0) + off, -18, 12), 2)
+            trims = {s.name: trims[s.name] for s in presets if s.name in trims}
+            json.dump(trims, open(TRIMS, "w"), indent=0, sort_keys=True)
+            write(presets, out, trims)
+            print(f"levelling round {round_ + 1}: furthest from {TARGET_DB} dB was {worst:.1f} dB")
+            if worst < 0.7: break
+
+if __name__ == "__main__":
+    main()
