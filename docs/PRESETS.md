@@ -1,57 +1,60 @@
-# Jousimies presets (v0.3.1)
+# Jousimies presets (0.4.0)
 
-22 factory presets. They are all made with the synth alone (no samples), and the
-render tests play each one through the same phrase (Cm, Ab, Eb, Bb, 2 s each) and
-check that it is clean and at a similar loudness. The WAVs land in the
-`test-renders` artifact of every build, under `presets/`.
+900 factory presets, all made with the synth alone (no samples). They are one bank,
+`Presets/Factory.jbank`, compiled into the plug-in and written by `tools/make_presets.py`.
+Change a sound there, never in the bank.
 
-`tools/make_presets.py` writes every preset file. Change a sound there and run
-`python3 tools/make_presets.py Presets`.
+## How they are filed
 
-## Strings
-
-| Preset | What it is | Try |
-|---|---|---|
-| Solina Strings 77 | The plain string machine: Engine A and the triple BBD ensemble. | Chords in the middle of the keyboard. |
-| Omni Strings 79 | Brighter and busier: fast ensemble, open filter, short room. | Fast chord changes. |
-| Synthex Silk | Slow, wide and silky: the ensemble plus a dual chorus and a long hall. | Pressure (Mod Y in FL) adds vibrato. |
-| Phased Strings 76 | The string machine through a slow, deep phaser. | Hold a chord for 10 s and listen to the sweep. |
-| Vapor Strings | Wide detune, heavy tape, slow drift. | Low chords. |
-| Cello Section | Low, dark section strings with a bowed attack. | Play softly and hard: velocity is the bow pressure. The mod wheel opens the filter. |
-
-## Choir
-
-| Preset | What it is | Try |
-|---|---|---|
-| Analog Choir Pad | Choir A to O over strings. | Drag the XY pad down to go from choir to strings. |
-| Angel Choir | Bright E to A choir, airy breath, shimmer an octave up, big hall. | High chords. |
-| Dark Choir | Low U to O choir with grains underneath. | The mod wheel opens the vowel. |
-| Monk Drone | Deep U-O chant over grains two octaves down. | Hold one low note for a long time. |
-
-## Pads
-
-| Preset | What it is | Try |
-|---|---|---|
-| Glass Pad | Granular shimmer, 4 s release. | Slow chords. |
-| Frozen Cathedral | Vast and slowly moving: full shimmer, a breath of choir, a 14 s space. | Long notes; let the release ring. |
-| Worn Tape Pad | An old cassette: wow and flutter, drift, lo-fi grit, rolled-off highs. | Sustained chords. |
-| Pumping Pad | A dance pad that ducks on every beat (trance gate at 1/4). | Play the song so it follows the tempo. |
-
-## Brass, leads and plucks
-
-| Preset | What it is | Try |
-|---|---|---|
-| Analog Brass Swell | Saw brass: the filter opens slowly behind each note. | Hard notes are brighter; pressure opens it further. |
-| Expressive Lead | A singing lead for single lines. | Slides and per-note pitch in FL; Mod Y adds vibrato, Mod X opens the filter. |
-| Pizzicato Machine | Plucked strings with a dotted-eighth echo. | Short notes, soft and hard. |
-
-## Feature tests
-
-| Preset | Try |
+| | |
 |---|---|
-| TEST Trance Gate Strings | Play the song and try the Pattern menu. |
-| TEST Bowshots Melancholy | Hold a key: the phrase plays in that key's chord (Hold is on, so it plays on; Stop on the BOWSHOTS page ends it). Add a major third to hear it turn major. |
-| TEST Bowshots Dark Pulse | Play the song and hold a key. |
-| TEST Vowel Envelope | Every note opens from a hum (MM) to A with the filter envelope. Try Volume Env and the Env Amt knob in the Choir box. |
-| TEST Mod Matrix Motion | Synced LFOs on cutoff, vowel and grain position. Pressure and slide act per note. |
-| TEST FX Chain | All effects in a custom order. Open the FX page to see it. |
+| Genre (180 each) | Trance, House, Ambient, Cinematic, Pop |
+| Category (per genre) | Strings 40, Pads 36, Choirs 28, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10 |
+| Character | Classic 300, Morphing 300, Unique 150, Experimental 150 |
+
+- **Classic**: the sound itself, with the mod wheel, velocity and pressure doing what you expect.
+- **Morphing**: a classic sound that moves by itself: a slow LFO on the XY pad (strings to choir,
+  ensemble to grains), on the filter or the vowel, or a mod envelope that keeps changing the
+  sound for seconds while you hold it.
+- **Unique**: one unusual thing: a choir inside a string sound, bent envelopes, grains a fifth
+  away, bowing at the bridge, another chorus instead of the ensemble, a band-passed echo.
+- **Experimental**: two rough things at once: random filter steps, pitch that will not hold
+  still, sparse low grains, the wilder distortions, a gate of 5, 7 or 11 steps, a 20-second space.
+
+Every description says what the sound is, how dark or bright and how fast it is, what its
+character adds, and how to play it.
+
+## How they are made
+
+A preset comes from a recipe: one of 45 kinds of sound (a string machine, a bowed section, low
+strings, a swell, a glass pad, a monk choir, a talking choir, a brass stab, a bowed solo lead, a
+pizzicato, a growl bass, a grain cloud, a trance gate, a Bowshots phrase and so on). Presets of
+one kind are spread evenly from dark to bright. The genre then bends the recipe: Trance is
+brighter with long reverbs and dotted echoes, House is shorter and drier, Ambient is slow with
+long spaces, Cinematic is darker and wider, Pop sits in between. Dance genres sync their LFOs to
+the song. The same seed always gives the same preset, so the bank can be rebuilt exactly.
+
+Strings, pads and choirs leave room for a bass and a kick: a low cut, and for most strings a
+shelf down around 200 Hz. Low strings, basses and drones keep their weight.
+
+## Levels
+
+`tools/preset_stats.cpp` plays a C minor chord through every preset and measures it;
+`python3 tools/make_presets.py Presets --level /tmp/preset_stats` trims each preset's Output so
+that the loudest 0.2 s sits at -20 dB, and keeps the trims in `tools/preset_trims.json`.
+
+## Tests
+
+Render test 16 checks on every build that the bank has 900 presets with names of their own, 180
+per genre and the split of characters above, that every preset plays a chord clean and in level,
+and plays every 30th through a four-chord phrase (the WAVs are in the `test-renders` artifact).
+
+## Your own presets and packs
+
+- A preset is a small XML file (`.preset`) with real values: seconds, Hz, dB. Anything missing
+  uses its default, so old presets keep working as Jousimies grows.
+- Your presets: `Documents/Jousimies/Presets`. Each has a name, category, genre, character and
+  description of your choosing.
+- A pack (`.jbank`) is a `<JousimiesBank name="...">` with presets inside. Packs in
+  `Documents/Jousimies/Packs` show up on the PRESETS page under the pack's name. The page can add
+  a pack and write all your presets as one.

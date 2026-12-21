@@ -1,34 +1,42 @@
 Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of the string machines of the 1970s and 80s, crossed with a granular layer and a formant choir. Everything is synthesis, there are no samples. No installer, no activation, no account, and it never goes online.
 
-**This is a test build** on the way to 0.4.0. It has the new engine and the fixes; the bigger window, the preset browser, the 900 presets and the 1,200 Bowshots sequences come with 0.4.0. Most presets in it are still test presets.
-
 ## Download and install (Windows)
 
-Download `Jousimies-0.3.9-Windows.zip` below and unzip it. `INSTALL.txt` in the zip has the steps. In short:
+Download `Jousimies-0.4.0-Windows.zip` below and unzip it. `INSTALL.txt` in the zip has the steps. In short:
 
 - **FL Studio (recommended there):** copy the folder `FL Studio\Jousimies` into `...\Image-Line\FL Studio <version>\Plugins\Fruity\Generators\`, then scan for plugins. Only this native version gets FL Studio's slide notes and per-note pitch, pan, volume, Mod X and Mod Y.
 - **VST3:** copy `VST3\Jousimies.vst3` to `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** run `Standalone\Jousimies.exe`. It can be played from the computer keyboard.
 
-## New in 0.3.9
+## New in 0.4.0
 
-**Sound**
-- Chords no longer distort when Cutoff is low.
-- Cutoff has a much wider sweet spot: a note never closes below its own pitch, and darker settings keep their level.
-- The choir goes through the filter and its envelope too, and a vowel envelope can open the vowel on every note.
-- Ten vowels instead of five, with a clearer morph. The choir is as loud as the strings on every vowel and along the keyboard.
-- A slower ensemble, more drift at full, a cleaner and stronger saturation, 32 voices.
+**900 presets and a browser for them**
+- 900 factory presets: 180 each for Trance, House, Ambient, Cinematic and Pop, in nine instrument categories (Strings, Pads, Choirs, Brass, Leads, Keys & Plucks, Basses, Textures, Rhythmic). A third are Classic, a third Morphing (classic sounds that move by themselves, many through LFOs on the XY pad), a sixth Unique and a sixth Experimental. All are at the same loudness.
+- The new PRESETS page filters by category, genre, character and pack, searches names and descriptions, and keeps favourites.
+- Save your own presets under any category, genre and character, also new ones of your own. Load a preset from a file and save one to a file anywhere.
+- Expansion packs: add a pack file (`.jbank`), or write all your own presets into one pack to give to others.
+
+**A bigger window**
+- Drawn envelopes on the right: Amp, Filter, Vowel and Mod. Drag the points, bend the segments, double-click to reset; the value shows while you drag.
+- The Strings panel shapes a string sound with six named controls: Section, Bow, Body, Brightness, Size and Vibrato.
+- New fonts, and any value can be typed in.
 
 **Bowshots**
-- On: a key you hold plays the phrase in that key's chord (Hold keeps it going). Off: keys play the synth as usual.
-- Play, Pause and Stop are on the BOWSHOTS page, for trying a phrase out without a key.
+- 1,200 phrases: 200 classical, 200 cinematic, 100 jazz, 100 soul, 100 gospel, 200 trance, 200 house and 100 hip-hop, with a browser by genre, mood and role, a search, and Previous / Next / Random.
 
-**Effects**
-- Distortion has a Level knob, the chorus has Noise and a noise gate, the EQ has up to six bells that you add and remove, and the compressor names the style in use.
+**Sound** (since 0.3.1)
+- Chords no longer distort when Cutoff is low, and Cutoff has a much wider sweet spot.
+- The choir goes through the filter and its envelope, has ten vowels with a clearer morph, a vowel envelope, and is as loud as the strings.
+- Strings leave room for the bass, and can sound bowed: a rosin attack, a wooden body, vibrato that comes in late.
+- A slower ensemble, more drift at full, a cleaner and stronger saturation, 32 voices.
 
-**FL Studio and standalone**
-- Right-click on any control opens FL Studio's own menu for it (Edit events, Create automation clip, Link to controller).
+**Effects, FL Studio and standalone** (since 0.3.1)
+- Distortion Level, chorus Noise and noise gate, an EQ with up to six bells, and the compressor names its style.
+- Right-click on any control opens FL Studio's own menu for it.
 - A safety net against the synth going silent until it is reloaded.
 - The standalone app plays from the computer keyboard, laid out like FL Studio's typing keyboard.
+
+**Projects made with 0.3**
+- Saved projects open as before. Presets are stored by value, not by name, so a project keeps its sound although the 0.3 test presets are no longer in the list. The Bowshots phrases 1 to 4 kept their numbers.
 
 Free for everyone. Licence: see `LICENSE.txt` in the zip.

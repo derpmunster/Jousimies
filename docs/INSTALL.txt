@@ -1,4 +1,4 @@
-JOUSIMIES 0.3.9 - INSTALLING ON WINDOWS
+JOUSIMIES 0.4.0 - INSTALLING ON WINDOWS
 =======================================
 
 Jousimies is freeware. There is no installer, no activation and no account.
@@ -57,51 +57,70 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
   Click the window once first if the keys do nothing.
 
 
-WHAT IS NEW IN 0.3.9  (the first step towards 0.4.0: engine and fixes)
-------------------------------------------------------------------------
-  Sound
-    - Chords no longer distort when Cutoff is low.
-    - Cutoff has a much wider sweet spot: a note never closes below its own
-      pitch, and darker settings keep their level.
-    - The choir now goes through the filter and its envelope too.
-    - Vowel envelope (Choir box): the filter, volume or mod envelope opens
-      the vowel from A towards B on every note. Preset: TEST Vowel Envelope.
-    - Ten vowels instead of five (new: AE, OE, Y, ER and a hum, MM), and a
-      morph changes the sound more clearly.
-    - The choir is as loud as the strings, on every vowel and from the
-      bottom of the keyboard to the top.
-    - The ensemble moves more slowly (the Rate knob now reaches 0.05 Hz, and
-      every preset was slowed down).
-    - Drift goes much further at full; Saturation is cleaner at zero and
-      stronger at full, without getting much louder.
-    - 32 voices instead of 16.
+PRESETS, PACKS AND YOUR OWN SOUNDS
+----------------------------------
+  The PRESETS page lists the 900 factory presets by category, genre and
+  character. Click one to load it; the star marks a favourite; < and > in
+  the header walk the list as it is filtered.
+
+  Your own files live in  Documents\Jousimies :
+      Presets\        your presets, one .preset file each (SAVE)
+      Packs\          expansion packs, one .jbank file each (ADD A PACK...)
+      Favourites.txt  your stars
+  When you save, pick a category, genre and character from the menus or type
+  new ones of your own: they appear in the lists at once.
+  SAVE TO FILE... and LOAD FILE... write and read a preset anywhere.
+  MY PRESETS AS A PACK... writes all your presets into one .jbank file that
+  someone else can add with ADD A PACK...
+  Nothing is ever sent anywhere: these are plain files on your disk.
+
+
+WHAT IS NEW IN 0.4.0
+--------------------
+  Presets
+    - 900 factory presets: 180 each for Trance, House, Ambient, Cinematic
+      and Pop. Categories: Strings, Pads, Choirs, Brass, Leads, Keys &
+      Plucks, Basses, Textures, Rhythmic. Characters: Classic, Morphing
+      (classic sounds that move by themselves), Unique, Experimental.
+    - The PRESETS page: filters, search, favourites, your own categories,
+      packs, loading from and saving to a file (see above).
+  Window
+    - Bigger, with drawn envelopes on the right (AMP / FILTER / VOWEL / MOD):
+      drag the points, drag a segment up or down to bend it, double-click to
+      reset. The value shows while you drag.
+    - The Strings panel: Section (one player to a full section), Bow (the
+      rosin and bite of the attack), Body (the wooden box), Brightness
+      (fingerboard to bridge), Size (violins to basses), Vibrato.
+    - New fonts. Click the number under a knob to type a value (double-click
+      the boxed values).
   Bowshots
+    - 1,200 phrases (200 classical, 200 cinematic, 100 jazz, 100 soul,
+      100 gospel, 200 trance, 200 house, 100 hip-hop) with a browser on the
+      BOWSHOTS page: genre, mood, role, search, Previous / Next / Random.
     - ON: holding a key plays the phrase in that key's chord. Letting go
       stops it (HOLD keeps it going). OFF: keys play the synth as usual.
-    - Play / Pause / Stop are only on the BOWSHOTS page now, for trying a
-      phrase out without a key, whether Bowshots is on or off.
+    - Play / Pause / Stop are on the BOWSHOTS page, for trying a phrase out
+      without a key.
+  Sound
+    - Chords no longer distort when Cutoff is low, and Cutoff has a much
+      wider sweet spot.
+    - The choir goes through the filter and its envelope, has ten vowels
+      and a vowel envelope, and is as loud as the strings.
+    - A slower ensemble, more drift at full, cleaner and stronger
+      saturation, 32 voices.
   FX
-    - Distortion: a Level knob, so more drive need not mean more volume.
-    - Chorus: a Noise knob (the hiss of the old chorus units) and a noise
-      gate.
-    - EQ: up to six bells. Double-click empty space to add one, double-click
-      or right-click a bell to remove it. The knobs under the picture belong
-      to the point you clicked.
-    - Compressor: the box shows the style in use (or Custom).
+    - Distortion Level; chorus Noise and noise gate; an EQ with up to six
+      bells (double-click to add or remove); the compressor names its style.
   FL Studio
     - Right-click on any control opens FL Studio's menu for it.
-    - "Silent until reloaded": the engine now notices if it has gone quiet
-      from an internal fault and restarts itself at once, and the plugin
-      takes back notes FL Studio never lets go of.
+    - The engine restarts itself at once if it ever goes quiet from an
+      internal fault, and the plugin takes back notes FL Studio never lets
+      go of.
   Standalone
     - Play from the computer keyboard (see above).
-  Mod matrix
-    - New sources: Filter Env and Amp Env. New destinations: the XY pad's
-      two directions (for example LFO 1 -> XY Str-Choir).
 
-  Still to come in 0.4.0: the bigger window with drawn envelopes, the
-  Strings panel, a new font, the preset browser, 900 presets and 1,200
-  Bowshots sequences.
+  Projects made with 0.3 open as before. The 0.3 test presets are no longer
+  in the list, but a project stores its sound by value and keeps it.
 
 
 Removing Jousimies: delete the files you copied. Nothing else is installed.

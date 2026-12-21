@@ -4,11 +4,14 @@ Freeware analog strings / pads / choir synth: native FL Studio plugin, VST3 and 
 
 ## Where things are
 - `Source/DSP/` the engine, plain C++20 with no JUCE, so any wrapper can use it. Every note is addressed by its own `NoteKey`; there is no global pitch-bend path (a hard requirement).
-- `Source/Plugin/` the JUCE processor, parameters, presets and the three-page window (SYNTH / FX / BOWSHOTS).
+- `Source/Plugin/` the JUCE processor, parameters, presets and the four-page window (SYNTH / FX / BOWSHOTS / PRESETS).
 - `Source/FL/Jousimies_FL.cpp` the native FL Studio wrapper (Image-Line FL SDK): FL voices -> engine NoteKeys, FL's FinalLevels -> per-note bend, pan, volume, Mod X (brightness), Mod Y (pressure). It hosts the JUCE processor and window.
 - `Source/DSP/FxSuite.h`, `Bowshots*.h` contain code from TapparSAW (MIT, notice in LICENSE.txt). `tools/port_fx.py` regenerates FxSuite.h from a TapparSAW checkout, so never edit FxSuite.h by hand: Jousimies' own additions to the effects go in `Source/DSP/FxExtras.h` (called through `FxHooks`).
 - `Tests/RenderTests.cpp` headless DSP tests; `Tests/FLHostTest.cpp` a stand-in FL host that loads the FL plugin (runs on Windows CI and on Linux). It ends with a ten-minute soak test (`JOUSIMIES_SOAK_MINUTES=1` shortens it while developing).
-- `tools/make_presets.py Presets` writes the factory presets; edit the script, not the `.preset` files.
+- `tools/make_presets.py Presets` writes the factory bank `Presets/Factory.jbank` (900 presets from recipes); edit the script, never the bank. After a voicing change, level it: build `tools/preset_stats.cpp` (see its header) and run `python3 tools/make_presets.py Presets --level /tmp/preset_stats`, which rewrites `tools/preset_trims.json`.
+- `tools/make_bowshots.py` writes `Source/DSP/BowshotsLibraryData.h` (1,200 phrases). Phrases are stored by number: only append.
+- `Tests/TestPresets.jbank` holds the 0.3 presets the tests measure on. Leave it alone, so voicing never moves a test.
+- `tools/make_reel.py` + `tools/render_reel.cpp` make the demo reel. The owner approves a reel before it is used anywhere.
 - `docs/` stage notes and INSTALL.txt (ships in the Windows zip).
 
 ## Rules that must hold

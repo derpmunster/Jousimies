@@ -6,8 +6,7 @@ Each step is a Windows build to try.
 | Step | Contents | Status |
 |---|---|---|
 | 0.3.9 | Engine and fixes | done |
-| next | Bigger window, drawn envelopes, Strings panel, new font, preset browser | to do |
-| 0.4.0 | Voicing pass, 900 presets, 1,200 Bowshots sequences | to do |
+| 0.4.0 | Bigger window, drawn envelopes, Strings panel, new fonts, preset browser, voicing pass, 900 presets, 1,200 Bowshots sequences | done |
 
 ## 0.3.9: what changed, by test note
 
@@ -87,14 +86,52 @@ longer). Saturation reads 0 to 12 without "dB": its range is the same, the drive
   host that never lets go of notes, and the ten-minute soak (4,111 notes, none refused, peak -0.1 dB).
 - CPU on the build machine: 5 % of one core for 16 voices with the ensemble, 10 % with everything on.
 
-## Still to do for 0.4.0
+## 0.4.0: what changed, by test note
 
-- Window: bigger, with drawn, editable envelopes on the right (Amp / Filter / Vowel / Mod), a Strings
-  panel of named macros, a new font, more room for visual editing on FX and BOWSHOTS.
-- Preset browser like TapparSAW's: category, genre and character filters, search, favourites, own
-  categories, expansion packs, presets loaded from and saved to a file.
-- Voicing: less bass and low mids in the strings, more organic and less alike, livelier choirs.
-- 900 presets (180 each for Trance, House, Ambient, Cinematic and Pop; a third classic, a third classic
-  that morphs, a sixth unique, a sixth experimental).
-- 1,200 Bowshots sequences (200 classical, 200 cinematic, 100 jazz, 100 soul, 100 gospel, 200 trance,
-  200 house, 100 hip-hop).
+### Sound and presets
+
+| Test note | What was done |
+|---|---|
+| Strings: too much bass and mids | Every string preset has a low cut (about 85 to 140 Hz) and most a low shelf of 1.5 to 4 dB down around 200 Hz. Measured on a C minor chord, the share of energy below 180 Hz fell from 23 to 36 % (0.3.1 strings) to about 10 %. Low strings and basses keep their weight on purpose. |
+| Strings: too basic and alike, want an organic, real string vibe | The Strings panel: Section (1 to 4 saws per note), Bow (rosin noise, a small pitch scoop and a bright onset), Body (seven resonances of a wooden box, moved by Size), Brightness, Vibrato (per note, comes in late). Eight kinds of string preset use them: machine, bowed section, chamber, low, high, staccato, tremolo, swell. |
+| More filter envelope changes | Bowed sections open 0.9 to 1.8 octaves over a slow filter attack, swells 1.6 to 3, staccatos and plucks 2 to 3.6 with a fast decay. Envelope segments can be bent. |
+| Presets sound too general | Every preset comes from one of 45 recipes, spread from dark to bright within its kind, then bent by its genre (brightness, speed, space) and its character. |
+| More presets: 33 % classic, 33 % classic that morphs, the rest unique and experimental | 900 presets: 300 Classic, 300 Morphing, 150 Unique, 150 Experimental; 180 for each of Trance, House, Ambient, Cinematic and Pop. |
+| Presets that move the XY pad with an LFO | 182 of the 300 Morphing presets have a slow LFO on XY Ens-Gran or XY Str-Choir; the others move the filter, the vowel or the stereo place, or keep changing through the mod envelope. |
+| Choirs: generic and synthetic, more liveliness | Seven kinds of choir (aah, ooh, treble, monks, opening mouths, talking in time, breath), with more drift, vibrato and vowel movement; the mod wheel moves the vowel. |
+| All sounds at the same loudness | `tools/preset_stats.cpp` plays a chord through every preset and `tools/make_presets.py --level` trims each to the same level (the loudest 0.2 s at -20 dB). 894 of 900 are within 0.1 dB, the rest (very slow or very thin sounds) within 4 dB. |
+| Preset categories, expansion packs, load and save to file | The PRESETS page: Category / Genre / Character / Pack lists, search, favourites, own categories, `.preset` files anywhere, `.jbank` packs in Documents/Jousimies/Packs. |
+
+The 900 were checked by measurement (level, clean output, low end, brightness), not by ear: the
+owner's listening notes decide the next voicing round. `Glass Pad`, which the notes called great,
+is kept value for value.
+
+### Window
+
+- 1840 x 880 design size (was 1440 x 880), still freely resizable.
+- Envelope editor (Amp / Filter / Vowel / Mod): points to drag, segments to bend, a value read-out
+  while dragging, double-click to reset.
+- Strings panel with the six macros and a picture of the body's tone.
+- Lato for text and Michroma for the name and tabs (both SIL Open Font License).
+- Values can be typed.
+- FX and BOWSHOTS pages use the extra width: the FX page was laid out again, BOWSHOTS has the phrase browser and a taller piano roll.
+
+### Bowshots
+
+1,200 phrases from `tools/make_bowshots.py`: progressions per genre and mood, built as swells,
+progressions, sequences and lines. Phrases 1 to 4 are the ones 0.3 had. The Phrase parameter has
+4,096 places, so the library can grow without moving any saved phrase.
+
+### Demo reel
+
+`tools/make_reel.py` and `tools/render_reel.cpp` make the reel for the website: 34 presets, eight
+seconds each, with parameters moving, and a timings list. It is only used once the owner approves it.
+
+## Tests on 0.4.0
+
+- Render tests: all pass. New: 12b (every Bowshots phrase builds, counts per genre), 16 (all 900
+  presets are clean XML, counted by genre and character, and play one chord clean and in level;
+  every 30th plays the whole phrase), 18 (envelope bends), 19 (Strings panel).
+- FL stand-in host: all pass, including the ten-minute soak.
+- The measurements never depend on factory voicing: they use the 0.3 presets kept in
+  `Tests/TestPresets.jbank`.

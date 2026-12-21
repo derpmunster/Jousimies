@@ -6,10 +6,10 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 
 > *Jousi* is Finnish for "bow", and a *jousimies* is an archer.
 
-Status: **version 0.3.9**, the first step from Stage 2 towards 0.4.0. All three engines,
-the trance gate, the FX suite and Bowshots work. Presets and Bowshots phrases are test
-material only for now. See [docs/V04_NOTES.md](docs/V04_NOTES.md) for what changed since
-0.3.1, and [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
+Status: **version 0.4.0**. All three engines, the trance gate, the FX suite and Bowshots
+work; 900 factory presets with a browser, 1,200 Bowshots phrases, a wide window with drawn
+envelopes and a Strings panel. See [docs/V04_NOTES.md](docs/V04_NOTES.md) for what changed
+since 0.3.1, and [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
 [docs/STAGE1_NOTES.md](docs/STAGE1_NOTES.md) for the stages before it.
 
 | Stage | Contents | Status |
@@ -57,16 +57,18 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
   FxExtras.h         Jousimies' own additions to the suite: distortion level, chorus hiss
                      and gate, EQ bells 3 to 6
   Bowshots.h         Bowshots phrase builder (Flair) and player
-  BowshotsLibrary.h  Bowshots phrases (test phrases for now)
+  BowshotsLibrary.h  Bowshots phrases: 1,200, generated into BowshotsLibraryData.h
   BowshotsMidi.h     Bowshots to standard MIDI file
   JousimiesEngine.h  voice allocation, signal chain, NoteKey API
 Source/Midi/       MidiExpressionRouter: MIDI / MPE -> per-note engine calls
 Source/FL/         native FL Studio plugin (FL SDK voices -> engine NoteKeys), hosts the JUCE processor + window
 Source/Plugin/     JUCE processor, parameters, presets, UI (look: JousimiesLookAndFeel.h)
-Presets/           factory .preset files (XML, real units); docs/PRESETS.md describes them
+Presets/           Factory.jbank: the 900 factory presets (XML, real units); docs/PRESETS.md describes them
 Resources/Fonts/   Lato and Michroma (SIL OFL 1.1), embedded in the plugin
 Tests/             headless render + behaviour tests (no JUCE needed)
-tools/             make_presets.py (writes Presets/), port_fx.py (re-ports the TapparSAW FX)
+tools/             make_presets.py (writes the factory bank) with preset_stats.cpp (levels it),
+                   make_bowshots.py (the phrase library), make_reel.py + render_reel.cpp (the demo
+                   reel), port_fx.py (re-ports the TapparSAW FX)
 ```
 
 ## Download
