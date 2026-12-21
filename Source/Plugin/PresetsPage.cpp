@@ -12,7 +12,7 @@ namespace
 {
     void styleEditor (juce::TextEditor& e, const juce::String& hint)
     {
-        e.setFont (Fonts::text (13.0f));
+        e.setFont (Fonts::text (15.5f));
         e.setTextToShowWhenEmpty (hint, Colours::dimText);
         e.setColour (juce::TextEditor::backgroundColourId, Colours::background);
         e.setColour (juce::TextEditor::outlineColourId, Colours::panelEdge);
@@ -45,7 +45,7 @@ public:
     explicit TagList (const juce::String& titleText) : title (titleText)
     {
         box.setModel (this);
-        box.setRowHeight (22);
+        box.setRowHeight (25);
         box.setColour (juce::ListBox::backgroundColourId, Colours::background);
         box.setColour (juce::ListBox::outlineColourId, Colours::panelEdge);
         box.setOutlineThickness (1);
@@ -68,11 +68,11 @@ public:
     void paint (juce::Graphics& g) override
     {
         g.setColour (Colours::gold);
-        g.setFont (captionFont (10.5f, true));
-        g.drawText (title.toUpperCase(), 2, 0, getWidth() - 4, 16, juce::Justification::centredLeft);
+        g.setFont (captionFont (12.5f, true));
+        g.drawText (title.toUpperCase(), 2, 0, getWidth() - 4, 18, juce::Justification::centredLeft);
     }
 
-    void resized() override { box.setBounds (getLocalBounds().withTrimmedTop (18)); }
+    void resized() override { box.setBounds (getLocalBounds().withTrimmedTop (21)); }
 
     std::function<void()> onChange;
 
@@ -92,10 +92,10 @@ private:
             g.fillRect (0, 0, 3, h);
         }
         g.setColour (on ? Colours::text : Colours::text.withAlpha (0.8f));
-        g.setFont (captionFont (12.0f, on));
+        g.setFont (captionFont (14.5f, on));
         g.drawText (isAll ? juce::String ("All") : items[row - 1], 10, 0, w - 60, h, juce::Justification::centredLeft);
         g.setColour (on ? Colours::gold : Colours::dimText);
-        g.setFont (Fonts::text (11.0f));
+        g.setFont (Fonts::text (14.0f));
         g.drawText (juce::String (isAll ? all : counts[(size_t) (row - 1)]), w - 52, 0, 44, h, juce::Justification::centredRight);
     }
 
@@ -123,7 +123,7 @@ public:
     explicit PresetList (PresetManager& m) : presets (m)
     {
         box.setModel (this);
-        box.setRowHeight (27);
+        box.setRowHeight (50);
         box.setColour (juce::ListBox::backgroundColourId, Colours::background);
         box.setColour (juce::ListBox::outlineColourId, Colours::panelEdge);
         box.setOutlineThickness (1);
@@ -231,26 +231,27 @@ private:
             g.fillRect (0, 0, w, h);
         }
 
-        const auto star = starPath (juce::Rectangle<float> (10.0f, (float) h * 0.5f - 7.0f, 14.0f, 14.0f));
+        const auto star = starPath (juce::Rectangle<float> (10.0f, (float) h * 0.5f - 9.0f, 18.0f, 18.0f));
         if (presets.isFavourite (p)) { g.setColour (Colours::gold); g.fillPath (star); }
         else                         { g.setColour (Colours::dimText.withAlpha (0.45f)); g.strokePath (star, juce::PathStrokeType (1.0f)); }
 
-        const int tagsW = 300, nameW = juce::jmin (250, w - tagsW - 60);
-        g.setColour (current ? Colours::text : Colours::text.withAlpha (0.85f));
-        g.setFont (captionFont (13.0f, current));
-        g.drawText (p.name, 34, 0, nameW, h, juce::Justification::centredLeft);
-        g.setColour (current ? Colours::text.withAlpha (0.8f) : Colours::dimText);
-        g.setFont (Fonts::text (11.0f));
-        g.drawText (p.description, 40 + nameW, 0, w - tagsW - nameW - 52, h, juce::Justification::centredLeft);
+        // Two lines to a row: the name with its tags, and under them the description in full width.
+        const int left = 40, tagsW = juce::jmin (360, (w - left) / 2), lineOne = 26;
+        g.setColour (current ? Colours::text : Colours::text.withAlpha (0.9f));
+        g.setFont (captionFont (17.0f, true));
+        g.drawText (p.name, left, 3, w - left - tagsW - 16, lineOne, juce::Justification::centredLeft);
         g.setColour (current ? Colours::gold : Colours::dimText);
-        g.setFont (captionFont (9.5f));
-        g.drawText (tagLine (p), w - tagsW - 6, 0, tagsW, h, juce::Justification::centredRight);
+        g.setFont (captionFont (12.5f));
+        g.drawText (tagLine (p), w - tagsW - 10, 3, tagsW, lineOne, juce::Justification::centredRight);
+        g.setColour (current ? Colours::text.withAlpha (0.85f) : Colours::text.withAlpha (0.6f));
+        g.setFont (Fonts::text (14.5f));
+        g.drawText (p.description, left, lineOne + 1, w - left - 10, h - lineOne - 5, juce::Justification::centredLeft);
     }
 
     void listBoxItemClicked (int row, const juce::MouseEvent& e) override
     {
         if (row < 0 || row >= (int) shown.size()) return;
-        if (e.x < 30)
+        if (e.x < 36)
         {
             const auto& p = presets.getPresets().getReference (shown[(size_t) row]);
             presets.setFavourite (p, ! presets.isFavourite (p));
@@ -264,7 +265,7 @@ private:
     void selectedRowsChanged (int row) override
     {
         // A click on a star selects the row too, but must not load the preset.
-        if (juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown() && box.getMouseXYRelative().x < 30 && box.isMouseOver (true))
+        if (juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown() && box.getMouseXYRelative().x < 36 && box.isMouseOver (true))
         {
             lastSeen = -2;
             juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<PresetList> (this)] { if (safe != nullptr) safe->refresh(); });
@@ -301,26 +302,26 @@ public:
     void paint (juce::Graphics& g) override
     {
         auto r = getLocalBounds();
-        auto top = r.removeFromTop (30);
+        auto top = r.removeFromTop (34);
         if (favourite)
         {
             g.setColour (Colours::gold);
             g.fillPath (starPath (top.removeFromRight (24).toFloat().withSizeKeepingCentre (18.0f, 18.0f)));
         }
         g.setColour (Colours::text);
-        g.setFont (Fonts::display (17.0f));
+        g.setFont (Fonts::display (20.0f));
         g.drawFittedText (name.toUpperCase(), top, juce::Justification::centredLeft, 1, 0.7f);
         r.removeFromTop (4);
         g.setColour (Colours::gold);
-        g.setFont (captionFont (11.0f, true));
-        g.drawText (tagText, r.removeFromTop (16), juce::Justification::centredLeft);
+        g.setFont (captionFont (13.5f, true));
+        g.drawText (tagText, r.removeFromTop (20), juce::Justification::centredLeft);
         g.setColour (Colours::dimText);
-        g.setFont (captionFont (10.0f));
-        g.drawText (where, r.removeFromTop (16), juce::Justification::centredLeft);
+        g.setFont (captionFont (12.5f));
+        g.drawText (where, r.removeFromTop (19), juce::Justification::centredLeft);
         r.removeFromTop (8);
         g.setColour (Colours::text.withAlpha (0.9f));
-        g.setFont (Fonts::text (13.5f));
-        g.drawFittedText (description, r, juce::Justification::topLeft, 8, 1.0f);
+        g.setFont (Fonts::text (16.0f));
+        g.drawFittedText (description, r, juce::Justification::topLeft, 6, 0.9f);
     }
 
 private:
@@ -363,7 +364,7 @@ PresetsPage::PresetsPage (JousimiesProcessor& p) : processor (p), presets (p.get
     search.onTextChange = [this] { refilter(); };
     search.onEscapeKey = [this] { search.clear(); search.giveAwayKeyboardFocus(); };
     listPanel->addAndMakeVisible (search);
-    shownCount.setFont (captionFont (10.5f));
+    shownCount.setFont (captionFont (13.0f));
     shownCount.setColour (juce::Label::textColourId, Colours::dimText);
     shownCount.setJustificationType (juce::Justification::centredRight);
     listPanel->addAndMakeVisible (shownCount);
@@ -403,7 +404,7 @@ PresetsPage::PresetsPage (JousimiesProcessor& p) : processor (p), presets (p.get
     for (size_t i = 0; i < saveLabels.size(); ++i)
     {
         saveLabels[i].setText (labels[i], juce::dontSendNotification);
-        saveLabels[i].setFont (captionFont (10.5f));
+        saveLabels[i].setFont (captionFont (12.5f));
         saveLabels[i].setColour (juce::Label::textColourId, Colours::dimText);
         savePanel->addAndMakeVisible (saveLabels[i]);
     }
@@ -447,7 +448,7 @@ PresetsPage::PresetsPage (JousimiesProcessor& p) : processor (p), presets (p.get
         PresetManager::getPackFolder().createDirectory();
         folder.revealToUser();
     };
-    status.setFont (Fonts::text (12.5f));
+    status.setFont (Fonts::text (14.5f));
     status.setJustificationType (juce::Justification::topLeft);
     status.setMinimumHorizontalScale (1.0f);
     filePanel->addAndMakeVisible (status);
@@ -716,7 +717,7 @@ void PresetsPage::resized()
         row.removeFromLeft (6);
         clearFilters.setBounds (row);
         c.removeFromTop (8);
-        const int heights[] = { 262, 162, 140, 0 };
+        const int heights[] = { 21 + 10 * 25 + 2, 21 + 6 * 25 + 2, 21 + 5 * 25 + 2, 0 };
         for (size_t i = 0; i < tags.size(); ++i)
         {
             tags[i]->setBounds (i + 1 < tags.size() ? c.removeFromTop (heights[i]) : c);
@@ -738,18 +739,18 @@ void PresetsPage::resized()
     savePanel->setBounds (rightX, top + 230 + gap, rightW, 292);
     {
         auto c = savePanel->content().withTrimmedTop (2);
-        const int labelW = 108;
+        const int labelW = 124;
         auto line = [&] (juce::Label& l, juce::Component& box, int h)
         {
             auto r = c.removeFromTop (h);
-            l.setBounds (r.removeFromLeft (labelW).withHeight (28));
+            l.setBounds (r.removeFromLeft (labelW).withHeight (30));
             box.setBounds (r);
             c.removeFromTop (6);
         };
-        line (saveLabels[0], nameBox, 28);
-        line (saveLabels[1], categoryBox, 28);
-        line (saveLabels[2], genreBox, 28);
-        line (saveLabels[3], characterBox, 28);
+        line (saveLabels[0], nameBox, 30);
+        line (saveLabels[1], categoryBox, 30);
+        line (saveLabels[2], genreBox, 30);
+        line (saveLabels[3], characterBox, 30);
         auto buttons = c.removeFromBottom (30);
         buttons.removeFromLeft (labelW);
         saveButton.setBounds (buttons.removeFromLeft (150));
@@ -781,8 +782,8 @@ void PresetsPage::resized()
     listPanel->setBounds (listX, top, rightX - gap - listX, bottom - top);
     {
         auto c = listPanel->content();
-        auto row = c.removeFromTop (28);
-        shownCount.setBounds (row.removeFromRight (120));
+        auto row = c.removeFromTop (32);
+        shownCount.setBounds (row.removeFromRight (150));
         search.setBounds (row);
         c.removeFromTop (8);
         auto buttons = c.removeFromBottom (30);

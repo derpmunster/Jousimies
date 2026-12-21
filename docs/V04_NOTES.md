@@ -135,3 +135,24 @@ seconds each, with parameters moving, and a timings list. It is only used once t
 - FL stand-in host: all pass, including the ten-minute soak.
 - The measurements never depend on factory voicing: they use the 0.3 presets kept in
   `Tests/TestPresets.jbank`.
+
+## 0.4.1
+
+From the owner's first notes on 0.4.0.
+
+- **"For the choirs, the vocal element needs to be the key presence. Now a majority sound more like
+  strings."** Measured: the vowel filter's response was close to a plain lowpass. The body under
+  the formants (level 0.6, reaching to twice the first formant) filled the gap between the first
+  and second formant, and the second formant and up sat 13 to 20 dB under the first before the
+  saws' own 6 dB per octave came off as well. Now the body is 0.35 and stops at 1.3 times the first
+  formant, the upper formants are 1.6 times as wide as the tables say, and each is lifted by half
+  of what the saws lose above the first formant (at most 8 dB). The vowel trims were measured
+  again (test 9b). In the presets (`choir_base` in `tools/make_presets.py`) the XY pad sits at the
+  choir end, the source filter is opened so the upper formants get something to work with, the
+  ensemble is turned down (its swirl is the string-machine sound), and a Morphing choir only lets
+  strings in under the voices. Checked by measurement, not by ear.
+- **"This text is too small"** (PRESETS page). Larger text throughout; a preset is two lines (name
+  and tags, then the whole description); the window opens at 90 % of its design size, not 80 %.
+- **macOS.** A `mac` job in the GitHub build: universal VST3, AU and standalone, signed ad hoc, not
+  notarised (`docs/INSTALL-MAC.txt` says how to open it). The render tests run on macOS too. The
+  native FL Studio plugin is not built for macOS yet.

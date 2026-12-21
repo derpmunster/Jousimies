@@ -1,11 +1,12 @@
 name: build
-# Builds and tests Jousimies for Windows on every push, and by hand (Actions > build > Run workflow):
-# the native FL Studio plugin, the VST3 and the standalone app.
+# Builds and tests Jousimies on every push, and by hand (Actions > build > Run workflow):
+#   Windows: the native FL Studio plugin, the VST3 and the standalone app.
+#   macOS (Intel and Apple Silicon in one): the VST3, the Audio Unit and the standalone app.
 # The repository is public, so GitHub's standard runners cost nothing.
-# Download the result from the run's page, under "Artifacts" (Jousimies-<version>-Windows).
-# A tag that starts with "v" (v0.4.0) also publishes that zip as a GitHub Release, with
+# Download the results from the run's page, under "Artifacts" (Jousimies-<version>-Windows, -Mac).
+# A tag that starts with "v" (v0.4.0) also publishes the zips as a GitHub Release, with
 # docs/RELEASE_NOTES.md as its text; a tag with a hyphen (v0.3.9-test) is marked as a pre-release.
-# A release drafted by hand on GitHub's Releases page (which makes the tag) gets the zip added to it.
+# A release drafted by hand on GitHub's Releases page (which makes the tag) gets the zips added to it.
 on:
   push:
   workflow_dispatch:
@@ -77,3 +78,51 @@ jobs:
             renders
             shots
           if-no-files-found: ignore
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G Xcode -DJOUSIMIES_BUILD_FL=OFF "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Render tests
+        run: build/Release/JousimiesRenderTests renders
+      - name: Package
+        run: |
+          v=$(sed -n 's/^project (Jousimies VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          name="Jousimies-$v-Mac"
+          a=build/Jousimies_artefacts/Release
+          mkdir -p "$name/VST3" "$name/AU" "$name/Standalone"
+          cp -R "$a/VST3/Jousimies.vst3" "$name/VST3/"
+          cp -R "$a/AU/Jousimies.component" "$name/AU/"
+          cp -R "$a/Standalone/Jousimies.app" "$name/Standalone/"
+          cp LICENSE.txt "$name/"
+          cp docs/INSTALL-MAC.txt "$name/INSTALL.txt"
+          # Not from the App Store and not notarised: an ad-hoc signature is what lets them run on Apple Silicon.
+          for b in "$name/VST3/Jousimies.vst3" "$name/AU/Jousimies.component" "$name/Standalone/Jousimies.app"; do
+            codesign --force --deep --sign - "$b"
+            codesign --verify --deep --strict "$b"
+          done
+          lipo -info "$name/VST3/Jousimies.vst3/Contents/MacOS/Jousimies" "$name/AU/Jousimies.component/Contents/MacOS/Jousimies" "$name/Standalone/Jousimies.app/Contents/MacOS/Jousimies"
+          ditto -c -k --keepParent "$name" "$name.zip"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.zip
+          compression-level: 0
+      - name: Publish on GitHub (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          # The Windows job may be making the release at this very moment: wait for it rather than make a second one.
+          for i in 1 2 3 4 5 6; do gh release view "$tag" > /dev/null 2>&1 && break; sleep 20; done
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            version="${tag#v}"
+            if [[ "$tag" == *-* ]]; then gh release create "$tag" --verify-tag --title "Jousimies ${version%%-*} (test build)" --notes-file docs/RELEASE_NOTES.md --prerelease || true
+            else                         gh release create "$tag" --verify-tag --title "Jousimies $version" --notes-file docs/RELEASE_NOTES.md --latest || true; fi
+          fi
+          gh release upload "$tag" "$NAME.zip" --clobber

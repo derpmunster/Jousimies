@@ -12,7 +12,7 @@ Freeware analog strings / pads / choir synth: native FL Studio plugin, VST3 and 
 - `tools/make_bowshots.py` writes `Source/DSP/BowshotsLibraryData.h` (1,200 phrases). Phrases are stored by number: only append.
 - `Tests/TestPresets.jbank` holds the 0.3 presets the tests measure on. Leave it alone, so voicing never moves a test.
 - `tools/make_reel.py` + `tools/render_reel.cpp` make the demo reel. The owner approves a reel before it is used anywhere.
-- `docs/` stage notes and INSTALL.txt (ships in the Windows zip).
+- `docs/` stage notes, INSTALL.txt (ships in the Windows zip) and INSTALL-MAC.txt (ships in the Mac zip as INSTALL.txt).
 
 ## Rules that must hold
 - Parameters: only ever ADD new parameters at the END of `createParameterLayout()`. FL Studio stores automation and controller links by parameter position. The same goes for choice lists (vowels, mod sources and destinations) and the `FxParam` enum: new entries at the end only.
@@ -21,7 +21,8 @@ Freeware analog strings / pads / choir synth: native FL Studio plugin, VST3 and 
 - Only MIT / BSD / JUCE-licence-compatible code (fonts: SIL OFL). Keep LICENSE.txt's third-party list current.
 - Look: Jukurit-inspired colours (navy, gold #FFD400, red #ED1D24, white), Lato and Michroma fonts (Resources/Fonts, embedded unchanged), the Sagittarius sign drawn as a path. Never use a team logo or artwork. Palette and fonts live in `Source/Plugin/JousimiesLookAndFeel.h`.
 - The repository is public: no secrets or personal details. Commit as `derpmunster <44649858+derpmunster@users.noreply.github.com>`.
-- Every push builds and tests Windows on GitHub Actions (`.github/workflows/build.yml`); the artifact `Jousimies-<version>-Windows` is what the owner installs.
+- Every push builds and tests Windows and macOS on GitHub Actions (`.github/workflows/build.yml`): artifacts `Jousimies-<version>-Windows` (FL Studio plugin, VST3, standalone) and `Jousimies-<version>-Mac` (VST3, AU, standalone; no FL Studio plugin yet). Every build the owner gets must have Windows, Mac and the standalone app.
+- A new demo reel only when a change makes one worthwhile for the website, not with every build.
 
 ## Quick checks (Linux)
 ```

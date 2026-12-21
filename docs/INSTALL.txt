@@ -1,4 +1,4 @@
-JOUSIMIES 0.4.0 - INSTALLING ON WINDOWS
+JOUSIMIES 0.4.1 - INSTALLING ON WINDOWS
 =======================================
 
 Jousimies is freeware. There is no installer, no activation and no account.

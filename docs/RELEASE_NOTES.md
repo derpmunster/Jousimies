@@ -1,12 +1,19 @@
 Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of the string machines of the 1970s and 80s, crossed with a granular layer and a formant choir. Everything is synthesis, there are no samples. No installer, no activation, no account, and it never goes online.
 
-## Download and install (Windows)
+## Download and install
 
-Download `Jousimies-0.4.0-Windows.zip` below and unzip it. `INSTALL.txt` in the zip has the steps. In short:
+Download `Jousimies-0.4.1-Windows.zip` or `Jousimies-0.4.1-Mac.zip` below and unzip it. `INSTALL.txt` in the zip has the steps. On Windows, in short:
 
 - **FL Studio (recommended there):** copy the folder `FL Studio\Jousimies` into `...\Image-Line\FL Studio <version>\Plugins\Fruity\Generators\`, then scan for plugins. Only this native version gets FL Studio's slide notes and per-note pitch, pan, volume, Mod X and Mod Y.
 - **VST3:** copy `VST3\Jousimies.vst3` to `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** run `Standalone\Jousimies.exe`. It can be played from the computer keyboard.
+
+## New in 0.4.1
+
+- **Choirs sound like voices.** The vowel filter used to behave almost like a plain lowpass, so a choir preset came out as a dark string pad. Its upper formants (where a vowel lives) are now louder and wider and the body under them is held back. All 140 choir presets are revoiced on top of that: the voice layer leads, the string-machine ensemble is turned down on them, and a Morphing choir no longer drifts all the way over to strings. Every preset that uses the choir layer changes a little; the 900 presets are levelled again.
+- **macOS build** (Intel and Apple Silicon): VST3, Audio Unit and the standalone app, in `Jousimies-0.4.1-Mac.zip`. It is the first Mac build and has been tested automatically only. The native FL Studio version is Windows only so far; in FL Studio on a Mac use the VST3.
+- The PRESETS page is easier to read: larger text everywhere, and each preset now takes two lines, its name and tags on the first and its whole description on the second.
+- The window opens larger (90 % of its design size instead of 80 %). It can still be dragged to any size from its corner.
 
 ## New in 0.4.0
 

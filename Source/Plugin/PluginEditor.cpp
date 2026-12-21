@@ -703,7 +703,7 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     setResizeLimits (kDesignWidth / 2, kDesignHeight / 2, kDesignWidth * 2, kDesignHeight * 2);
     if (auto* c = getConstrainer())
         c->setFixedAspectRatio ((double) kDesignWidth / (double) kDesignHeight);
-    setSize (kDesignWidth * 4 / 5, kDesignHeight * 4 / 5);
+    setSize (kDesignWidth * 9 / 10, kDesignHeight * 9 / 10);
 
     startTimerHz (15);
 }

@@ -435,13 +435,16 @@ def pad_pump(s):
 # ---- Choirs ----------------------------------------------------------------------------------
 def choir_base(s, a, b, tone, air, y=None):
     r = s.r
-    s.choir(a, b, y if y is not None else r.u(.86, 1), r.u(.3, .7))
-    s.set(subLevel=r.u(.05, .25), detune=r.u(5, 9), drift=r.u(.55, .9), cutoff=s.cut(tone * .45, tone * .9), resonance=r.u(.03, .08),
-          velSens=r.u(.25, .5), ensMix=r.u(.55, .9), ensRate=r.u(.1, .22), ensDepth=r.u(2.8, 3.8), spread=r.u(.5, .9), saturation=r.u(1.5, 3.5),
-          vowelLfoRate=r.u(.05, .14), vowelLfoDepth=r.u(.3, .8), choirAir=air, choirTone=clamp(tone * 2 ** (s.g["bright"] * .4), 1000, 12000),
-          choirVibrato=r.u(5, 12), atVibrato=r.u(10, 25))
+    # The voice leads: the XY pad sits at the choir end, the source is bright enough for the upper
+    # formants (where a vowel lives), and the ensemble is held back, because its swirl is what
+    # makes anything sound like a string machine.
+    s.choir(a, b, y if y is not None else r.u(.95, 1), r.u(.3, .7))
+    s.set(subLevel=r.u(.0, .12), detune=r.u(7, 12), drift=r.u(.6, .95), cutoff=max(1800.0, s.cut(tone * .7, tone * 1.25)), resonance=r.u(.03, .08),
+          velSens=r.u(.25, .5), ensMix=r.u(.25, .45), ensRate=r.u(.1, .2), ensDepth=r.u(1.6, 2.4), spread=r.u(.5, .9), saturation=r.u(1, 2.5),
+          vowelLfoRate=r.u(.05, .14), vowelLfoDepth=r.u(.3, .8), choirAir=air, choirTone=clamp(tone * 1.4 * 2 ** (s.g["bright"] * .4), 3000, 12000),
+          choirVibrato=r.u(7, 13), atVibrato=r.u(10, 25))
     env(s, s.slow(r.u(.3, .9)), s.slow(r.u(1.4, 3)))
-    fenv(s, r.u(.5, 1.3), s.slow(r.u(.3, .8)), 1.5, r.u(.6, .85))
+    fenv(s, r.u(.4, .9), s.slow(r.u(.3, .8)), 1.5, r.u(.7, .9))
     s.mod(WHEEL, VOWEL, r.u(.35, .6)); s.tips.append("The mod wheel moves the vowel")
 
 def choir_aah(s):
@@ -464,8 +467,8 @@ def choir_boys(s):
     s.nouns = ["Boys Choir", "Angel Choir", "Treble Choir", "Bright Choir", "Soprano Choir", "Seraphim", "Halo Choir"]
 
 def choir_monks(s):
-    r = s.r; choir_base(s, U_, r.pick([O_, MM_, OE_]), r.lg(1400, 2400), r.u(.1, .25), y=r.u(.8, .95))
-    s.set(subLevel=r.u(.35, .55), granMix=r.u(.15, .3), granPitch=r.pick([-12, -24]), grainSize=.5, xyX=r.u(.55, .7), choirVibrato=r.u(2, 5))
+    r = s.r; choir_base(s, U_, r.pick([O_, MM_, OE_]), r.lg(1400, 2400), r.u(.1, .25))
+    s.set(subLevel=r.u(.25, .4), granMix=r.u(.1, .2), granPitch=r.pick([-12, -24]), grainSize=.5, xyX=r.u(.55, .7), choirVibrato=r.u(2, 5))
     env(s, s.slow(r.u(1, 2.2)), s.slow(r.u(2.5, 4.5)))
     s.lowcut(r.u(40, 60)); s.full = True; s.space(1.3, delay=.2)
     s.what = "A deep chant over low grains: hold a low note and let the vowels wander"
@@ -822,6 +825,9 @@ def make_morphing(s):
         if not s.p["choirOn"]:
             a, b = r.pick([(A_, O_), (O_, U_), (E_, A_), (AE_, O_), (A_, MM_), (OE_, A_)])
             s.set(choirOn=1, vowelA=a, vowelB=b, choirAir=r.u(.2, .45), choirTone=r.lg(3500, 8000), vowelLfoDepth=r.u(.3, .7))
+        if s.category == "Choirs":      # a choir stays a choir: the strings only come and go under it
+            s.set(xyY=.8); s.mod(src, XYY, r.u(.15, .2))
+            done.append("strings rise and fall under the choir (the XY pad)"); return True
         s.set(xyY=.5); s.mod(src, XYY, r.u(.38, .5))
         done.append("the XY pad drifts between strings and choir"); return True
     def xy_grains():

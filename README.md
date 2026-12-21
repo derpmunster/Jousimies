@@ -6,7 +6,7 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 
 > *Jousi* is Finnish for "bow", and a *jousimies* is an archer.
 
-Status: **version 0.4.0**. All three engines, the trance gate, the FX suite and Bowshots
+Status: **version 0.4.1**. All three engines, the trance gate, the FX suite and Bowshots
 work; 900 factory presets with a browser, 1,200 Bowshots phrases, a wide window with drawn
 envelopes and a Strings panel. See [docs/V04_NOTES.md](docs/V04_NOTES.md) for what changed
 since 0.3.1, and [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
@@ -16,7 +16,7 @@ since 0.3.1, and [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
 |---|---|---|
 | 1 | Engine A (VA strings), triple BBD ensemble, per-note voices / MPE, master bus | done |
 | 2 | Granular pad send, formant choir, LFOs, mod matrix, XY pad, trance gate, FX suite, Bowshots | done |
-| 3 | FL Studio native build (Windows: done, built on GitHub), VST3 Note Expression, macOS, installers, About page | in progress |
+| 3 | FL Studio native build (Windows: done, built on GitHub), macOS VST3 / AU / standalone (built on GitHub since 0.4.1), VST3 Note Expression, FL Studio native on macOS, installers, About page | in progress |
 
 ## Signal flow
 

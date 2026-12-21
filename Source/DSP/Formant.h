@@ -26,7 +26,9 @@
     Formant data: classic tenor / alto tables (as published in the Csound
     manual's formant appendix) for A E I O U; the other five are approximate.
     The first formant is three times as wide as the tables say (evenness from
-    note to note), the upper ones 1.1 times (they carry the vowel's character).
+    note to note), the upper ones 1.6 times, and lifted by what the
+    saws that feed them lose above the first formant, so the vowel is what is
+    heard (0.4.1).
   ==============================================================================
 */
 #pragma once
@@ -211,25 +213,32 @@ public:
     // above the first formant all but vanished ("choirs are much quieter than other sounds").
     // A real voice passes everything under its first formant, so the same goes here: a lowpass
     // "body" a little above the first formant sits under the formant peaks.
-    static constexpr float kBodyLevel  = 0.6f;
-    static constexpr float kBodyReach  = 2.0f;
+    // 0.4.1: the body was so strong (0.6, reaching to twice the first formant) that it filled the
+    // gap between the first and second formant, and the upper formants sat 25 dB and more under
+    // it: a choir preset sounded like a dark string pad. The body now stops just above the first
+    // formant and the upper formants are lifted and wider, so the vowel is what is heard.
+    static constexpr float kBodyLevel  = 0.35f;
+    static constexpr float kBodyReach  = 1.3f;
     static constexpr float kTopReach   = 1.4f;
     static constexpr float kTopLimitHz = 2500.0f;
     static constexpr float kTopSeconds = 0.05f;
     // The first formant is wider than the tables say (evenness from note to note); the upper
-    // ones are narrower than in 0.3.1 (x1.4), which is where a vowel's character sits.
+    // ones carry the vowel's character.
     static constexpr float kFirstWidth = 3.0f;
-    static constexpr float kBandwidth  = 1.1f;
+    static constexpr float kBandwidth  = 1.6f;
+    static constexpr float kUpperLiftMaxDb = 8.0f;    // on the second formant and up
+    static constexpr float kUpperLiftSlope = 0.5f;    // half of what the saws lose
     static constexpr float kOutputGain = 1.15f;
     // The choir's level against the strings, and each vowel's own trim: measured with chords in
     // three registers so that every vowel sits about 1.5 dB above the strings (RenderTests 9b).
-    static constexpr float kVowelTrimDb[kNumVowels] = { 0.9f, -0.7f, 0.0f, -0.2f, 0.1f, 1.4f, -0.3f, -0.2f, -0.4f, -0.4f };
+    static constexpr float kVowelTrimDb[kNumVowels] = { 4.0f, -0.1f, 0.7f, 0.9f, 0.9f, 5.2f, 0.65f, 0.4f, 1.3f, 0.1f };
 
 private:
     using Bank = std::array<std::array<SvfBandpass, 5>, 2>;
 
     void tune (const FormantSet& a, const FormantSet& b, float t, Bank& bank, std::array<float, 5>& gains) noexcept
     {
+        float firstHz = 500.0f;
         for (int f = 0; f < 5; ++f)
         {
             const float hz = std::exp2 (std::log2 (a.freq[f]) * (1.0f - t) + std::log2 (b.freq[f]) * t);
@@ -237,7 +246,12 @@ private:
             const float bw = (a.bw[f] * (1.0f - t) + b.bw[f] * t) * (f == 0 ? kFirstWidth : kBandwidth);
             for (auto& ch : bank)
                 ch[(size_t) f].set (sr, hz, hz / bw);
-            gains[(size_t) f] = dbToGain (db);
+            // The tables give each formant's level in the voice itself. The saws that feed the bank
+            // already fall by 6 dB per octave, so without this the upper formants came out that
+            // much too quiet, twice over; each one gets back what the source lost above the first.
+            if (f == 0) firstHz = hz;
+            const float lift = f == 0 ? 0.0f : std::min (kUpperLiftMaxDb, kUpperLiftSlope * 20.0f * std::log10 (hz / firstHz));
+            gains[(size_t) f] = dbToGain (db + lift);
         }
     }
 
