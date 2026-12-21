@@ -84,9 +84,9 @@ struct ConsonantShape
 
 inline constexpr ConsonantShape kConsonants[kNumConsonants] = {
     { 0.0f,   0.0f, 1.0f, 0.0f, 1000.0f, 1.0f, 0.0f, 0.0f, 0.0f,   { 0, 0, 0 },          0.0f, 0.03f  },   // none
-    { 0.028f, 0.5f, 0.12f, 0.2f, 3300.0f, 1.0f, 0.0f, 0.0f, 0.0f,   { 190, 1750, 2700 },  0.75f, 0.022f },  // D
-    { 0.028f, 0.5f, 0.12f, 0.16f,  900.0f, 0.8f, 0.0f, 0.0f, 0.0f,   { 190,  850, 2200 },  0.8f, 0.02f  },   // B
-    { 0.03f,  0.5f, 0.12f, 0.2f, 2000.0f, 1.6f, 0.0f, 0.0f, 0.0f,   { 190, 2100, 2350 },  0.7f, 0.028f },   // G
+    { 0.03f, 0.35f, 0.12f, 0.1f, 3000.0f, 0.9f, 0.0f, 0.0f, 0.0f,   { 190, 1750, 2700 },  0.75f, 0.022f },  // D
+    { 0.03f, 0.35f, 0.12f, 0.08f,  900.0f, 0.8f, 0.0f, 0.0f, 0.0f,   { 190,  850, 2200 },  0.8f, 0.02f  },   // B
+    { 0.032f, 0.35f, 0.12f, 0.1f, 2000.0f, 1.4f, 0.0f, 0.0f, 0.0f,   { 190, 2100, 2350 },  0.7f, 0.028f },   // G
     { 0.006f, 0.0f, 0.0f, 0.7f, 4000.0f, 1.0f, 0.0f, 0.0f, 0.05f,  { 250, 1750, 2700 },  0.6f, 0.022f },   // T
     { 0.006f, 0.0f, 0.0f, 0.7f, 2100.0f, 1.8f, 0.0f, 0.0f, 0.06f,  { 250, 2100, 2350 },  0.6f, 0.028f },   // K
     { 0.006f, 0.0f, 0.0f, 0.5f,  900.0f, 0.8f, 0.0f, 0.0f, 0.045f, { 250,  850, 2200 },  0.6f, 0.02f  },   // P
@@ -182,7 +182,7 @@ public:
             for (auto& f : s.throat) f.reset();
             s.tilt = s.tilt2 = 0.0f; s.onset = 0.0f; s.ampNow = 0.0f;
         }
-        presenceLow[0] = presenceLow[1] = 0.0f;
+        presenceLow[0] = presenceLow[1] = humLow[0] = humLow[1] = 0.0f;
         mouthNoise.reset();
         topA.reset(); topB.reset();
         mouthGain = 1.0f;
@@ -252,15 +252,17 @@ public:
             if (inHold)                { voiceTarget = mix (1.0f, con.voiceInHold, strength); mouthTarget = mix (1.0f, con.holdGain, strength);
                                          breathBoost = con.breathInHold * strength; hissTarget = con.hiss * strength; }
             else if (opened < asp)     { voiceTarget = clampf (opened / asp - 0.5f, 0.0f, 1.0f) * 2.0f; breathBoost = (1.0f - opened / asp) * strength; }
+            // B D G: as the mouth opens, a puff of breath comes out with the voice
+            else if (con.burst > 0.0f && opened < 0.2f) breathBoost = 0.45f * strength * std::exp (-opened / 0.04f);
             // the burst: at the moment the mouth opens
             if (opened >= 0.0f && before - hold < 0.0f) burstTarget = con.burst * strength;
             mouthNoise.set (sr, con.noiseHz, con.noiseQ);
         }
         if (before <= 0.0f) { voiceGain = voiceTarget; mouthGain = mouthTarget; }   // a note starts where its consonant has it
-        voiceGain += (voiceTarget - voiceGain) * (1.0f - std::exp (-dt / 0.006f));
-        const float mouthStep  = ((mouthTarget - mouthGain) * (1.0f - std::exp (-dt / 0.004f))) / (float) n;
+        voiceGain += (voiceTarget - voiceGain) * (1.0f - std::exp (-dt / 0.011f));
+        const float mouthStep  = ((mouthTarget - mouthGain) * (1.0f - std::exp (-dt / 0.008f))) / (float) n;
         // Burst and hiss fade in over a millisecond or two: nothing in a mouth starts at full level.
-        const float burstDecay = std::exp (-1.0f / (0.011f * sr)), noiseRise = 1.0f - std::exp (-1.0f / (0.0015f * sr));
+        const float burstDecay = std::exp (-1.0f / (0.011f * sr)), noiseRise = 1.0f - std::exp (-1.0f / (0.003f * sr));
 
         // ---- Letting go: as a note dies away the folds open and some breath escapes -----
         const float falling = level < lastLevel - 1.0e-5f && level < 0.6f ? 1.0f : 0.0f;
@@ -278,6 +280,7 @@ public:
         // A trained voice carries: more of what lies above 1 kHz than speech has, and more with effort.
         const float presence  = 0.8f + 3.2f * effort;
         const float presenceA = 1.0f - std::exp (-kTwoPi * 1000.0f / sr);
+        const float humA      = 1.0f - std::exp (-kTwoPi * 240.0f / sr);
 
         // ---- Who sings ------------------------------------------------------------------
         // A man's throat is longer than a woman's (all formants lower), and his folds close for
@@ -328,7 +331,7 @@ public:
             const float entryAt = s.entry * human * 0.055f;
             const float since   = seconds - entryAt;
             const float cents   = (count > 1 ? s.tuning * human * 11.0f : 0.0f)
-                                + drift * (3.0f + human * 9.0f)
+                                + drift * (5.0f + human * 12.0f)
                                 + vibrato
                                 - s.scoop * human * 45.0f * std::exp (-std::max (0.0f, since) / 0.06f);
             inc[i] = std::min (0.45f, f0 * std::exp2 (cents * (1.0f / 1200.0f)) / sr);
@@ -342,7 +345,8 @@ public:
 
             const float onsetTarget = since >= 0.0f ? 1.0f : 0.0f;
             s.onset += (onsetTarget - s.onset) * (1.0f - std::exp (-dt / (strength > 0.0f ? 0.008f : 0.012f + 0.03f * (1.0f - effort))));
-            const float ampTarget = s.level * s.onset * voiceGain * (1.0f + 0.07f * moved);
+            // Nobody holds a note at one loudness: every singer swells and fades a little, all the time.
+            const float ampTarget = s.level * s.onset * voiceGain * (1.0f + 0.07f * moved) * (1.0f + 0.3f * mouth) * (1.0f - 0.2f * drift);
             ampStep[i] = (ampTarget - s.ampNow) / (float) n;
 
             // Where the singer stands.
@@ -374,7 +378,9 @@ public:
 
         // More voices do not make the note louder, and neither does a higher note (more pulses a second).
         const float norm = kLevel * evenOut / std::sqrt ((float) count) * std::pow (std::max (40.0f, f0) * (1.0f / 220.0f), -0.45f);
-        const float breathNow  = breath * (0.045f + 0.1f * (1.0f - effort)) * (1.0f + 2.5f * std::exp (-seconds / 0.09f)) + 0.5f * breathBoost;
+        // Breath is mostly a thing of the start of a note: the air comes first and thins out to a
+        // trace once the folds have settled (held at full, a voice turns into a flute).
+        const float breathNow  = breath * (0.3f + 0.5f * (1.0f - effort)) * (kBreathHeld + kBreathStart * std::exp (-seconds / kBreathSeconds)) + 0.5f * breathBoost;
         const float jitterNow  = 0.0035f + 0.006f * (1.0f - effort) + 0.003f * human;   // of a cycle's length
         const float shimmerNow = 0.03f + 0.05f * (1.0f - effort);
         // The top of the voice: what a throat lets through above its fifth formant, and the air up there.
@@ -422,7 +428,7 @@ public:
                 // Breath: through the same throat, in step with the folds.
                 const float air = rng.nextBipolar() * (0.3f + 0.7f * flow) * breathNow * breathOf[i];
                 float v = (s.tilt2 * s.ampNow + air) * lev * norm + 1.0e-18f;
-                top += v;
+                top += v + 5.0f * air * lev * norm;   // breath is mostly heard high up
                 for (auto& f : s.throat) v = f.process (v);
                 left  += v * pan[i][0];
                 right += v * pan[i][1];
@@ -432,6 +438,11 @@ public:
             presenceLow[1] += presenceA * (right - presenceLow[1]);
             left  += presence * (left - presenceLow[0]);
             right += presence * (right - presenceLow[1]);
+            // Less of the steady hum under the first formant, which a room never carries like this.
+            humLow[0] += humA * (left - humLow[0]);
+            humLow[1] += humA * (right - humLow[1]);
+            left  -= kHumCut * humLow[0];
+            right -= kHumCut * humLow[1];
 
             // The mouth: nearly shut during a consonant's hold; its burst and hiss do not pass the throat.
             mouthGain += mouthStep;
@@ -452,6 +463,8 @@ public:
     static constexpr float kFirstWidth = 1.6f;
     static constexpr float kEvenOut = 0.9f;
     static constexpr float kTop = 0.05f;
+    static constexpr float kHumCut = 0.4f;
+    static constexpr float kBreathHeld = 0.22f, kBreathStart = 0.75f, kBreathSeconds = 0.3f;
     // What is left between the vowels after that, measured with chords in four registers: every
     // vowel sits about 1.5 dB above the string engine, like the classic choir.
     static constexpr float kVowelTrimDb[kNumVowels] = { 1.4f, 4.3f, 5.1f, 3.8f, 4.3f, 1.4f, 4.1f, 4.9f, 2.4f, 5.0f };
@@ -527,7 +540,7 @@ private:
     int block = 0;
     Random rng;
     std::array<Singer, kMaxSingers> singers;
-    float presenceLow[2] = { 0.0f, 0.0f };
+    float presenceLow[2] = { 0.0f, 0.0f }, humLow[2] = { 0.0f, 0.0f };
     SvfBandpass mouthNoise, topA, topB;
     float voiceGain = 1.0f, mouthGain = 1.0f, burstLevel = 0.0f, burstTarget = 0.0f, hissLevel = 0.0f;
 };
