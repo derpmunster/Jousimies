@@ -662,7 +662,7 @@ public:
     explicit VoicePicture (APVTS& s) : state (s)
     {
         setTooltip ("The singers' throats: the humps are the formants of the vowel (Vowel A, Vowel B and Vowel Morph in the Choir panel), and Size moves them all");
-        for (auto* id : { ParamIDs::vowelA, ParamIDs::vowelB, ParamIDs::vowelMorph, ParamIDs::voiceSize, ParamIDs::voiceSingers, ParamIDs::choirEngine, ParamIDs::voiceConsonant, ParamIDs::voiceGender })
+        for (auto* id : { ParamIDs::vowelA, ParamIDs::vowelB, ParamIDs::vowelMorph, ParamIDs::voiceSize, ParamIDs::voiceSingers, ParamIDs::choirEngine, ParamIDs::voiceConsonant, ParamIDs::voiceGender, ParamIDs::voiceMouth })
             watched.push_back (state.getParameter (id));
     }
 
@@ -801,6 +801,7 @@ StringsPanel::StringsPanel (JousimiesProcessor& p) : state (p.getState())
         { ParamIDs::voiceBreath,  "Breath",   "Air in the voice, and a little more of it at the start of every note" },
         { ParamIDs::voiceHuman,   "Human",    "How loose the group is: tuning between the singers, who comes in early or late, and the scoop up into a note" },
         { ParamIDs::voiceSize,    "Size",     "The size of the singers' throats: large and dark, men, mixed, women, children. The voices also change by themselves along the keyboard" },
+        { ParamIDs::voiceMouth,   "Mouth",    "How far the mouths are open: nearly closed and covered, natural, or wide open, louder and clearer. Every note also opens and closes the mouth a little by itself" },
         { ParamIDs::voiceConStrength, "Strength", "How hard the consonant chosen under \"Starts with\" is spoken" } };
     for (auto& [id, name, tip] : voiceControls)
     {
@@ -859,8 +860,10 @@ void StringsPanel::resized()
     {
         const juce::Rectangle<int> cell (knobArea.getX() + (int) (i % 3) * w, knobArea.getY() + (int) (i / 3) * rowH, w, rowH);
         knobs[i]->setBounds (cell);
-        voiceKnobs[i]->setBounds (cell);
     }
+    const int vw = knobArea.getWidth() / 4;   // seven Voices controls: four and three
+    for (size_t i = 0; i < voiceKnobs.size(); ++i)
+        voiceKnobs[i]->setBounds (knobArea.getX() + (int) (i % 4) * vw + (i >= 4 ? vw / 2 : 0), knobArea.getY() + (int) (i / 4) * rowH, vw, rowH);
 }
 
 void StringsPanel::timerCallback()

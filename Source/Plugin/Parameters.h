@@ -142,6 +142,7 @@ namespace ParamIDs
     inline constexpr auto voiceConsonant   = "voiceConsonant";
     inline constexpr auto voiceConStrength = "voiceConStrength";
     inline constexpr auto voiceGender  = "voiceGender";
+    inline constexpr auto voiceMouth   = "voiceMouth";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -171,7 +172,7 @@ private:
                        *choirOn, *vowelA, *vowelB, *vowelMorph, *vowelLfoRate, *vowelLfoDepth, *choirAir,
                        *choirTone, *choirVibrato, *xyX, *xyY, *modEnvA, *modEnvD, *modEnvS, *modEnvR,
                        *vowelEnvSrc, *vowelEnvAmt, *strSection, *strBow, *strBody, *strBright, *strSize, *strVibrato,
-                       *choirEngine, *voiceSingers, *voiceEffort, *voiceBreath, *voiceHuman, *voiceSize, *voiceConsonant, *voiceConStrength, *voiceGender;
+                       *choirEngine, *voiceSingers, *voiceEffort, *voiceBreath, *voiceHuman, *voiceSize, *voiceConsonant, *voiceConStrength, *voiceGender, *voiceMouth;
     std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};
     std::array<std::atomic<float>*, 2> lfoShape {}, lfoRate {}, lfoSync {}, lfoDiv {};
     std::array<std::atomic<float>*, dsp::kNumModSlots> modSrc {}, modDst {}, modAmt {};

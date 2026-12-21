@@ -51,6 +51,7 @@ struct VoicesParams
     float vibratoDelay = 0.3f;
     int   consonant    = 0;       // Consonant: what a note starts with (0 = nothing)
     int   gender       = 0;       // VoiceGender: who sings
+    float mouth        = 0.5f;    // 0 nearly closed, lips rounded .. 0.5 as the vowel has it .. 1 wide open
     float consonantStrength = 0.7f;
 };
 
@@ -268,6 +269,15 @@ public:
         const float falling = level < lastLevel - 1.0e-5f && level < 0.6f ? 1.0f : 0.0f;
         letGo += (falling - letGo) * (1.0f - std::exp (-dt / 0.03f));
 
+        // ---- The mouth ---------------------------------------------------------------
+        // How far the jaw is open. A wider mouth raises the first formant, lets more of the top
+        // out and is louder; a nearly closed one with rounded lips lowers the formants and covers
+        // the voice. It also moves on its own: it opens over the first moments of a note and
+        // closes again as the note is let go.
+        const float opening = strength > 0.0f ? 0.0f : std::exp (-seconds / (0.035f + 0.06f * (1.0f - effort)));
+        const float mouthOpen = clampf ((clampf (p.mouth, 0.0f, 1.0f) - 0.5f) * 2.0f - 0.55f * opening - 0.5f * letGo, -1.0f, 1.0f);
+        const float mouthLoud = 1.0f + 0.12f * mouthOpen;
+
         // ---- The folds ---------------------------------------------------------------
         // Effort: soft singing keeps the folds open for most of the cycle and closes them gently
         // (few overtones); pressed singing closes them fast and for longer.
@@ -278,7 +288,7 @@ public:
         const float roundHz = tiltHz * (1.6f + 3.0f * effort * effort);
         const float roundA  = 1.0f - std::exp (-kTwoPi * std::min (roundHz, sr * 0.45f) / sr);
         // A trained voice carries: more of what lies above 1 kHz than speech has, and more with effort.
-        const float presence  = 0.8f + 3.2f * effort;
+        const float presence  = (0.8f + 3.2f * effort) * (1.0f + 0.3f * mouthOpen);
         const float presenceA = 1.0f - std::exp (-kTwoPi * 1000.0f / sr);
         const float humA      = 1.0f - std::exp (-kTwoPi * 240.0f / sr);
 
@@ -307,7 +317,7 @@ public:
         // ---- The vowel, and how loud this note will come out of it --------------------------
         Shape mean;
         shape (mean, p, t, clampf (womanlyMean + size * 0.5f, 0.0f, 1.0f),
-               scale * (fixedGender ? std::exp2 ((womanlyMean - 0.5f) * 0.16f) : 1.0f), f0, effort, con, pull);
+               scale * (fixedGender ? std::exp2 ((womanlyMean - 0.5f) * 0.16f) : 1.0f), f0, effort, con, pull, mouthOpen);
         const float evenOut = evenGain (mean, f0, tiltHz, roundHz)
                             * dbToGain (mix (kVowelTrimDb[std::clamp ((int) p.vowelA, 0, kNumVowels - 1)], kVowelTrimDb[std::clamp ((int) p.vowelB, 0, kNumVowels - 1)], t));
 
@@ -357,11 +367,11 @@ public:
 
             // This singer's throat: retuned every few blocks, the singers in turn (a mouth moves
             // slowly; a consonant needs it faster).
-            if (block < 2 || strength > 0.0f || ((block + i) & 3) == 0)
+            if (block < 2 || strength > 0.0f || opening > 0.02f || letGo > 0.02f || ((block + i) & 3) == 0)
             {
                 Shape own;
                 shape (own, p, t, clampf (woman + size * 0.5f, 0.0f, 1.0f),
-                       scale * s.throatSize * (fixedGender ? std::exp2 ((woman - 0.5f) * 0.16f) : 1.0f), f0, effort, con, pull);
+                       scale * s.throatSize * (fixedGender ? std::exp2 ((woman - 0.5f) * 0.16f) : 1.0f), f0, effort, con, pull, mouthOpen);
                 for (int f = 0; f < 5; ++f)
                 {
                     // Nobody holds a vowel still: the jaw and tongue drift, and move a little with the vibrato.
@@ -377,7 +387,7 @@ public:
         ++block;
 
         // More voices do not make the note louder, and neither does a higher note (more pulses a second).
-        const float norm = kLevel * evenOut / std::sqrt ((float) count) * std::pow (std::max (40.0f, f0) * (1.0f / 220.0f), -0.45f);
+        const float norm = kLevel * mouthLoud * evenOut / std::sqrt ((float) count) * std::pow (std::max (40.0f, f0) * (1.0f / 220.0f), -0.45f);
         // Breath is mostly a thing of the start of a note: the air comes first and thins out to a
         // trace once the folds have settled (held at full, a voice turns into a flute).
         const float breathNow  = breath * (0.3f + 0.5f * (1.0f - effort)) * (kBreathHeld + kBreathStart * std::exp (-seconds / kBreathSeconds)) + 0.5f * breathBoost;
@@ -464,7 +474,9 @@ public:
     static constexpr float kEvenOut = 0.9f;
     static constexpr float kTop = 0.05f;
     static constexpr float kHumCut = 0.4f;
-    static constexpr float kBreathHeld = 0.22f, kBreathStart = 0.75f, kBreathSeconds = 0.3f;
+    static constexpr float kMouthUp[5]   = { 0.24f, 0.07f, 0.03f, 0.02f, 0.02f };   // octaves at wide open
+    static constexpr float kMouthDown[5] = { 0.2f, 0.26f, 0.1f, 0.06f, 0.05f };    // octaves at nearly closed
+    static constexpr float kBreathHeld = 0.15f, kBreathStart = 0.38f, kBreathSeconds = 0.55f;
     // What is left between the vowels after that, measured with chords in four registers: every
     // vowel sits about 1.5 dB above the string engine, like the classic choir.
     static constexpr float kVowelTrimDb[kNumVowels] = { 1.4f, 4.3f, 5.1f, 3.8f, 4.3f, 1.4f, 4.1f, 4.9f, 2.4f, 5.0f };
@@ -485,7 +497,7 @@ private:
 
     /** A throat's five formants: the vowel between A and B, the voice between tenor and alto, scaled. */
     static void shape (Shape& out, const VoicesParams& p, float t, float registerNow, float scale, float f0,
-                       float effort, const ConsonantShape& con, float pull) noexcept
+                       float effort, const ConsonantShape& con, float pull, float mouthOpen) noexcept
     {
         const int a = std::clamp ((int) p.vowelA, 0, kNumVowels - 1), b = std::clamp ((int) p.vowelB, 0, kNumVowels - 1);
         const auto& ta = FormantTables::tenor[a]; const auto& tb = FormantTables::tenor[b];
@@ -497,6 +509,10 @@ private:
             // vowels it is the same, and it saves ten logarithms per singer and block)
             float hz = mix (mix (ta.freq[f], tb.freq[f], t), mix (aa.freq[f], ab.freq[f], t), registerNow) * scale;
             float bw = mix (mix (ta.bw[f],   tb.bw[f],   t), mix (aa.bw[f],   ab.bw[f],   t), registerNow);
+            // The mouth: opening it raises the first formant most; closing it and rounding the lips
+            // lowers them all, the second most of all.
+            hz *= mouthOpen >= 0.0f ? std::exp2 (mouthOpen * kMouthUp[f]) : std::exp2 (mouthOpen * kMouthDown[f]);
+            bw *= 1.0f + 0.25f * mouthOpen;
             if (f < 3 && pull > 0.0f && con.locus[f] > 0.0f)   // on the way from the consonant to the vowel
                 hz *= std::pow (con.locus[f] * scale / hz, pull);
             if (f == 0)

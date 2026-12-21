@@ -80,6 +80,7 @@ struct LayerParams
     int   voiceConsonant   = 0;       // see Consonant in Voices.h
     float voiceConsonantStrength = 0.7f;
     int   voiceGender      = 0;       // see VoiceGender in Voices.h
+    float voiceMouth       = 0.5f;    // 0 closed .. 1 wide open
 
     // XY pad
     float xyX = 0.5f;   // 0 = ensemble, 1 = granular
@@ -145,7 +146,7 @@ public:
         for (auto* s : { &sCutoff, &sRes, &sSaw, &sSub, &sDetune, &sDrift, &sFenv, &sOutGain,
                          &sStrings, &sChoir, &sGranSend, &sAir, &sMorph, &sChoirTone,
                          &sSection, &sBow, &sBody, &sSize, &sBright, &sStringVib,
-                         &sVoiceBreath, &sVoiceSize, &sVoiceEffort })
+                         &sVoiceBreath, &sVoiceSize, &sVoiceEffort, &sVoiceMouth })
             s->prepare (controlRate, 0.03f);
 
         choirTone[0] = choirTone[1] = 0.0f;
@@ -455,7 +456,7 @@ public:
             VoicesParams vp;
             vp.singers = L.voiceSingers;          vp.human = L.voiceHuman;
             vp.breath  = sVoiceBreath.next();     vp.size  = sVoiceSize.next();     vp.effort = sVoiceEffort.next();
-            vp.consonant = L.voiceConsonant;      vp.consonantStrength = L.voiceConsonantStrength;   vp.gender = L.voiceGender;
+            vp.consonant = L.voiceConsonant;      vp.consonantStrength = L.voiceConsonantStrength;   vp.gender = L.voiceGender;   vp.mouth = sVoiceMouth.next();
             vp.vowelA  = L.vowelA;                vp.vowelB = L.vowelB;             vp.morph  = morphNow;
             vp.vibratoCents = expr.choirVibratoCents;   vp.vibratoRateHz = expr.choirVibratoRateHz;   vp.vibratoDelay = expr.choirVibratoDelay;
 
@@ -681,7 +682,7 @@ private:
             { &sAir, L.choirAir }, { &sMorph, L.vowelMorph }, { &sChoirTone, L.choirToneHz },
             { &sSection, a.section }, { &sBow, a.bow }, { &sBody, targets.strings.body }, { &sSize, targets.strings.size },
             { &sBright, targets.strings.brightness }, { &sStringVib, targets.expression.stringVibratoCents },
-            { &sVoiceBreath, L.voiceBreath }, { &sVoiceSize, L.voiceSize }, { &sVoiceEffort, L.voiceEffort }
+            { &sVoiceBreath, L.voiceBreath }, { &sVoiceSize, L.voiceSize }, { &sVoiceEffort, L.voiceEffort }, { &sVoiceMouth, L.voiceMouth }
         };
 
         for (auto& [s, v] : pairs)
@@ -739,7 +740,7 @@ private:
     LinearSmoother sCutoff, sRes, sSaw, sSub, sDetune, sDrift, sFenv, sOutGain,
                    sStrings, sChoir, sGranSend, sAir, sMorph, sChoirTone,
                    sSection, sBow, sBody, sSize, sBright, sStringVib,
-                   sVoiceBreath, sVoiceSize, sVoiceEffort;
+                   sVoiceBreath, sVoiceSize, sVoiceEffort, sVoiceMouth;
 };
 
 } // namespace jousimies::dsp
