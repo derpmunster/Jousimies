@@ -210,6 +210,92 @@ void ChoiceBox::paint (juce::Graphics& g)
 }
 
 //==============================================================================
+PhrasePicker::PhrasePicker (APVTS& s)
+    : state (s), param (*s.getParameter (ParamIDs::bowPhrase)),
+      attachment (param, [this] (float v) { current = juce::jlimit (0, dsp::kNumBowPhrases - 1, juce::roundToInt (v)); repaint(); })
+{
+    attachment.sendInitialUpdate();
+    setTooltip ("The Bowshots phrase. Click the name for the whole library by genre and role, the arrows for the one before and after. "
+                "The BOWSHOTS page has the browser with search");
+}
+
+void PhrasePicker::paint (juce::Graphics& g)
+{
+    g.setColour (Colours::text.withAlpha (0.8f));
+    g.setFont (captionFont (11.0f));
+    g.drawText ("PHRASE", getLocalBounds().removeFromTop (15), juce::Justification::centredLeft);
+
+    auto r = box().toFloat().reduced (0.5f);
+    g.setColour (Colours::background);
+    g.fillRoundedRectangle (r, 3.0f);
+    g.setColour (Colours::panelEdge);
+    g.drawRoundedRectangle (r, 3.0f, 1.0f);
+
+    auto b = box();
+    auto left = b.removeFromLeft (20).toFloat(), right = b.removeFromRight (20).toFloat();
+    juce::Path arrows;
+    arrows.addTriangle (left.getCentreX() + 3.0f, left.getCentreY() - 5.0f, left.getCentreX() + 3.0f, left.getCentreY() + 5.0f, left.getCentreX() - 3.5f, left.getCentreY());
+    arrows.addTriangle (right.getCentreX() - 3.0f, right.getCentreY() - 5.0f, right.getCentreX() - 3.0f, right.getCentreY() + 5.0f, right.getCentreX() + 3.5f, right.getCentreY());
+    g.setColour (Colours::gold);
+    g.fillPath (arrows);
+
+    const auto& info = dsp::kBowPhrases[current];
+    g.setColour (Colours::text);
+    g.setFont (Fonts::text (12.5f));
+    g.drawText (info.name, b, juce::Justification::centred);
+}
+
+void PhrasePicker::step (int delta)
+{
+    setParameterValue (state, ParamIDs::bowPhrase, (float) ((current + delta + dsp::kNumBowPhrases) % dsp::kNumBowPhrases));
+}
+
+void PhrasePicker::mouseDown (const juce::MouseEvent& e)
+{
+    if (e.mods.isPopupMenu())                 { showParameterMenu (*this, param); return; }
+    if (! box().contains (e.getPosition()))   return;
+    if (e.x < 20)                             step (-1);
+    else if (e.x >= getWidth() - 20)          step (1);
+    else                                      showMenu();
+}
+
+void PhrasePicker::mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
+{
+    if (std::abs (wheel.deltaY) > 0.0f) step (wheel.deltaY > 0.0f ? -1 : 1);
+}
+
+void PhrasePicker::showMenu()
+{
+    juce::PopupMenu menu;
+    for (int genre = 0; genre < dsp::kBowGenres; ++genre)
+    {
+        juce::PopupMenu byGenre;
+        bool genreTicked = false;
+        for (int role = 0; role < dsp::kBowRoles; ++role)
+        {
+            juce::PopupMenu byRole;
+            bool roleTicked = false;
+            for (int i = 0; i < dsp::kNumBowPhrases; ++i)
+            {
+                const auto& info = dsp::kBowPhrases[i];
+                if (info.genre != genre || info.role != role) continue;
+                byRole.addItem (i + 1, juce::String (info.name) + "    " + dsp::kBowMoodNames[info.mood], true, i == current);
+                roleTicked = roleTicked || i == current;
+            }
+            byGenre.addSubMenu (dsp::kBowRoleNames[role], byRole, true, nullptr, roleTicked);
+            genreTicked = genreTicked || roleTicked;
+        }
+        menu.addSubMenu (dsp::kBowGenreNames[genre], byGenre, true, nullptr, genreTicked);
+    }
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withTargetScreenArea (localAreaToGlobal (box())),
+                        [safe = juce::Component::SafePointer<PhrasePicker> (this)] (int id)
+                        {
+                            if (id > 0 && safe != nullptr)
+                                setParameterValue (safe->state, ParamIDs::bowPhrase, (float) (id - 1));
+                        });
+}
+
+//==============================================================================
 Toggle::Toggle (APVTS& state, const juce::String& paramID, const juce::String& captionText)
 {
     button.setButtonText (captionText);
@@ -555,7 +641,7 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     auto& bowHoldToggle = bowPanel->add<Toggle> (state, bowLatch, "HOLD");
     rows[bowPanel].push_back (&bowOnToggle);
     rows[bowPanel].push_back (&bowHoldToggle);
-    rows[bowPanel].push_back (&bowPanel->add<ChoiceBox> (state, bowPhrase, "Phrase"));
+    rows[bowPanel].push_back (&bowPanel->add<PhrasePicker> (state));
     rows[bowPanel].push_back (&bowPanel->add<ChoiceBox> (state, bowRate, "Speed"));
     knobs (*bowPanel, { { bowSwell, "Swell" }, { bowLegato, "Length" }, { bowOctave, "Octave" } });
     // On: a key you hold plays the phrase. Play / Pause / Stop for trying a phrase out are on the BOWSHOTS page.

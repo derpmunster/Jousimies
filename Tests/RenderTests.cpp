@@ -840,6 +840,59 @@ int main (int argc, char** argv)
         }
     }
 
+    std::printf ("\n12b) Bowshots library: every phrase, as written and with Flair\n");
+    {
+        int perGenre[kBowGenres] = {}, perRole[kBowRoles] = {}, perMood[kBowMoods] = {};
+        int bad = 0, lowest = 127, highest = 0, most = 0, overlapping = 0;
+        long notes = 0;
+        std::set<std::string> names;
+        static BowNote pass[kBowMost];
+        for (int i = 0; i < kNumBowPhrases; ++i)
+        {
+            const auto& info = kBowPhrases[i];
+            ++perGenre[info.genre]; ++perRole[info.role]; ++perMood[info.mood];
+            names.insert (info.name);
+            notes += info.numNotes;
+            for (int flair = 0; flair < 2; ++flair)
+                for (long p = 0; p < (flair ? 4 : 1); ++p)
+                {
+                    BowSettings s; s.on = 1; s.phrase = i; s.flair = flair; s.seed = 7 + i;
+                    const int n = buildBowPass (s, p, pass, kBowMost);
+                    const double beats = bowPassBeats (s);
+                    bool ok = n > 0 && n < kBowMost && beats >= 4.0;
+                    for (int k = 0; k < n && ok; ++k)
+                    {
+                        ok = pass[k].at >= 0.0f && pass[k].at < beats + 0.5 && pass[k].len > 0.0f && pass[k].vel > 0.0f && pass[k].vel <= 1.0f;
+                        for (int rootPc : { 9, 8 })   // the lowest and the highest key a phrase can be played in
+                        {
+                            const int note = bowRootNote (info.role, rootPc) + bowSemis (pass[k].deg, info.scale, pass[k].alt);
+                            lowest = std::min (lowest, note); highest = std::max (highest, note);
+                        }
+                        // a line is one note at a time (a legato overlap of a tick or two is fine)
+                        if (info.role == kRoleLine && flair == 0 && k + 1 < n && pass[k].at + pass[k].len > pass[k + 1].at + 0.2f) ++overlapping;
+                    }
+                    most = std::max (most, n);
+                    if (! ok) { ++bad; std::printf ("  !! phrase %d (%s), flair %d, pass %ld\n", i, info.name, flair, p); }
+                }
+        }
+        std::printf ("  %d phrases, %ld notes as written; the busiest pass has %d notes; MIDI notes %d to %d over all keys\n", kNumBowPhrases, notes, most, lowest, highest);
+        std::printf ("  by genre:");
+        for (int g = 0; g < kBowGenres; ++g) std::printf (" %s %d", kBowGenreNames[g], perGenre[g]);
+        std::printf ("\n  by role:");
+        for (int r = 0; r < kBowRoles; ++r) std::printf (" %s %d", kBowRoleNames[r], perRole[r]);
+        std::printf ("\n  by mood:");
+        for (int m = 0; m < kBowMoods; ++m) std::printf (" %s %d", kBowMoodNames[m], perMood[m]);
+        std::printf ("\n");
+        check (kNumBowPhrases == 1200 && (int) names.size() == kNumBowPhrases, "1,200 phrases, every one with its own name");
+        check (perGenre[0] == 200 && perGenre[1] == 200 && perGenre[2] == 100 && perGenre[3] == 100 && perGenre[4] == 100 && perGenre[5] == 200 && perGenre[6] == 200 && perGenre[7] == 100,
+               "200 classical, 200 cinematic, 100 jazz, 100 soul, 100 gospel, 200 trance, 200 house, 100 hip-hop");
+        check (bad == 0, "every phrase builds, as written and through four passes of Flair");
+        check (lowest >= 21 && highest <= 108, "every note is on the piano in every key (A0 to C8)");
+        check (overlapping == 0, "lines play one note at a time");
+        check (std::string (kBowPhrases[0].name) == "Melancholy" && kBowPhrases[2].role == kRoleProgression && kBowPhrases[3].role == kRoleLine,
+               "the four phrases of 0.3 keep their numbers (songs and presets store the number)");
+    }
+
     //==========================================================================
     std::printf ("\n13) FX suite\n");
     {

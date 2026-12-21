@@ -227,9 +227,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     }
 
     // ---- Trance gate ---------------------------------------------------------------
-    juce::StringArray gateDivs, phrases, bowRates, bowKeys, bowScales, flairPositions;
+    juce::StringArray gateDivs, bowRates, bowKeys, bowScales, flairPositions;
     for (auto* n : dsp::kGateDivisionNames) gateDivs.add (n);
-    for (auto& ph : dsp::kBowPhrases)       phrases.add (ph.name);
     for (auto* n : dsp::kBowSpeedNames)     bowRates.add (n);
     for (auto* n : dsp::kBowKeyNames)       bowKeys.add (n);
     bowScales.add ("As written");
@@ -252,7 +251,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 
     // ---- Bowshots -----------------------------------------------------------------
     p.push_back (std::make_unique<juce::AudioParameterBool>   (juce::ParameterID { bowOn, 1 },     "Bowshots", false));
-    p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { bowPhrase, 1 }, "Bowshots Phrase", phrases, 0));
+    // The phrase by its number in the library. The parameter has room for 4,096, so the library
+    // can grow at its end without moving a phrase's place in a host's automation.
+    p.push_back (std::make_unique<juce::AudioParameterInt>    (juce::ParameterID { bowPhrase, 1 }, "Bowshots Phrase", 0, dsp::kBowPhraseSlots - 1, 0,
+                     juce::AudioParameterIntAttributes()
+                         .withStringFromValueFunction ([] (int v, int) { return v >= 0 && v < dsp::kNumBowPhrases ? juce::String (dsp::kBowPhrases[v].name) : juce::String ("-"); })
+                         .withValueFromStringFunction ([] (const juce::String& text)
+                         {
+                             for (int i = 0; i < dsp::kNumBowPhrases; ++i)
+                                 if (text.trim().equalsIgnoreCase (dsp::kBowPhrases[i].name)) return i;
+                             return juce::jlimit (0, dsp::kNumBowPhrases - 1, text.getIntValue());
+                         })));
     p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { bowRate, 1 },   "Bowshots Speed", bowRates, 1));
     addFloat (bowSwell,  "Bowshots Swell",  Range (0.0f, 1.0f),   0.6f,  percent());
     addFloat (bowLegato, "Bowshots Length", Range (0.25f, 1.25f), 0.95f, percent());

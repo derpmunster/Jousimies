@@ -122,6 +122,27 @@ private:
     std::unique_ptr<APVTS::ComboBoxAttachment> attachment;
 };
 
+/** The Bowshots phrase where there is no room for the browser: its name, arrows to the one
+    before and after, and a click on the name opens the library as a menu (genre, then role). */
+class PhrasePicker : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    explicit PhrasePicker (APVTS& state);
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+
+private:
+    juce::Rectangle<int> box() const { return getLocalBounds().withTrimmedTop (15); }
+    void step (int delta);
+    void showMenu();
+
+    APVTS& state;
+    juce::RangedAudioParameter& param;
+    juce::ParameterAttachment attachment;
+    int current = 0;
+};
+
 /** Toggle attached to a bool parameter. */
 class Toggle : public juce::Component
 {

@@ -15,36 +15,91 @@ namespace
 }
 
 //==============================================================================
-// Phrases, filtered by mood and role. Selecting one sets the Phrase parameter.
+// The phrase browser's list: every phrase that passes the filters and the search. Clicking a row
+// (or the arrow keys) sets the Phrase parameter, so a phrase can be tried while one is playing.
 class BowshotsPage::PhraseList : public juce::Component, private juce::ListBoxModel
 {
 public:
     explicit PhraseList (APVTS& s) : state (s)
     {
         box.setModel (this);
-        box.setRowHeight (30);
+        box.setRowHeight (27);
         box.setColour (juce::ListBox::backgroundColourId, Colours::background);
         box.setColour (juce::ListBox::outlineColourId, Colours::panelEdge);
         box.setOutlineThickness (1);
+        box.setWantsKeyboardFocus (true);
         addAndMakeVisible (box);
-        setFilter (-1, -1);
+        setFilter (-1, -1, -1, {});
     }
 
-    void setFilter (int mood, int role)
+    void setFilter (int genre, int mood, int role, const juce::String& search)
     {
+        juce::StringArray words;
+        words.addTokens (search.toLowerCase(), " ,", "");
+        words.removeEmptyStrings();
         shown.clear();
         for (int i = 0; i < dsp::kNumBowPhrases; ++i)
-            if ((mood < 0 || dsp::kBowPhrases[i].mood == mood) && (role < 0 || dsp::kBowPhrases[i].role == role))
-                shown.push_back (i);
+        {
+            const auto& info = dsp::kBowPhrases[i];
+            if ((genre >= 0 && info.genre != genre) || (mood >= 0 && info.mood != mood) || (role >= 0 && info.role != role))
+                continue;
+            if (! words.isEmpty())
+            {
+                const auto text = (juce::String (info.name) + " " + info.chords + " " + dsp::kBowGenreNames[info.genre] + " " + dsp::kBowMoodNames[info.mood] + " "
+                                   + dsp::kBowRoleNames[info.role] + " " + dsp::kBowScaleNames[info.scale] + " " + juce::String ((int) info.bars) + " bars").toLowerCase();
+                bool all = true;
+                for (auto& w : words) all = all && text.contains (w);
+                if (! all) continue;
+            }
+            shown.push_back (i);
+        }
         box.updateContent();
+        lastSeen = -1;
+        refresh();
+        box.repaint();
+    }
+
+    int numShown() const { return (int) shown.size(); }
+
+    /** The next (+1) or previous (-1) phrase of the list, round and round; 0 = any one of them. */
+    void step (int delta)
+    {
+        if (shown.empty()) return;
+        const int n = (int) shown.size();
+        int row = rowOf (currentPhrase());
+        if (delta == 0)    row = juce::Random::getSystemRandom().nextInt (n);
+        else if (row < 0)  row = delta > 0 ? 0 : n - 1;
+        else               row = (row + delta + n) % n;
+        setParameterValue (state, ParamIDs::bowPhrase, (float) shown[(size_t) row]);
+        refresh();
+    }
+
+    /** Follows the parameter: a phrase chosen elsewhere (the SYNTH page, the host) is shown here too. */
+    void refresh()
+    {
+        const int current = currentPhrase();
+        if (current == lastSeen) return;
+        lastSeen = current;
+        const int row = rowOf (current);
+        if (row >= 0)
+        {
+            box.selectRow (row, false, true);
+            box.scrollToEnsureRowIsOnscreen (row);
+        }
+        else box.deselectAllRows();
         box.repaint();
     }
 
     void resized() override { box.setBounds (getLocalBounds()); }
-    void refresh() { box.repaint(); }
 
 private:
     int getNumRows() override { return (int) shown.size(); }
+
+    int rowOf (int phrase) const
+    {
+        const auto it = std::find (shown.begin(), shown.end(), phrase);
+        return it != shown.end() ? (int) (it - shown.begin()) : -1;
+    }
 
     void paintListBoxItem (int row, juce::Graphics& g, int w, int h, bool) override
     {
@@ -58,19 +113,33 @@ private:
             g.setColour (Colours::gold);
             g.fillRect (0, 0, 3, h);
         }
+        else if (row % 2 == 1)
+        {
+            g.setColour (Colours::panel.withAlpha (0.45f));
+            g.fillRect (0, 0, w, h);
+        }
         const auto& info = dsp::kBowPhrases[index];
-        g.setColour (current ? Colours::text : Colours::text.withAlpha (0.8f));
+        const int tagsW = 196, nameW = juce::jmin (210, w - tagsW - 20);
+        g.setColour (current ? Colours::text : Colours::text.withAlpha (0.85f));
         g.setFont (captionFont (13.0f, current));
-        g.drawText (info.name, 10, 0, w - 160, h, juce::Justification::centredLeft);
-        g.setColour (Colours::dimText);
-        g.setFont (captionFont (10.0f));
-        g.drawText (juce::String (dsp::kBowMoodNames[info.mood]) + " / " + dsp::kBowRoleNames[info.role], w - 156, 0, 150, h, juce::Justification::centredRight);
+        g.drawText (info.name, 10, 0, nameW, h, juce::Justification::centredLeft);
+        g.setColour (current ? Colours::gold : Colours::dimText);
+        g.setFont (Fonts::text (11.0f));
+        g.drawText (info.chords, 14 + nameW, 0, w - tagsW - nameW - 22, h, juce::Justification::centredLeft);
+        g.setColour (current ? Colours::text.withAlpha (0.9f) : Colours::dimText);
+        g.setFont (captionFont (9.5f));
+        g.drawText ((juce::String (dsp::kBowGenreNames[info.genre]) + "  /  " + dsp::kBowMoodNames[info.mood] + "  /  " + dsp::kBowRoleNames[info.role]).toUpperCase(),
+                    w - tagsW - 6, 0, tagsW, h, juce::Justification::centredRight);
     }
 
-    void listBoxItemClicked (int row, const juce::MouseEvent&) override
+    void listBoxItemClicked (int row, const juce::MouseEvent&) override { choose (row); }
+    void selectedRowsChanged (int row) override                         { choose (row); }
+
+    void choose (int row)
     {
-        if (row >= 0 && row < (int) shown.size())
-            setParameterValue (state, ParamIDs::bowPhrase, (float) shown[(size_t) row]);
+        if (row < 0 || row >= (int) shown.size() || shown[(size_t) row] == currentPhrase()) return;
+        setParameterValue (state, ParamIDs::bowPhrase, (float) shown[(size_t) row]);
+        lastSeen = shown[(size_t) row];
         box.repaint();
     }
 
@@ -79,6 +148,7 @@ private:
     APVTS& state;
     juce::ListBox box;
     std::vector<int> shown;
+    int lastSeen = -1;
 };
 
 //==============================================================================
@@ -99,6 +169,7 @@ public:
         position = proc.getBowshotsPosition();
         passShown = proc.getBowshotsPass();
         flair = s.flair != 0;
+        phrase = juce::jlimit (0, dsp::kNumBowPhrases - 1, (int) s.phrase);
         repaint();
     }
 
@@ -149,10 +220,16 @@ public:
 
         g.setColour (Colours::dimText);
         g.setFont (captionFont (10.0f));
+        const auto& written = dsp::kBowPhrases[phrase];
         juce::String info = juce::String (beats / 4.0, 0) + " bars";
         if (passShown >= 0) info << "   -   pass " << (passShown + 1);
         if (flair) info << "   -   Flair varies every pass";
         g.drawText (info, getLocalBounds().reduced (8, 4), juce::Justification::topRight);
+        g.setColour (Colours::text.withAlpha (0.9f));
+        g.setFont (captionFont (12.0f, true));
+        juce::String what = written.name;
+        if (written.chords[0] != 0) what << "      " << written.chords;
+        g.drawText (what, getLocalBounds().reduced (40, 4).withTrimmedRight (300), juce::Justification::topLeft);
 
         g.setColour (Colours::panelEdge);
         g.drawRoundedRectangle (r.reduced (0.5f), 5.0f, 1.0f);
@@ -163,7 +240,7 @@ private:
     std::vector<dsp::BowMidiEvent> notes;
     double beats = 16.0;
     float position = -1.0f;
-    int passShown = -1;
+    int passShown = -1, phrase = 0;
     bool flair = false;
 };
 
@@ -243,23 +320,62 @@ BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.get
     using namespace ParamIDs;
 
     // ---- Phrase list -------------------------------------------------------------------
-    listPanel = &makePanel ("Phrases  (test phrases only for now)");
-    for (auto* b : { &moodFilter, &roleFilter })
+    listPanel = &makePanel ("Phrases");
+    for (auto* b : { &genreFilter, &moodFilter, &roleFilter })
     {
         styleCombo (*b);
         listPanel->addAndMakeVisible (*b);
     }
+    genreFilter.addItem ("All genres", 1);
+    for (int i = 0; i < dsp::kBowGenres; ++i) genreFilter.addItem (dsp::kBowGenreNames[i], i + 2);
     moodFilter.addItem ("All moods", 1);
     for (int i = 0; i < dsp::kBowMoods; ++i) moodFilter.addItem (dsp::kBowMoodNames[i], i + 2);
     roleFilter.addItem ("All roles", 1);
     for (int i = 0; i < dsp::kBowRoles; ++i) roleFilter.addItem (dsp::kBowRoleNames[i], i + 2);
+    genreFilter.setSelectedId (1, juce::dontSendNotification);
     moodFilter.setSelectedId (1, juce::dontSendNotification);
     roleFilter.setSelectedId (1, juce::dontSendNotification);
-    auto refilter = [this] { list->setFilter (moodFilter.getSelectedId() - 2, roleFilter.getSelectedId() - 2); };
-    moodFilter.onChange = refilter;
-    roleFilter.onChange = refilter;
+    genreFilter.setTooltip ("The style a phrase was written in");
+    moodFilter.setTooltip ("Beautiful, dark, transcendent, groovy or melancholic");
+    roleFilter.setTooltip ("Swell: long chords that bloom. Progression: chords with a rhythm. Sequence: chords taken apart, note by note. Line: one note at a time, a melody or a bass");
+
+    search.setFont (Fonts::text (13.0f));
+    search.setTextToShowWhenEmpty ("Search: a name, a chord (bVI), minor, 8 bars ...", Colours::dimText);
+    search.setColour (juce::TextEditor::backgroundColourId, Colours::background);
+    search.setColour (juce::TextEditor::outlineColourId, Colours::panelEdge);
+    search.setColour (juce::TextEditor::focusedOutlineColourId, Colours::gold);
+    search.setColour (juce::TextEditor::textColourId, Colours::text);
+    search.setSelectAllWhenFocused (true);
+    listPanel->addAndMakeVisible (search);
+    shownCount.setFont (captionFont (10.5f));
+    shownCount.setColour (juce::Label::textColourId, Colours::dimText);
+    shownCount.setJustificationType (juce::Justification::centredRight);
+    listPanel->addAndMakeVisible (shownCount);
+
     list = std::make_unique<PhraseList> (state);
     listPanel->addAndMakeVisible (*list);
+    auto refilter = [this]
+    {
+        list->setFilter (genreFilter.getSelectedId() - 2, moodFilter.getSelectedId() - 2, roleFilter.getSelectedId() - 2, search.getText());
+        shownCount.setText (list->numShown() == dsp::kNumBowPhrases ? juce::String (dsp::kNumBowPhrases) + " phrases"
+                                                                    : juce::String (list->numShown()) + " of " + juce::String (dsp::kNumBowPhrases),
+                            juce::dontSendNotification);
+    };
+    genreFilter.onChange = refilter;
+    moodFilter.onChange = refilter;
+    roleFilter.onChange = refilter;
+    search.onTextChange = refilter;
+    search.onEscapeKey = [this] { search.clear(); search.giveAwayKeyboardFocus(); };
+    refilter();
+
+    for (auto* b : { &previousButton, &nextButton, &randomButton })
+        listPanel->addAndMakeVisible (*b);
+    previousButton.setTooltip ("The phrase before this one in the list (the arrow keys work in the list too)");
+    nextButton.setTooltip ("The next phrase in the list");
+    randomButton.setTooltip ("Any phrase of the list: a quick way to find something new");
+    previousButton.onClick = [this] { list->step (-1); };
+    nextButton.onClick     = [this] { list->step (1); };
+    randomButton.onClick   = [this] { list->step (0); };
 
     // ---- Play ----------------------------------------------------------------------------
     playPanel = &makePanel ("Bowshots");
@@ -429,19 +545,35 @@ void BowshotsPage::resized()
 {
     const int margin = 20, gap = 10, W = getWidth(), top = 92, bottom = 880 - 16;
 
-    // ---- Left: phrase list --------------------------------------------------------------
-    listPanel->setBounds (margin, top, 380, bottom - top);
+    // ---- Left: the phrase browser ---------------------------------------------------------
+    const int listW = 590;
+    listPanel->setBounds (margin, top, listW, bottom - top);
     {
         auto c = listPanel->content();
-        auto filters = c.removeFromTop (30);
-        moodFilter.setBounds (filters.removeFromLeft (filters.getWidth() / 2 - 3));
+        auto row = c.removeFromTop (28);
+        shownCount.setBounds (row.removeFromRight (110));
+        search.setBounds (row);
+        c.removeFromTop (6);
+        auto filters = c.removeFromTop (28);
+        const int fw = (filters.getWidth() - 12) / 3;
+        genreFilter.setBounds (filters.removeFromLeft (fw));
+        filters.removeFromLeft (6);
+        moodFilter.setBounds (filters.removeFromLeft (fw));
         filters.removeFromLeft (6);
         roleFilter.setBounds (filters);
         c.removeFromTop (8);
+        auto buttons = c.removeFromBottom (30);
+        const int bw = (buttons.getWidth() - 12) / 3;
+        previousButton.setBounds (buttons.removeFromLeft (bw));
+        buttons.removeFromLeft (6);
+        nextButton.setBounds (buttons.removeFromLeft (bw));
+        buttons.removeFromLeft (6);
+        randomButton.setBounds (buttons);
+        c.removeFromBottom (8);
         list->setBounds (c);
     }
 
-    const int x = margin + 380 + gap, w = W - margin - x;
+    const int x = margin + listW + gap, w = W - margin - x;
 
     // ---- Play strip ----------------------------------------------------------------------
     playPanel->setBounds (x, top, w, 96);
@@ -470,13 +602,13 @@ void BowshotsPage::resized()
     }
 
     // ---- Piano roll ----------------------------------------------------------------------
-    const int rollY = top + 96 + gap, rollH = 330;
+    const int rollY = top + 96 + gap, rollH = 392;
     rollPanel->setBounds (x, rollY, w, rollH);
     roll->setBounds (rollPanel->content());
 
     // ---- Key and feel + Flair -----------------------------------------------------------
     const int y3 = rollY + rollH + gap, h3 = bottom - y3;
-    const int feelW = 430;
+    const int feelW = 470;
     feelPanel->setBounds (x, y3, feelW, h3);
     {
         auto c = feelPanel->content().withTrimmedTop (4);

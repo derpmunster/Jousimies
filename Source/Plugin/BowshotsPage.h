@@ -3,7 +3,8 @@
     Jousimies - BowshotsPage.h
 
     The Bowshots page (like TapparSAW's Axechops page):
-      - the phrase list, filtered by mood and role
+      - the phrase browser: 1,200 phrases, filtered by genre, mood and role, with a search
+        box, and Previous / Next / Random for trying phrases out one after another
       - On, Hold, Play / Pause / Stop (for trying a phrase out without a key), Save as MIDI,
         and a "drag me" tile that drops the phrase into the host as MIDI
       - the pass that plays now, drawn as a piano roll with a playhead
@@ -50,7 +51,10 @@ private:
     std::vector<std::unique_ptr<Panel>> panels;
     Panel *listPanel = nullptr, *playPanel = nullptr, *rollPanel = nullptr, *feelPanel = nullptr, *flairPanel = nullptr;
 
-    juce::ComboBox moodFilter, roleFilter;
+    juce::ComboBox genreFilter, moodFilter, roleFilter;
+    juce::TextEditor search;
+    juce::Label shownCount;
+    juce::TextButton previousButton { "PREVIOUS" }, nextButton { "NEXT" }, randomButton { "RANDOM" };
     std::unique_ptr<PhraseList> list;
     juce::TextButton playButton { "PLAY" }, pauseButton { "PAUSE" }, stopButton { "STOP" }, saveButton { "SAVE AS MIDI..." },
                      seedButton { "NEW SEED" }, pianoRollButton { "TO PIANO ROLL" };

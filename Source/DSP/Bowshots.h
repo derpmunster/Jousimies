@@ -105,7 +105,7 @@ inline int decodeBow (int index, BowNote* out, int most)
     int n = 0;
     for (int i = 0; i < info.numNotes && n < most; ++i)
     {
-        const BowWritten& w = info.notes[i];
+        const BowWritten& w = bowdata::kNotes[info.first + i];
         out[n++] = { (float) w.at, (float) std::max<int16_t> (1, w.len), (int8_t) std::clamp<int> (w.deg, -24, 39),
                      (int8_t) std::clamp<int> (w.alt, -1, 2), std::clamp (w.vel, (uint8_t) 1, (uint8_t) 16) / 16.0f };
     }
