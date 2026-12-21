@@ -264,7 +264,7 @@ public:
             s.scoop    = 0.3f + 0.7f * rng.nextUnipolar();
             s.level    = dbToGain (rng.nextBipolar() * 2.0f);
             s.open     = rng.nextBipolar();                    // each singer's folds a little different
-            s.cycleInc = s.cycleAmp = 1.0f;
+            s.cycleInc = s.cycleAmp = 1.0f; s.jitter = s.shimmer = 0.0f;
         }
         // Sharp and flat take turns along the row, and which comes first changes from note to note:
         // the group stays centred on the pitch however few sing.
@@ -279,7 +279,7 @@ public:
         pitchNote: fractional MIDI note with bend but without choir vibrato (each singer has their own).
         level: the note's volume envelope now (the ramp from the last call is made here).
         vowelEnv: how far the note's own vowel envelope moves the vowel (already times its amount). */
-    void render (const VoicesParams& p, float pitchNote, float level, float velocity01, float vowelEnv,
+    void render (const VoicesParams& p, float pitchIn, float level, float velocity01, float vowelEnv,
                  float gainL, float gainR, float* outL, float* outR, int n) noexcept
     {
         const float dt = (float) n / sr;
@@ -290,6 +290,14 @@ public:
         const float human  = clampf (p.human, 0.0f, 1.0f);
         const float effort = clampf (p.effort + (velocity01 - 0.7f) * 0.35f, 0.0f, 1.0f);
         const float breath = clampf (p.breath, 0.0f, 1.0f);
+        // The folds follow the pitch at once. Everything that is shaped from the pitch (the throat,
+        // the brightness, how loud the note comes out) follows it slowly: a note's pitch never
+        // stands still (drift, bends), and re-shaping the voice from it in steps, block after
+        // block, is heard as a thin noise under the voice.
+        if (block == 0) pitchSlow = pitchIn;
+        pitchSlow += (pitchIn - pitchSlow) * (1.0f - std::exp (-dt / 0.08f));
+        const float pitchNote = pitchSlow;
+        const float f0Now  = midiNoteToHz (pitchIn);
         const float f0     = midiNoteToHz (pitchNote);
 
         // ---- The consonant the note starts with ---------------------------------------
@@ -438,7 +446,7 @@ public:
                                 + drift * human * 22.0f
                                 + vibrato
                                 - s.scoop * human * 45.0f * std::exp (-std::max (0.0f, since) / 0.06f);
-            inc[i] = std::min (0.45f, f0 * std::exp2 (cents * (1.0f / 1200.0f)) / sr);
+            inc[i] = std::min (0.45f, f0Now * std::exp2 (cents * (1.0f / 1200.0f)) / sr);
 
             // The folds come together over the first moments of a note, and part again as it is let go.
             const float gathering = strength > 0.0f ? 0.0f : std::exp (-std::max (0.0f, since) / (0.02f + 0.05f * (1.0f - effort)));
@@ -488,7 +496,7 @@ public:
         ++block;
 
         // More voices do not make the note louder, and neither does a higher note (more pulses a second).
-        const float norm = kLevel * mouthLoud * evenOut / std::sqrt ((float) count) * std::pow (std::max (40.0f, f0) * (1.0f / 220.0f), -0.45f);
+        const float normTarget = kLevel * mouthLoud * evenOut / std::sqrt ((float) count) * std::pow (std::max (40.0f, f0) * (1.0f / 220.0f), -0.45f);
         // Breath is mostly a thing of the start of a note: the air comes first and thins out to a
         // trace once the folds have settled (held at full, a voice turns into a flute).
         // It is felt, not heard: a short puff about 30 dB under the voice at the start (at Breath
@@ -497,26 +505,33 @@ public:
         // serves all the singers of the note. A little still goes through each throat, and so does
         // the breath of a consonant, which has to sound like the mouth it comes from.
         const float breathBase = breath * (0.3f + 0.5f * (1.0f - effort)) * (kBreathHeld + (strength > 0.0f ? 0.0f : kBreathStart) * std::exp (-seconds / kBreathSeconds));
-        const float breathNow  = 0.3f * breathBase + 0.4f * breathBoost;
+        // Air is heard against what the voice itself has up there. A low, dark Ooh has nothing above
+        // 1 kHz to cover it, and the same air that is felt on a bright Aah stands out as a hiss, so
+        // dark vowels and low notes get far less of it.
+        const float covered    = (1.0f - 0.65f * mean.lowFirst) * (1.0f - 1.2f * lowNote);
+        const float breathNow  = 0.3f * breathBase * std::max (0.1f, covered) + 0.4f * breathBoost;
         breathBand.set (sr, 4243.0f * std::min (scale, 1.3f), 1.4f);
-        const float bandLevel  = breathBase * kBreathBand / std::sqrt ((float) count);
+        const float bandLevel  = breathBase * kBreathBand * std::max (0.1f, covered) / std::sqrt ((float) count);
         ringBand.set (sr, clampf (3000.0f * scale, 2500.0f, 3500.0f), 1.6f);
         // The chest: a body hums along under the voice. One quiet sine an octave under the note,
         // where a chest resonates (80 to 160 Hz), about 24 dB under the voice, less for women: more
         // than that is heard as a hum of its own.
         // (Low notes have their fundamental there already and get nothing; from about E4 up it
         // fades out, since no chest hums two octaves under a soprano.)
-        const float chestInc   = 0.5f * f0 / sr;
+        const float chestInc   = 0.5f * f0Now / sr;
         const float chestLevel = f0 < 160.0f ? 0.0f : kChest * kLevel * (1.0f - 0.5f * womanlyMean) * clampf ((360.0f - f0) / 80.0f, 0.0f, 1.0f);
         const float ringLevel  = kRing * (0.5f + effort);
         // (Small: a healthy voice varies by a few parts in a thousand. More, and on low notes it growls.)
-        const float jitterNow  = 0.0012f + 0.002f * (1.0f - effort) + 0.001f * human;   // of a cycle's length
+        const float jitterNow  = (0.0008f + 0.0012f * (1.0f - effort) + 0.0006f * human) * (1.0f - lowNote);   // of a cycle's length
         const float shimmerNow = 0.012f + 0.016f * (1.0f - effort);
         // The top of the voice: what a throat lets through above its fifth formant, and the air up there.
         topA.set (sr, 5200.0f * scale, 1.1f);
         topB.set (sr, 8300.0f * scale, 1.3f);
         const float topLevel = kTop * (0.35f + 0.65f * effort);
 
+        // (the level too is led from block to block, never stepped)
+        if (block <= 1) normNow = normTarget;
+        const float normStep = (normTarget - normNow) / (float) n;
         float lev = lastLevel;
         const float levStep = (level - lastLevel) / (float) n;
         lastLevel = level;
@@ -524,6 +539,8 @@ public:
         for (int k = 0; k < n; ++k)
         {
             lev += levStep;
+            normNow += normStep;
+            const float norm = normNow;
             float left = 0.0f, right = 0.0f, top = 0.0f, gate = 0.0f;
             const float hiss = rng.nextBipolar();
             for (int i = 0; i < count; ++i)
@@ -548,15 +565,22 @@ public:
                 {
                     s.phase -= 1.0f;
                     // No two cycles of a voice are alike: each is a little longer or shorter, louder or softer.
-                    s.cycleInc = 1.0f + rng.nextBipolar() * jitterNow;
-                    s.cycleAmp = 1.0f + rng.nextBipolar() * shimmerNow;
+                    // The variation drifts: each cycle is close to the one before. Drawn afresh every
+                    // cycle it is white noise sampled at the note's pitch, and on a low note that is
+                    // heard as exactly that, a thin rattling noise under the voice.
+                    s.jitter  += 0.2f * (rng.nextBipolar() * jitterNow  - s.jitter);
+                    s.shimmer += 0.2f * (rng.nextBipolar() * shimmerNow - s.shimmer);
+                    s.cycleInc = 1.0f + s.jitter;
+                    s.cycleAmp = 1.0f + s.shimmer;
                 }
 
                 s.tilt  += tiltOf[i] * (y * s.cycleAmp - s.tilt);
                 s.tilt2 += roundA * (s.tilt - s.tilt2);
                 s.ampNow += ampStep[i];
                 // Breath: through the same throat, in step with the folds.
-                const float open = (0.3f + 0.7f * flow) * breathOf[i];
+                // (the air only leans on the folds' cycle: switched on and off by it, on a low note it
+                // turns into a rattle at the note's pitch)
+                const float open = (0.8f + 0.2f * flow) * breathOf[i];
                 gate += open;
                 float v = (s.tilt2 * s.ampNow + hiss * open * breathNow) * lev * norm + 1.0e-18f;
                 top += v;
@@ -612,7 +636,7 @@ public:
     static constexpr float kHumCut = 0.4f;
     static constexpr float kMouthUp[5]   = { 0.24f, 0.07f, 0.03f, 0.02f, 0.02f };   // octaves at wide open
     static constexpr float kMouthDown[5] = { 0.2f, 0.26f, 0.1f, 0.06f, 0.05f };    // octaves at nearly closed
-    static constexpr float kBreathHeld = 0.15f, kBreathStart = 0.3f, kBreathSeconds = 0.12f, kBreathBand = 1.0f;
+    static constexpr float kBreathHeld = 0.15f, kBreathStart = 0.3f, kBreathSeconds = 0.12f, kBreathBand = 0.55f;
     static constexpr float kRing = 0.2f;
     static constexpr float kChest = 0.15f;
     static constexpr float kVowelPull = 25.0f, kVowelDamp = 0.6f;   // settles in a quarter of a second, 10 % past the mark on the way
@@ -625,7 +649,7 @@ private:
     {
         AnalogDrift drift, mouth;
         std::array<FormantResonator, 5> throat;
-        float phase = 0.0f, tilt = 0.0f, tilt2 = 0.0f, vibPhase = 0.0f, onset = 0.0f, ampNow = 0.0f, cycleInc = 1.0f, cycleAmp = 1.0f;
+        float phase = 0.0f, tilt = 0.0f, tilt2 = 0.0f, vibPhase = 0.0f, onset = 0.0f, ampNow = 0.0f, cycleInc = 1.0f, cycleAmp = 1.0f, jitter = 0.0f, shimmer = 0.0f;
         float tuning = 0.0f, vibRate = 1.0f, vibDepth = 1.0f, vibDelay = 1.0f, entry = 0.0f, scoop = 0.0f, level = 1.0f, open = 0.0f;
         float throatSize = 1.0f, formantOff[5] = { 1, 1, 1, 1, 1 }, widthOff[5] = { 1, 1, 1, 1, 1 }, place = 0.0f;   // the person
     };
@@ -706,7 +730,7 @@ private:
     std::array<Singer, kMaxSingers> singers;
     float presenceLow[2] = { 0.0f, 0.0f }, humLow[2] = { 0.0f, 0.0f }, firstLow[2] = { 0.0f, 0.0f };
     SvfBandpass mouthNoise, topA, topB, breathBand, ringBand;
-    float vowelAt = 0.0f, vowelSpeed = 0.0f, chestPhase = 0.0f;
+    float vowelAt = 0.0f, vowelSpeed = 0.0f, chestPhase = 0.0f, pitchSlow = 60.0f, normNow = 0.0f;
     float voiceGain = 1.0f, mouthGain = 1.0f, burstLevel = 0.0f, burstTarget = 0.0f, hissLevel = 0.0f;
 };
 
