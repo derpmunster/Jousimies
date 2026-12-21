@@ -254,7 +254,7 @@ public:
             // Where this singer sits against the note, fixed for the whole note. Never dead on it:
             // half to all of the way out, so that a held note always beats slowly instead of
             // sometimes locking into one voice. Neighbours go opposite ways (set below).
-            s.tuning   = 0.5f + 0.5f * rng.nextUnipolar();
+            s.tuning   = 0.67f + 0.33f * rng.nextUnipolar();
             // This note's vibrato: its own speed, depth and the moment it sets in (0..1 each; what
             // they mean is worked out in render, where Vibrato Variation is known).
             s.vibRate  = rng.nextUnipolar();
@@ -349,7 +349,7 @@ public:
         // first peaks, 65 Hz apart, and at full strength they are heard as a buzzing drone under
         // the voice instead of as the voice.
         const float lowNote = clampf ((60.0f - pitchNote) * 0.02f, 0.0f, 0.6f);
-        const float tiltHz  = std::max (1.6f * f0, 600.0f * std::exp2 (effort * 3.4f) * (1.0f - lowNote));
+        const float tiltHz  = std::max (1.6f * f0, 600.0f * std::exp2 (effort * 3.4f) * (1.0f - 1.35f * lowNote));
         const float tiltA  = 1.0f - std::exp (-kTwoPi * std::min (tiltHz, sr * 0.45f) / sr);
         // The closing is rounded off a second time, less so the harder they sing: without it the
         // pulse keeps an edge that no throat makes.
@@ -436,13 +436,13 @@ public:
             const float vibrato = wave * p.vibratoCents * vibDepth;
             const float moved   = clampf (p.vibratoCents * vibDepth * (1.0f / 20.0f), 0.0f, 1.5f) * wave;   // -1.5..1.5: how far the vibrato is out now
 
-            // Nobody comes in together: one singer is on time, the others 5 to 25 ms late (at
+            // Nobody comes in together: one singer is on time, the others 10 to 30 ms late (at
             // Human 50 %). Too short to hear as an echo, long enough that the start is a group's.
-            const float entryAt = i == 0 ? 0.0f : (0.005f + 0.02f * s.entry) * human * 2.0f;
+            const float entryAt = i == 0 ? 0.0f : (0.01f + 0.02f * s.entry) * human * 2.0f;
             const float since   = seconds - entryAt;
-            // Tuning: a fixed place for the whole note, 5 to 10 cents out at Human 50 %, with a slow
+            // Tuning: a fixed place for the whole note, 8 to 12 cents out at Human 50 %, with a slow
             // wander on top. The fixed part makes the steady slow beating of a real section.
-            const float cents   = (count > 1 ? s.tuning * human * 20.0f : 0.0f)
+            const float cents   = (count > 1 ? s.tuning * human * 24.0f : 0.0f)
                                 + drift * human * 22.0f
                                 + vibrato
                                 - s.scoop * human * 45.0f * std::exp (-std::max (0.0f, since) / 0.06f);
@@ -451,7 +451,7 @@ public:
             // The folds come together over the first moments of a note, and part again as it is let go.
             const float gathering = strength > 0.0f ? 0.0f : std::exp (-std::max (0.0f, since) / (0.02f + 0.05f * (1.0f - effort)));
             // (low notes with the folds open for longer: a rounder pulse, the hum of a bass and not a buzz)
-            openQ[i]   = clampf (0.78f - 0.36f * effort + 0.1f * woman + 0.04f * s.open + 0.14f * gathering + 0.12f * letGo + 0.25f * lowNote, 0.4f, 0.94f);
+            openQ[i]   = clampf (0.78f - 0.36f * effort + 0.1f * woman + 0.04f * s.open + 0.14f * gathering + 0.12f * letGo + 0.4f * lowNote, 0.4f, 0.94f);
             invOpen[i] = 1.0f / openQ[i];
             tiltOf[i]  = clampf (tiltA * (1.0f + 0.18f * moved + 0.1f * mouth) * (1.0f - 0.45f * gathering) * (1.0f - 0.4f * letGo), 0.001f, 0.99f);
             // More air where the folds are open: at the start, at the end, and a little with every
@@ -523,7 +523,7 @@ public:
         const float ringLevel  = kRing * (0.5f + effort);
         // (Small: a healthy voice varies by a few parts in a thousand. More, and on low notes it growls.)
         const float jitterNow  = (0.0008f + 0.0012f * (1.0f - effort) + 0.0006f * human) * (1.0f - lowNote);   // of a cycle's length
-        const float shimmerNow = 0.012f + 0.016f * (1.0f - effort);
+        const float shimmerNow = (0.012f + 0.016f * (1.0f - effort)) * (1.0f - lowNote);
         // The top of the voice: what a throat lets through above its fifth formant, and the air up there.
         topA.set (sr, 5200.0f * scale, 1.1f);
         topB.set (sr, 8300.0f * scale, 1.3f);
@@ -568,8 +568,8 @@ public:
                     // The variation drifts: each cycle is close to the one before. Drawn afresh every
                     // cycle it is white noise sampled at the note's pitch, and on a low note that is
                     // heard as exactly that, a thin rattling noise under the voice.
-                    s.jitter  += 0.2f * (rng.nextBipolar() * jitterNow  - s.jitter);
-                    s.shimmer += 0.2f * (rng.nextBipolar() * shimmerNow - s.shimmer);
+                    s.jitter  += 0.1f * (rng.nextBipolar() * jitterNow  - s.jitter);
+                    s.shimmer += 0.1f * (rng.nextBipolar() * shimmerNow - s.shimmer);
                     s.cycleInc = 1.0f + s.jitter;
                     s.cycleAmp = 1.0f + s.shimmer;
                 }
