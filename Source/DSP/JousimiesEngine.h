@@ -84,8 +84,8 @@ struct LayerParams
     float voiceConsonantStrength = 0.7f;
     int   voiceGender      = 0;       // see VoiceGender in Voices.h
     float voiceMouth       = 0.5f;    // 0 closed .. 1 wide open
-    float voiceVibVariation = 0.5f;
-    int   voiceQuality     = 1;       // 0 eco, 1 normal, 2 high: how many singers a note may have, and the air grains   // 0 one vibrato for all .. 1 every singer very much their own
+    float voiceVibVariation = 0.5f;   // 0 one vibrato for all .. 1 every singer very much their own
+    int   voiceQuality     = 1;       // 0 eco, 1 normal, 2 high: how many singers a note may have, and the air grains
 
     // The Acoustic engine (Acoustic.h): takes the string machine's place when it is chosen
     int   stringEngine     = 0;       // 0 classic (the string machine), 1 acoustic (players on wooden instruments)
@@ -102,8 +102,12 @@ struct LayerParams
     int   acQuality        = 1;       // 0 eco, 1 normal, 2 high: how many players a note may have
     float acMovement       = 0.5f;    // 0..1: how much of the bow's travel is heard (0.5 as players bow)
     float acTexture        = 0.5f;    // 0..1: what the bow's noise is made of (0 a steady hiss, 0.5 the grain of hair and rosin)
-    int   acParts          = AcousticPart::all;   // for the test bench only: which parts of the travelling bow run
-    float acSmallResonances = 1.0f;   // for the test bench only: the small resonances of the boxes (1 as built, 0 none)
+    int   acStrings        = 0;       // see AcousticStringSet in Acoustic.h: 0 even, then gut, synthetic, steel
+    int   acViolin         = 0;       // see AcousticViolin in Acoustic.h: 0 full, 1 smooth, 2 bright
+    float acSolo           = 0.0f;    // 0..1: the habits of one player alone
+    int   acParts          = AcousticPart::all;   // for the test bench only: which parts of the bow run
+    float acRinging        = 1.0f;    // for the test bench only: the open strings that ring along (1 as built, 0 none)
+    float acStringColours  = 1.0f;    // for the test bench only: how far the four strings differ in colour (1 as built)
 
     // XY pad
     float xyX = 0.5f;   // 0 = ensemble, 1 = granular
@@ -159,7 +163,7 @@ public:
         acousticBodies.prepare (sr);
         acousticStage.prepare (sr);
         acousticTail = 0;
-        acousticTailBlocks = (int) (1.0f * controlRate);   // bodies and stage are run for a second after the last player
+        acousticTailBlocks = (int) (4.5f * controlRate);   // bodies and stage are run on after the last player, for as long as an open string may ring
         stringBody.prepare (sr);
         saturation.prepare (sr);
         limiter.prepare (sr);
@@ -176,9 +180,9 @@ public:
                          &sSection, &sBow, &sBody, &sSize, &sBright, &sStringVib,
                          &sVoiceBreath, &sVoiceSize, &sVoiceEffort, &sVoiceMouth,
                          &sAcBow, &sAcPosition, &sAcVibrato, &sAcHuman, &sAcSize, &sAcMute, &sAcRosin, &sAcMachine,
-                         &sAcMovement, &sAcTexture })
+                         &sAcMovement, &sAcTexture, &sAcSolo, &sAcBright, &sAcWood })
             s->prepare (controlRate, 0.03f);
-        sAcoustic.prepare (controlRate, 0.02f);   // one string engine hands over to the other in 20 ms
+        for (auto* s : { &sAcoustic, &sAcStrung, &sAcCore }) s->prepare (controlRate, 0.02f);   // one string engine hands over to the other in 20 ms, and so does one set of strings to the next
 
         choirTone[0] = choirTone[1] = 0.0f;
         newestVoice = nullptr;
@@ -508,6 +512,9 @@ public:
             acp.rosin    = sAcRosin.next();       acp.size     = sAcSize.next();
             acp.movement = sAcMovement.next();    acp.texture  = sAcTexture.next();
             acp.sustain  = a.ampSustain;          acp.parts    = L.acParts;
+            acp.strung   = sAcStrung.next();      acp.core     = sAcCore.next();    acp.solo       = sAcSolo.next();
+            acp.bright   = sAcBright.next();      acp.wood     = sAcWood.next();    acp.colours    = L.acStringColours;
+            acp.tune     = expr.masterTuneSemis - std::round (expr.masterTuneSemis);   // (the whole semitones of Master Tune move the notes, the rest tunes the instruments)
             acp.vibratoRate = expr.vibratoRateHz * (1.0f / 5.0f);
             acp.spread      = expr.voiceSpread;
             const float acousticMute = sAcMute.next();
@@ -547,7 +554,11 @@ public:
             if (acousticTail > 0)
             {
                 float bl[kControlBlock] = {}, br[kControlBlock] = {};
-                acousticBodies.process (acousticBus, acp.size, acousticMute, bl, br, n, L.acSmallResonances);
+                AcousticBodies::Setting boxes;
+                boxes.size    = acp.size;                    boxes.mute = acousticMute;
+                boxes.bright  = acp.bright;                  boxes.wood = acp.wood;
+                boxes.ringing = acp.strung * L.acRinging;    boxes.core = acp.core;     boxes.tune = acp.tune;
+                acousticBodies.process (acousticBus, boxes, bl, br, n);
                 acousticStage.process (bl, br, n);
                 for (int i = 0; i < n; ++i) { l[i] += bl[i] * kVoiceMixGain; r[i] += br[i] * kVoiceMixGain; }
                 if (--acousticTail == 0) { acousticBodies.reset(); acousticStage.reset(); }
@@ -756,7 +767,11 @@ private:
             { &sVoiceBreath, L.voiceBreath }, { &sVoiceSize, L.voiceSize }, { &sVoiceEffort, L.voiceEffort }, { &sVoiceMouth, L.voiceMouth },
             { &sAcoustic, L.stringEngine == 1 ? 1.0f : 0.0f }, { &sAcBow, L.acBow }, { &sAcPosition, L.acPosition },
             { &sAcVibrato, L.acVibrato }, { &sAcHuman, L.acHuman }, { &sAcSize, L.acSize }, { &sAcMute, L.acMute },
-            { &sAcRosin, L.acRosin }, { &sAcMachine, L.acMachine }, { &sAcMovement, L.acMovement }, { &sAcTexture, L.acTexture }
+            { &sAcRosin, L.acRosin }, { &sAcMachine, L.acMachine }, { &sAcMovement, L.acMovement }, { &sAcTexture, L.acTexture },
+            { &sAcSolo, L.acSolo },
+            // (Even strings are neither gut nor steel; the bright box and the smooth one have no small resonances)
+            { &sAcStrung, L.acStrings > 0 ? 1.0f : 0.0f }, { &sAcCore, L.acStrings > 0 ? (float) (std::min (L.acStrings, 3) - 1) : 1.0f },
+            { &sAcBright, L.acViolin == (int) AcousticViolin::bright ? 1.0f : 0.0f }, { &sAcWood, L.acViolin == (int) AcousticViolin::full ? 1.0f : 0.0f }
         };
 
         for (auto& [s, v] : pairs)
@@ -821,7 +836,7 @@ private:
                    sSection, sBow, sBody, sSize, sBright, sStringVib,
                    sVoiceBreath, sVoiceSize, sVoiceEffort, sVoiceMouth,
                    sAcoustic, sAcBow, sAcPosition, sAcVibrato, sAcHuman, sAcSize, sAcMute, sAcRosin, sAcMachine,
-                   sAcMovement, sAcTexture;
+                   sAcMovement, sAcTexture, sAcStrung, sAcCore, sAcSolo, sAcBright, sAcWood;
 };
 
 } // namespace jousimies::dsp

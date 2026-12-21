@@ -308,6 +308,13 @@ public:
                                                              + engine.getFilterEnvLevel() * a.filterEnvOctaves
                                                              + velocity * a.velocityToCutoff * a.velocitySens
                                                              + m.cutoffOctaves);
+            // How long the note rings when the bow has left is its string's doing: Release is the
+            // ring of an even string, and the players say how this note's compares (with a core
+            // chosen a note high up its string rings shorter, the open bottom string and steel
+            // longer, though never past four seconds unless Release itself is longer). Whatever
+            // else sounds with the note ends with it.
+            const float rings = players.ringTime();
+            a.ampRelease = rings <= 1.0f ? a.ampRelease * rings : std::max (a.ampRelease, std::min (a.ampRelease * rings, 4.0f));
             if (classicGain > 1.0e-4f || (choirL != nullptr && ! sung))
             {
                 float sl[kControlBlock] = {}, sr2[kControlBlock] = {};

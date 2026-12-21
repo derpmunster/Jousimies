@@ -29,10 +29,14 @@
       0.5.0:
      20. The Voices engine: vowels, no noise between overtones, singers apart, consonants.
      21. The Acoustic engine: fixed bodies, a clean tone, the section, even keys, engine
-         changes without clicks, every sample rate, cost. The travelling bow (strokes, turns,
-         the lean of a stroke, swells, starts) and the grain of its noise.
+         changes without clicks, every sample rate, cost.
+     22. The travelling bow (strokes, turns, the lean of a stroke, swells, starts), the grain of
+         its noise, and the boxes of the violins with their small resonances.
+     23. The three violins, the strings (even, gut, synthetic, steel) with the open ones ringing
+         along, and the soloist.
 
-    Usage: JousimiesRenderTests [outputDir]
+    Usage: JousimiesRenderTests [outputDir [section ...]]
+           (JousimiesRenderTests /tmp/renders 9b 21 runs those two sections only)
   ==============================================================================
 */
 
@@ -43,6 +47,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <complex>
 #include <limits>
 #include <filesystem>
 #include <cstdio>
@@ -69,6 +74,17 @@ void check (bool ok, const std::string& what)
 {
     std::printf ("  [%s] %s\n", ok ? "PASS" : "FAIL", what.c_str());
     if (! ok) ++failures;
+}
+
+/** The sections named on the command line. None: every section runs. */
+std::set<std::string> chosen;
+
+/** Prints a section's heading and says whether it runs. */
+bool section (const std::string& id, const std::string& title)
+{
+    if (! chosen.empty() && chosen.count (id) == 0) return false;
+    std::printf ("\n%s) %s\n", id.c_str(), title.c_str());
+    return true;
 }
 
 /** Minimal 32-bit float stereo WAV writer (keeps the tests dependency-free). */
@@ -165,6 +181,39 @@ double estimateFrequency (const std::vector<float>& x, size_t from, size_t to)
 
 double centsBetween (double f, double ref) { return 1200.0 * std::log2 (f / ref); }
 
+/** The power spectrum of 32768 samples from one place in a signal (Hann window): one value per
+    kSampleRate / 32768 = 1.46 Hz, up to half the sample rate. */
+std::vector<double> powerSpectrum (const std::vector<float>& x, double fromSeconds)
+{
+    const size_t n = 32768, from = (size_t) (fromSeconds * kSampleRate);
+    std::vector<std::complex<double>> a (n);
+    for (size_t i = 0, j = 0; i < n; ++i)
+    {
+        const double w = 0.5 - 0.5 * std::cos (2.0 * 3.14159265358979323846 * (double) i / (double) n);
+        a[j] = from + i < x.size() ? w * (double) x[from + i] : 0.0;       // (written in the order the passes below want)
+        size_t bit = n >> 1;
+        while (bit > 0 && (j & bit) != 0) { j ^= bit; bit >>= 1; }
+        j |= bit;
+    }
+    for (size_t half = 1; half < n; half <<= 1)
+    {
+        const std::complex<double> step = std::polar (1.0, -3.14159265358979323846 / (double) half);
+        for (size_t start = 0; start < n; start += 2 * half)
+        {
+            std::complex<double> turn (1.0, 0.0);
+            for (size_t i = start; i < start + half; ++i, turn *= step)
+            {
+                const auto odd = turn * a[i + half];
+                a[i + half] = a[i] - odd;
+                a[i] += odd;
+            }
+        }
+    }
+    std::vector<double> power (n / 2);
+    for (size_t i = 0; i < n / 2; ++i) power[i] = std::norm (a[i]);
+    return power;
+}
+
 /** RMS of `x` between two times in seconds. */
 double rms (const std::vector<float>& x, double fromSeconds, double toSeconds)
 {
@@ -183,11 +232,12 @@ int main (int argc, char** argv)
         std::error_code ec;
         std::filesystem::create_directories (outDir, ec);
     }
+    for (int i = 2; i < argc; ++i) chosen.insert (argv[i]);
     std::setvbuf (stdout, nullptr, _IONBF, 0);   // every line shows at once, also if a test should crash
     std::printf ("Jousimies render tests (Stage 1 + 2)\n");
 
     //==========================================================================
-    std::printf ("\n1) Solina chord render\n");
+    if (section ("1", "Solina chord render"))
     {
         JousimiesEngine e;
         e.prepare (kSampleRate);
@@ -221,7 +271,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n1b) Vapor Strings + per-note pressure swell (listening examples)\n");
+    if (section ("1b", "Vapor Strings + per-note pressure swell (listening examples)"))
     {
         JousimiesEngine e;
         e.prepare (kSampleRate);
@@ -244,7 +294,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n2) Per-note pitch bend independence (FL-style slide on one chord note)\n");
+    if (section ("2", "Per-note pitch bend independence (FL-style slide on one chord note)"))
     {
         JousimiesEngine e;
         e.prepare (kSampleRate);
@@ -278,7 +328,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n3) +/-48 semitone per-note range, measured from audio\n");
+    if (section ("3", "+/-48 semitone per-note range, measured from audio"))
     {
         for (float bend : { 48.0f, 24.0f, 7.0f, -12.0f, -36.0f, -48.0f })
         {
@@ -314,7 +364,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n4) Analog drift: per-voice random walk\n");
+    if (section ("4", "Analog drift: per-voice random walk"))
     {
         JousimiesEngine e;
         auto p = solinaPreset();
@@ -343,7 +393,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n5) Voice allocation & stealing\n");
+    if (section ("5", "Voice allocation & stealing"))
     {
         JousimiesEngine e;
         e.prepare (kSampleRate);
@@ -369,7 +419,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n6) Limiter ceiling under abuse\n");
+    if (section ("6", "Limiter ceiling under abuse"))
     {
         JousimiesEngine e;
         auto p = solinaPreset();
@@ -386,7 +436,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n7) CPU: 16 voices + ensemble + master\n");
+    if (section ("7", "CPU: 16 voices + ensemble + master"))
     {
         JousimiesEngine e;
         e.prepare (kSampleRate);
@@ -404,7 +454,7 @@ int main (int argc, char** argv)
 
 
     //==========================================================================
-    std::printf ("\n8) Granular layer: grains transposed -12 st\n");
+    if (section ("8", "Granular layer: grains transposed -12 st"))
     {
         GranularLayer gr;
         gr.prepare ((float) kSampleRate, 0x1234u);
@@ -448,7 +498,7 @@ int main (int argc, char** argv)
         return hi / std::max (1e-12, all);
     };
 
-    std::printf ("\n9) Formant choir: vowel A is brighter than vowel U\n");
+    if (section ("9", "Formant choir: vowel A is brighter than vowel U"))
     {
         double frac[2] = {};
         int k = 0;
@@ -466,7 +516,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n9b) Choir level: against the strings, from vowel to vowel and along the keyboard\n");
+    if (section ("9b", "Choir level: against the strings, from vowel to vowel and along the keyboard"))
     {
         auto level = [] (const EngineParameters& p, std::initializer_list<int> notes, double seconds)
         {
@@ -506,7 +556,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n10) Choir vibrato: silent for 300 ms, then about +/-8 cents\n");
+    if (section ("10", "Choir vibrato: silent for 300 ms, then about +/-8 cents"))
     {
         auto p = choirOnly (Vowel::A);
         p.expression.choirVibratoCents = 8.0f;
@@ -529,7 +579,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n11) Trance gate: alternating 1/16 steps\n");
+    if (section ("11", "Trance gate: alternating 1/16 steps"))
     {
         auto p = measurementPreset();
         p.gate.on = true; p.gate.division = 2; p.gate.steps = 16; p.gate.depth = 1.0f; p.gate.length = 1.0f;
@@ -558,7 +608,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n12) Bowshots\n");
+    if (section ("12", "Bowshots"))
     {
         auto bowPreset = []
         {
@@ -764,7 +814,7 @@ int main (int argc, char** argv)
         }
     }
 
-    std::printf ("\n12b) Bowshots library: every phrase, as written and with Flair\n");
+    if (section ("12b", "Bowshots library: every phrase, as written and with Flair"))
     {
         int perGenre[kBowGenres] = {}, perRole[kBowRoles] = {}, perMood[kBowMoods] = {};
         int bad = 0, lowest = 127, highest = 0, most = 0, overlapping = 0;
@@ -818,7 +868,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n13) FX suite\n");
+    if (section ("13", "FX suite"))
     {
         auto renderWith = [] (const EngineParameters& p, std::vector<float>& L, std::vector<float>& R, const std::function<void (double)>& tick = {})
         {
@@ -880,7 +930,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n14) Mod matrix: LFO 1 -> pitch\n");
+    if (section ("14", "Mod matrix: LFO 1 -> pitch"))
     {
         auto p = measurementPreset();
         p.lfo[0].shape = LfoShape::sine; p.lfo[0].rateHz = 2.0f; p.lfo[0].sync = false;
@@ -900,7 +950,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n15) CPU: 16 voices + choir + granular + gate + all 7 effects\n");
+    if (section ("15", "CPU: 16 voices + choir + granular + gate + all 7 effects"))
     {
         auto p = loadPreset ("TEST FX Chain");
         p.layers.choirOn = true; p.layers.xyY = 0.6f; p.layers.granularMix = 0.3f; p.layers.xyX = 0.7f;
@@ -919,7 +969,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n6b) Safety net: a sample that is not a number\n");
+    if (section ("6b", "Safety net: a sample that is not a number"))
     {
         JousimiesEngine e;
         e.prepare (kSampleRate);
@@ -944,8 +994,8 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n16) Every factory preset: one chord (Cm, 2.4 s and its tail); every %dth one the whole phrase (Cm Ab Eb Bb, 2 s each, 4 s of tail)\n",
-                 std::max (1, (int) factoryBank().size() / 30));
+    if (section ("16", "Every factory preset: one chord (Cm, 2.4 s and its tail); every " + std::to_string (std::max (1, (int) factoryBank().size() / 30))
+                     + "th one the whole phrase (Cm Ab Eb Bb, 2 s each, 4 s of tail)"))
     {
         const auto& bank = factoryBank();
         const int every = std::max (1, (int) bank.size() / 30);
@@ -1094,7 +1144,7 @@ int main (int argc, char** argv)
         check (inLevel == shortOnes, "the other " + std::to_string (shortOnes) + " presets: one chord each, clean and in level");
     }
 
-    std::printf ("\n17) Chords stay clean: intermodulation in the stages every note passes through\n");
+    if (section ("17", "Chords stay clean: intermodulation in the stages every note passes through"))
     {
         // Two tones (300 Hz + 400 Hz, 0.7 peak together: a loud chord on the string bus)
         // through the ensemble and the tape stage. A bent curve here mixes the notes into
@@ -1140,7 +1190,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n18) Envelope bends: a bend changes the shape of a segment, never its time\n");
+    if (section ("18", "Envelope bends: a bend changes the shape of a segment, never its time"))
     {
         const float A = 0.2f, D = 0.3f, S = 0.5f, Rl = 0.4f;
         for (float c : { -1.0f, -0.5f, 0.0f, 0.5f, 1.0f })
@@ -1240,7 +1290,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
-    std::printf ("\n19) Strings panel: Body, Size, Brightness, Section, Vibrato, Bow\n");
+    if (section ("19", "Strings panel: Body, Size, Brightness, Section, Vibrato, Bow"))
     {
         // -- Body off and Brightness in the middle: nothing is changed.
         {
@@ -1404,7 +1454,7 @@ int main (int argc, char** argv)
     // =========================================================================
     // 20. The Voices engine (0.5.0): sung voices in place of the classic choir.
     // =========================================================================
-    std::printf ("\n20. The Voices engine\n");
+    if (section ("20", "The Voices engine"))
     {
         auto sung = [] (Vowel v)
         {
@@ -1508,113 +1558,182 @@ int main (int argc, char** argv)
     }
 
     // =========================================================================
-    // 21. The Acoustic engine (0.5.0): players on wooden instruments in place of the string machine.
-    //     (Sustained notes so far: the bowed player, the bodies, the section.)
+    // 21 to 23. The Acoustic engine (0.5.0): players on wooden instruments in place of the string
+    // machine. First the patches these sections play and the tools they measure with.
     // =========================================================================
-    std::printf ("\n21. The Acoustic engine (sustained notes)\n");
+    // A plain patch with the Acoustic engine on: nothing after the string layer, the filter out of the way.
+    auto bowed = [] (int instrument)
     {
-        // A plain patch with the Acoustic engine on: nothing after the string layer, the filter out of the way.
-        auto bowed = [] (int instrument)
+        EngineParameters p;
+        auto& a = p.engineA;
+        a.cutoffHz = 16000.0f; a.keyTrack = 0.0f; a.filterEnvOctaves = 0.0f; a.velocitySens = 0.0f;
+        a.ampAttack = 0.05f; a.ampDecay = 0.3f; a.ampSustain = 1.0f; a.ampRelease = 0.2f;
+        p.ensemble.mix = 0.0f; p.layers.granularMix = 0.0f; p.master.driveDb = 0.0f; p.expression.voiceSpread = 0.0f;
+        p.layers.stringEngine = 1; p.layers.acInstrument = instrument;
+        return p;
+    };
+    // One player and nothing that moves, the bow only turning and its noise (when there is any) a
+    // steady hiss: for measuring the tone itself.
+    auto steady = [&] (int instrument)
+    {
+        auto p = bowed (instrument);
+        p.layers.acPlayers = 1; p.layers.acHuman = 0.0f; p.layers.acVibrato = 0.0f; p.layers.acRosin = 0.0f;
+        p.layers.acMovement = 0.0f; p.layers.acTexture = 0.0f;
+        return p;
+    };
+    auto play = [] (const EngineParameters& p, const std::vector<int>& notes, double seconds, std::vector<float>& L, std::vector<float>& R, double releaseAfter = -1.0)
+    {
+        auto e = std::make_unique<JousimiesEngine>();
+        e->prepare (kSampleRate);
+        e->setParameters (p, true);
+        NoteKey key = 1;
+        for (int n : notes) e->noteOn (key++, n, 0.8f);
+        if (releaseAfter < 0.0) render (*e, seconds, L, R);
+        else
         {
-            EngineParameters p;
-            auto& a = p.engineA;
-            a.cutoffHz = 16000.0f; a.keyTrack = 0.0f; a.filterEnvOctaves = 0.0f; a.velocitySens = 0.0f;
-            a.ampAttack = 0.05f; a.ampDecay = 0.3f; a.ampSustain = 1.0f; a.ampRelease = 0.2f;
-            p.ensemble.mix = 0.0f; p.layers.granularMix = 0.0f; p.master.driveDb = 0.0f; p.expression.voiceSpread = 0.0f;
-            p.layers.stringEngine = 1; p.layers.acInstrument = instrument;
-            return p;
-        };
-        // One player and nothing that moves, the bow only turning and its noise (when there is any) a
-        // steady hiss: for measuring the tone itself.
-        auto steady = [&] (int instrument)
+            render (*e, releaseAfter, L, R);
+            for (NoteKey k = 1; k < key; ++k) e->noteOff (k);
+            render (*e, seconds - releaseAfter, L, R);
+        }
+        return e->getRecoveryCount() + (e->getNumActiveVoices() > 0 && releaseAfter >= 0.0 ? 1000 : 0);
+    };
+    // The power around one frequency over a stretch of a signal (Hann window; a few Hz wide, so
+    // that a player's slow wander stays inside).
+    auto power = [] (const std::vector<float>& x, double fromSeconds, double seconds, double hz, int halfWidthHz = 3)
+    {
+        const int from = (int) (fromSeconds * kSampleRate), n = (int) (seconds * kSampleRate);
+        double sum = 0.0;
+        for (int d = -halfWidthHz; d <= halfWidthHz; ++d)
         {
-            auto p = bowed (instrument);
-            p.layers.acPlayers = 1; p.layers.acHuman = 0.0f; p.layers.acVibrato = 0.0f; p.layers.acRosin = 0.0f;
-            p.layers.acMovement = 0.0f; p.layers.acTexture = 0.0f;
-            return p;
-        };
-        auto play = [] (const EngineParameters& p, const std::vector<int>& notes, double seconds, std::vector<float>& L, std::vector<float>& R, double releaseAfter = -1.0)
-        {
-            auto e = std::make_unique<JousimiesEngine>();
-            e->prepare (kSampleRate);
-            e->setParameters (p, true);
-            NoteKey key = 1;
-            for (int n : notes) e->noteOn (key++, n, 0.8f);
-            if (releaseAfter < 0.0) render (*e, seconds, L, R);
-            else
+            double re = 0, im = 0;
+            const double w0 = kTwoPi * (hz + d / seconds) / kSampleRate;
+            for (int i = 0; i < n; ++i)
             {
-                render (*e, releaseAfter, L, R);
-                for (NoteKey k = 1; k < key; ++k) e->noteOff (k);
-                render (*e, seconds - releaseAfter, L, R);
+                const double w = 0.5 - 0.5 * std::cos (kTwoPi * i / (n - 1));
+                re += x[(size_t) (from + i)] * w * std::cos (w0 * i); im += x[(size_t) (from + i)] * w * std::sin (w0 * i);
             }
-            return e->getRecoveryCount() + (e->getNumActiveVoices() > 0 && releaseAfter >= 0.0 ? 1000 : 0);
-        };
-        // The power around one frequency over a stretch of a signal (Hann window; a few Hz wide, so
-        // that a player's slow wander stays inside).
-        auto power = [] (const std::vector<float>& x, double fromSeconds, double seconds, double hz, int halfWidthHz = 3)
+            sum += re * re + im * im;
+        }
+        return sum;
+    };
+    auto levelDb = [] (const std::vector<float>& L, const std::vector<float>& R, double from, double to)
+    {
+        const double l = rms (L, from, to), r = rms (R, from, to);
+        return 10.0 * std::log10 (std::max (1e-18, 0.5 * (l * l + r * r)));
+    };
+    auto hzOf = [] (int note) { return 440.0 * std::pow (2.0, (note - 69) / 12.0); };
+    // The noise under a tone: what lies between the overtones, counted over the whole of every gap
+    // and on both channels (see c below). Returns it against the tone in dB, for the gaps whose
+    // middle lies between fromHz and toHz.
+    auto noiseOf = [&] (const EngineParameters& p, int note, double fromHz = 0.0, double toHz = 12000.0)
+    {
+        std::vector<float> L, R;
+        play (p, { note }, 3.4, L, R);
+        const double f0 = hzOf (note), seconds = 2.0;
+        const int from = (int) (1.2 * kSampleRate), n = (int) (seconds * kSampleRate);
+        std::vector<double> window ((size_t) n);
+        for (int i = 0; i < n; ++i) window[(size_t) i] = 0.5 - 0.5 * std::cos (kTwoPi * i / (n - 1));
+        double noise = 0.0, total = 0.0;
+        for (const auto* x : { &L, &R })
         {
-            const int from = (int) (fromSeconds * kSampleRate), n = (int) (seconds * kSampleRate);
+            // the stretch's power at one frequency (Goertzel), in the units of one spectrum line
+            auto line = [&] (double hz)
+            {
+                const double c = 2.0 * std::cos (kTwoPi * hz / kSampleRate);
+                double s1 = 0.0, s2 = 0.0;
+                for (int i = 0; i < n; ++i) { const double s0 = (*x)[(size_t) (from + i)] * window[(size_t) i] + c * s1 - s2; s2 = s1; s1 = s0; }
+                return s1 * s1 + s2 * s2 - c * s1 * s2;
+            };
+            for (int h = 0; (h + 1) * f0 < 12000.0; ++h)
+            {
+                const double middle = (h + 0.5) * f0;
+                if (middle < fromHz || middle >= toHz) continue;
+                // (the middle fifth of the gap: on the basses' lowest notes, whose overtones stand
+                // 41 Hz apart, anything wider reaches into the skirts of the bow's slow wander)
+                const double reach = std::max (1.5 / seconds, std::min (0.1 * f0, 0.5 * f0 - (6.0 + 0.002 * (h + 1) * f0)));
+                double floor = 0.0;
+                for (int k = -3; k <= 3; ++k) floor += line (middle + reach * k / 3.0) / 7.0;
+                noise += floor * f0 * seconds;                                 // (a gap is f0 * seconds lines wide)
+            }
             double sum = 0.0;
-            for (int d = -halfWidthHz; d <= halfWidthHz; ++d)
-            {
-                double re = 0, im = 0;
-                const double w0 = kTwoPi * (hz + d / seconds) / kSampleRate;
-                for (int i = 0; i < n; ++i)
-                {
-                    const double w = 0.5 - 0.5 * std::cos (kTwoPi * i / (n - 1));
-                    re += x[(size_t) (from + i)] * w * std::cos (w0 * i); im += x[(size_t) (from + i)] * w * std::sin (w0 * i);
-                }
-                sum += re * re + im * im;
-            }
-            return sum;
-        };
-        auto levelDb = [] (const std::vector<float>& L, const std::vector<float>& R, double from, double to)
-        {
-            const double l = rms (L, from, to), r = rms (R, from, to);
-            return 10.0 * std::log10 (std::max (1e-18, 0.5 * (l * l + r * r)));
-        };
-        auto hzOf = [] (int note) { return 440.0 * std::pow (2.0, (note - 69) / 12.0); };
-        // The noise under a tone: what lies between the overtones, counted over the whole of every gap
-        // and on both channels (see c below). Returns it against the tone in dB, for the gaps whose
-        // middle lies between fromHz and toHz.
-        auto noiseOf = [&] (const EngineParameters& p, int note, double fromHz = 0.0, double toHz = 12000.0)
-        {
-            std::vector<float> L, R;
-            play (p, { note }, 3.4, L, R);
-            const double f0 = hzOf (note), seconds = 2.0;
-            const int from = (int) (1.2 * kSampleRate), n = (int) (seconds * kSampleRate);
-            std::vector<double> window ((size_t) n);
-            for (int i = 0; i < n; ++i) window[(size_t) i] = 0.5 - 0.5 * std::cos (kTwoPi * i / (n - 1));
-            double noise = 0.0, total = 0.0;
-            for (const auto* x : { &L, &R })
-            {
-                // the stretch's power at one frequency (Goertzel), in the units of one spectrum line
-                auto line = [&] (double hz)
-                {
-                    const double c = 2.0 * std::cos (kTwoPi * hz / kSampleRate);
-                    double s1 = 0.0, s2 = 0.0;
-                    for (int i = 0; i < n; ++i) { const double s0 = (*x)[(size_t) (from + i)] * window[(size_t) i] + c * s1 - s2; s2 = s1; s1 = s0; }
-                    return s1 * s1 + s2 * s2 - c * s1 * s2;
-                };
-                for (int h = 0; (h + 1) * f0 < 12000.0; ++h)
-                {
-                    const double middle = (h + 0.5) * f0;
-                    if (middle < fromHz || middle >= toHz) continue;
-                    // (the middle fifth of the gap: on the basses' lowest notes, whose overtones stand
-                    // 41 Hz apart, anything wider reaches into the skirts of the bow's slow wander)
-                    const double reach = std::max (1.5 / seconds, std::min (0.1 * f0, 0.5 * f0 - (6.0 + 0.002 * (h + 1) * f0)));
-                    double floor = 0.0;
-                    for (int k = -3; k <= 3; ++k) floor += line (middle + reach * k / 3.0) / 7.0;
-                    noise += floor * f0 * seconds;                                 // (a gap is f0 * seconds lines wide)
-                }
-                double sum = 0.0;
-                for (int i = 0; i < n; ++i) { const double v = (*x)[(size_t) (from + i)] * window[(size_t) i]; sum += v * v; }
-                total += 0.5 * n * sum;                                            // (all lines up to half the sample rate)
-            }
-            return 10.0 * std::log10 (std::max (1e-30, noise) / std::max (1e-30, total - noise));
-        };
-        const int kViolins = (int) AcousticInstrument::violins, kCellos = (int) AcousticInstrument::cellos, kBasses = (int) AcousticInstrument::basses;
+            for (int i = 0; i < n; ++i) { const double v = (*x)[(size_t) (from + i)] * window[(size_t) i]; sum += v * v; }
+            total += 0.5 * n * sum;                                            // (all lines up to half the sample rate)
+        }
+        return 10.0 * std::log10 (std::max (1e-30, noise) / std::max (1e-30, total - noise));
+    };
+    const int kViolins = (int) AcousticInstrument::violins, kCellos = (int) AcousticInstrument::cellos, kBasses = (int) AcousticInstrument::basses;
 
+    const double twoPi = 6.283185307179586;
+
+    // One note, and every turn of every player's bow written down (read off the engine once per
+    // control block). down: the stroke that begins at this turn is a down-bow, from the frog to
+    // the tip; place: where on the hair the bow stood when it turned (0 frog .. 1 tip).
+    struct Turn { double at; int player; bool down; float place; };
+    auto playBowed = [] (const EngineParameters& p, int note, double seconds, std::vector<float>& L, std::vector<float>& R, std::vector<Turn>& turns,
+                         const std::function<void (JousimiesEngine&, double)>& tick = {}, double sampleRate = kSampleRate, float velocity = 0.8f)
+    {
+        auto e = std::make_unique<JousimiesEngine>();
+        e->prepare (sampleRate);
+        e->setParameters (p, true);
+        e->noteOn (1, note, velocity);
+        const int total = (int) (seconds * sampleRate);
+        L.assign ((size_t) total, 0.0f); R.assign ((size_t) total, 0.0f);
+        turns.clear();
+        bool seen[AcousticNote::kMaxPlayers] = {}, down[AcousticNote::kMaxPlayers] = {};
+        for (int pos = 0; pos < total; pos += kControlBlock)
+        {
+            const double t = pos / sampleRate;
+            if (tick) tick (*e, t);
+            e->render (L.data() + pos, R.data() + pos, std::min (kControlBlock, total - pos));
+            if (const auto* v = e->getVoiceForKey (1))
+            {
+                const auto& bows = v->getPlayers();
+                for (int i = 0; i < bows.playersNow(); ++i)
+                {
+                    const bool d = bows.bowGoesDown (i);
+                    if (seen[i] && d != down[i]) turns.push_back ({ t, i, d, bows.bowPlace (i) });
+                    seen[i] = true; down[i] = d;
+                }
+            }
+        }
+        return e->getRecoveryCount();
+    };
+    // One violinist with a person's unevenness, nothing else that moves the level.
+    auto violinist = [&] (float movement, float texture = 0.0f, float human = 0.5f)
+    {
+        auto p = bowed (kViolins);
+        p.layers.acPlayers = 1; p.layers.acVibrato = 0.0f; p.layers.acRosin = 0.0f; p.layers.acHuman = human;
+        p.layers.acMovement = movement; p.layers.acTexture = texture;
+        return p;
+    };
+
+    // A steep low-pass (windowed sinc, no delay), to look at one band of a sound.
+    auto lowpassed = [&] (const std::vector<float>& x, double cutoffHz)
+    {
+        const int half = 400;
+        std::vector<double> h ((size_t) (2 * half + 1));
+        double sum = 0.0;
+        for (int k = -half; k <= half; ++k)
+        {
+            const double w = 0.5 + 0.5 * std::cos (twoPi * 0.5 * k / (half + 1)), a = twoPi * cutoffHz / kSampleRate * k;
+            h[(size_t) (k + half)] = w * (k == 0 ? 1.0 : std::sin (a) / a);
+            sum += h[(size_t) (k + half)];
+        }
+        std::vector<float> y (x.size(), 0.0f);
+        for (int i = half; i + half < (int) x.size(); ++i)
+        {
+            double acc = 0.0;
+            for (int k = -half; k <= half; ++k) acc += h[(size_t) (k + half)] * x[(size_t) (i + k)];
+            y[(size_t) i] = (float) (acc / sum);
+        }
+        return y;
+    };
+
+    // =========================================================================
+    // 21. Sustained notes: the bowed player, the bodies, the section, and what it all costs.
+    // =========================================================================
+    if (section ("21", "The Acoustic engine: sustained notes"))
+    {
         // a) Every instrument plays, clean, and the players alone: the string machine is silent under them.
         {
             bool finite = true; int recoveries = 0; double lo = 1e9, hi = -1e9;
@@ -1781,7 +1900,7 @@ int main (int argc, char** argv)
             play (p, { 48, 55, 60, 64 }, 1.5, L0, R0, 1.0);
             p.layers.acPlayers = 6; p.layers.acBow = 1.0f; p.layers.acPosition = 0.9f; p.layers.acVibrato = 1.0f; p.layers.acHuman = 1.0f;
             p.layers.acSize = -1.0f; p.layers.acMute = 1.0f; p.layers.acRosin = 1.0f; p.layers.acMachine = 0.7f; p.layers.acInstrument = 3; p.layers.acQuality = 2;
-            p.layers.acMovement = 1.0f; p.layers.acTexture = 1.0f;
+            p.layers.acMovement = 1.0f; p.layers.acTexture = 1.0f; p.layers.acStrings = 3; p.layers.acViolin = 2; p.layers.acSolo = 1.0f;
             play (p, { 48, 55, 60, 64 }, 1.5, L1, R1, 1.0);
             check (L0 == L1 && R0 == R1, "Acoustic off: the string machine is untouched, bit for bit");
         }
@@ -1875,76 +1994,48 @@ int main (int argc, char** argv)
             check (ok && hi - lo < 1.5 && worstCents < 3.0, "Acoustic: the same sound at every sample rate");
         }
 
-        // =====================================================================
-        // The travelling bow (Movement) and the grain of its noise (Texture).
-        // =====================================================================
-        std::printf ("  -- the travelling bow and the grain of its noise --\n");
-        const double twoPi = 6.283185307179586;
-
-        // One note, and every turn of every player's bow written down (read off the engine once per
-        // control block). down: the stroke that begins at this turn is a down-bow, from the frog to
-        // the tip; place: where on the hair the bow stood when it turned (0 frog .. 1 tip).
-        struct Turn { double at; int player; bool down; float place; };
-        auto playBowed = [] (const EngineParameters& p, int note, double seconds, std::vector<float>& L, std::vector<float>& R, std::vector<Turn>& turns,
-                             const std::function<void (JousimiesEngine&, double)>& tick = {}, double sampleRate = kSampleRate, float velocity = 0.8f)
+        // j) The cost: eight notes of four players each, and against the string machine in the
+        //    same run (the same patch with the engine switched). Before the bow travelled the
+        //    Acoustic engine took 1.93 times the string machine here; it may take a third more.
         {
-            auto e = std::make_unique<JousimiesEngine>();
-            e->prepare (sampleRate);
-            e->setParameters (p, true);
-            e->noteOn (1, note, velocity);
-            const int total = (int) (seconds * sampleRate);
-            L.assign ((size_t) total, 0.0f); R.assign ((size_t) total, 0.0f);
-            turns.clear();
-            bool seen[AcousticNote::kMaxPlayers] = {}, down[AcousticNote::kMaxPlayers] = {};
-            for (int pos = 0; pos < total; pos += kControlBlock)
+            auto load = [] (const EngineParameters& p)
             {
-                const double t = pos / sampleRate;
-                if (tick) tick (*e, t);
-                e->render (L.data() + pos, R.data() + pos, std::min (kControlBlock, total - pos));
-                if (const auto* v = e->getVoiceForKey (1))
+                double best = 1e9;
+                for (int round = 0; round < 3; ++round)
                 {
-                    const auto& bows = v->getPlayers();
-                    for (int i = 0; i < bows.playersNow(); ++i)
-                    {
-                        const bool d = bows.bowGoesDown (i);
-                        if (seen[i] && d != down[i]) turns.push_back ({ t, i, d, bows.bowPlace (i) });
-                        seen[i] = true; down[i] = d;
-                    }
+                    auto e = std::make_unique<JousimiesEngine>();
+                    e->prepare (kSampleRate);
+                    e->setParameters (p, true);
+                    for (int i = 0; i < 8; ++i) e->noteOn (i + 1, 48 + 3 * i, 0.8f);
+                    std::vector<float> L (512), R (512);
+                    const int blocks = (int) (6.0 * kSampleRate / 512);
+                    const auto t0 = std::chrono::steady_clock::now();
+                    for (int b = 0; b < blocks; ++b) e->render (L.data(), R.data(), 512);
+                    best = std::min (best, 100.0 * std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count() / 6.0);
                 }
-            }
-            return e->getRecoveryCount();
-        };
-        // One violinist with a person's unevenness, nothing else that moves the level.
-        auto violinist = [&] (float movement, float texture = 0.0f, float human = 0.5f)
-        {
-            auto p = bowed (kViolins);
-            p.layers.acPlayers = 1; p.layers.acVibrato = 0.0f; p.layers.acRosin = 0.0f; p.layers.acHuman = human;
-            p.layers.acMovement = movement; p.layers.acTexture = texture;
-            return p;
-        };
-
-        // A steep low-pass (windowed sinc, no delay), to look at one band of a sound.
-        auto lowpassed = [&] (const std::vector<float>& x, double cutoffHz)
-        {
-            const int half = 400;
-            std::vector<double> h ((size_t) (2 * half + 1));
-            double sum = 0.0;
-            for (int k = -half; k <= half; ++k)
+                return best;
+            };
+            double loads[3];
+            for (int quality = 0; quality < 3; ++quality)
             {
-                const double w = 0.5 + 0.5 * std::cos (twoPi * 0.5 * k / (half + 1)), a = twoPi * cutoffHz / kSampleRate * k;
-                h[(size_t) (k + half)] = w * (k == 0 ? 1.0 : std::sin (a) / a);
-                sum += h[(size_t) (k + half)];
+                auto p = bowed (0); p.layers.acQuality = quality; p.layers.acPlayers = 6;
+                loads[quality] = load (p);
             }
-            std::vector<float> y (x.size(), 0.0f);
-            for (int i = half; i + half < (int) x.size(); ++i)
-            {
-                double acc = 0.0;
-                for (int k = -half; k <= half; ++k) acc += h[(size_t) (k + half)] * x[(size_t) (i + k)];
-                y[(size_t) i] = (float) (acc / sum);
-            }
-            return y;
-        };
+            auto machine = solinaPreset(); machine.fx = {}; machine.gate.on = false;
+            auto players = machine; players.layers.stringEngine = 1;
+            const double classic = load (machine), acoustic = load (players);
+            std::printf ("  8 notes, Eco (3 players) / Normal (4) / High (6): %.2f / %.2f / %.2f %% of one core\n", loads[0], loads[1], loads[2]);
+            std::printf ("  the same patch on the string machine %.2f %%, on the Acoustic engine %.2f %%: %.2f times\n", classic, acoustic, acoustic / classic);
+            check (loads[1] < 15.0, "Acoustic: 8 notes of 4 players under 15% of one core on this machine");
+            check (acoustic / classic < 2.57, "Acoustic: the travelling bow costs no more than a third on top (under 2.57 times the string machine)");
+        }
+    }
 
+    // =========================================================================
+    // 22. The travelling bow (Movement), the grain of its noise (Texture), and the boxes of the violins.
+    // =========================================================================
+    if (section ("22", "The Acoustic engine: the travelling bow and the boxes of the violins"))
+    {
         // k) A stroke lasts as long as its hair. The bow turns where the hair ends, at the frog and at
         //    the tip in turn; a full stroke takes 2 to 3 s on a violin and less on a bass, whose bow
         //    is shorter; a swell (full pressure: one and a half times the bow) makes every stroke two
@@ -2319,7 +2410,7 @@ int main (int argc, char** argv)
                     bus.open (family);
                     if (b == 0) { bus.l[family][0] = bus.r[family][0] = bus.overL[family][0] = bus.overR[family][0] = 1.0f; }
                     float l[kControlBlock] = {}, r[kControlBlock] = {};
-                    bodies->process (bus, 0.0f, 0.0f, l, r, kControlBlock);
+                    bodies->process (bus, {}, l, r, kControlBlock);
                     for (int i = 0; i < kControlBlock; ++i) { ir[0][(size_t) (b * kControlBlock + i)] = l[i]; ir[1][(size_t) (b * kControlBlock + i)] = r[i]; }
                 }
                 for (int side = 0; side < 2; ++side)
@@ -2363,17 +2454,17 @@ int main (int argc, char** argv)
         }
 
         // t) A vibrato moves the overtones, each by its own amount. One violin on G4 with its vibrato,
-        //    with the boxes' small resonances and without (as the test bench can): the level of
+        //    with the boxes' small resonances (Violin: Full) and without (Smooth): the level of
         //    overtones 3 to 8 over a few seconds, in steps of 5 ms. On a real violin some overtones
         //    swell and fade by 10 to 20 dB with every wave of the hand while others hardly move, some
         //    rising while others fall; the tone as a whole moves by about 2 dB (Fletcher and Sanders 1967).
         {
-            auto solo = [&] (float smallResonances)
+            auto solo = [&] (AcousticViolin violin)
             {
                 auto p = bowed (kViolins);
                 p.layers.acPlayers = 1; p.layers.acHuman = 0.0f; p.layers.acRosin = 0.0f;
                 p.layers.acMovement = 0.0f; p.layers.acTexture = 0.0f;        // (the bow at rest: what moves is the vibrato)
-                p.layers.acSmallResonances = smallResonances;
+                p.layers.acViolin = (int) violin;
                 return p;
             };
             const int note = 67, first = 3, last = 8, steps = 500;
@@ -2382,7 +2473,7 @@ int main (int argc, char** argv)
             for (int with = 0; with < 2; ++with)
             {
                 std::vector<float> L, R;
-                play (solo ((float) with), { note }, 4.0, L, R);
+                play (solo (with == 1 ? AcousticViolin::full : AcousticViolin::smooth), { note }, 4.0, L, R);
                 const int n = (int) (window * kSampleRate);
                 std::vector<std::vector<double>> track ((size_t) (last - first + 1), std::vector<double> ((size_t) steps));
                 std::vector<double> all ((size_t) steps);
@@ -2469,8 +2560,8 @@ int main (int argc, char** argv)
 
         // v) A note keeps its loudness and its place. Only a note's overtones go round the small
         //    resonances: its fundamental comes out of each box as it does without them. One steady
-        //    violin along its range, every note with the small resonances and without (as the test
-        //    bench can): the fundamental on either side, and how far the whole note leans to one
+        //    violin along its range, every note with the small resonances (Full) and without
+        //    (Smooth): the fundamental on either side, and how far the whole note leans to one
         //    side. (With the whole note going round, the two sides came out up to 20 dB apart on
         //    the fundamentals of the upper notes, worked out from the boxes' curves; the boxes'
         //    big resonances alone make a note lean by up to 5 dB.)
@@ -2482,7 +2573,7 @@ int main (int argc, char** argv)
                 for (int with = 0; with < 2; ++with)
                 {
                     auto p = steady (kViolins);
-                    p.layers.acSmallResonances = (float) with;
+                    p.layers.acViolin = (int) (with == 1 ? AcousticViolin::full : AcousticViolin::smooth);
                     play (p, { note }, 2.2, L[with], R[with]);
                 }
                 const double hz = hzOf (note);
@@ -2495,44 +2586,261 @@ int main (int argc, char** argv)
             check (worstFundamental < 3.5, "Body: the small resonances leave a note's fundamental as it was (within 3.5 dB on either side, up to E7)");
             check (worstLean < 6.5, "Body: no note of the violin leans to one side by more than 6.5 dB");
         }
+    }
 
-        // j) The cost: eight notes of four players each, and against the string machine in the
-        //    same run (the same patch with the engine switched). Before the bow travelled the
-        //    Acoustic engine took 1.93 times the string machine here; it may take a third more.
+    // =========================================================================
+    // 23. What the players play on, and the player who plays alone: the three violins, the strings
+    //     (Even, Gut, Synthetic, Steel) with the open ones ringing along, and the soloist.
+    // =========================================================================
+    if (section ("23", "The Acoustic engine: violins, strings and the soloist"))
+    {
+        // the share of a sound that lies between two frequencies, both sides together, in dB of the
+        // whole: over the two thirds of a second that begin at fromSeconds
+        auto share = [] (const std::vector<float>& L, const std::vector<float>& R, double fromSeconds, double lowHz, double highHz)
         {
-            auto load = [] (const EngineParameters& p)
+            double in = 0.0, all = 0.0;
+            for (const auto* x : { &L, &R })
             {
-                double best = 1e9;
-                for (int round = 0; round < 3; ++round)
+                const auto spectrum = powerSpectrum (*x, fromSeconds);
+                const double hzPerBin = 0.5 * kSampleRate / (double) spectrum.size();
+                for (size_t i = 0; i < spectrum.size(); ++i)
                 {
-                    auto e = std::make_unique<JousimiesEngine>();
-                    e->prepare (kSampleRate);
-                    e->setParameters (p, true);
-                    for (int i = 0; i < 8; ++i) e->noteOn (i + 1, 48 + 3 * i, 0.8f);
-                    std::vector<float> L (512), R (512);
-                    const int blocks = (int) (6.0 * kSampleRate / 512);
-                    const auto t0 = std::chrono::steady_clock::now();
-                    for (int b = 0; b < blocks; ++b) e->render (L.data(), R.data(), 512);
-                    best = std::min (best, 100.0 * std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count() / 6.0);
+                    all += spectrum[i];
+                    if ((double) i * hzPerBin >= lowHz && (double) i * hzPerBin < highHz) in += spectrum[i];
                 }
-                return best;
-            };
-            double loads[3];
-            for (int quality = 0; quality < 3; ++quality)
-            {
-                auto p = bowed (0); p.layers.acQuality = quality; p.layers.acPlayers = 6;
-                loads[quality] = load (p);
             }
-            auto machine = solinaPreset(); machine.fx = {}; machine.gate.on = false;
-            auto players = machine; players.layers.stringEngine = 1;
-            const double classic = load (machine), acoustic = load (players);
-            std::printf ("  8 notes, Eco (3 players) / Normal (4) / High (6): %.2f / %.2f / %.2f %% of one core\n", loads[0], loads[1], loads[2]);
-            std::printf ("  the same patch on the string machine %.2f %%, on the Acoustic engine %.2f %%: %.2f times\n", classic, acoustic, acoustic / classic);
-            check (loads[1] < 15.0, "Acoustic: 8 notes of 4 players under 15% of one core on this machine");
-            check (acoustic / classic < 2.57, "Acoustic: the travelling bow costs no more than a third on top (under 2.57 times the string machine)");
+            return 10.0 * std::log10 (std::max (1e-30, in) / std::max (1e-30, all));
+        };
+
+        // a) Three violins to choose from. Bright holds the middle back and lets the top out; Smooth has
+        //    the balance of Full and none of its small resonances (what those do under a vibrato is
+        //    measured in 22). They are the violins' business: a cello does not know which is chosen.
+        {
+            double middle[3], top[3], over[3];
+            std::vector<float> cello[3], ignored;
+            for (int violin = 0; violin < (int) AcousticViolin::count; ++violin)
+            {
+                auto p = steady (kViolins); p.layers.acViolin = violin;
+                double m = 0.0, t = 0.0, o = 0.0;
+                for (int note : { 67, 69, 71, 72 })
+                {
+                    std::vector<float> L, R;
+                    play (p, { note }, 1.8, L, R);
+                    m += share (L, R, 1.0, 650.0, 1300.0) / 4.0;
+                    t += share (L, R, 1.0, 2600.0, 4200.0) / 4.0;
+                    o += share (L, R, 1.0, 4200.0, 15000.0) / 4.0;
+                }
+                middle[violin] = m; top[violin] = t; over[violin] = o;
+                auto low = bowed (kCellos); low.layers.acViolin = violin;
+                play (low, { 48 }, 1.0, cello[violin], ignored);
+            }
+            std::printf ("  Full / Smooth / Bright, G4 to C5: 650 to 1300 Hz %.1f / %.1f / %.1f dB of the whole, 2.6 to 4.2 kHz %.1f / %.1f / %.1f, above %.1f / %.1f / %.1f\n",
+                         middle[0], middle[1], middle[2], top[0], top[1], top[2], over[0], over[1], over[2]);
+            check (middle[2] < middle[0] - 1.5 && top[2] > top[0] + 1.5 && over[2] > over[0] + 4.0, "Violin: Bright has less middle and more top than Full");
+            check (std::abs (middle[1] - middle[0]) < 2.0 && std::abs (top[1] - top[0]) < 2.0, "Violin: Smooth has the balance of Full");
+            check (cello[0] == cello[1] && cello[0] == cello[2], "Violin: the other instruments play the same whichever violin is chosen");
+        }
+
+        // b) Which string a note lies on: the highest one whose open note lies below it.
+        {
+            auto on = [] (int family, int note) { return AcousticStrings::stringFor (family, (float) note); };
+            const bool violin = on (3, 55) == 0 && on (3, 62) == 0 && on (3, 63) == 1 && on (3, 69) == 1 && on (3, 70) == 2 && on (3, 76) == 2 && on (3, 77) == 3 && on (3, 100) == 3;
+            const bool cello  = on (1, 36) == 0 && on (1, 43) == 0 && on (1, 44) == 1 && on (1, 51) == 2 && on (1, 58) == 3;
+            const bool bass   = on (0, 28) == 0 && on (0, 34) == 1 && on (0, 39) == 2 && on (0, 44) == 3 && on (0, 20) == 0;
+            check (violin && cello && bass, "Strings: a note lies on the highest string whose open note is below it");
+        }
+
+        // c) Even strings are one ideal string for every note: no string colours the note, none rings
+        //    along (whatever the test bench asks of them), and every note rings as long as Release says.
+        {
+            auto p = bowed (0);
+            std::vector<float> L0, R0, L1, R1;
+            play (p, { 43, 55, 62, 69 }, 2.0, L0, R0, 1.2);
+            p.layers.acRinging = 0.0f; p.layers.acStringColours = 3.0f;
+            play (p, { 43, 55, 62, 69 }, 2.0, L1, R1, 1.2);
+            check (L0 == L1 && R0 == R1, "Strings: on Even strings nothing colours a note and nothing rings along");
+        }
+
+        // How long a sound takes to fall by 30 dB once the key is up, in seconds.
+        auto fallTime = [&] (const std::vector<float>& L, const std::vector<float>& R, double keyUp)
+        {
+            const double held = levelDb (L, R, keyUp - 0.3, keyUp);
+            for (double t = keyUp; t + 0.02 < (double) L.size() / kSampleRate; t += 0.005)
+                if (levelDb (L, R, t, t + 0.02) < held - 30.0) return t - keyUp;
+            return 99.0;
+        };
+
+        // d) The three cores. From gut to steel a note gets brighter and rings longer, and they are
+        //    as loud as each other. (The open strings are left out here: they have a test of their own.)
+        {
+            double level[4], bright[4], ring[4];
+            for (int set = 0; set < (int) AcousticStringSet::count; ++set)
+            {
+                double sum = 0.0, b = 0.0, r = 0.0;
+                int notes = 0;
+                for (int inst : { kViolins, kCellos })
+                    for (int note : { 0, 5, 10, 16, 21 })
+                    {
+                        auto p = steady (inst); p.layers.acStrings = set; p.layers.acRinging = 0.0f; p.engineA.ampRelease = 0.3f;
+                        const int n = note + (inst == kViolins ? 57 : 38);
+                        std::vector<float> L, R;
+                        play (p, { n }, 3.4, L, R, 2.2);
+                        sum += std::pow (10.0, 0.1 * levelDb (L, R, 1.0, 2.0));
+                        b += share (L, R, 1.0, 6.5 * hzOf (n), 15000.0);
+                        r += fallTime (L, R, 2.2);
+                        ++notes;
+                    }
+                level[set] = 10.0 * std::log10 (sum / notes); bright[set] = b / notes; ring[set] = r / notes;
+            }
+            std::printf ("  Even / Gut / Synthetic / Steel: level %.1f / %.1f / %.1f / %.1f dB, above the sixth overtone %.1f / %.1f / %.1f / %.1f dB of the whole, 30 dB down after %.2f / %.2f / %.2f / %.2f s\n",
+                         level[0], level[1], level[2], level[3], bright[0], bright[1], bright[2], bright[3], ring[0], ring[1], ring[2], ring[3]);
+            check (bright[1] < bright[2] - 0.8 && bright[2] < bright[3] - 0.5, "Strings: steel is brighter than synthetic, synthetic than gut");
+            check (ring[1] < 0.75 * ring[2] && ring[3] > 1.5 * ring[2], "Strings: steel rings longest once the bow has left, gut shortest");
+            check (*std::max_element (level, level + 4) - *std::min_element (level, level + 4) < 1.0, "Strings: the cores are as loud as each other (within 1 dB)");
+        }
+
+        // e) A string has a colour. Against the ideal string the notes of a violin's G string come out
+        //    darker and those of its E string brighter; and the lowest note is the open string: with no
+        //    finger on it, it rings two and a half times as long as Release says, where a note stopped
+        //    high up the same string rings shorter.
+        {
+            auto against = [&] (int note)
+            {
+                auto p = steady (kViolins); p.layers.acRinging = 0.0f;
+                std::vector<float> L0, R0, L1, R1;
+                play (p, { note }, 2.2, L0, R0);
+                p.layers.acStrings = (int) AcousticStringSet::synthetic;
+                play (p, { note }, 2.2, L1, R1);
+                const double f0 = hzOf (note);
+                return share (L1, R1, 1.0, 6.5 * f0, 15000.0) - share (L0, R0, 1.0, 6.5 * f0, 15000.0);
+            };
+            const double low = against (60), high = against (79);
+            auto ringOf = [&] (int note)
+            {
+                auto p = steady (kViolins); p.layers.acStrings = (int) AcousticStringSet::synthetic;
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true); e->noteOn (1, note, 0.8f);
+                std::vector<float> L, R;
+                render (*e, 0.5, L, R);
+                return (double) e->getVoiceForKey (1)->getPlayers().ringTime();
+            };
+            const double openG = ringOf (55), stopped = ringOf (62);
+            std::printf ("  a violin's strings against the ideal one, above the sixth overtone: C4 on the G string %+.1f dB, G5 on the E string %+.1f dB; the open G rings %.2f times as long as Release says, D4 high up that string %.2f times\n", low, high, openG, stopped);
+            check (low < -0.5 && high > 0.3, "Strings: the thick ones are darker, the thin ones brighter");
+            check (std::abs (openG - 2.5) < 0.05 && stopped > 0.6 && stopped < 0.85, "Strings: the open bottom string rings on, a note stopped high up a string rings shorter");
+        }
+
+        // f) The open strings ring along with the notes that suit them. An A4 leaves a violin's strings
+        //    ringing, an E flat leaves them still. While a note is held the ring adds no more than 1 dB,
+        //    it never grows once the note has stopped, and it is gone within four seconds. It is the
+        //    same at every sample rate (the strings are in tune at all of them).
+        {
+            auto held = [&] (int inst, int note, float ringing, double rate, double& after)
+            {
+                auto p = steady (inst); p.layers.acStrings = (int) AcousticStringSet::steel; p.layers.acRinging = ringing; p.engineA.ampRelease = 0.1f;
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (rate); e->setParameters (p, true); e->noteOn (1, note, 0.8f);
+                auto run = [&] (double seconds)
+                {
+                    const int n = (int) (seconds * rate); double sum = 0.0;
+                    std::vector<float> l ((size_t) n), r ((size_t) n);
+                    for (int pos = 0; pos < n; pos += 64) e->render (l.data() + pos, r.data() + pos, std::min (64, n - pos));
+                    for (int i = 0; i < n; ++i) sum += 0.5 * ((double) l[(size_t) i] * l[(size_t) i] + (double) r[(size_t) i] * r[(size_t) i]);
+                    return 10.0 * std::log10 (sum / n + 1e-24);
+                };
+                run (0.8);
+                const double level = run (0.7);
+                e->noteOff (1);
+                run (0.6);
+                after = run (0.1) - level;
+                return level;
+            };
+            double most = 0.0, ignored;
+            const std::pair<int, std::vector<int>> matching[] = { { kViolins, { 55, 62, 69, 74, 76, 81 } }, { (int) AcousticInstrument::violas, { 48, 55, 60, 62, 67, 69 } },
+                                                                  { kCellos, { 36, 43, 48, 50, 55, 57, 62 } }, { kBasses, { 28, 33, 38, 40, 45, 52 } } };
+            for (const auto& [inst, notes] : matching)
+                for (int note : notes) most = std::max (most, held (inst, note, 1.0f, kSampleRate, ignored) - held (inst, note, 0.0f, kSampleRate, ignored));
+            double ringA[4], ringEb = 0.0; int at = 0;
+            for (double rate : { 44100.0, 48000.0, 96000.0, 192000.0 }) held (kViolins, 69, 1.0f, rate, ringA[at++]);
+            held (kViolins, 75, 1.0f, kSampleRate, ringEb);
+            const double loA = *std::min_element (ringA, ringA + 4), hiA = *std::max_element (ringA, ringA + 4);
+            std::printf ("  the open strings: while a note is held they add %.2f dB at most; 0.6 s after it an A4 has left %.1f dB, an E flat %.1f dB (A4 at 44.1 / 48 / 96 / 192 kHz %.1f / %.1f / %.1f / %.1f)\n",
+                         most, ringA[1], ringEb, ringA[0], ringA[1], ringA[2], ringA[3]);
+            check (most > 0.2 && most <= 1.0, "Ringing: a held note gets no more than 1 dB from the open strings");
+            check (ringA[1] > -55.0 && ringEb < ringA[1] - 25.0, "Ringing: they answer the notes that suit them and leave the others dry");
+            check (hiA - loA < 3.0, "Ringing: the strings are in tune at every sample rate");
+
+            // the longest of them all: the basses' open E on steel, with its Release short
+            auto p = steady (kBasses); p.layers.acStrings = (int) AcousticStringSet::steel; p.engineA.ampRelease = 0.1f;
+            std::vector<float> L, R;
+            play (p, { 28 }, 6.0, L, R, 1.5);
+            const double level = levelDb (L, R, 0.8, 1.5);
+            bool grows = false;
+            for (double t = 1.8; t < 5.6; t += 0.2) grows = grows || levelDb (L, R, t + 0.2, t + 0.4) > std::max (levelDb (L, R, t, t + 0.2) + 0.5, -120.0);
+            std::printf ("  the basses' open E on steel: %.1f dB half a second after the key is up, %.1f dB after four seconds\n", levelDb (L, R, 2.0, 2.1) - level, levelDb (L, R, 5.4, 5.5) - level);
+            check (! grows && levelDb (L, R, 5.4, 5.5) - level < -60.0, "Ringing: it only ever dies away, and is gone within four seconds");
+        }
+
+        // g) One player alone. With Solo up a held note blooms by 1.5 to 2 dB over its first second,
+        //    two players have half of it, three a quarter, a desk of four nothing. (The same note with
+        //    Solo and without: the same bows at the same moments, so what differs is the habit.)
+        {
+            double bloom[4];
+            for (int players = 1; players <= 4; ++players)
+            {
+                auto p = bowed (kViolins);
+                p.layers.acPlayers = players; p.layers.acRosin = 0.0f; p.layers.acVibrato = 0.0f;
+                std::vector<float> L0, R0, L1, R1;
+                play (p, { 69 }, 1.8, L0, R0);
+                p.layers.acSolo = 1.0f;
+                play (p, { 69 }, 1.8, L1, R1);
+                bloom[players - 1] = (levelDb (L1, R1, 1.2, 1.4) - levelDb (L0, R0, 1.2, 1.4)) - (levelDb (L1, R1, 0.1, 0.2) - levelDb (L0, R0, 0.1, 0.2));
+            }
+            std::printf ("  Solo 100 %%: a note grows by %.2f dB with one player, %.2f with two, %.2f with three, %.2f with four\n", bloom[0], bloom[1], bloom[2], bloom[3]);
+            check (bloom[0] > 1.4 && bloom[0] < 2.1, "Solo: a held note blooms by 1.5 to 2 dB");
+            check (std::abs (bloom[1] / bloom[0] - 0.5) < 0.1 && std::abs (bloom[2] / bloom[0] - 0.25) < 0.1 && bloom[3] == 0.0, "Solo: two players have half of the habits, three a quarter, four none");
+        }
+
+        // h) Every one of these choices can change under a held chord: no click (a step between two
+        //    samples larger than any in the steady sound) and no hole.
+        {
+            double worstStep = -1e9, deepest = 1e9; int recoveries = 0;
+            const char* worstName = "";
+            auto change = [&] (const char* name, int players, const std::function<void (LayerParams&)>& from, const std::function<void (LayerParams&)>& to)
+            {
+                auto p = bowed (kViolins); p.expression.voiceSpread = 0.4f; p.layers.acPlayers = players;
+                from (p.layers);
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                int key = 1;
+                for (int n : { 55, 64, 71, 76 }) e->noteOn (key++, n, 0.8f);
+                std::vector<float> L, R; bool done = false;
+                const double c = 2.0;
+                render (*e, 3.6, L, R, [&] (double t) { if (! done && t >= c) { to (p.layers); e->setParameters (p); done = true; } });
+                auto maxStep = [&] (double a, double b)
+                {
+                    float m = 0.0f;
+                    for (size_t i = (size_t) (a * kSampleRate) + 1; i < (size_t) (b * kSampleRate); ++i) m = std::max ({ m, std::abs (L[i] - L[i - 1]), std::abs (R[i] - R[i - 1]) });
+                    return m;
+                };
+                const double step = 20.0 * std::log10 (maxStep (c, c + 0.06) / std::max (maxStep (c - 1.0, c), maxStep (c + 0.3, c + 1.3)));
+                if (step > worstStep) { worstStep = step; worstName = name; }
+                for (double t = c; t < c + 0.1; t += 0.01) deepest = std::min (deepest, levelDb (L, R, t, t + 0.02) - std::min (levelDb (L, R, c - 1.0, c), levelDb (L, R, c + 0.3, c + 1.3)));
+                recoveries += e->getRecoveryCount();
+            };
+            change ("Full to Bright",   4, [] (LayerParams& l) { l.acViolin = 0; },  [] (LayerParams& l) { l.acViolin = 2; });
+            change ("Bright to Full",   4, [] (LayerParams& l) { l.acViolin = 2; },  [] (LayerParams& l) { l.acViolin = 0; });
+            change ("Smooth to Full",   4, [] (LayerParams& l) { l.acViolin = 1; },  [] (LayerParams& l) { l.acViolin = 0; });
+            change ("Even to Gut",      4, [] (LayerParams& l) { l.acStrings = 0; }, [] (LayerParams& l) { l.acStrings = 1; });
+            change ("Gut to Steel",     4, [] (LayerParams& l) { l.acStrings = 1; }, [] (LayerParams& l) { l.acStrings = 3; });
+            change ("Steel to Even",    4, [] (LayerParams& l) { l.acStrings = 3; }, [] (LayerParams& l) { l.acStrings = 0; });
+            change ("Solo 0 to 100 %",  1, [] (LayerParams& l) { l.acSolo = 0.0f; }, [] (LayerParams& l) { l.acSolo = 1.0f; });
+            change ("Solo 100 % to 0",  1, [] (LayerParams& l) { l.acSolo = 1.0f; }, [] (LayerParams& l) { l.acSolo = 0.0f; });
+            std::printf ("  eight changes under a held chord: largest step %+.1f dB against the steady sound (%s), deepest hole %.1f dB\n", worstStep, worstName, deepest);
+            check (recoveries == 0 && worstStep < 1.0 && deepest > -4.0, "Violin, Strings and Solo change under a held chord without a click or a hole");
         }
     }
 
-    std::printf ("\n%s (%d failure%s)\n", failures == 0 ? "ALL TESTS PASSED" : "TESTS FAILED", failures, failures == 1 ? "" : "s");
+    std::printf ("\n%s (%d failure%s)\n", failures > 0 ? "TESTS FAILED" : chosen.empty() ? "ALL TESTS PASSED" : "THE CHOSEN SECTIONS PASSED", failures, failures == 1 ? "" : "s");
     return failures == 0 ? 0 : 1;
 }

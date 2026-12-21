@@ -16,12 +16,16 @@
           that travels from frog to tip and back: it turns where its hair
           ends, thins toward the tip, and takes more of itself when the note
           swells (see AcousticNote),
+          and one of the instrument's four STRINGS under the finger: each has
+          its own colour, and goes darker the higher up it is stopped (see
+          AcousticStrings),
       -> the BODIES: one left and one right box per instrument family
           (basses, cellos, violas, violins). A body does not follow the note.
           Its resonances stay where they are, so every note lights up another
           part of it, and a vibrato moves every overtone up and down its
           peaks: each overtone gets a tremolo of its own. That is most of what
-          tells the ear "a real string" from "a sawtooth".
+          tells the ear "a real string" from "a sawtooth". On the way in, the
+          instrument's open strings ring along with the notes that suit them.
       -> a STAGE: a few early reflections, not a reverb.
 
     It is a model of the signal, not of the friction between bow and string:
@@ -45,6 +49,19 @@ namespace jousimies::dsp
     and violins. New entries only ever go at the end: presets and automation store the index. */
 enum class AcousticInstrument : int { orchestra = 0, violins, violas, cellos, basses, count };
 inline constexpr const char* kAcousticInstrumentNames[] = { "Orchestra (by key)", "Violins", "Violas", "Cellos", "Basses" };
+
+/** What the strings are. even: one ideal string for every note, the same all along the
+    instrument, and nothing rings along. The other three give every instrument its four strings
+    (AcousticStrings) and let the open ones ring along (AcousticBodies): cores of gut, of a
+    synthetic fibre, or of steel. New entries only ever go at the end. */
+enum class AcousticStringSet : int { even = 0, gut, synthetic, steel, count };
+inline constexpr const char* kAcousticStringSetNames[] = { "Even", "Gut", "Synthetic", "Steel" };
+
+/** The box of the violins (AcousticBodies). full: a strong middle, and overtones that swell and
+    fade with the vibrato. smooth: the same balance, the overtones at rest. bright: less middle
+    and more top. New entries only ever go at the end. */
+enum class AcousticViolin : int { full = 0, smooth, bright, count };
+inline constexpr const char* kAcousticViolinNames[] = { "Full", "Smooth", "Bright" };
 
 /** The parts of the travelling bow. Each has a switch of its own for the test bench:
     a listening pair then changes one thing, and any part can be left out without touching the
@@ -82,7 +99,53 @@ struct AcousticParams
     float movement    = 0.5f;   // how much of the bow's travel is heard: 0 a bow that only turns .. 0.5 as players bow .. 1 twice that, a restless bow
     float texture     = 0.5f;   // what the bow's noise is made of: 0 a steady hiss .. 0.5 the grain of hair and rosin .. 1 a close, gritty bow
     float sustain     = 1.0f;   // the sustain level of the note's volume envelope: the loudness this note calls normal
-    int   parts       = AcousticPart::all;   // for the test bench only: which parts of the travelling bow run
+    float strung      = 0.0f;   // 0 one ideal string for every note .. 1 the four strings of the instrument (in between only while one hands over to the other)
+    float core        = 1.0f;   // what the four strings are made of: 0 gut, 1 synthetic, 2 steel (in between as above)
+    float solo        = 0.0f;   // the habits of one player alone: 0 none .. 1 a soloist
+    float bright      = 0.0f;   // the violins' box: 0 the full one .. 1 the bright one
+    float wood        = 1.0f;   // how much of the violins' small resonances is heard (both: the players know their instruments)
+    float tune        = 0.0f;   // how far the instruments are tuned off the usual pitch, in semitones (-0.5 .. 0.5)
+    int   parts       = AcousticPart::all;   // for the test bench only: which parts of the bow run
+    float colours     = 1.0f;                // for the test bench only: how far the four strings differ in colour (1 as built)
+};
+
+//==============================================================================
+/** The strings of the four instruments: what the players and the boxes both have to know.
+
+    Every instrument has four, a fifth apart (a fourth on basses). A note is played on the highest
+    string whose open note lies below it: so each string carries a fifth (a fourth), the top string
+    everything above, and only the lowest note of an instrument is an open string. (A violinist
+    could take D4 on the open D string, but a held note wants a finger on it: no finger, no
+    vibrato. So D4 is the last note of the G string.)
+
+    The core of a string is gut, a synthetic fibre or steel, and the two lower strings of every
+    instrument carry the heavy windings that let a short string sound low. */
+struct AcousticStrings
+{
+    static constexpr int kFamilies = 4, kStrings = 4;
+
+    /** The open strings as MIDI notes, the thickest first: basses E1 A1 D2 G2, cellos C2 G2 D3 A3,
+        violas C3 G3 D4 A4, violins G3 D4 A4 E5. */
+    static constexpr float kOpen[kFamilies][kStrings] = {
+        { 28.0f, 33.0f, 38.0f, 43.0f }, { 36.0f, 43.0f, 50.0f, 57.0f }, { 48.0f, 55.0f, 62.0f, 69.0f }, { 55.0f, 62.0f, 69.0f, 76.0f } };
+
+    /** The string a player takes for a note: 0 the thickest .. 3 the thinnest.
+        late: how many semitones later than the book this player goes over to the next string (in
+        a section everyone crosses at their own place). */
+    static int stringFor (int family, float pitch, float late = 0.0f) noexcept
+    {
+        const auto& open = kOpen[(size_t) std::clamp (family, 0, kFamilies - 1)];
+        int string = 0;
+        for (int k = 1; k < kStrings; ++k) if (pitch - late > open[k] + 0.5f) string = k;
+        return string;
+    }
+
+    /** One of the figures that each core has its own of. core: 0 gut, 1 synthetic, 2 steel. */
+    static float byCore (float core, float gut, float synthetic, float steel) noexcept
+    {
+        if (core == 1.0f) return synthetic;
+        return core < 1.0f ? gut + (synthetic - gut) * std::max (0.0f, core) : synthetic + (steel - synthetic) * std::min (1.0f, core - 1.0f);
+    }
 };
 
 /** One stereo bus per instrument family for one control block: the players of a note write
@@ -124,12 +187,15 @@ struct AcousticBus
     The violin's resonances are published ones (air 270-290 Hz, wood 430-480 and 510-580 Hz,
     bridge hill 2-3 kHz), and its balance is set against measured violin tones (Fletcher,
     Blackham and Geertsen 1965: on G4 the second and third overtone stand within 3 dB of the
-    fundamental, the tenth 28 dB under it). Its first box held the middle back around 1 kHz and
-    lifted 2.5 kHz. Next to those tones its middle (800 to 1300 Hz) was some 5 dB short and
-    its top (2.5 to 5 kHz) 3 to 4 dB over, and a single violin was heard as tinny: so the
-    violin has neither the dip nor the wide hill, and its top falls from 4 kHz. The larger
-    instruments are set lower by their size and by the pitch of their wolf notes (cello between
-    E and F sharp, bass near G sharp).
+    fundamental, the tenth 28 dB under it): it has neither the dip nor the wide hill, and its top
+    falls from 4 kHz. The larger instruments are set lower by their size and by the pitch of
+    their wolf notes (cello between E and F sharp, bass near G sharp).
+
+    THE BRIGHT VIOLIN is a second box for the violins, with the same resonances in another
+    balance: it holds the middle back around 1 kHz and lifts 2.5 kHz. Next to the measured
+    tones its middle (800 to 1300 Hz) is some 5 dB short and its top (2.5 to 5 kHz) 3 to 4 dB
+    over: thin and cutting for a single player, clear through a full mix. As the two differ in
+    their gains and tops alone, one can turn into the other under a held note.
 
     THE SMALL RESONANCES. Above its few big resonances a box has very many small ones, some
     50 Hz apart, and a vibrato carries every overtone up and down their slopes: on a violin
@@ -154,18 +220,44 @@ struct AcousticBus
     notes stay nearly as even and as still as without the lines, and the tone moves inside
     them. The violins have them (see Wood); the larger boxes do not yet.
 
+    THE OPEN STRINGS RING ALONG. The bridge also shakes the strings that are not being played,
+    and each of them answers where a note shares an overtone with it: a D5 wakes the open D
+    string an octave below it, and the fourth overtone of a B4 meets the third of the open E
+    string. Notes that suit the open strings bloom and ring on, others (an E flat) stay dry,
+    which is why string music rings in some keys and not in others. Every instrument has four
+    lines for it, each one wave of its open string long, that lose a little on every pass and
+    more of their top: they ring for 1 to 2 s at their own pitch (steel longest, gut shortest,
+    and the mute halves it) and a third as long at the top. They hear the notes as the bridge
+    gets them and are heard through the box. A held note that sits exactly on an open string
+    gets some 20 dB under itself back from it, so the ring adds no more than 1 dB while a note
+    is held: it is heard when the note has stopped.
+
     The boxes are the same for every note, so their cost does not grow with the notes played,
     and a family nobody plays costs nothing. */
 class AcousticBodies
 {
 public:
     static constexpr int kFamilies = AcousticBus::kFamilies;
+    static constexpr int kViolins  = kFamilies - 1;
     static constexpr int kPeaks    = 13;
     static constexpr int kSections = kPeaks + 7;   // two low cuts, the peaks, dip, hill, the mute, two cuts over the top
     static constexpr int kLines    = 4;            // the lines of the small resonances
 
     enum class Kind { highpass, lowpass, bell, highShelf };
     struct Section { Kind kind; float hz, gainDb, q; };
+
+    /** How the boxes and their open strings are set, once per control block. (As it starts out:
+        the usual boxes with nothing ringing along.) */
+    struct Setting
+    {
+        float size    = 0.0f;    // -1 smaller .. +1 larger instruments
+        float mute    = 0.0f;    // 0..1, the mute on the bridge
+        float bright  = 0.0f;    // the violins: 0 the full box .. 1 the bright one
+        float wood    = 1.0f;    // how much of the violins' small resonances is heard
+        float ringing = 0.0f;    // how much of the open strings that ring along is heard
+        float core    = 1.0f;    // what the strings are made of: 0 gut, 1 synthetic, 2 steel
+        float tune    = 0.0f;    // how far the instruments are tuned off the usual pitch, in semitones
+    };
 
     /** The small resonances of one family's boxes (see the top of the class). */
     struct Wood
@@ -193,6 +285,14 @@ public:
         // under a direct sound of 0.747, and the two together are as strong as 1)
         { 0.321f, 0.747f, 700.0f, 0.18f, 0.042f, 2000.0f, { { 143.0f, 210.0f, 281.0f, 383.0f }, { 116.0f, 233.0f, 255.0f, 349.0f } } },
     };
+
+    /** The open strings that ring along: how long the thickest one rings at its own pitch on
+        synthetic strings (seconds to 60 dB down; every thinner string a tenth less), where a
+        ring is a third as long, and how much a string gives back of a held note that sits on it
+        (less on cellos and basses, where a note finds two of its strings at once more often). */
+    static constexpr float kRingSeconds[kFamilies] = { 1.8f, 1.5f, 1.25f, 1.1f };
+    static constexpr float kRingTopHz[kFamilies]   = { 900.0f, 1300.0f, 2000.0f, 2600.0f };
+    static constexpr float kRingLevel[kFamilies]   = { 0.08f, 0.08f, 0.11f, 0.11f };
 
     /** What the small resonances do at one frequency: what is left of the direct sound plus
         what came round the lines (a complex gain; 1 for a box without them).
@@ -250,10 +350,22 @@ public:
     }
 
     /** The filters of one box. side: 0 left, 1 right. size: -1 smaller .. +1 larger instruments.
-        mute: 0..1, the mute on the bridge (the hill sinks and moves down, the top goes dull). */
-    static std::array<Section, kSections> design (int family, int side, float size, float mute) noexcept
+        mute: 0..1, the mute on the bridge (the hill sinks and moves down, the top goes dull).
+        bright: 0..1, how far the violins' box is turned into the bright one. */
+    static std::array<Section, kSections> design (int family, int side, float size, float mute, float bright = 0.0f) noexcept
     {
-        const auto& t = kBoxes[(size_t) std::clamp (family, 0, kFamilies - 1)];
+        Box t = kBoxes[(size_t) std::clamp (family, 0, kFamilies - 1)];
+        if (family == kViolins && bright > 0.0f)
+        {
+            // (the same resonances in the same places: gains and tops go from the one box to the other)
+            const float b = std::min (1.0f, bright);
+            auto toward = [b] (float& from, float to) noexcept { from += (to - from) * b; };
+            for (int i = 0; i < kPeaks; ++i) toward (t.peaks[i].gainDb, kBrightViolin.peaks[i].gainDb);
+            toward (t.dip.gainDb,  kBrightViolin.dip.gainDb);
+            toward (t.hill.gainDb, kBrightViolin.hill.gainDb);
+            toward (t.topHz,       kBrightViolin.topHz);
+            toward (t.top2Hz,      kBrightViolin.top2Hz);
+        }
         const float m = clampf (mute, 0.0f, 1.0f);
         const float scale = std::exp2 (-clampf (size, -1.0f, 1.0f) * 0.263f) * (side == 0 ? 0.985f : 1.017f);
         std::array<Section, kSections> out;
@@ -281,10 +393,10 @@ public:
 
     /** What the big resonances and the cuts of a box do at one frequency, in dB: all of the box
         but its small resonances. */
-    static float sectionsDb (int family, int side, float size, float mute, float hz) noexcept
+    static float sectionsDb (int family, int side, float size, float mute, float hz, float bright = 0.0f) noexcept
     {
         float db = 0.0f;
-        for (const auto& sec : design (family, side, size, mute))
+        for (const auto& sec : design (family, side, size, mute, bright))
         {
             const float A = std::pow (10.0f, sec.gainDb / 40.0f), k = 1.0f / sec.q;
             float w = hz / sec.hz;
@@ -305,9 +417,8 @@ public:
         return db;
     }
 
-    /** What a box does at one frequency, in dB, small resonances and all (for the picture in the
-        window and for the tests). overtone: as for woodGain; left out, it is what the box does to
-        a click. */
+    /** What a box does at one frequency, in dB, small resonances and all (for the tests).
+        overtone: as for woodGain; left out, it is what the box does to a click. */
     static float responseDb (int family, int side, float size, float mute, float hz, float overtone = 0.0f) noexcept
     {
         return sectionsDb (family, side, size, mute, hz)
@@ -321,23 +432,34 @@ public:
     {
         static constexpr int kPerSemitone = 4, kLowNote = 12, kHighNote = 108;
         static constexpr int kSize = (kHighNote - kLowNote) * kPerSemitone + 1;
+        static constexpr int kBright = kFamilies;      // (the violins' bright box comes after the four families)
 
-        float db[kFamilies][kSize];      // what the box does to the level of a bowed note at that pitch (both sides together)
-        float mean[kFamilies];           // the average over the instrument's own notes
+        float db[kFamilies + 1][kSize];  // what the box does to the level of a bowed note at that pitch (both sides together)
+        float mean[kFamilies + 1];       // the average over the instrument's own notes
 
-        float dbFor (int family, float pitch) const noexcept
+        float dbFor (int box, float pitch) const noexcept
         {
             const float x = clampf ((pitch - (float) kLowNote) * (float) kPerSemitone, 0.0f, (float) (kSize - 1) - 0.001f);
             const int   i = (int) x;
-            return db[family][i] + (db[family][i + 1] - db[family][i]) * (x - (float) i);
+            return db[box][i] + (db[box][i + 1] - db[box][i]) * (x - (float) i);
         }
 
         /** The gain that brings a note to the common level: all of what the box does on average,
-            and kEvenOut of what it does to this note more or less than to the others. */
-        float gainFor (int family, float pitch) const noexcept
+            and kEvenOut of what it does to this note more or less than to the others.
+            bright: how far the violins' box is turned into the bright one. */
+        float gainFor (int family, float pitch, float bright = 0.0f) const noexcept
         {
-            const float own = dbFor (family, pitch) - mean[family];
-            return std::exp2 (-(mean[family] + kEvenOut * own) * 0.16609640f);     // (dB to gain: 2^(dB / 6.02))
+            if (family != kViolins || bright <= 0.0f) return gainOf (family, pitch);
+            if (bright >= 1.0f) return gainOf (kBright, pitch);
+            const float full = gainOf (family, pitch);
+            return full + (gainOf (kBright, pitch) - full) * bright;
+        }
+
+    private:
+        float gainOf (int box, float pitch) const noexcept
+        {
+            const float own = dbFor (box, pitch) - mean[box];
+            return std::exp2 (-(mean[box] + kEvenOut * own) * 0.16609640f);     // (dB to gain: 2^(dB / 6.02))
         }
     };
     static constexpr float kEvenOut = 0.7f;
@@ -349,11 +471,15 @@ public:
     {
         sr = sampleRate;
         tailBlocks = (int) (0.7f * sr / (float) kControlBlock);   // a box rings on for a third of a second at most
-        lastSize = lastMute = 1.0e9f;
+        ringBlocks = (int) (4.0f * sr / (float) kControlBlock);   // and its open strings for four seconds at most
+        lastSize = lastMute = lastBright = 1.0e9f;
         (void) noteLevels();
         for (int f = 0; f < kFamilies; ++f)
+        {
             for (int side = 0; side < 2; ++side)
                 wood[f][side].prepare (kWood[f], side, sr);
+            open[f].prepare (f, sr);
+        }
         reset();
     }
 
@@ -361,24 +487,33 @@ public:
     {
         for (auto& family : state) for (auto& side : family) for (auto& s : side) s = {};
         for (auto& family : wood) for (auto& side : family) side.reset();
+        for (auto& family : open) family.reset();
         for (auto& t : tail) t = 0;
+        goingRound = ringingAlong = false;
     }
 
     /** Puts every family's bus through its two boxes and adds the result into outL / outR
-        (the bus of the notes' overtones goes round the small resonances on the way).
-        smallResonances: 1 as built; the test bench plays them weaker or leaves them out (0) for
-        a listening pair or a measurement. */
-    void process (AcousticBus& bus, float size, float mute, float* outL, float* outR, int n, float smallResonances = 1.0f) noexcept
+        (the bus of the notes' overtones goes round the small resonances on the way, and the
+        open strings ring along). */
+    void process (AcousticBus& bus, const Setting& set, float* outL, float* outR, int n) noexcept
     {
-        if (std::abs (size - lastSize) > 1.0e-5f || std::abs (mute - lastMute) > 1.0e-5f)
+        if (std::abs (set.size - lastSize) > 1.0e-5f || std::abs (set.mute - lastMute) > 1.0e-5f)
         {
-            lastSize = size; lastMute = mute;
+            lastSize = set.size; lastMute = set.mute;
             for (auto& d : dirty) d = true;
         }
+        if (set.bright != lastBright) { lastBright = set.bright; dirty[kViolins] = true; }
+
+        // (what is switched off is not worked out, and forgets what it held: switched on again it
+        // starts from silence, not from an old note)
+        const bool round = set.wood > 0.0f, rings = set.ringing > 0.0f;
+        if (goingRound && ! round)   for (auto& family : wood) for (auto& side : family) side.reset();
+        if (ringingAlong && ! rings) for (auto& family : open) family.reset();
+        goingRound = round; ringingAlong = rings;
 
         for (int f = 0; f < kFamilies; ++f)
         {
-            if (bus.used[f]) tail[f] = tailBlocks;
+            if (bus.used[f]) tail[f] = rings ? ringBlocks : tailBlocks;
             else if (tail[f] > 0)
             {
                 // nobody plays this instrument any more: let the boxes ring out, then they rest
@@ -386,6 +521,7 @@ public:
                 {
                     for (auto& side : state[f]) for (auto& s : side) s = {};
                     for (auto& side : wood[f]) side.reset();
+                    open[f].reset();
                     continue;
                 }
                 std::fill (bus.l[f], bus.l[f] + n, 0.0f);
@@ -397,12 +533,28 @@ public:
 
             if (dirty[f]) { tune (f); dirty[f] = false; }
 
+            // The open strings hear the notes as the bridge gets them: before the box has shaped
+            // them, and both sides of the stage as one.
+            float ring[kControlBlock];
+            if (rings)
+            {
+                open[f].set (set.tune, set.core, set.mute);
+                const float loudest = open[f].process (bus.l[f], bus.r[f], ring, n, set.ringing);
+                // (nobody plays, the box has rung out and the strings are down to nothing: rest)
+                if (! bus.used[f] && tail[f] < ringBlocks - tailBlocks && loudest < 1.0e-7f) tail[f] = 1;
+            }
+
             for (int side = 0; side < 2; ++side)
             {
                 float* x = side == 0 ? bus.l[f] : bus.r[f];
                 // the small resonances first: they hear the notes' overtones alone, and what comes
                 // round them passes the big resonances with everything else
-                if (smallResonances > 0.0f) wood[f][side].process (x, side == 0 ? bus.overL[f] : bus.overR[f], n, smallResonances);
+                if (round) wood[f][side].process (x, side == 0 ? bus.overL[f] : bus.overR[f], n, set.wood);
+                if (rings)
+                {
+                    const float g = side == 0 ? open[f].gainL : open[f].gainR;
+                    for (int j = 0; j < n; ++j) x[j] += g * ring[j];
+                }
                 for (int k = 0; k < kSections; ++k)
                 {
                     const auto& c = coeff[f][side][k];
@@ -464,6 +616,15 @@ private:
           { 1000.0f, 0.0f, 0.9f }, { 2500.0f, 0.0f, 1.2f }, 1800.0f, 4000.0f, 6500.0f },
     };
 
+    // the bright violin: the same resonances, the middle held back by a wide dip, the top lifted by
+    // a wide hill and let out farther
+    static constexpr Box kBrightViolin =
+        { 208.0f,
+          { { 278.0f, 9.0f, 14.0f }, { 405.0f, 3.0f, 16.0f }, { 458.0f, 9.0f, 18.0f }, { 548.0f, 10.0f, 18.0f }, { 690.0f, 5.0f, 10.0f },
+            { 880.0f, 5.0f, 10.0f }, { 1150.0f, 4.0f, 9.0f }, { 1480.0f, 4.0f, 8.0f }, { 1820.0f, 5.0f, 8.0f }, { 2250.0f, 4.0f, 8.0f },
+            { 2800.0f, 5.0f, 8.0f }, { 3350.0f, 4.0f, 7.0f }, { 4100.0f, 3.0f, 6.0f } },
+          { 1000.0f, -4.0f, 0.9f }, { 2500.0f, 3.5f, 1.2f }, 1800.0f, 5200.0f, 8000.0f };
+
     // how the lines of the small resonances are fed and heard (the signs keep what comes round
     // from adding up at the bottom), and the two high-passes in front of them
     static constexpr float kLineIn[kLines]  = { 1.0f, -1.0f, 1.0f, -1.0f };
@@ -479,13 +640,15 @@ private:
         NoteLevels t {};
         constexpr int kPerOctave = 96, kGrid = kPerOctave * 10 + 1;      // 16 Hz to 16 kHz
         std::array<float, (size_t) kGrid> power[2];
-        for (int f = 0; f < kFamilies; ++f)
+        for (int box = 0; box <= kFamilies; ++box)
         {
+            const bool brightOne = box == NoteLevels::kBright;       // (which has no small resonances)
+            const int  f = brightOne ? kViolins : box;
             // the big resonances and the cuts on a fine grid first: each side, as power
             for (int side = 0; side < 2; ++side)
                 for (int g = 0; g < kGrid; ++g)
-                    power[side][(size_t) g] = std::pow (10.0f, 0.1f * sectionsDb (f, side, 0.0f, 0.0f, 16.0f * std::exp2 ((float) g / (float) kPerOctave)));
-            const bool lines = kWood[f].level > 0.0f;
+                    power[side][(size_t) g] = std::pow (10.0f, 0.1f * sectionsDb (f, side, 0.0f, 0.0f, 16.0f * std::exp2 ((float) g / (float) kPerOctave), brightOne ? 1.0f : 0.0f));
+            const bool lines = ! brightOne && kWood[f].level > 0.0f;
             // then every note: its overtones at a natural bow (a sawtooth, rounded off above twelve
             // times its pitch, see AcousticNote), each one through the box, and what the small
             // resonances make of each (they are too narrow for the grid: worked out where the
@@ -504,28 +667,28 @@ private:
                     const float tone  = roll * roll / (float) (k * k);
                     const float x     = clampf (std::log2 (hz / 16.0f) * (float) kPerOctave, 0.0f, (float) (kGrid - 1) - 0.001f);
                     const int   gi    = (int) x;
-                    float box = 0.0f;
+                    float gain = 0.0f;
                     for (int side = 0; side < 2; ++side)
                     {
                         const float big = power[side][(size_t) gi] + (power[side][(size_t) gi + 1] - power[side][(size_t) gi]) * (x - (float) gi);
                         // (nothing goes round far below feedHz; past the fortieth overtone they count as
                         // their average, which is 1)
                         const bool  goesRound = lines && hz > 0.3f * kWood[f].feedHz && k <= 40;
-                        box += 0.5f * big * (goesRound ? std::norm (woodGain (f, side, hz, (float) k)) : 1.0f);
+                        gain += 0.5f * big * (goesRound ? std::norm (woodGain (f, side, hz, (float) k)) : 1.0f);
                     }
                     in  += (double) tone;
-                    out += (double) (tone * box);
+                    out += (double) (tone * gain);
                 }
-                t.db[f][i] = (float) (10.0 * std::log10 (std::max (1.0e-9, out / std::max (1.0e-12, in))));
+                t.db[box][i] = (float) (10.0 * std::log10 (std::max (1.0e-9, out / std::max (1.0e-12, in))));
             }
             double sum = 0.0;
             int    notes = 0;
             for (int i = (kRanges[f][0] - NoteLevels::kLowNote) * NoteLevels::kPerSemitone; i <= (kRanges[f][1] - NoteLevels::kLowNote) * NoteLevels::kPerSemitone; ++i)
             {
-                sum += (double) t.db[f][i];
+                sum += (double) t.db[box][i];
                 ++notes;
             }
-            t.mean[f] = (float) (sum / (double) notes);
+            t.mean[box] = (float) (sum / (double) notes);
         }
         return t;
     }
@@ -538,7 +701,7 @@ private:
     {
         for (int side = 0; side < 2; ++side)
         {
-            const auto sections = design (family, side, lastSize, lastMute);
+            const auto sections = design (family, side, lastSize, lastMute, lastBright);
             for (int i = 0; i < kSections; ++i)
             {
                 const auto& sec = sections[(size_t) i];
@@ -658,12 +821,116 @@ private:
         bool   on = false;
     };
 
+    /** The open strings of one instrument that ring along (see the top of the class): a line
+        per string, as long as one wave of it. */
+    struct OpenStrings
+    {
+        static constexpr int kStrings = AcousticStrings::kStrings;
+
+        void prepare (int whichFamily, float sampleRate)
+        {
+            family = whichFamily;
+            sr = sampleRate;
+            // (the longest line: the thickest string, tuned half a semitone down)
+            size_t size = 16;
+            while ((float) size < sr / midiNoteToHz (AcousticStrings::kOpen[family][0] - 0.5f) + 8.0f) size <<= 1;
+            mask = size - 1;
+            for (auto& b : buffer) b.assign (size, 0.0f);
+            balanceA = 1.0f - std::exp (-(float) kControlBlock / (0.05f * sr));
+            lastFine = lastCore = lastMute = 1.0e9f;
+            reset();
+        }
+
+        void reset() noexcept
+        {
+            for (auto& b : buffer) std::fill (b.begin(), b.end(), 0.0f);
+            for (auto& v : low) v = 0.0f;
+            at = 0;
+            balance = 0.5f; gainL = gainR = 1.0f;
+        }
+
+        /** Tunes the strings and says how long they ring. */
+        void set (float fine, float core, float mute) noexcept
+        {
+            if (fine == lastFine && core == lastCore && mute == lastMute) return;
+            lastFine = fine; lastCore = core; lastMute = mute;
+            for (int k = 0; k < kStrings; ++k)
+            {
+                const float hz      = midiNoteToHz (AcousticStrings::kOpen[family][k] + fine);
+                const float seconds = kRingSeconds[family] * (1.15f - 0.1f * (float) k)
+                                    * AcousticStrings::byCore (core, 0.6f, 1.0f, 1.8f) * (1.0f - 0.5f * clampf (mute, 0.0f, 1.0f));
+                // What a pass keeps at the string's own pitch, and the low-pass that takes so much
+                // more at the top that the ring there is a third as long.
+                const float pass   = std::pow (10.0f, -3.0f / (hz * seconds));
+                const float more   = std::min (4.0f, std::pow (10.0f, 12.0f / (hz * seconds)));       // (a pass at the top against one at the bottom, as power)
+                const float topHz  = std::max (kRingTopHz[family], 3.0f * hz);
+                const float corner = std::min (std::sqrt ((topHz * topHz - more * hz * hz) / (more - 1.0f)), 0.45f * sr);
+                const float g = std::tan (kPi * corner / sr), w = kTwoPi * hz / sr, t = std::tan (0.5f * w) / g;
+                damp[k] = g / (1.0f + g);
+                keep[k] = std::min (0.99995f, pass * std::sqrt (1.0f + t * t));
+                // (the line is one wave of the string long, less what the low-pass holds the wave back)
+                const float length = sr / hz - std::atan (t) / w;
+                whole[k] = (size_t) length;
+                part[k]  = length - (float) whole[k];
+                // (a held note on the string's own pitch comes round 1 / (1 - pass) times as strong
+                // as it went in: this brings that to kRingLevel)
+                out[k] = kRingLevel[family] * (1.0f - pass) / pass;
+            }
+        }
+
+        /** Writes into `ring` what the strings give back for the n samples of the bus l / r.
+            Returns the loudest sample of it (before `amount`, which is 1 as built). */
+        float process (const float* l, const float* r, float* ring, int n, float amount) noexcept
+        {
+            float loudest = 0.0f, powerL = 0.0f, powerR = 0.0f;
+            for (int j = 0; j < n; ++j)
+            {
+                const float in = 0.5f * (l[j] + r[j]);
+                powerL += l[j] * l[j];
+                powerR += r[j] * r[j];
+                float sum = 0.0f;
+                for (int k = 0; k < kStrings; ++k)
+                {
+                    const size_t from = (at - whole[k]) & mask;
+                    const float back = buffer[k][from] + part[k] * (buffer[k][(from - 1) & mask] - buffer[k][from]);
+                    const float v = (back * keep[k] - low[k]) * damp[k];
+                    const float y = v + low[k];
+                    low[k] = y + v;
+                    buffer[k][at] = in + y;
+                    sum += out[k] * y;
+                }
+                at = (at + 1) & mask;
+                ring[j] = sum * amount;
+                loudest = std::max (loudest, std::abs (sum));
+            }
+            for (auto& v : low) if (std::abs (v) < 1.0e-15f) v = 0.0f;
+            // The ring comes from where the notes sit that feed it (and stays there when they stop).
+            if (powerL + powerR > 1.0e-12f)
+            {
+                balance += (powerL / (powerL + powerR) - balance) * balanceA;
+                gainL = std::sqrt (2.0f * balance);
+                gainR = std::sqrt (2.0f * (1.0f - balance));
+            }
+            return loudest;
+        }
+
+        std::vector<float> buffer[kStrings];
+        size_t mask = 0, at = 0, whole[kStrings] = { 1, 1, 1, 1 };
+        float  part[kStrings] = { 0.0f, 0.0f, 0.0f, 0.0f }, keep[kStrings] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        float  damp[kStrings] = { 1.0f, 1.0f, 1.0f, 1.0f }, low[kStrings] = { 0.0f, 0.0f, 0.0f, 0.0f }, out[kStrings] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        float  sr = 48000.0f, balance = 0.5f, balanceA = 1.0f, gainL = 1.0f, gainR = 1.0f;
+        float  lastFine = 1.0e9f, lastCore = 1.0e9f, lastMute = 1.0e9f;
+        int    family = 0;
+    };
+
     Coeff coeff[kFamilies][2][kSections];
     State state[kFamilies][2][kSections];
     WoodLines wood[kFamilies][2];
-    int   tail[kFamilies] = { 0, 0, 0, 0 }, tailBlocks = 2000;
+    OpenStrings open[kFamilies];
+    int   tail[kFamilies] = { 0, 0, 0, 0 }, tailBlocks = 2000, ringBlocks = 12000;
     bool  dirty[kFamilies] = { true, true, true, true };
-    float sr = 48000.0f, lastSize = 1.0e9f, lastMute = 1.0e9f;
+    bool  goingRound = false, ringingAlong = false;
+    float sr = 48000.0f, lastSize = 1.0e9f, lastMute = 1.0e9f, lastBright = 1.0e9f;
 };
 
 //==============================================================================
@@ -718,7 +985,22 @@ private:
     swells, a small rise into every turn and a tremble after it. The bow's noise has a grain of
     its own: it swells and fades as the hair passes, and follows what the bow does. Movement and
     Texture (AcousticParams) say how much of that is heard: at nothing the bow only turns, and
-    its noise is an even hiss. */
+    its noise is an even hiss.
+
+    THE STRINGS. On Even strings (AcousticStringSet) every note has the same ideal string. With
+    a core chosen, every player has the note on one of the instrument's four strings
+    (AcousticStrings): the thick ones are darker and the thin ones brighter, a string goes darker
+    and rings shorter the higher up it is stopped, and the first note on the next string is open
+    and bright again. In a section everyone crosses to the next string at their own place, so its
+    colour changes gradually; one player has a clear crossing. The lowest note of an instrument is
+    its open bottom string: bright, long to ring, and with little vibrato, as no finger is on it.
+    What the strings are made of (gut, a synthetic fibre or steel) colours all of it.
+
+    ONE PLAYER ALONE can be a soloist (Solo), who shapes a held note where a desk player holds
+    it: the note blooms over its first second and eases into every turn of the bow, the vibrato
+    is deeper in the middle of a stroke and never keeps its speed for long, the first bow of a
+    note is saved, and the turns are joined up. Two players have half of these habits, three a
+    quarter, a desk of four none. */
 class AcousticNote
 {
 public:
@@ -732,6 +1014,7 @@ public:
         rng.setSeed (0xB0D1E5u * (uint32_t) (index + 5) ^ 0x3C6EF372u);
         rng2.setSeed (0x7A11B0u * (uint32_t) (index + 3) ^ 0x51ED270Bu);
         rng3.setSeed (0x6A09E7u * (uint32_t) (index + 7) ^ 0x1F83D9ABu);
+        rng4.setSeed (0x3C6EF3u * (uint32_t) (index + 9) ^ 0x9B05688Cu);
         for (int i = 0; i < kMaxPlayers; ++i)
             players[(size_t) i].drift.prepare (controlRate, (0x9E3779B9u * (uint32_t) (index * kMaxPlayers + i + 11)) | 1u, 1.3f + 0.4f * (float) i);
         // (white noise is spread over everything up to half the sample rate: this keeps the hiss the same at any rate)
@@ -750,12 +1033,15 @@ public:
             for (auto& w : s.jitter)      w = 0.0f;
             for (auto& w : s.grain)       w = 0.0f;
             s.surface = s.surfNow = s.surfHold = 0.0f; s.cycle = 1.0f; s.biteLeft = 0; s.tremble = 0.0f; s.leadHeld = 0.0f;
+            s.vibLife[0] = s.vibLife[1] = 0.0f; s.easeHeld = 0.0f;
         }
         for (auto& b : noiseBand) b.reset();
         noiseNow[0] = noiseNow[1] = 0.0f;
         for (auto& z : overZ) z = 0.0f;
         lastLevel = 0.0f;
         loud = contact = 0.0f;
+        alone = 0.0f;
+        ringNow = 1.0f;
         live = 0;
         block = 0;
     }
@@ -790,6 +1076,12 @@ public:
             s.startCents = (5.0f + 10.0f * rng.nextUnipolar()) * (rng.nextUnipolar() < 0.8f ? 1.0f : -1.0f);
             s.pace       = rng.nextBipolar();      // a quick bow or a slow one
             s.starting   = 1.0f;
+            // (what a soloist makes of the note, see render: how long its bloom takes and how deep
+            // it is. Drawn from a generator of their own, as the bows are.)
+            s.bloomIn     = 0.5f + 0.5f * rng4.nextUnipolar();
+            s.bloomDb     = 1.5f + 0.5f * rng4.nextUnipolar();
+            s.firstStroke = true;
+            s.sinceStroke = 0.0f;
         }
 
         // The bows. Three notes in four begin down-bow near the frog, the rest up-bow near the tip.
@@ -856,6 +1148,16 @@ public:
         const bool grainy    = (p.parts & AcousticPart::grain)    != 0 && tex > 0.0f;
         const bool jittery   = (p.parts & AcousticPart::jitter)   != 0 && tex > 0.0f;
 
+        // How much of a soloist plays: Solo says how much one player alone is one. Two players have
+        // half of it, three a quarter, a desk of four nothing (by the Players knob: a quality mode
+        // that takes players away does not turn the rest into soloists). Movement scales the
+        // habits: habit for what a soloist does or does not, habits for what can be done twice as much.
+        const float aloneTarget = clampf (p.solo, 0.0f, 1.0f) * (p.players <= 1 ? 1.0f : p.players == 2 ? 0.5f : p.players == 3 ? 0.25f : 0.0f);
+        if (first) alone = aloneTarget;
+        else       alone += (aloneTarget - alone) * rates.aloneA;
+        if (alone < 1.0e-4f) alone = 0.0f;
+        const float habit = alone * moved, habits = alone * move;
+
         // The string follows the pitch at once. What is shaped from the pitch (brightness, the
         // instrument) follows it slowly: re-shaping a tone in steps, block after block, is heard
         // as a thin noise under it.
@@ -879,9 +1181,79 @@ public:
         // How long this note's full bow lasts (each player's own differs by up to 15 %, see below).
         const float bowTime   = mix (ta.bowSeconds + ta.bowRange * notePace, tb.bowSeconds + tb.bowRange * notePace, between);
         // How thick the string under the note is: 1 on the instrument's lowest string .. 0 on its
-        // top string. (By the pitch alone so far: the four strings themselves are still to come.)
+        // top string. (By the pitch alone, for the one ideal string of an Even set.)
         const float thick     = mix (clampf (1.0f - (pitchSlow - ta.lowestNote) * ta.perString, 0.0f, 1.0f),
                                      clampf (1.0f - (pitchSlow - tb.lowestNote) * tb.perString, 0.0f, 1.0f), between);
+
+        // ---- The strings ----------------------------------------------------------------
+        // Which string every player has the note on is settled when the note starts (a slide stays
+        // on its string; where two instruments share a note, each has its own). What the string
+        // does to the tone follows the pitch: worked out again only when something of it changes.
+        // strung: 0 one ideal string for every note, 1 the instrument's own four. (The figures of
+        // a synthetic core are those of the ideal string, so an Even set counts as one.)
+        const float strung  = clampf (p.strung, 0.0f, 1.0f);
+        const float core    = 1.0f + strung * (clampf (p.core, 0.0f, 2.0f) - 1.0f);
+        const float fretted = pitchSlow - p.tune;                           // the note as the players read it
+        if (first)
+            for (int i = 0; i < kMaxPlayers; ++i)
+                for (int f = 0; f < kFamilies; ++f)
+                    players[(size_t) i].string[f] = AcousticStrings::stringFor (f, pitchIn - p.tune, kLate[i] * apart);
+        if (first || fretted != strungPitch || core != strungCore || strung != strungBy || p.instrument != strungInstrument || count != strungCount)
+        {
+            strungPitch = fretted; strungCore = core; strungBy = strung; strungInstrument = p.instrument; strungCount = count;
+            float rings = 0.0f, plains = 0.0f;
+            for (int i = 0; i < kMaxPlayers; ++i)
+            {
+                auto& s = players[(size_t) i];
+                // (the ideal string: no colour of its own, its thickness by the pitch alone)
+                s.tone = 1.0f; s.thick = thick; s.plain = 0.0f; s.high = 0.0f; s.open = 0.0f; s.rings = 1.0f;
+                if (strung > 0.0f)
+                {
+                    s.tone = s.thick = s.rings = 0.0f;
+                    for (int which = 0; which < 2; ++which)
+                    {
+                        const float share = which == 0 ? 1.0f - between : between;
+                        if (share <= 0.0f) continue;
+                        const int   f  = lower + which, k = s.string[f];
+                        const float up = clampf (fretted - AcousticStrings::kOpen[f][k], 0.0f, 24.0f);       // semitones up the string
+                        // The bottom string cannot be stopped below its open note: an instrument's lowest
+                        // note, and whatever is asked of it below that, is the open string. No finger can
+                        // shake it, it is brighter than a stopped note and rings on for longer.
+                        const float isOpen = k == 0 ? clampf (1.5f - 2.0f * (fretted - AcousticStrings::kOpen[f][0]), 0.0f, 1.0f) : 0.0f;
+                        // (on synthetic and steel sets the violin's top string is plain steel)
+                        const float colour = f == kFamilies - 1 && k == AcousticStrings::kStrings - 1 ? AcousticStrings::byCore (core, kStringTone[k], kPlainSteel, kPlainSteel) : kStringTone[k];
+                        // Up a string the tone darkens by 2 % for every semitone and rings 3 % shorter:
+                        // the last notes before a crossing are veiled, the first on the next string open.
+                        s.tone  += share * colour * std::exp2 (-0.0291463f * up) * (1.0f + 0.15f * isOpen);
+                        s.rings += share * std::exp2 (-0.0439433f * up) * (1.0f + 1.5f * isOpen);
+                        s.thick += share * kStringThick[k];
+                        s.plain += share * (k >= 2 ? 1.0f : 0.0f);
+                        s.high  += share * kStringThick[k] * std::min (1.0f, up * (1.0f / 7.0f));
+                        s.open  += share * isOpen;
+                    }
+                    if (p.colours != 1.0f) s.tone = std::pow (s.tone, p.colours);
+                    // (one kind of string hands over to the other: a little of each)
+                    s.tone  = 1.0f  + strung * (s.tone - 1.0f);
+                    s.thick = thick + strung * (s.thick - thick);
+                    s.rings = 1.0f  + strung * (s.rings - 1.0f);
+                    s.plain *= strung; s.high *= strung; s.open *= strung;
+                }
+                if (i < count) { rings += s.rings; plains += s.plain; }
+            }
+            ringNote  = rings / (float) count;
+            plainNote = plains / (float) count;
+        }
+        // What the strings are made of. Gut is soft and warm and follows the bow most closely; a
+        // synthetic core is round and clear; steel is clear to hard, quick and clean, steady in
+        // pitch and long to ring.
+        const float coreTone   = AcousticStrings::byCore (core, 0.75f, 1.0f, 1.3f);      // the corner of the wave
+        const float follow     = AcousticStrings::byCore (core, 1.3f, 1.0f, 1.0f);       // how much every change along a stroke counts
+        const float startNoise = AcousticStrings::byCore (core, 1.41f, 1.0f, 0.79f);     // the noise of a start: 3 dB more, 2 dB less
+        const float wanders    = AcousticStrings::byCore (core, 1.5f, 1.0f, 0.7f);       // how far the pitch wanders
+        const float flatCents  = AcousticStrings::byCore (core, 6.0f, 4.0f, 2.0f);       // how far a hard bow flattens the note
+        // How long the note rings when the bow has left, against the release of its volume
+        // envelope: by the string (see above) and by its core. The voice asks, see ringTime().
+        ringNow = ringNote * AcousticStrings::byCore (core, 0.6f, 1.0f, 1.8f);
 
         // ---- The bow -----------------------------------------------------------------
         // Key up: the bow leaves the string within a few hundredths of a second, and what is
@@ -926,7 +1298,9 @@ public:
         // The start of a stroke: it takes the string a few hundredths of a second to settle into
         // its even stick-and-slip (about 50 ms on a violin, 90 ms on a cello or bass; longer than
         // that is heard as a scratch). A firmer bow catches sooner.
-        const float catchT     = catchSecs * (1.0f / 3.0f) * (1.3f - 0.6f * bowBase);
+        // The plain upper strings catch a fifth sooner than the wound lower ones, and so does steel.
+        const float catchT     = catchSecs * (1.0f / 3.0f) * (1.3f - 0.6f * bowBase)
+                               * (1.0f - 0.2f * plainNote) * AcousticStrings::byCore (core, 1.0f, 1.0f, 0.8f);
         const float startDecay = std::exp (-dt / catchT);
         const float onsetA     = 1.0f - std::exp (-dt / (catchT * 0.6f));
         const float lowNote    = clampf ((60.0f - pitchSlow) * (1.0f / 12.0f), 0.0f, 1.0f);
@@ -943,12 +1317,7 @@ public:
         // strings, and a listener hears 5): up to 2 cents on the thickest strings and 0.5 on the
         // thinnest, slow and smoothed three times over like the wander below. Never from cycle to
         // cycle: that is a rattle. Slower still on low notes, whose overtones stand close together.
-        float jitterCents = 0.0f;
-        if (jittery)
-        {
-            if (rates.jitterN != n || std::abs (f0 - rates.jitterF0) > 0.03f * rates.jitterF0) rates.setJitter (n, dt, f0);
-            jitterCents = rates.jitterUnit * (0.5f + 1.5f * thick) * texed;
-        }
+        if (jittery && (rates.jitterN != n || std::abs (f0 - rates.jitterF0) > 0.03f * rates.jitterF0)) rates.setJitter (n, dt, f0);
 
         // Where the players sit: a fixed chair for each, spread over the stage by Spread.
         const float width = std::min (1.0f, clampf (p.spread, 0.0f, 1.0f) * 1.5f);
@@ -1007,7 +1376,16 @@ public:
             // Vibrato: every player's own, never the same speed, depth or start twice. One
             // vibrato shared by all is one instrument through a chorus, however many strings
             // there are. It starts a moment into the note and grows.
-            const float rate = (vibHz + vibWidth * s.vibRate * human) * p.vibratoRate * (1.0f + 0.05f * drift * apart);
+            // (A soloist's vibrato never keeps its speed for long: it drifts by a quarter of a Hz
+            // either way, over a second or two.)
+            float life = 0.0f;
+            if (habit > 0.0f)
+            {
+                s.vibLife[0] += rates.lifeA * (rng4.nextBipolar() - s.vibLife[0]);
+                s.vibLife[1] += rates.lifeA * (s.vibLife[0] - s.vibLife[1]);
+                life = 0.25f * s.vibLife[1] * rates.lifeUnit * habits;
+            }
+            const float rate = (vibHz + vibWidth * s.vibRate * human + life) * p.vibratoRate * (1.0f + 0.05f * drift * apart);
             s.vibPhase += rate * dt;
             if (s.vibPhase >= 1.0f) s.vibPhase -= 1.0f;
             const float delay  = std::max (0.05f, 0.3f + 0.15f * s.vibDelay * human);
@@ -1027,20 +1405,29 @@ public:
                 s.struck = true;
                 strike (s, true, velocity01, p.bow, f0, biteSecs, apart, moved, turning, biting);
             }
-            float turn = 0.0f, lead = 0.0f;
+            float turn = 0.0f, lead = 0.0f, toTurn = 10.0f;     // toTurn: seconds until this player's next turn begins
+            s.sinceStroke += dt;
             if (! released && s.struck)
             {
-                const float speed = perSecond * (1.0f + 0.1f * drift * apart) * (1.0f - 0.15f * s.pace * apart);
+                float speed = perSecond * (1.0f + 0.1f * drift * apart) * (1.0f - 0.15f * s.pace * apart);
+                // (a soloist saves the first bow of a note: it lasts a fifth longer)
+                if (s.firstStroke) speed *= 1.0f - habit * (1.0f / 6.0f);
                 s.bowAt = clampf (s.bowAt + s.bowDir * speed * dt, 0.0f, 1.0f);
                 if (s.turnAge < 0.0f)
                 {
                     const float hairLeft = s.bowDir > 0.0f ? s.bowEnd - s.bowAt : s.bowAt - s.bowEnd;
                     const float dipAt    = 0.5f * s.changeLen * speed;        // (the dip sits around the end of the stroke)
+                    toTurn = std::max (0.0f, hairLeft - dipAt) / speed;
                     if (hairLeft <= dipAt)
                     {
                         lead = 1.0f;
                         const bool room = s.bowDir > 0.0f ? s.bowAt < 0.995f : s.bowAt > 0.005f;
-                        if (sinceTurn > 0.09f || ! room) { s.turnAge = 0.0f; s.flipped = false; sinceTurn = 0.0f; }
+                        if (sinceTurn > 0.09f || ! room)
+                        {
+                            s.turnAge = 0.0f; s.flipped = false; sinceTurn = 0.0f;
+                            // (a soloist joins the strokes up: a dip of 2 to 3 dB where a desk player's is 3 to 5)
+                            if (habit > 0.0f) s.changeDip = 1.0f - dbToGain (-(s.dipDb - habit * 0.5f * (s.dipDb - 1.0f)));
+                        }
                         else s.bowAt -= s.bowDir * speed * dt * 0.75f;         // (waiting for a neighbour's turn)
                     }
                     else if (hairLeft < dipAt + 0.1f * speed)
@@ -1061,6 +1448,8 @@ public:
                     s.flipped = true;
                     s.bowDir  = -s.bowDir;
                     s.bowEnd  = strokeEnd (s.bowDir);
+                    s.firstStroke = false;
+                    s.sinceStroke = 0.0f;
                     if (! released) strike (s, false, velocity01, p.bow, f0, biteSecs, apart, moved, turning, biting);
                 }
                 if (x >= 1.0f) { s.turnAge = -1.0f; nextTurn (s); }
@@ -1075,13 +1464,32 @@ public:
             if (released) lead = s.leadHeld * bowContact; else s.leadHeld = lead;
             if (! turning) lead = 0.0f;
 
+            // ---- A soloist shapes the note ---------------------------------------------
+            // The bloom: over its first half second to second the note grows by 1.5 to 2 dB, and
+            // it eases by 1 dB into every turn of the bow and out of it again (ease: 1 at a turn, 0
+            // from 0.45 s before it and from 0.35 s after it). The vibrato goes with it: up to a
+            // quarter deeper in the full middle of a stroke, a third shallower at a turn.
+            float bloomDb = 0.0f, vibShape = 1.0f - 0.6667f * s.open;      // (an open string has a third of the vibrato: only its neighbours can be shaken)
+            if (habit > 0.0f)
+            {
+                const float in  = s.turnAge >= 0.0f && ! s.flipped ? 1.0f : clampf (1.0f - toTurn * (1.0f / 0.45f), 0.0f, 1.0f);
+                const float out = s.firstStroke ? 0.0f : clampf (1.0f - s.sinceStroke * (1.0f / 0.35f), 0.0f, 1.0f);
+                const float e   = std::max (in, out);
+                float ease = e * e * (3.0f - 2.0f * e);
+                if (released) ease = s.easeHeld; else s.easeHeld = ease;
+                const float r    = clampf ((since - 0.15f) / s.bloomIn, 0.0f, 1.0f);
+                const float full = r * r * (3.0f - 2.0f * r);
+                bloomDb  = habits * (s.bloomDb * (full - 0.5f) - ease);
+                vibShape *= 1.0f + habit * (0.25f * full * (1.0f - ease) - 0.3f * ease);
+            }
+
             // The spring: stick and hair bounce after every start and turn, at the rate of the
             // place where the bow stands, and are still again within 0.2 s.
             float trem = 0.0f;
             if (s.tremble > 0.02f)
             {
                 s.tremPhase += s.tremHz * dt;
-                trem = s.tremble * std::sin (kTwoPi * s.tremPhase) * move;
+                trem = s.tremble * std::sin (kTwoPi * s.tremPhase) * move * follow;
                 s.tremble *= rates.trembleFall;
             }
 
@@ -1089,7 +1497,7 @@ public:
             // a quarter and the bow drifts a tenth farther from the bridge. In sound, at Movement
             // 50 %: about 1 dB softer and 2 dB less in the upper overtones at the tip. So a
             // down-bow thins as it goes, and an up-bow grows. (lean: -0.5 at the frog .. +0.5 at the tip.)
-            const float lean = shaped ? (s.bowAt - 0.5f) * move : 0.0f;
+            const float lean = shaped ? (s.bowAt - 0.5f) * move * follow : 0.0f;
 
             // The pressure of the bow rounds the wave's corner: a light bow leaves a soft, airy
             // tone with few overtones, a heavy one a hard, bright one. (A light bow trembles more.)
@@ -1102,9 +1510,9 @@ public:
             // A firm bow holds the string back and flattens the note: up to 4 cents at the hardest
             // bow, nothing at a natural one. A hard start runs long for its first few cycles (strike).
             float cents = (count > 1 ? s.tuning * human * 10.0f : 0.0f)
-                        + drift * human * 3.0f
-                        + s.wanderPitch[2] * rates.wanderUnit
-                        + vibrato
+                        + drift * human * 3.0f * wanders
+                        + s.wanderPitch[2] * rates.wanderUnit * wanders
+                        + vibrato * vibShape
                         - s.startCents * s.starting
                         - 2.0f * turn;
             if (jittery)
@@ -1112,9 +1520,10 @@ public:
                 s.jitter[0] += rates.jitterA * (rng3.nextBipolar() - s.jitter[0]);
                 s.jitter[1] += rates.jitterA * (s.jitter[0] - s.jitter[1]);
                 s.jitter[2] += rates.jitterA * (s.jitter[1] - s.jitter[2]);
-                cents += s.jitter[2] * jitterCents;
+                cents += s.jitter[2] * (rates.jitterUnit * (0.5f + 1.5f * s.thick) * texed);
             }
-            if (flattened)      cents -= 4.0f * move * clampf ((bowOwn - 0.6f) * 2.5f, 0.0f, 1.0f);
+            // (stopped high on a thick string a note gives twice as much: see s.high)
+            if (flattened)      cents -= flatCents * move * clampf ((bowOwn - 0.6f) * 2.5f, 0.0f, 1.0f) * (1.0f + s.high);
             if (s.biteLeft > 0) cents -= s.biteCents * (float) s.biteLeft / (float) s.biteTotal;
             const float bent = cents * 5.7762265e-4f;                               // 2^(cents/1200), near enough for a semitone
             inc[i] = std::min (0.45f, f0Now * (1.0f + bent + 0.5f * bent * bent) / sr);
@@ -1140,7 +1549,8 @@ public:
             float corner = 3.0f * std::exp2 (bowOwn * 3.737f + (posOwn - 0.5f) * 1.6f) * f0 * lowBoost
                          * (1.0f - 0.65f * s.starting)                           // a stroke opens from dark
                          * (1.0f - 0.3f * (1.0f + tipSide) * turn)
-                         * ringDark;
+                         * ringDark
+                         * (s.tone * coreTone);                                  // the string the note lies on, and what it is made of
             corner = corner * brightCap / std::sqrt (corner * corner + brightCap * brightCap);
             corner = std::min ({ corner, 12000.0f, sr * 0.45f });
             const float a = 1.0f - std::exp (-kTwoPi * corner / sr);
@@ -1155,7 +1565,8 @@ public:
                                   * (1.0f + 0.115f * s.levelDb * human)
                                   * (1.0f + 0.029f * s.wanderLevel[2] * rates.wanderUnit)
                                   * (1.0f - 0.08f * drift * apart)
-                                  * (1.0f - 0.115f * lean + 0.122f * lead * move * apart + 0.059f * trem * light)
+                                  * (1.0f - 0.115f * lean + 0.122f * lead * move * follow * apart * (1.0f - habit) + 0.059f * trem * light)
+                                  * (1.0f + 0.1151f * bloomDb + 0.00663f * bloomDb * bloomDb)                  // (dB as a gain, near enough for 3 dB)
                                   * ((p.parts & AcousticPart::noiseOnly) != 0 ? 0.0f : 1.0f);
             ampStep[i] = (ampTarget - s.amp) / (float) n;
 
@@ -1179,7 +1590,8 @@ public:
             // the bow turns, more for an airy bow or one that is set near the bridge (by Position:
             // what a loud bow adds there is the grain's, below); it comes from the chair.
             const float airy = clampf (std::max ((0.55f - bowOwn) * (1.0f / 0.55f), (posOwn - contact - 0.5f) * 2.0f), 0.0f, 1.0f);
-            float colour = 1.993f * airy, fast = 1.0f;                           // (up to 12 dB, as a power of two)
+            // (up to 12 dB, as a power of two; the plain upper strings make 2 dB less of it than the wound lower ones)
+            float colour = 1.993f * airy - 0.3322f * s.plain, fast = 1.0f;
             if (grainy)
             {
                 // The grain: no stretch of hair holds as much rosin as the next, so the noise moves
@@ -1192,7 +1604,7 @@ public:
                                          + nearDb * clampf ((bowOwn - 0.55f) * 2.2f, 0.0f, 1.0f) * clampf ((posOwn - 0.5f) * 2.0f, 0.0f, 1.0f));
                 fast = 1.0f + (hurry - 1.0f) * texed;
             }
-            const float hiss = s.onset * s.present * (1.0f + 2.2f * s.starting + 1.5f * (1.0f + tipSide) * turn) * (1.0f + s.surfNow) * fast * std::exp2 (colour);
+            const float hiss = s.onset * s.present * (1.0f + 2.2f * startNoise * s.starting + 1.5f * (1.0f + tipSide) * turn) * (1.0f + s.surfNow) * fast * std::exp2 (colour);
             noiseTarget[0] += hiss * s.panL;
             noiseTarget[1] += hiss * s.panR;
         }
@@ -1212,7 +1624,9 @@ public:
         // 6 dB less on low notes, where there is nothing up there to cover it.
         const float hissLevel = kRosin * rosinTrim * rateTrim * clampf (p.rosin, 0.0f, 1.0f) * 2.0f * dbToGain (-6.0f * lowNote) * bowContact * crowdTrim;
         float noiseStep[2];
-        if (std::abs (rosinHz - noiseHz) > 1.0f) { noiseHz = rosinHz; for (auto& b : noiseBand) b.set (sr, rosinHz, 0.7f); }
+        // (on the plain upper strings it sits a quarter higher than on the wound lower ones)
+        const float hissHz = rosinHz * (1.0f + 0.25f * plainNote);
+        if (std::abs (hissHz - noiseHz) > 1.0f) { noiseHz = hissHz; for (auto& b : noiseBand) b.set (sr, hissHz, 0.7f); }
         for (int c = 0; c < 2; ++c) noiseStep[c] = (noiseTarget[c] * hissLevel - noiseNow[c]) / (float) n;
         const bool hissing = hissLevel > 0.0f || noiseNow[0] != 0.0f || noiseNow[1] != 0.0f;
 
@@ -1225,8 +1639,8 @@ public:
         // (Where two instruments share a note, their boxes get the same players and mostly agree:
         // the two add up as one sound, so the shares add up to one. Measured: with shares of equal
         // power the notes at each hand-over came out 3 dB louder than their neighbours.)
-        const float waTarget = (1.0f - between) * levels.gainFor (lower, seenAs);
-        const float wbTarget = between * levels.gainFor (lower + 1, seenAs);
+        const float waTarget = (1.0f - between) * levels.gainFor (lower, seenAs, p.bright);
+        const float wbTarget = between * levels.gainFor (lower + 1, seenAs, p.bright);
         if (first) { waNow = waTarget; wbNow = wbTarget; glNow = gainL; grNow = gainR; }
         const float waStep = (waTarget - waNow) / (float) n, wbStep = (wbTarget - wbNow) / (float) n;
         const float glStep = (gainL - glNow) / (float) n,    grStep = (gainR - grNow) / (float) n;
@@ -1240,8 +1654,8 @@ public:
         // fundamental is its loudness and its place on the stage, and both would sway with every
         // wave of a vibrato if it went round too (measured on high notes: by up to 9 dB, and from
         // one side to the other). So the note passes a high-pass at twice its pitch on its way there.
-        const bool overA = toA && AcousticBodies::kWood[lower].level > 0.0f;
-        const bool overB = toB && AcousticBodies::kWood[lower + 1].level > 0.0f;
+        const bool overA = toA && p.wood > 0.0f && AcousticBodies::kWood[lower].level > 0.0f;
+        const bool overB = toB && p.wood > 0.0f && AcousticBodies::kWood[lower + 1].level > 0.0f;
         const bool over  = overA || overB;
         if (over && (first || pitchSlow != overPitch))
         {
@@ -1352,6 +1766,18 @@ public:
     bool  bowGoesDown (int player) const noexcept { return players[(size_t) std::clamp (player, 0, kMaxPlayers - 1)].bowDir > 0.0f; }
     int   playersNow() const noexcept             { return live; }
 
+    /** How long the note rings once the bow has left, against the release time of its volume
+        envelope: shorter the higher up its string the note is stopped, two and a half times as
+        long on the open bottom string, shorter on gut and longer on steel. (The voice sets the
+        release of the note's envelope by it: Release is the ring of an Even string, or of a
+        stopped string with a synthetic core.) */
+    float ringTime() const noexcept               { return ringNow; }
+    /** The string a player has the note on in one of the instruments: 0 the thickest .. 3 (for the tests). */
+    int   stringOf (int player, int family) const noexcept
+    {
+        return players[(size_t) std::clamp (player, 0, kMaxPlayers - 1)].string[(size_t) std::clamp (family, 0, kFamilies - 1)];
+    }
+
     // The level of the engine against the string machine (the median dry Strings preset), and of
     // the rosin against the tone (some 30 dB under it on a violin at Rosin 50 %): both set by measurement.
     static constexpr float kLevel = 0.33f;
@@ -1373,8 +1799,17 @@ private:
         float surface = 0.0f, surfNow = 0.0f, surfHold = 0.0f, surfFall = 0.01f;           // a start too light for its speed: how much, how long it stands (s), how fast it then goes (s)
         float cycle = 1.0f, biteDepth = 0.0f, biteCents = 0.0f;                            // a start too heavy for it
         float jitter[3] = { 0.0f, 0.0f, 0.0f }, grain[2] = { 0.0f, 0.0f };
+        // the string the note lies on in each of the instruments (settled when the note starts), and
+        // what it does to the note: the colour of its tone, how thick it is, whether it is one of the
+        // plain upper strings, how high up a thick string the note is stopped, whether it is the
+        // open bottom string, and how long it rings (see render)
+        int   string[kFamilies] = { 0, 0, 0, 0 };
+        float tone = 1.0f, thick = 0.5f, plain = 0.0f, high = 0.0f, open = 0.0f, rings = 1.0f;
+        // a soloist's habits: how long the bloom of this note takes and how deep it is, the drift of
+        // the vibrato's speed, seconds since the stroke began, the depth of the next turn's dip in dB
+        float bloomIn = 0.75f, bloomDb = 1.75f, vibLife[2] = { 0.0f, 0.0f }, sinceStroke = 0.0f, easeHeld = 0.0f, dipDb = 4.0f;
         int   biteLeft = 0, biteTotal = 1;
-        bool  flipped = false, struck = false;
+        bool  flipped = false, struck = false, firstStroke = true;
     };
 
     /** What an instrument's players do differently from the next one's. bowSeconds and bowRange:
@@ -1394,6 +1829,16 @@ private:
         { 0, 0, 0, 0, 0, 0 }, { 0, 1, 0, 0, 0, 0 }, { 1, 2, 0, 0, 0, 0 }, { 1, 2, 0, 3, 0, 0 }, { 2, 1, 3, 0, 4, 0 }, { 2, 3, 1, 4, 0, 5 },
     };
 
+    // What the four strings of an instrument do to the tone, the thickest first: their colour (the
+    // corner of the wave against a string of no colour: 15 % and 5 % darker, 5 % and 20 % brighter),
+    // and how thick they are (for the tone's grain, and for how far a hard bow flattens a note
+    // stopped high up). The violin's top string is plain steel on synthetic and steel sets.
+    static constexpr float kStringTone[AcousticStrings::kStrings]  = { 0.85f, 0.95f, 1.05f, 1.2f };
+    static constexpr float kStringThick[AcousticStrings::kStrings] = { 1.0f, 0.8f, 0.3f, 0.0f };
+    static constexpr float kPlainSteel = 1.3f;
+    // How many semitones later than the book each chair goes over to the next string (at Human 50 % and above).
+    static constexpr float kLate[kMaxPlayers] = { 0.0f, 1.2f, 2.0f, 0.6f, 1.6f, 0.3f };
+
     static float mix (float a, float b, float t) noexcept { return a + (b - a) * t; }
 
     /** What depends only on the length of a control block (and, for the tone's grain, on the
@@ -1403,6 +1848,7 @@ private:
         int   n = 0, jitterN = 0;
         float presentA = 1.0f, wanderA = 1.0f, wanderUnit = 1.0f, grainA = 1.0f, grainUnit = 1.0f, loudA = 1.0f, contactA = 1.0f;
         float trembleFall = 0.0f, surfaceA = 1.0f, jitterA = 1.0f, jitterUnit = 1.0f, jitterF0 = 0.0f;
+        float aloneA = 1.0f, lifeA = 1.0f, lifeUnit = 1.0f;
 
         void set (int samples, float dt) noexcept
         {
@@ -1416,6 +1862,9 @@ private:
             contactA    = 1.0f - std::exp (-dt / 0.25f);
             trembleFall = std::exp (-dt / 0.06f);
             surfaceA    = 1.0f - std::exp (-dt / 0.004f);
+            aloneA      = 1.0f - std::exp (-dt / 0.03f);
+            lifeA       = 1.0f - std::exp (-kTwoPi * 0.3f * dt);
+            lifeUnit    = unitOfTwo (lifeA);
         }
 
         void setJitter (int samples, float dt, float f0) noexcept
@@ -1451,7 +1900,8 @@ private:
     void nextTurn (Player& s) noexcept
     {
         s.changeLen = 0.04f + 0.03f * rng2.nextUnipolar();
-        s.changeDip = 1.0f - dbToGain (-(3.0f + 2.0f * rng2.nextUnipolar()));
+        s.dipDb     = 3.0f + 2.0f * rng2.nextUnipolar();
+        s.changeDip = 1.0f - dbToGain (-s.dipDb);
     }
 
     /** A stroke sets in: at the start of the note (noteStart) or after a turn. What kind of start
@@ -1508,9 +1958,13 @@ private:
     float seatWidth = -1.0f, noiseHz = 0.0f;
     float notePace = 0.5f, sinceTurn = 10.0f, loud = 0.0f, contact = 0.0f;      // the note's bow speed in its range; seconds since anybody turned; see render
     float overZ[4] = { 0.0f, 0.0f, 0.0f, 0.0f }, overA1 = 1.0f, overA2 = 0.0f, overA3 = 0.0f, overPitch = -1000.0f;   // the high-pass on the note's way to the small resonances
+    // the strings: what they were last worked out for, how long the note rings and how many of its
+    // players are on a plain string (both over all its players); and how much of a soloist plays
+    float strungPitch = -1000.0f, strungCore = -1.0f, strungBy = -1.0f, ringNote = 1.0f, plainNote = 0.0f, ringNow = 1.0f, alone = 0.0f;
+    int   strungInstrument = -1, strungCount = 0;
     bool  wasReleased = false;
     int   block = 0, live = 0, seatCount = 0;
-    Random rng, rng2, rng3;      // rng2: everything the travelling bows draw; rng3: the grain of noise and tone
+    Random rng, rng2, rng3, rng4;      // rng2: everything the travelling bows draw; rng3: the grain of noise and tone; rng4: a soloist's habits
     Rates rates;
     std::array<Player, kMaxPlayers> players;
     SvfBandpass noiseBand[2];

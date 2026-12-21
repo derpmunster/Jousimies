@@ -149,8 +149,14 @@ inline EngineParameters parametersFromValues (const std::map<std::string, float>
     L.acInstrument = std::clamp (ivalue ("acInstrument", 0), 0, (int) AcousticInstrument::count - 1);
     L.acQuality = std::clamp (ivalue ("acQuality", L.acQuality), 0, 2);
     L.acMovement = value ("acMovement", L.acMovement);    L.acTexture = value ("acTexture", L.acTexture);
-    L.acParts = ivalue ("acParts", L.acParts);            // (not a parameter: the test bench switches parts of the bow off with it)
-    L.acSmallResonances = value ("acSmallResonances", L.acSmallResonances);   // (nor this: the bench plays the boxes' small resonances weaker)
+    L.acStrings = std::clamp (ivalue ("acStrings", 0), 0, (int) AcousticStringSet::count - 1);
+    L.acViolin = std::clamp (ivalue ("acViolin", 0), 0, (int) AcousticViolin::count - 1);
+    L.acSolo = value ("acSolo", L.acSolo);
+    // (not parameters: with these the test bench leaves out parts of the bow, plays the open strings
+    // that ring along weaker, and makes the four strings differ more or less)
+    L.acParts = ivalue ("acParts", L.acParts);
+    L.acRinging = value ("acRinging", L.acRinging);
+    L.acStringColours = value ("acStringColours", L.acStringColours);
 
     for (int i = 0; i < 2; ++i)
     {
