@@ -800,6 +800,7 @@ StringsPanel::StringsPanel (JousimiesProcessor& p) : state (p.getState())
         { ParamIDs::voiceEffort,  "Effort",   "How hard they sing: from a breathy whisper to a pressed, bright shout. Playing harder adds effort too" },
         { ParamIDs::voiceBreath,  "Breath",   "Air in the voice, and a little more of it at the start of every note" },
         { ParamIDs::voiceHuman,   "Human",    "How loose the group is: tuning between the singers, who comes in early or late, and the scoop up into a note" },
+        { ParamIDs::voiceVibVar,  "Vib Vary", "How unlike each other the singers' vibratos are: speed, depth and the moment each sets in. At zero they all share one vibrato" },
         { ParamIDs::voiceSize,    "Size",     "The size of the singers' throats: large and dark, men, mixed, women, children. The voices also change by themselves along the keyboard" },
         { ParamIDs::voiceMouth,   "Mouth",    "How far the mouths are open: nearly closed and covered, natural, or wide open, louder and clearer. Every note also opens and closes the mouth a little by itself" },
         { ParamIDs::voiceConStrength, "Strength", "How hard the consonant chosen under \"Starts with\" is spoken" } };
@@ -861,9 +862,9 @@ void StringsPanel::resized()
         const juce::Rectangle<int> cell (knobArea.getX() + (int) (i % 3) * w, knobArea.getY() + (int) (i / 3) * rowH, w, rowH);
         knobs[i]->setBounds (cell);
     }
-    const int vw = knobArea.getWidth() / 4;   // seven Voices controls: four and three
+    const int vw = knobArea.getWidth() / 4;   // eight Voices controls: two rows of four
     for (size_t i = 0; i < voiceKnobs.size(); ++i)
-        voiceKnobs[i]->setBounds (knobArea.getX() + (int) (i % 4) * vw + (i >= 4 ? vw / 2 : 0), knobArea.getY() + (int) (i / 4) * rowH, vw, rowH);
+        voiceKnobs[i]->setBounds (knobArea.getX() + (int) (i % 4) * vw, knobArea.getY() + (int) (i / 4) * rowH, vw, rowH);
 }
 
 void StringsPanel::timerCallback()

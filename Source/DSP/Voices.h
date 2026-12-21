@@ -41,6 +41,7 @@ struct VoicesParams
     int   singers      = 4;       // 1..6 per note
     float breath       = 0.3f;    // 0..1
     float human        = 0.5f;    // 0..1: how loose the group is (tuning, timing, scoop)
+    float vibVariation = 0.5f;    // 0..1: how unlike each other the singers' vibratos are (speed, depth, when it starts)
     float size         = 0.0f;    // -1 large throats (dark, male) .. +1 small (bright, young)
     float effort       = 0.5f;    // 0 soft and breathy .. 1 pressed and bright
     Vowel vowelA       = Vowel::A;
@@ -206,17 +207,25 @@ public:
                 s.drift.randomiseStart();
                 s.mouth.randomiseStart();
             }
-            s.tuning   = rng.nextBipolar();                    // where this singer sits against the note
-            s.vibRate  = 1.0f + rng.nextBipolar() * 0.14f;
-            s.vibDepth = 0.6f + rng.nextUnipolar() * 0.8f;
-            s.vibDelay = 0.7f + rng.nextUnipolar() * 0.9f;
+            // Where this singer sits against the note, fixed for the whole note. Never dead on it:
+            // half to all of the way out, so that a held note always beats slowly instead of
+            // sometimes locking into one voice. Neighbours go opposite ways (set below).
+            s.tuning   = 0.5f + 0.5f * rng.nextUnipolar();
+            // This note's vibrato: its own speed, depth and the moment it sets in (0..1 each; what
+            // they mean is worked out in render, where Vibrato Variation is known).
+            s.vibRate  = rng.nextUnipolar();
+            s.vibDepth = rng.nextUnipolar();
+            s.vibDelay = rng.nextUnipolar();
             s.entry    = rng.nextUnipolar();                   // 0 = first in, 1 = last in
             s.scoop    = 0.3f + 0.7f * rng.nextUnipolar();
             s.level    = dbToGain (rng.nextBipolar() * 2.0f);
             s.open     = rng.nextBipolar();                    // each singer's folds a little different
             s.cycleInc = s.cycleAmp = 1.0f;
         }
-        singers[0].entry = 0.0f;                               // someone always starts on time
+        // Sharp and flat take turns along the row, and which comes first changes from note to note:
+        // the group stays centred on the pitch however few sing.
+        const float first = rng.nextBipolar() < 0.0f ? -1.0f : 1.0f;
+        for (int i = 0; i < kMaxSingers; ++i) singers[(size_t) i].tuning *= (i & 1) ? -first : first;
         seconds = 0.0f;
         burstTarget = 0.0f;
         block = 0;
@@ -324,24 +333,39 @@ public:
         float pan[kMaxSingers][2];
         float inc[kMaxSingers], openQ[kMaxSingers], invOpen[kMaxSingers], ampStep[kMaxSingers], tiltOf[kMaxSingers], breathOf[kMaxSingers];
         const float vibFade = 0.4f;
+        const float vary     = clampf (p.vibVariation, 0.0f, 1.0f) * 2.0f;   // 1 at the usual 50 %
+        const float together = std::min (1.0f, vary);
+        const float person   = std::min (1.0f, human * 2.0f);                // how much of each singer's own throat shows
         for (int i = 0; i < count; ++i)
         {
             auto& s = singers[(size_t) i];
             const float drift = s.drift.next(), mouth = s.mouth.next();
             const float woman = womanlyOf (i);
 
-            // Vibrato: each singer's own, never quite the same speed or depth twice.
-            s.vibPhase += p.vibratoRateHz * s.vibRate * (1.0f + 0.1f * drift) * dt;
+            // Vibrato: each singer's own, never the same speed, depth or start twice. This is what
+            // tells the ear "several people" more than anything else: one shared vibrato is one
+            // voice through a chorus, however many pulses there are. A sine, as a throat makes it.
+            // At Variation 50 % and the usual settings (4.5 Hz, 0.3 s, 8 cents) the singers spread
+            // over 4.2 to 5.8 Hz, set in after 0.25 to 0.6 s and move 8 to 18 cents.
+            const float vibRate  = 1.0f + vary * (-0.067f + 0.356f * s.vibRate);
+            const float vibDepth = 1.0f + vary * 1.25f * s.vibDepth;
+            const float vibDelay = 1.0f + vary * (-0.17f + 1.17f * s.vibDelay);
+            s.vibPhase += p.vibratoRateHz * vibRate * (1.0f + 0.1f * drift * together) * dt;
             if (s.vibPhase >= 1.0f) s.vibPhase -= 1.0f;
-            const float fadeIn = clampf ((seconds - p.vibratoDelay * s.vibDelay) / vibFade, 0.0f, 1.0f);
-            const float wave   = std::sin (kTwoPi * s.vibPhase) * fadeIn * fadeIn * (1.0f + 0.3f * mouth);
-            const float vibrato = wave * p.vibratoCents * s.vibDepth;
-            const float moved   = clampf (p.vibratoCents * s.vibDepth * (1.0f / 20.0f), 0.0f, 1.5f) * wave;   // -1.5..1.5: how far the vibrato is out now
+            if (vary <= 0.0f) s.vibPhase = singers[0].vibPhase;       // no variation: one vibrato for all
+            const float fadeIn = clampf ((seconds - p.vibratoDelay * vibDelay) / vibFade, 0.0f, 1.0f);
+            const float wave   = std::sin (kTwoPi * s.vibPhase) * fadeIn * fadeIn * (1.0f + 0.3f * mouth * together);
+            const float vibrato = wave * p.vibratoCents * vibDepth;
+            const float moved   = clampf (p.vibratoCents * vibDepth * (1.0f / 20.0f), 0.0f, 1.5f) * wave;   // -1.5..1.5: how far the vibrato is out now
 
-            const float entryAt = s.entry * human * 0.055f;
+            // Nobody comes in together: one singer is on time, the others 5 to 25 ms late (at
+            // Human 50 %). Too short to hear as an echo, long enough that the start is a group's.
+            const float entryAt = i == 0 ? 0.0f : (0.005f + 0.02f * s.entry) * human * 2.0f;
             const float since   = seconds - entryAt;
-            const float cents   = (count > 1 ? s.tuning * human * 11.0f : 0.0f)
-                                + drift * (5.0f + human * 12.0f)
+            // Tuning: a fixed place for the whole note, 5 to 10 cents out at Human 50 %, with a slow
+            // wander on top. The fixed part makes the steady slow beating of a real section.
+            const float cents   = (count > 1 ? s.tuning * human * 20.0f : 0.0f)
+                                + drift * human * 22.0f
                                 + vibrato
                                 - s.scoop * human * 45.0f * std::exp (-std::max (0.0f, since) / 0.06f);
             inc[i] = std::min (0.45f, f0 * std::exp2 (cents * (1.0f / 1200.0f)) / sr);
@@ -360,8 +384,10 @@ public:
             ampStep[i] = (ampTarget - s.ampNow) / (float) n;
 
             // Where the singer stands.
-            const float where = count > 1 ? clampf (0.5f + 0.5f * ((float) (2 * i + 1) / (float) count - 1.0f) * 1.1f + 0.08f * s.place, 0.0f, 1.0f) : 0.5f;
-            const float angle = (0.15f + 0.7f * where) * kPi * 0.5f;
+            // A fixed place for each: four stand at 30 and 10 left, 10 and 30 right. The width comes
+            // from people in different places, not from an effect.
+            const float where = count > 1 ? 0.5f + 0.5f * ((float) (2 * i + 1) / (float) count - 1.0f) * 0.4f : 0.5f;
+            const float angle = where * kPi * 0.5f;
             pan[i][0] = std::cos (angle) * 1.2f;
             pan[i][1] = std::sin (angle) * 1.2f;
 
@@ -371,16 +397,18 @@ public:
             {
                 Shape own;
                 shape (own, p, t, clampf (woman + size * 0.5f, 0.0f, 1.0f),
-                       scale * s.throatSize * (fixedGender ? std::exp2 ((woman - 0.5f) * 0.16f) : 1.0f), f0, effort, con, pull, mouthOpen);
+                       scale * (1.0f + (s.throatSize - 1.0f) * person) * (fixedGender ? std::exp2 ((woman - 0.5f) * 0.16f) : 1.0f), f0, effort, con, pull, mouthOpen);
                 for (int f = 0; f < 5; ++f)
                 {
                     // Nobody holds a vowel still: the jaw and tongue drift, and move a little with the vibrato.
                     const float wander = f == 0 ? 1.0f + 0.022f * mouth + 0.006f * moved
                                        : f == 1 ? 1.0f - 0.018f * mouth + 0.012f * drift + 0.004f * moved
                                                 : 1.0f + 0.012f * drift;
-                    float hz = own.hz[f] * (pull > 0.3f ? 1.0f : s.formantOff[f]) * wander;
+                    // The person: every formant a few per cent off the book value, and never the same
+                    // for two singers, so their overtones do not pile up on the same peaks.
+                    float hz = own.hz[f] * (pull > 0.3f ? 1.0f : 1.0f + (s.formantOff[f] - 1.0f) * person) * wander;
                     if (f == 0 && pull < 0.5f) hz = std::max (hz, f0 * 1.02f);
-                    s.throat[(size_t) f].set (sr, hz, own.bw[f] * s.widthOff[f]);
+                    s.throat[(size_t) f].set (sr, hz, own.bw[f] * (1.0f + (s.widthOff[f] - 1.0f) * person));
                 }
             }
         }
