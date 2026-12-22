@@ -68,6 +68,7 @@ private:
     BodyPicture* body = nullptr;
     ThroatPicture* throats = nullptr;
     int shown = strings, lastStrings = -1, lastChoir = -1;
+    bool singersBefore = false;                     // the voices of this sound have been switched off by hand
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (InstrumentPanel)
 };

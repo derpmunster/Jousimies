@@ -36,6 +36,9 @@
      23. The three violins, the strings (even, gut, synthetic, steel) with the open ones ringing
          along, and the soloist.
      24. The Acoustic engine's controls: moved under held notes, and its two mod destinations.
+     25 to 29. The Acoustic Strings presets, the short strokes, the ornaments, the section and its stage.
+      0.7.0:
+     30. The choir of the Voices engine: its people, its rows and its stage, lines, the nose, cost.
 
     Usage: JousimiesRenderTests [outputDir [section ...]]
            (JousimiesRenderTests /tmp/renders 9b 21 runs those two sections only)
@@ -1058,11 +1061,10 @@ int main (int argc, char** argv)
             }
             check (clean == (int) bank.size(), "all " + std::to_string (bank.size()) + " factory presets are clean XML with a category and a name of their own");
 
-            // The first 900, and the Acoustic Strings that follow them (section 25 looks at those).
+            // The first 900. (The Acoustic Strings follow them, see section 25, and forty choirs, see section 30.)
             std::map<std::string, int> genres, characters;
             int first = 0;
-            for (const auto& bp : bank)
-                if (bp.category != kAcousticStrings) { ++first; ++genres[bp.genre]; ++characters[bp.character]; }
+            for (; first < (int) bank.size() && bank[(size_t) first].category != kAcousticStrings; ++first) { ++genres[bank[(size_t) first].genre]; ++characters[bank[(size_t) first].character]; }
             check (first == 900 && genres.size() == 5 && genres["Trance"] == 180 && genres["House"] == 180 && genres["Ambient"] == 180
                      && genres["Cinematic"] == 180 && genres["Pop"] == 180,
                    "the first 900: 180 presets for each genre, Trance, House, Ambient, Cinematic, Pop");
@@ -1761,6 +1763,85 @@ int main (int argc, char** argv)
             y[(size_t) i] = (float) (acc / sum);
         }
         return y;
+    };
+
+    // How much left and right have in common: 1 the same in both, 0 nothing.
+    auto together = [] (const std::vector<float>& L, const std::vector<float>& R, double from, double to)
+    {
+        double ll = 1e-20, rr = 1e-20, lr = 0.0;
+        for (size_t i = (size_t) (from * kSampleRate); i < std::min (L.size(), (size_t) (to * kSampleRate)); ++i) { ll += (double) L[i] * L[i]; rr += (double) R[i] * R[i]; lr += (double) L[i] * R[i]; }
+        return lr / std::sqrt (ll * rr);
+    };
+
+    // Controls thrown from one end to the other under a held chord and later back again, one after the other, each on
+    // a fresh patch. What a click would show as: the largest step between two samples in the 60 ms after the change
+    // and the loudest 2 ms above 12 kHz, both in dB against the held sound before and after, and which control it was.
+    struct Control { const char* name; float from, to; std::function<void (EngineParameters&, float)> set; };
+    struct Worst { double step = -1e9, burst = -1e9; int recoveries = 0; const char *stepName = "", *burstName = ""; };
+    auto thrown = [&] (const std::vector<Control>& controls, const std::function<EngineParameters()>& patch)
+    {
+        Worst worst;
+        for (const auto& c : controls)
+        {
+            auto p = patch();
+            c.set (p, c.from);
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (kSampleRate); e->setParameters (p, true);
+            int key = 1;
+            for (int n : { 45, 57, 64, 73 }) e->noteOn (key++, n, 0.8f);
+            std::vector<float> L, R;
+            const double changes[2] = { 1.5, 3.0 };
+            int next = 0;
+            render (*e, 4.5, L, R, [&] (double t) { if (next < 2 && t >= changes[next]) { c.set (p, next == 0 ? c.to : c.from); e->setParameters (p); ++next; } });
+            worst.recoveries += e->getRecoveryCount();
+            std::vector<float> high (L.size());
+            {
+                std::vector<float> mono (L.size());
+                for (size_t i = 0; i < mono.size(); ++i) mono[i] = 0.5f * (L[i] + R[i]);
+                const auto low = lowpassed (mono, 12000.0);
+                for (size_t i = 0; i < mono.size(); ++i) high[i] = mono[i] - low[i];
+            }
+            auto maxStep = [&] (double a, double b)
+            {
+                float m = 0.0f;
+                for (size_t i = (size_t) (a * kSampleRate) + 1; i < (size_t) (b * kSampleRate); ++i) m = std::max ({ m, std::abs (L[i] - L[i - 1]), std::abs (R[i] - R[i - 1]) });
+                return (double) m;
+            };
+            auto loudestHigh = [&] (double a, double b) { double m = 1e-9; for (double t = a; t + 0.002 < b; t += 0.001) m = std::max (m, rms (high, t, t + 0.002)); return m; };
+            for (double at : changes)
+            {
+                const double step  = 20.0 * std::log10 (maxStep (at, at + 0.06) / std::max (maxStep (at - 0.8, at), maxStep (at + 0.5, at + 1.3)));
+                const double burst = 20.0 * std::log10 (loudestHigh (at, at + 0.06) / std::max (loudestHigh (at - 0.8, at), loudestHigh (at + 0.5, at + 1.3)));
+                if (step > worst.step) { worst.step = step; worst.stepName = c.name; }
+                if (burst > worst.burst) { worst.burst = burst; worst.burstName = c.name; }
+            }
+        }
+        return worst;
+    };
+
+    // How many of these presets sound, keep clear of clipping and sit at -20 dB within 1 dB, by the measure the
+    // levelling tool uses, on every core. The others are named.
+    auto inLevel = [] (const std::vector<size_t>& ours)
+    {
+        const auto& bank = factoryBank();
+        std::vector<presets::Stats> stats (ours.size());
+        std::atomic<size_t> next { 0 };
+        std::vector<std::thread> pool;
+        for (unsigned t = 0; t < std::max (1u, std::thread::hardware_concurrency()); ++t)
+            pool.emplace_back ([&] { for (size_t i = next++; i < ours.size(); i = next++) stats[i] = presets::measure (bank[ours[i]]); });
+        for (auto& t : pool) t.join();
+        int good = 0;
+        double loudest = -200.0, softest = 0.0, peak = -200.0;
+        for (size_t i = 0; i < ours.size(); ++i)
+        {
+            const auto& st = stats[i];
+            const bool ok = st.finite && std::abs (st.loudDb + 20.0) <= 1.0 && st.peakDb < -1.0;
+            if (! ok) std::printf ("  !! %s: loudness %.1f dB, peak %.1f dB\n", bank[ours[i]].name.c_str(), st.loudDb, st.peakDb);
+            good += ok ? 1 : 0;
+            loudest = std::max (loudest, st.loudDb); softest = std::min (softest, st.loudDb); peak = std::max (peak, st.peakDb);
+        }
+        std::printf ("  a held chord: %.1f to %.1f dB, highest peak %.1f dB\n", softest, loudest, peak);
+        return good;
     };
 
     // =========================================================================
@@ -2874,7 +2955,6 @@ int main (int argc, char** argv)
         //    two samples larger than the sound itself has, or as a burst above 12 kHz, where a bowed
         //    chord has next to nothing.
         {
-            struct Control { const char* name; float from, to; std::function<void (EngineParameters&, float)> set; };
             const std::vector<Control> controls = {
                 { "Players",    1.0f, 6.0f, [] (EngineParameters& p, float v) { p.layers.acPlayers = (int) v; } },
                 { "Bow",        0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acBow = v; } },
@@ -2898,45 +2978,9 @@ int main (int argc, char** argv)
                 { "Stage",      0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acStage = v; } },
                 { "Bow Pressure", -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.modulation.matrix[0] = { ModSource::ampEnv, ModDest::bowPressure, v }; } },
                 { "Bow Position", -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.modulation.matrix[0] = { ModSource::ampEnv, ModDest::bowPosition, v }; } } };
-            double worstStep = -1e9, worstBurst = -1e9; int recoveries = 0;
-            const char *stepName = "", *burstName = "";
-            for (const auto& c : controls)
-            {
-                auto p = bowed (0); p.expression.voiceSpread = 0.4f; p.layers.acRosin = 0.0f;
-                c.set (p, c.from);
-                auto e = std::make_unique<JousimiesEngine>();
-                e->prepare (kSampleRate); e->setParameters (p, true);
-                int key = 1;
-                for (int n : { 45, 57, 64, 73 }) e->noteOn (key++, n, 0.8f);
-                std::vector<float> L, R;
-                const double changes[2] = { 1.5, 3.0 };
-                int next = 0;
-                render (*e, 4.5, L, R, [&] (double t) { if (next < 2 && t >= changes[next]) { c.set (p, next == 0 ? c.to : c.from); e->setParameters (p); ++next; } });
-                recoveries += e->getRecoveryCount();
-                std::vector<float> high (L.size());
-                {
-                    std::vector<float> mono (L.size());
-                    for (size_t i = 0; i < mono.size(); ++i) mono[i] = 0.5f * (L[i] + R[i]);
-                    const auto low = lowpassed (mono, 12000.0);
-                    for (size_t i = 0; i < mono.size(); ++i) high[i] = mono[i] - low[i];
-                }
-                auto maxStep = [&] (double a, double b)
-                {
-                    float m = 0.0f;
-                    for (size_t i = (size_t) (a * kSampleRate) + 1; i < (size_t) (b * kSampleRate); ++i) m = std::max ({ m, std::abs (L[i] - L[i - 1]), std::abs (R[i] - R[i - 1]) });
-                    return (double) m;
-                };
-                auto loudestHigh = [&] (double a, double b) { double m = 1e-9; for (double t = a; t + 0.002 < b; t += 0.001) m = std::max (m, rms (high, t, t + 0.002)); return m; };
-                for (double at : changes)
-                {
-                    const double step  = 20.0 * std::log10 (maxStep (at, at + 0.06) / std::max (maxStep (at - 0.8, at), maxStep (at + 0.5, at + 1.3)));
-                    const double burst = 20.0 * std::log10 (loudestHigh (at, at + 0.06) / std::max (loudestHigh (at - 0.8, at), loudestHigh (at + 0.5, at + 1.3)));
-                    if (step > worstStep) { worstStep = step; stepName = c.name; }
-                    if (burst > worstBurst) { worstBurst = burst; burstName = c.name; }
-                }
-            }
-            std::printf ("  20 controls thrown from end to end and back: largest step %+.1f dB against the steady sound (%s), above 12 kHz %+.1f dB (%s)\n", worstStep, stepName, worstBurst, burstName);
-            check (recoveries == 0 && worstStep < 1.0 && worstBurst < 8.0, "Acoustic: every control moves under held notes without a click");
+            const auto worst = thrown (controls, [&] { auto p = bowed (0); p.expression.voiceSpread = 0.4f; p.layers.acRosin = 0.0f; return p; });
+            std::printf ("  20 controls thrown from end to end and back: largest step %+.1f dB against the steady sound (%s), above 12 kHz %+.1f dB (%s)\n", worst.step, worst.stepName, worst.burst, worst.burstName);
+            check (worst.recoveries == 0 && worst.step < 1.0 && worst.burst < 8.0, "Acoustic: every control moves under held notes without a click");
         }
 
         // b) Bow Pressure and Bow Position in the mod matrix belong to one note: of two held notes the
@@ -2997,34 +3041,41 @@ int main (int argc, char** argv)
     {
         const auto& bank = factoryBank();
 
-        // a) They came after the 900, and the 900 are what they were, letter for letter: whoever built a
-        //    song on one of them gets the same sound. (FNV-1a over their text in the bank's order.)
+        // a) They came after the 900, and the presets of 0.6.0 are what they were, letter for letter: whoever built
+        //    a song on one of them gets the same sound. The exceptions are the 137 in which the choir of 0.7.0 sings.
+        //    (FNV-1a over their text in the bank's order.)
         {
             uint64_t hash = 0xcbf29ce484222325ull;
-            size_t first = 0;
-            for (; first < bank.size() && bank[first].category != kAcousticStrings; ++first)
-                for (const char c : bank[first].text) hash = (hash ^ (uint64_t) (unsigned char) c) * 0x100000001b3ull;
-            check (first == 900 && hash == 0xe0ee20000904a6c2ull, "the first 900 factory presets are the old ones, value for value");
+            size_t first = 0, released = 1080, settled = 0;
+            while (first < bank.size() && bank[first].category != kAcousticStrings) ++first;
+            for (size_t i = 0; i < std::min (released, bank.size()); ++i)
+            {
+                if (bank[i].text.find ("id=\"voiceModel\" value=\"1\"") != std::string::npos) continue;
+                ++settled;
+                for (const char c : bank[i].text) hash = (hash ^ (uint64_t) (unsigned char) c) * 0x100000001b3ull;
+            }
+            check (first == 900 && settled == 943 && hash == 0x40ce40e67f9dc014ull, "943 presets of 0.6.0 are what they were, value for value");
 
             std::map<std::string, int> genres, characters;
             bool all = true;
-            for (size_t i = first; i < bank.size(); ++i)
+            const size_t end = std::min (released, bank.size());
+            for (size_t i = first; i < end; ++i)
             {
                 ++genres[bank[i].genre]; ++characters[bank[i].character];
                 all = all && bank[i].category == kAcousticStrings && presets::parametersFrom (bank[i].text).layers.stringEngine == 1;
             }
-            std::printf ("  %d presets:", (int) (bank.size() - first));
+            std::printf ("  %d presets:", (int) (end - first));
             for (const auto& g : genres) std::printf (" %s %d", g.first.c_str(), g.second);
             std::printf (";");
             for (const auto& c : characters) std::printf (" %s %d", c.first.c_str(), c.second);
             std::printf ("\n");
-            check (all && bank.size() - first == 180 && genres["Trance"] == 36 && genres["House"] == 36 && genres["Ambient"] == 36 && genres["Cinematic"] == 36 && genres["Pop"] == 36
+            check (all && end - first == 180 && genres["Trance"] == 36 && genres["House"] == 36 && genres["Ambient"] == 36 && genres["Cinematic"] == 36 && genres["Pop"] == 36
                      && characters["Classic"] == 60 && characters["Morphing"] == 60 && characters["Unique"] == 30 && characters["Experimental"] == 30,
                    "180 Acoustic Strings presets follow, all with the Acoustic engine on, spread evenly over genres and characters");
 
             // Some of them play a phrase by themselves (Bowshots): the phrase must be there and sound.
             int phrases = 0, playing = 0;
-            for (size_t i = first; i < bank.size(); ++i)
+            for (size_t i = first; i < end; ++i)
             {
                 auto p = presets::parametersFrom (bank[i].text);
                 if (p.bowshots.on == 0) continue;
@@ -3048,24 +3099,7 @@ int main (int argc, char** argv)
         {
             std::vector<size_t> ours;
             for (size_t i = 0; i < bank.size(); ++i) if (bank[i].category == kAcousticStrings) ours.push_back (i);
-            std::vector<presets::Stats> stats (ours.size());
-            std::atomic<size_t> next { 0 };
-            std::vector<std::thread> pool;
-            for (unsigned t = 0; t < std::max (1u, std::thread::hardware_concurrency()); ++t)
-                pool.emplace_back ([&] { for (size_t i = next++; i < ours.size(); i = next++) stats[i] = presets::measure (bank[ours[i]]); });
-            for (auto& t : pool) t.join();
-            int good = 0;
-            double loudest = -200.0, softest = 0.0, peak = -200.0;
-            for (size_t i = 0; i < ours.size(); ++i)
-            {
-                const auto& st = stats[i];
-                const bool ok = st.finite && std::abs (st.loudDb + 20.0) <= 1.0 && st.peakDb < -1.0;
-                if (! ok) std::printf ("  !! %s: loudness %.1f dB, peak %.1f dB\n", bank[ours[i]].name.c_str(), st.loudDb, st.peakDb);
-                good += ok ? 1 : 0;
-                loudest = std::max (loudest, st.loudDb); softest = std::min (softest, st.loudDb); peak = std::max (peak, st.peakDb);
-            }
-            std::printf ("  a held chord: %.1f to %.1f dB, highest peak %.1f dB\n", softest, loudest, peak);
-            check (! ours.empty() && good == (int) ours.size(), "every Acoustic Strings preset sounds, keeps clear of clipping and sits at -20 dB within 1 dB");
+            check (! ours.empty() && inLevel (ours) == (int) ours.size(), "every Acoustic Strings preset sounds, keeps clear of clipping and sits at -20 dB within 1 dB");
         }
     }
 
@@ -3938,14 +3972,6 @@ int main (int argc, char** argv)
         const int kViolas = (int) AcousticInstrument::violas;
         struct Family { const char* name; int instrument, note; };
         const Family families[4] = { { "basses", kBasses, 40 }, { "cellos", kCellos, 50 }, { "violas", kViolas, 62 }, { "violins", kViolins, 74 } };
-        // How much left and right have in common: 1 the same in both, 0 nothing.
-        auto together = [] (const std::vector<float>& L, const std::vector<float>& R, double from, double to)
-        {
-            double ll = 1e-20, rr = 1e-20, lr = 0.0;
-            for (size_t i = (size_t) (from * kSampleRate); i < std::min (L.size(), (size_t) (to * kSampleRate)); ++i) { ll += (double) L[i] * L[i]; rr += (double) R[i] * R[i]; lr += (double) L[i] * R[i]; }
-            return lr / std::sqrt (ll * rr);
-        };
-
         // a) More players are not louder, only more; the violins fill the space between the speakers, as recorded
         //    ones do, and the low strings keep to the middle, where a low note is not lost on one speaker.
         {
@@ -4050,6 +4076,263 @@ int main (int argc, char** argv)
             const auto loads = costs ({ machine, four, many }, 4.0, eightKeys, [&] (const std::vector<double>& c) { return c[2] < kTimes * c[0]; });
             std::printf ("  8 notes on the string machine %.2f %%, with four players %.2f %%, with sixteen more on the stage %.2f %% of one core: %.2f times\n", loads[0], loads[1], loads[2], loads[2] / loads[0]);
             check (loads[2] < kTimes * loads[0], "Section: sixteen more players on the stage cost under four and a half times the string machine");
+        }
+    }
+
+    // =========================================================================
+    // 30. The choir of the Voices engine (0.7.0): whole people beside each other, up to sixteen more of them
+    //     behind a note (Section), heard from a stage (Stage), with a nose of their own (Nose); and one or two
+    //     singers who take the notes of a line on one breath.
+    // =========================================================================
+    if (section ("30", "The choir of the Voices engine"))
+    {
+        auto choir = [] (Vowel v, int behind = 0, float stage = 0.0f)
+        {
+            EngineParameters p;
+            auto& a = p.engineA;
+            a.cutoffHz = 16000.0f; a.filterEnvOctaves = 0.0f; a.velocitySens = 0.0f; a.driftAmount = 0.0f;
+            a.ampAttack = 0.05f; a.ampDecay = 0.3f; a.ampSustain = 1.0f; a.ampRelease = 0.3f;
+            p.ensemble.mix = 0.0f; p.layers.granularMix = 0.0f; p.master.driveDb = 0.0f; p.expression.voiceSpread = 0.7f;
+            p.layers.choirEngine = 1; p.layers.voiceModel = 1; p.layers.xyY = 1.0f; p.layers.xyX = 0.0f;
+            p.layers.vowelA = v; p.layers.vowelB = v; p.layers.vowelMorph = 0.0f; p.layers.vowelLfoDepth = 0.0f; p.layers.choirAir = 0.0f;
+            p.layers.voiceSection = behind; p.layers.voiceStage = stage;
+            return p;
+        };
+        // One singer who holds quite still.
+        auto alone = [&] (Vowel v)
+        {
+            auto p = choir (v);
+            p.layers.voiceSingers = 1; p.layers.voiceHuman = 0.0f; p.layers.voiceVibVariation = 0.0f; p.expression.choirVibratoCents = 0.0f; p.layers.voiceBreath = 0.0f;
+            return p;
+        };
+        const std::vector<int> chord = { 43, 55, 62, 71 };                      // a bass, a tenor, an alto, a soprano
+
+        // a) A song of 0.6.0 names none of the four new parameters and gets the singers it was made with. Any one of
+        //    the four brings the choir.
+        {
+            EngineParameters p; auto& l = p.layers;
+            bool right = ! l.singsAsChoir();
+            for (int k = 0; k < 4; ++k)
+            {
+                EngineParameters q; auto& m = q.layers;
+                if (k == 0) m.voiceModel = 1; else if (k == 1) m.voiceSection = 1; else if (k == 2) m.voiceStage = 0.01f; else m.voiceNose = 0.01f;
+                right = right && m.singsAsChoir();
+            }
+            check (right, "Voices: the choir sings where one of its four parameters asks for it, and nowhere else");
+        }
+
+        // b) More people are not louder, only more. On the stage a chord is as wide as recorded choirs are, its low
+        //    notes near the middle, and played on one speaker no part of it is lost.
+        {
+            double furthest = 0.0, usual = 0.0, close = 0.0, wide = 0.0; bool clean = true;
+            std::vector<float> L, R;
+            for (const int behind : { -1, 0, 4, 8, 16 })                        // (-1: four singers close by)
+            {
+                L.clear(); R.clear();
+                clean = play (choir (Vowel::A, std::max (0, behind), behind < 0 ? 0.0f : 0.9f), chord, 6.4, L, R) == 0 && clean;
+                const double db = levelDb (L, R, 1.0, 6.3), common = together (L, R, 1.0, 6.3);
+                if (behind < 0) { usual = db; close = common; } else { furthest = std::max (furthest, std::abs (db - usual)); wide = common; }
+                std::printf ("  %-26s %+.1f dB, left and right have %.2f in common\n", behind < 0 ? "four singers close by" : ("on the stage, " + std::to_string (behind) + " more").c_str(), db - usual, common);
+            }
+            check (clean && furthest < 2.5, "Voices, Section: more singers are not louder");
+            check (std::abs (wide) < 0.5 && wide < close - 0.1, "Voices, Stage: a large choir fills the space between the speakers");
+
+            // (what one speaker loses, octave by octave from 125 Hz: 3 dB where left and right have nothing in common)
+            std::vector<float> mono (L.size());
+            for (size_t i = 0; i < mono.size(); ++i) mono[i] = 0.5f * (L[i] + R[i]);
+            double most = 0.0, low = 0.0; std::string line;
+            std::vector<double> both (7, 1e-20), one (7, 1e-20), cross (1, 0.0);
+            for (double t = 1.0; t < 5.6; t += 0.34)
+            {
+                const auto l = powerSpectrum (L, t), r = powerSpectrum (R, t), m = powerSpectrum (mono, t);
+                for (size_t i = 0; i < m.size(); ++i)
+                {
+                    const int octave = (int) std::floor (std::log2 (std::max (1.0, (double) i * kSampleRate / 32768.0) / 125.0) + 0.5);
+                    if (octave >= 0 && octave < 7) { both[(size_t) octave] += 0.5 * (l[i] + r[i]); one[(size_t) octave] += m[i]; }
+                }
+            }
+            for (int o = 0; o < 6; ++o)
+            {
+                const double lost = 10.0 * std::log10 (both[(size_t) o] / one[(size_t) o]);
+                char text[32]; std::snprintf (text, sizeof text, " %.1f", lost); line += text;
+                most = std::max (most, lost); if (o == 0) low = lost;
+            }
+            std::printf ("  lost on one speaker, by octave from 125 Hz:%s dB\n", line.c_str());
+            check (most < 5.5 && low < 2.5, "Voices, Stage: nothing is lost on one speaker, the low notes least of all");
+        }
+
+        // c) Nothing hums under the voices: an octave below a note, and between its overtones, there is next to nothing.
+        {
+            double under = -200.0, between = -200.0;
+            for (const int note : { 40, 48, 55, 64 })
+            {
+                std::vector<float> L, R;
+                auto p = choir (Vowel::A, 8, 0.9f); p.layers.voiceBreath = 0.2f;
+                play (p, { note }, 3.4, L, R);
+                under = std::max (under, 10.0 * std::log10 (std::max (1e-30, power (L, 1.2, 2.0, 0.5 * hzOf (note))) / std::max (1e-30, power (L, 1.2, 2.0, hzOf (note)))));
+                between = std::max (between, noiseOf (alone (Vowel::A), note));
+            }
+            std::printf ("  an octave under the note: %.0f dB; one still singer between the overtones: %.0f dB\n", under, between);
+            check (under < -45.0 && between < -45.0, "Voices: nothing hums or hisses under the choir");
+        }
+
+        // d) A note begins on its pitch, with no slide into it, and speaks at once: with a D the first sound is there
+        //    within a hundredth of a second and the voice within eight.
+        {
+            double furthest = 0.0;
+            for (const int note : { 50, 57, 64, 71 })
+            {
+                auto p = choir (Vowel::U); p.layers.voiceSingers = 1; p.engineA.ampAttack = 0.01f;
+                std::vector<float> L, R;
+                play (p, { note }, 1.6, L, R);
+                for (size_t i = 0; i < L.size(); ++i) L[i] = 0.5f * (L[i] + R[i]);
+                const auto x = lowpassed (L, 1.45 * hzOf (note));
+                auto hz = [&] (double a, double b) { return estimateFrequency (x, (size_t) (a * kSampleRate), (size_t) (b * kSampleRate)); };
+                furthest = std::max (furthest, std::abs (centsBetween (hz (0.06, 0.16), hz (0.7, 1.5))));
+            }
+            auto p = choir (Vowel::O); p.layers.voiceConsonant = 1; p.layers.voiceConsonantStrength = 0.6f; p.engineA.ampAttack = 0.005f;
+            std::vector<float> L, R;
+            play (p, { 55, 62 }, 0.8, L, R);
+            const double full = levelDb (L, R, 0.2, 0.7);
+            double first = -1.0, voice = -1.0;
+            for (double t = 0.0; t < 0.3; t += 0.001)
+            {
+                const double db = levelDb (L, R, t, t + 0.004) - full;
+                if (first < 0.0 && db > -40.0) first = t + 0.002;
+                if (voice < 0.0 && db > -10.0) voice = t + 0.002;
+            }
+            std::printf ("  a tenth of a second into a note one singer is %.0f cents off at most; with a D the first sound comes after %.0f ms, the voice after %.0f ms\n", furthest, 1000.0 * first, 1000.0 * voice);
+            check (furthest < 45.0, "Voices: a note begins on its pitch");
+            check (first >= 0.0 && first < 0.012 && voice > 0.0 && voice < 0.08, "Voices: a stab speaks at once");
+        }
+
+        // e) One singer has one breath: the notes of a line are joined, and the one before does not ring on. A chord
+        //    needs a singer for each note, and four singers are a choir, whose notes overlap.
+        {
+            double lowest = 1e9, highest = -1e9, left = -1e9, leftWithout = 1e9; int recoveries = 0;
+            for (const int singers : { 1, 4 })
+                for (const int from : { 48, 60, 72 })
+                {
+                    auto p = alone (Vowel::A); p.layers.voiceSingers = singers; p.engineA.ampAttack = 0.12f; p.engineA.ampRelease = 1.5f;
+                    auto e = std::make_unique<JousimiesEngine>();
+                    e->prepare (kSampleRate); e->setParameters (p, true);
+                    std::vector<float> L, R;
+                    const int line[4] = { 0, 7, 2, 9 };
+                    for (int k = 0; k < 4; ++k)
+                    {
+                        e->noteOn ((NoteKey) (k + 1), from + line[k], 0.75f);
+                        if (k > 0) e->noteOff ((NoteKey) k);
+                        render (*e, 0.8, L, R);
+                    }
+                    recoveries += e->getRecoveryCount();
+                    for (int k = 1; k < 4; ++k)
+                    {
+                        const double at = 0.8 * k, before = levelDb (L, R, at - 0.3, at - 0.02), after = levelDb (L, R, at + 0.3, at + 0.6), hz = hzOf (from + line[k - 1]);
+                        if (singers == 1)                                       // (against the softer and the louder of the two notes)
+                            for (double t = at - 0.01; t < at + 0.15; t += 0.01) { const double db = levelDb (L, R, t, t + 0.03); lowest = std::min (lowest, db - std::min (before, after)); highest = std::max (highest, db - std::max (before, after)); }
+                        const double rest = 10.0 * std::log10 (power (L, at + 0.2, 0.2, hz) / power (L, at - 0.3, 0.2, hz));
+                        if (singers == 1) left = std::max (left, rest); else leftWithout = std::min (leftWithout, rest);
+                    }
+                }
+            std::printf ("  where two notes of one singer meet the level is %+.1f to %+.1f dB; two tenths of a second later %.0f dB are left of the first (a choir's note that rings on: %.0f dB)\n", lowest, highest, left, leftWithout);
+            check (recoveries == 0 && lowest > -6.0 && highest < 3.0, "Voices: one singer joins the notes of a line on one breath");
+            check (left < -20.0 && leftWithout > left + 6.0, "Voices: and the note before does not ring on under the next");
+            auto p = choir (Vowel::A); p.layers.voiceSingers = 1;
+            std::vector<float> L, R;
+            play (p, { 57, 66 }, 1.5, L, R);
+            check (std::abs (10.0 * std::log10 (power (L, 0.6, 0.8, hzOf (57)) / power (L, 0.6, 0.8, hzOf (66)))) < 12.0, "Voices: two notes that begin together both sound");
+        }
+
+        // f) The nose. A hum is dark: with the lips shut hardly anything is left above 1 kHz. From the hum into an open
+        //    vowel there is one movement and no seam: no step in the level from one hundredth of a second to the next.
+        {
+            auto bright = [&] (const std::vector<float>& x, double at)
+            {
+                const auto s = powerSpectrum (x, at);
+                double above = 0.0, all = 1e-30;
+                for (size_t i = 0; i < s.size(); ++i) { all += s[i]; if ((double) i * kSampleRate / 32768.0 > 1000.0) above += s[i]; }
+                return 10.0 * std::log10 (above / all);
+            };
+            std::vector<float> L, R;
+            auto p = alone (Vowel::MM); p.layers.vowelB = Vowel::A;
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (kSampleRate); e->setParameters (p, true);
+            e->noteOn (1, 52, 0.8f);
+            render (*e, 4.0, L, R, [&] (double t) { p.layers.vowelMorph = (float) std::clamp ((t - 1.6) / 0.7, 0.0, 1.0); e->setParameters (p); });
+            const double shut = bright (L, 0.7), open = bright (L, 3.0), louder = levelDb (L, R, 3.0, 3.9) - levelDb (L, R, 0.8, 1.5);
+            double step = 0.0;
+            for (double t = 1.2; t < 3.0; t += 0.01) step = std::max (step, std::abs (levelDb (L, R, t + 0.01, t + 0.0344) - levelDb (L, R, t, t + 0.0244)));      // (four periods)
+            std::printf ("  above 1 kHz: humming %.0f dB, open %.0f dB; opening makes it %.1f dB louder, by %.1f dB a hundredth of a second at most\n", shut, open, louder, step);
+            check (shut < open - 8.0 && louder > 0.0 && louder < 12.0 && step < 1.5 && e->getRecoveryCount() == 0, "Voices, Nose: a hum opens into a vowel without a seam");
+        }
+
+        // g) Every control can be thrown under a held chord, the ones that call or send away the choir among them.
+        {
+            const std::vector<Control> controls = {
+                { "Section",  0.0f, 16.0f, [] (EngineParameters& p, float v) { p.layers.voiceSection = (int) v; } },
+                { "Stage",    0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.voiceStage = v; } },
+                { "Nose",     0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.voiceNose = v; } },
+                { "Singers",  1.0f, 6.0f, [] (EngineParameters& p, float v) { p.layers.voiceSingers = (int) v; } },
+                { "Effort",   0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.voiceEffort = v; } },
+                { "Breath",   0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.voiceBreath = v; } },
+                { "Human",    0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.voiceHuman = v; } },
+                { "Variety",  0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.voiceVibVariation = v; } },
+                { "Size",    -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.voiceSize = v; } },
+                { "Mouth",    0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.voiceMouth = v; } },
+                { "Voices",   1.0f, 2.0f, [] (EngineParameters& p, float v) { p.layers.voiceGender = (int) v; } },
+                { "Vowel",    0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.vowelB = Vowel::I; p.layers.vowelMorph = v; } } };
+            const auto worst = thrown (controls, [&] { return choir (Vowel::A, 4, 0.6f); });
+            std::printf ("  12 controls thrown from end to end and back: largest step %+.1f dB against the steady sound (%s), above 12 kHz %+.1f dB (%s)\n", worst.step, worst.stepName, worst.burst, worst.burstName);
+            check (worst.recoveries == 0 && worst.step < 2.0 && worst.burst < 8.0, "Voices: every control of the choir moves under held notes without a click");
+        }
+
+        // h) The same choir at every sample rate.
+        {
+            double lo = 1e9, hi = -1e9; bool fine = true;
+            for (const double rate : { 44100.0, 48000.0, 88200.0, 96000.0, 192000.0 })
+            {
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (rate); e->setParameters (choir (Vowel::A, 8, 0.9f), true);
+                for (int i = 0; i < 4; ++i) e->noteOn ((NoteKey) (i + 1), chord[(size_t) i], 0.8f);
+                std::vector<float> L ((size_t) (3.0 * rate)), R (L.size());
+                for (size_t at = 0; at + 512 <= L.size(); at += 512) e->render (L.data() + at, R.data() + at, 512);
+                double sum = 0.0;
+                for (size_t i = L.size() / 3; i < L.size(); ++i) { fine = fine && std::isfinite (L[i]) && std::isfinite (R[i]); sum += (double) L[i] * L[i] + (double) R[i] * R[i]; }
+                const double db = 10.0 * std::log10 (sum / (2.0 * (double) (L.size() - L.size() / 3)) + 1e-20);
+                lo = std::min (lo, db); hi = std::max (hi, db); fine = fine && e->getRecoveryCount() == 0;
+            }
+            std::printf ("  from 44.1 to 192 kHz: %.1f to %.1f dB\n", lo, hi);
+            check (fine && hi - lo < 2.0, "Voices: the choir sounds the same at every sample rate");
+        }
+
+        // i) The presets: the forty choirs at the end of the bank, eight for each genre, and with the ones that were
+        //    voiced again for the choir each of them sounds and is as loud as all the others.
+        {
+            const auto& bank = factoryBank();
+            std::map<std::string, int> genres;
+            std::vector<size_t> ours; int late = 0; bool all = true;
+            for (size_t i = 0; i < bank.size(); ++i)
+            {
+                const auto l = presets::parametersFrom (bank[i].text).layers;
+                if (l.choirEngine == 1 && l.voiceModel == 1) ours.push_back (i);
+                if (i >= 1080) { ++late; ++genres[bank[i].genre]; all = all && bank[i].category == "Choirs" && ! ours.empty() && ours.back() == i; }
+            }
+            check (all && late == 40 && genres["Trance"] == 8 && genres["House"] == 8 && genres["Ambient"] == 8 && genres["Cinematic"] == 8 && genres["Pop"] == 8, "forty more choirs at the end of the bank, eight for each genre");
+            std::printf ("  the choir sings in %d presets\n", (int) ours.size());
+            check (ours.size() == 177 && inLevel (ours) == (int) ours.size(), "every preset with the choir sounds, keeps clear of clipping and sits at -20 dB within 1 dB");
+        }
+
+        // j) What it costs, against the string machine in the same run.
+        {
+            auto machine = solinaPreset(); machine.fx = {}; machine.gate.on = false;
+            auto four = machine; four.layers.choirEngine = 1; four.layers.xyY = 1.0f; four.layers.voiceSingers = 4;
+            auto before = four; four.layers.voiceModel = 1;
+            auto many = four; many.layers.voiceSection = 16; many.layers.voiceStage = 0.9f;
+            constexpr double kTimes = 5.0;                                      // (about four)
+            const auto loads = costs ({ machine, before, four, many }, 4.0, eightKeys, [&] (const std::vector<double>& c) { return c[3] < kTimes * c[0] && c[2] < 1.1 * c[1]; });
+            std::printf ("  8 notes on the string machine %.2f %%, the four singers of 0.6.0 %.2f %%, four of today %.2f %%, with sixteen more on the stage %.2f %% of one core: %.2f times\n", loads[0], loads[1], loads[2], loads[3], loads[3] / loads[0]);
+            check (loads[2] < 1.1 * loads[1], "Voices: four singers cost no more than they did");
+            check (loads[3] < kTimes * loads[0], "Voices: sixteen more of them on the stage cost under five times the string machine");
         }
     }
 

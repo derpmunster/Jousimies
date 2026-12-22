@@ -46639,7 +46639,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.82616"/>
     <Param id="saturation" value="2.48477"/>
-    <Param id="outputGain" value="0.79"/>
+    <Param id="outputGain" value="0.3"/>
     <Param id="granMix" value="0.25903"/>
     <Param id="grainSize" value="0.42459"/>
     <Param id="granPitch" value="7"/>
@@ -47819,7 +47819,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.72669"/>
-    <Param id="outputGain" value="-2.18"/>
+    <Param id="outputGain" value="-2.51"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -114850,7 +114850,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.99"/>
+    <Param id="outputGain" value="-3.3"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>

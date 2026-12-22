@@ -233,6 +233,17 @@ void InstrumentPanel::switchSide (int side)
         const bool turnOn = choiceOf (state, ParamIDs::choirEngine) == 0;
         // From a sound without a choir the voices take over from the strings: the pad goes to the top.
         if (turnOn && choiceOf (state, ParamIDs::choirOn) == 0) setParameterValue (state, ParamIDs::xyY, 1.0f);
+        // A sound that has had no singers so far gets a choir, on its stage. (Off and on again: whoever sang before.)
+        if (! turnOn) singersBefore = true;
+        else if (! singersBefore)
+        {
+            if (choiceOf (state, ParamIDs::voiceModel) == 0 && valueOf (state, ParamIDs::voiceSection) + valueOf (state, ParamIDs::voiceStage) < 0.005f)
+            {
+                setParameterValue (state, ParamIDs::voiceSection, 8.0f);
+                setParameterValue (state, ParamIDs::voiceStage, 0.9f);
+            }
+            setParameterValue (state, ParamIDs::voiceModel, 1.0f);
+        }
         setParameterValue (state, ParamIDs::choirEngine, turnOn ? 1.0f : 0.0f);
     }
     else
@@ -260,6 +271,7 @@ void InstrumentPanel::tick()
     const int choir = choiceOf (state, ParamIDs::choirEngine), bowed = choiceOf (state, ParamIDs::stringEngine);
     if (choir != lastChoir || bowed != lastStrings)            // a preset or the host has switched an instrument: show the one that plays
     {
+        singersBefore = singersBefore && choir == lastChoir;
         lastChoir = choir;
         lastStrings = bowed;
         showSide (sideThatPlays());

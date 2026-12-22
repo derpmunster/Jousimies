@@ -344,14 +344,16 @@ public:
             }
             const bool joins = first || q.idle;                  // (somebody who was not there a moment ago)
             q.idle = false;
+            if (joins && ! first) for (int i = 0; i < kFour; ++i) q.present[i] = q.puffed[i] = 0.0f;      // (Section turned up under a held note: they come in from nothing)
             if (joins || ((block + r) & 15) == 0) cast (q, r, who, joins && ! joined, m);
             wander (q);
 
             // ---- Unrest: nobody holds a pitch, a level or a vowel still -----------------------
             const Four slow1 = of (q.slow1) + slowBy * (of (q.slowTo) - of (q.slow1)),    slow = of (q.slow2) + slowBy * (slow1 - of (q.slow2));
             const Four quick1 = of (q.quick1) + quickBy * (of (q.quickTo) - of (q.quick1)), quick = of (q.quick2) + quickBy * (quick1 - of (q.quick2));
-            const Four loud1 = of (q.loud1) + loudBy * (of (q.loudTo) - of (q.loud1)),    loud = of (q.loud2) + loudBy * (loud1 - of (q.loud2));
-            slow1.to (q.slow1); slow.to (q.slow2); quick1.to (q.quick1); quick.to (q.quick2); loud1.to (q.loud1); loud.to (q.loud2);
+            const Four loud1 = of (q.loud1) + loudBy * (of (q.loudTo) - of (q.loud1)),    loud2 = of (q.loud2) + loudBy * (loud1 - of (q.loud2));
+            slow1.to (q.slow1); slow.to (q.slow2); quick1.to (q.quick1); quick.to (q.quick2); loud1.to (q.loud1); loud2.to (q.loud2);
+            const Four loud = loud2 * std::min (1.0f, loose);
 
             // ---- Vibrato: everybody's own (the figures are those of VoicesNote) ------------------
             const Four since = seconds - late * of (q.entry), here1 = whereUnder (0.0f, since, 1.0f);
@@ -412,9 +414,9 @@ public:
             g.open = between (0.4f, 0.8f - 0.26f * effort + 0.07f * woman + 0.04f * of (q.open) + 0.14f * gather + 0.12f * letGo + 0.2f * lowNote, 0.94f);
             g.over = 1.0f / g.open;
             g.tilt = between (0.001f, m.tilt * (1.0f + 0.25f * woman) * (1.0f + 0.18f * moved + 0.5f * loud) * (1.0f - 0.45f * gather) * (1.0f - 0.4f * letGo) * (1.0f - 0.3f * of (q.shut)), 0.99f);
-            g.shelf = (m.shelf + kWomanShelf * woman) * (1.0f - 0.6f * of (q.shut)) * (1.0f + 0.35f * std::min (1.0f, loose) * loud);
+            g.shelf = (m.shelf + kWomanShelf * woman) * (1.0f - 0.6f * of (q.shut)) * (1.0f + 0.35f * loud);
 
-            const Four present = of (q.present) + (Four::from (wanted) - of (q.present)) * (joins && ! joined ? 1.0f : comes);
+            const Four present = of (q.present) + (Four::from (wanted) - of (q.present)) * (first && ! joined ? 1.0f : comes);
             present.to (q.present);
             // (one after the other: some let go a little sooner, some later)
             const Four levelNow = falls < 0.0f ? releasedAt * exp2Of (falls * (1.0f + 0.35f * std::min (1.5f, loose) * of (q.lets))) : Four (level);

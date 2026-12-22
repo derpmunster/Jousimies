@@ -337,7 +337,7 @@ private:
             if (! v.isActive())
             {
                 v.start (key, midiNote, velocity01, expr, ageCounter);
-                if (before != nullptr) { if (targets.layers.choirOn) v.singOnFrom (*before); else v.goOnFrom (*before); }
+                if (before != nullptr) { if (targets.layers.choirEngine == 1) v.singOnFrom (*before); else v.goOnFrom (*before); }
                 newestVoice = &v;
                 return;
             }
@@ -367,7 +367,7 @@ private:
     {
         const auto& L = targets.layers;
         // One or two singers of the choir breathe like one: so do theirs, unless they speak a consonant.
-        const bool singers = L.choirOn && L.choirEngine == 1 && L.singsAsChoir() && L.voiceSingers <= 2 && L.voiceSection <= 0 && L.voiceConsonant == 0 && (L.stringEngine != 1 || L.xyY >= 0.999f);
+        const bool singers = L.choirEngine == 1 && L.singsAsChoir() && L.voiceSingers <= 2 && L.voiceSection <= 0 && L.voiceConsonant == 0 && (L.stringEngine != 1 || L.xyY >= 0.999f);
         const bool players = L.stringEngine == 1 && L.acSolo > 0.0f && L.acPlayers <= 3 && L.acFrill == 0 && L.acArticulation == (int) AcousticArticulation::sustain && ! L.choirOn && L.choirEngine != 1;
         if (! singers && ! players) return nullptr;
         PerNoteVoice* found = nullptr;
