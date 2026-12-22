@@ -2130,7 +2130,7 @@ public:
     float ringsAtLeast() const noexcept
     {
         if (! isPlucked (how)) return 0.0f;
-        return StrokeBook::at (placeNow)[how == (int) AcousticArticulation::colLegno ? StrokeBook::stickLeast : StrokeBook::fingerLeast];
+        return StrokeBook::at (placeNow)[how == (int) AcousticArticulation::colLegno ? StrokeBook::stickLeast : how == (int) AcousticArticulation::snapPizzicato ? StrokeBook::snapLeast : StrokeBook::fingerLeast];
     }
     /** The string a player has the note on in one of the instruments: 0 the thickest .. 3 (for the tests). */
     int   stringOf (int player, int family) const noexcept
@@ -2827,12 +2827,13 @@ private:
         if (m.first)
         {
             // Who strikes when and where, and how well the players' waves meet.
+            const bool snaps = how == (int) AcousticArticulation::snapPizzicato;
             const float ringBy = AcousticStrings::byCore (m.core, 0.65f, 1.0f, 1.6f) * (1.0f - 0.4f * clampf (p.mute, 0.0f, 1.0f))
-                               * (how == (int) AcousticArticulation::snapPizzicato ? 0.85f : 1.0f) * (plucks || how == (int) AcousticArticulation::spiccato ? lengthBy : 1.0f)
+                               * (snaps ? 0.85f : 1.0f) * (plucks || how == (int) AcousticArticulation::spiccato ? lengthBy : 1.0f)
                                // (Recorded violins hardly ring when they are plucked, and up high not at all: a tick, over after 13 ms.
                                // The wood of a real bow leaves little but a tick on any string. Here all of these are to be notes.)
                                * (plucks ? 1.0f + 1.4f * clampf ((pitchSlow - 72.0f) * (1.0f / 24.0f), 0.0f, 1.0f) : 1.0f)
-                               * (stick ? figures[StrokeBook::stickRings] : plucks ? figures[StrokeBook::fingerRings] : 1.0f);
+                               * (stick ? figures[StrokeBook::stickRings] : snaps ? figures[StrokeBook::snapRings] : plucks ? figures[StrokeBook::fingerRings] : 1.0f);
             for (int i = 0; i < m.count; ++i)
             {
                 auto& s = players[(size_t) i];

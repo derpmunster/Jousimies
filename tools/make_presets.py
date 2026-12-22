@@ -1716,7 +1716,7 @@ PLUCKS = [
      struck(1.5), chopped("Gallop", length=.5, attack=2, release=25), rough("Exciter", .4, .35), hall(.24, 4.0, .85), echo(DL8D, .5, .26, cut=250), low(80, 2)),
 
     ("Dry Pizzicato", "House", "Classic", "violins", "Quick, damped plucks that sit between the beats.",
-     dict(acArticulation=PIZZICATO, acPlayers=3, acBow=.85, acMute=.4, acPosition=.55, acLength=.22, acKnock=.65),
+     dict(acArticulation=PIZZICATO, acPlayers=3, acBow=.85, acMute=.4, acPosition=.55, acLength=.26, acKnock=.65),
      struck(.1, 0.0, .3), hall(.07, .6, .2), low(120, 2), more(saturation=2.0)),
     ("Plucked Double Bass", "House", "Classic", "basses", "One double bass, plucked close to the ear.",
      dict(acArticulation=PIZZICATO, acPlayers=1, acStrings=SYNTHETIC, acBow=.9, acPosition=.48, acVibrato=.2, acSolo=.4, acLength=.6, acKnock=.45),

@@ -1091,6 +1091,7 @@ struct StrokeBook
         stiffness,                                    // of the open string, in 1e-4 (it doubles every six semitones up the string)
         fingerHz, skin, fingerKnock,                  // the finger: where its flesh rounds the pluck off at a medium force; the noise of its skin; the knock
         fingerRings, fingerLeast,                     // how many times as long as a recorded string its string rings; how long it does so (in seconds) however short the key
+        snapRings, snapLeast,                         // the same for a string that snaps back
         lands, settles, hairFromHz,                   // the bow: low (1) or high (0) in how long and heavy its strokes are; seconds until the string has settled; from where up the hair is heard
         stickHz, stickKnock,                          // the wood of the bow
         stickRings, stickStills, stickLeast,          // and its string: how many times as long it rings; how soon what lies on it has it 60 dB down, and how long it rings at least (in seconds)
@@ -1099,11 +1100,11 @@ struct StrokeBook
     using Row = std::array<float, (size_t) kFigures>;
 
     static constexpr Row kRows[StrokeBus::kFamilies] = {
-        // lowest    q across: at pitch, more     top           q along: at pitch, more        top     stiff   finger                                  bow                       stick
-        { 28.0f,  50.0f,  90.0f,  80.0f, 45.0f, 118.0f,  700.0f,  95.0f,  70.0f,  80.0f, 125.0f, 215.0f, 4.5f, 700.0f, 0.25f, 1.6f, 1.0f, 0.1f,     1.0f,   0.045f,  700.0f, 400.0f, 0.45f, 1.0f, 1.0f,  0.2f  },     // basses
-        { 36.0f,  92.0f, 100.0f, 100.0f,  0.0f, 135.0f, 1500.0f, 170.0f, 100.0f, 100.0f,  90.0f, 290.0f, 1.2f, 1500.0f, 0.5f, 1.9f, 1.1f, 0.175f,   0.667f, 0.034f,  700.0f,  550.0f, 0.48f, 1.1f, 1.15f, 0.24f },     // cellos
-        { 48.0f,  72.0f, 100.0f, 100.0f,  0.0f, 130.0f, 2000.0f, 185.0f, 100.0f, 100.0f,   0.0f, 185.0f, 2.5f, 1800.0f, 0.6f, 1.2f, 1.4f, 0.25f,    0.333f, 0.026f, 1200.0f,  800.0f, 0.39f, 2.0f, 1.5f,  0.28f },     // violas
-        { 55.0f,  74.0f, 100.0f, 100.0f,  0.0f, 138.0f, 2500.0f, 200.0f, 100.0f, 100.0f,   0.0f, 200.0f, 3.0f, 5000.0f, 1.4f, 1.0f, 1.7f, 0.325f,   0.0f,   0.024f, 1500.0f, 1200.0f, 0.36f, 2.8f, 1.8f,  0.32f },     // violins
+        // lowest    q across: at pitch, more     top           q along: at pitch, more        top     stiff   finger                                  snap             bow                       stick
+        { 28.0f,  50.0f,  90.0f,  80.0f, 45.0f, 118.0f,  700.0f,  95.0f,  70.0f,  80.0f, 125.0f, 215.0f, 4.5f, 700.0f, 0.25f, 1.6f, 1.0f,  0.1f,    1.0f, 0.1f,      1.0f,   0.045f,  700.0f, 400.0f, 0.45f, 1.0f, 1.0f,  0.2f  },     // basses
+        { 36.0f,  92.0f, 100.0f, 100.0f,  0.0f, 135.0f, 1500.0f, 170.0f, 100.0f, 100.0f,  90.0f, 290.0f, 1.2f, 1500.0f, 0.5f, 1.9f, 1.1f,  0.15f,   1.1f, 0.175f,    0.667f, 0.034f,  700.0f,  550.0f, 0.48f, 1.1f, 1.15f, 0.24f },     // cellos
+        { 48.0f,  72.0f, 100.0f, 100.0f,  0.0f, 130.0f, 2000.0f, 185.0f, 100.0f, 100.0f,   0.0f, 185.0f, 2.5f, 1800.0f, 0.6f, 1.2f, 1.15f, 0.18f,   1.4f, 0.25f,     0.333f, 0.026f, 1200.0f,  800.0f, 0.39f, 2.0f, 1.5f,  0.28f },     // violas
+        { 55.0f,  74.0f, 100.0f, 100.0f,  0.0f, 138.0f, 2500.0f, 200.0f, 100.0f, 100.0f,   0.0f, 200.0f, 3.0f, 5000.0f, 1.4f, 1.0f, 1.2f,  0.2f,    1.7f, 0.325f,    0.0f,   0.024f, 1500.0f, 1200.0f, 0.36f, 2.8f, 1.8f,  0.32f },     // violins
     };
 
     /** The figures for a place among the instruments: 0 basses .. 3 violins. */

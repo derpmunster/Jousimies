@@ -3133,7 +3133,7 @@ int main (int argc, char** argv)
                     const double held = fallTime (L[0], R[0], 0.05, 5.0, 40.0), let = fallTime (L[1], R[1], 0.05, 5.0, 40.0);
                     std::printf ("%s %s %.0f ms", r.instrument == kBasses ? "" : ",", r.name, 1000.0 * held);
                     if (how == kSpiccato) std::printf (" (%.0f)", 1000.0 * let);
-                    if (how == kPizzicato) rings = rings && held > 0.6;
+                    if (isPlucked (how)) rings = rings && held > 0.5;
                     if (! isPlucked (how)) whole = whole && (how == kSpiccato ? let < 0.9 * held : std::abs (held - let) < 0.004) && std::abs (loudest (L[0], R[0], 0.05, 1.0, 0.02) - loudest (L[1], R[1], 0.05, 1.0, 0.02)) < 0.1;
                 }
                 std::printf ("\n");
@@ -3353,14 +3353,14 @@ int main (int argc, char** argv)
 
             // A violin's pluck is over so soon that nobody stops it, so a quick key does not cut it. On a
             // bass it does: there the key says how long a note is.
-            auto cutBy = [&] (int instrument, int note)      // how much is gone from 0.15 to 0.25 s when the key was down for 60 ms
+            auto cutBy = [&] (int instrument, int note, double from)      // how much is gone in the tenth of a second from there when the key was down for 60 ms
             {
                 auto q = shortly (instrument, kPizzicato); q.engineA.ampRelease = 0.08f;
                 std::vector<float> Lk, Rk, Lq, Rq;
                 play (q, { note }, 0.5, Lk, Rk); play (q, { note }, 0.5, Lq, Rq, 0.06);
-                return levelDb (Lk, Rk, 0.15, 0.25) - levelDb (Lq, Rq, 0.15, 0.25);
+                return levelDb (Lk, Rk, from, from + 0.1) - levelDb (Lq, Rq, from, from + 0.1);
             };
-            const double violin = cutBy (kViolins, 69), bass = cutBy (kBasses, 33);
+            const double violin = cutBy (kViolins, 69, 0.1), bass = cutBy (kBasses, 33, 0.15);
             std::printf ("  a key of 60 ms takes %.1f dB off a violin's pluck and %.0f dB off a bass's\n", violin, bass);
             check (std::abs (violin) < 0.5 && bass > 10.0, "Acoustic: a quick key does not cut a violin's pluck, but it does stop a bass");
         }
