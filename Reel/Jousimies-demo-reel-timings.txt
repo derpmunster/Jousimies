@@ -1,0 +1,41 @@
+Jousimies demo reel: 38 factory presets, 5:11
+Every sound is the synth itself, one preset at a time, with the knobs named below moving while it plays.
+
+0:00  Solina Strings 77  (Strings, Pop, Classic): The filter opens.
+0:08  Full String Orchestra  (Acoustic Strings, Cinematic, Classic): Bow goes from light to hard.
+0:16  Violin Section  (Acoustic Strings, Pop, Classic): Position moves from the fingerboard to the bridge.
+0:24  Solo Violin  (Acoustic Strings, Cinematic, Classic): Stage takes the player from close by into the hall.
+0:32  Solo Cello  (Acoustic Strings, Cinematic, Classic): Bow goes from light to hard.
+0:40  Loft Quartet  (Acoustic Strings, House, Classic): Section goes from none to sixteen, and a quartet becomes a string orchestra.
+0:48  Orchestra Pad  (Acoustic Strings, Cinematic, Classic): Five held notes slide to every next chord, each by itself; the reverb opens up.
+0:56  Orchestral Staccato  (Acoustic Strings, Cinematic, Classic): Length goes from clipped to ringing.
+1:04  Pop Staccato  (Acoustic Strings, Pop, Classic): Every bar is played another way: staccato, pizzicato, col legno, tremolo.
+1:12  Spiccato Arp Strings  (Acoustic Strings, Trance, Classic): Position moves from the fingerboard to the bridge; the last notes are thrown into the echo.
+1:20  Orchestral Pizzicato  (Acoustic Strings, Cinematic, Classic): The finger moves from the fingerboard to the bridge.
+1:28  Wood-Block Strings  (Acoustic Strings, House, Unique): One held key, Bowshots plays the phrase; Length goes from clipped to ringing.
+1:36  Orchestral Tremolo  (Acoustic Strings, Cinematic, Classic): The filter opens; Position moves from the fingerboard to the bridge.
+1:44  Disco Falls  (Acoustic Strings, House, Classic): The violins fall further off every chord.
+1:52  Airy Harmonics  (Acoustic Strings, Ambient, Classic): The grains come in; the reverb opens up.
+2:00  Electric Violin  (Acoustic Strings, Trance, Unique): Saturation climbs; the last notes are thrown into the echo.
+2:08  Violins over Machine  (Acoustic Strings, Trance, Classic): Machine brings the string machine in under the players; the filter opens.
+2:16  Warm Choir  (Choirs, Cinematic, Classic): Vowel Morph walks to the second vowel and back; Effort goes from a hum to full voice.
+2:24  Simple Hush Choir  (Choirs, Pop, Classic): Mouth opens from closed to wide; the reverb opens up.
+2:32  Willow Boys Choir  (Choirs, Ambient, Classic): Human turns one voice into a section of singers; the reverb opens up.
+2:40  Winter Cloister  (Choirs, Cinematic, Classic): Vowel Morph walks to the second vowel and back; Effort goes from a hum to full voice.
+2:48  Satin Wow Hit  (Choirs, House, Classic): Another word in every bar: Doh, Hey, Bah, Wow; the last notes are thrown into the echo.
+2:56  Golden Rhythm Choir  (Choirs, Trance, Classic): Mouth opens from closed to wide; the last notes are thrown into the echo.
+3:04  Chorus Mellow Pad  (Pads, Pop, Classic): The filter closes and opens again; Detune and Spread widen.
+3:12  Ascend Opening Pad  (Pads, Trance, Unique): Resonance rises; the filter envelope digs deeper.
+3:20  Glass Pad  (Pads, Ambient, Classic): The XY pad goes from the ensemble to the grains.
+3:28  Old-School Angel Pad  (Pads, Ambient, Classic): The XY pad goes from strings to choir; Vowel Morph walks to the second vowel and back.
+3:36  Marble Pump Pad  (Pads, House, Classic): The pumping fades in; the filter opens.
+3:44  Titan Slow Brass  (Brass, Cinematic, Classic): The filter envelope digs deeper; Saturation climbs.
+3:52  Grand Riff Brass  (Brass, House, Classic): The filter opens; the last notes are thrown into the echo.
+4:00  Epic Saw Lead  (Leads, Trance, Classic): The filter opens; the last notes are thrown into the echo.
+4:08  Velocity Pluck  (Keys & Plucks, Trance, Classic): A tight pluck grows long; the filter opens.
+4:16  Silver Music Box  (Keys & Plucks, Ambient, Classic): The grains come in; the reverb opens up.
+4:24  Classic Dirty Bass  (Basses, Trance, Classic): The filter opens; Resonance rises.
+4:32  Melted Cloud  (Textures, Ambient, Experimental): The XY pad goes from the ensemble to the grains; the reverb opens up.
+4:40  Mellow Trance Gate  (Rhythmic, Trance, Classic): The gate's steps grow longer; the filter opens.
+4:48  Ruin Progression  (Rhythmic, Cinematic, Classic): One held key, Bowshots plays the phrase; Swell rises; the reverb opens up.
+4:56  Strings and Full Choir  (Acoustic Strings, Cinematic, Morphing): Effort goes from a hum to full voice; the reverb opens up.
