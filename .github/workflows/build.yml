@@ -1,6 +1,5 @@
 name: build
-# A try of tools/release.sh: does it find the packages of an equal build for a commit that only brings a reel?
-# Nothing is built or uploaded here. This branch can be deleted.
+# A try of the Windows installer with the finished packages of 0.7.0. Nothing is built or published here. This branch can be deleted.
 on:
   push:
 permissions:
@@ -8,19 +7,28 @@ permissions:
   actions: read
 jobs:
   try:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     env:
       GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: actions/checkout@v4
-      - name: The commit with the reel of 0.7.0
+      - name: The packages of 0.7.0
         run: |
-          cp tools/release.sh /tmp/release.sh
-          commit=6ed38f5f73ffeac2d2ce7453db3f6ee781b08b16
-          git fetch -q --depth=1 origin $commit && git checkout -q $commit
-          bash -x /tmp/release.sh v0.7.0 $commit --try
-      - name: A commit with another plugin and no finished build
+          gh run download 51130417921 --name Jousimies-0.7.0-Windows --dir Jousimies-0.7.0-Windows
+          Set-Content "Jousimies-0.7.0-Windows/Jousimies Users Guide.pdf" "a stand-in for the guide"
+          Get-ChildItem -Recurse -File Jousimies-0.7.0-Windows | ForEach-Object { "$($_.Length)  $($_.FullName)" }
+          (Get-Command iscc -ErrorAction SilentlyContinue).Source; Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+      - name: Installer
         run: |
-          commit=$(gh api repos/$GITHUB_REPOSITORY/commits/b143db3 --jq .sha)
-          git fetch -q --depth=1 origin $commit && git checkout -q -f $commit
-          bash /tmp/release.sh v0.7.0 $commit --try
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DVersion=0.7.0 installer\Jousimies.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item Jousimies-0.7.0-Windows-Installer.exe | ForEach-Object { "$($_.Length)  $($_.Name)" }
+      - name: Installer test
+        run: ./installer/test.ps1 -Version 0.7.0
+      - name: Pictures
+        if: always()
+        timeout-minutes: 4
+        run: ./pictures.ps1 -Version 0.7.0
