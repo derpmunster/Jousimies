@@ -769,6 +769,7 @@ public:
         float accent  = 1.0f, accentTime = 0.01f;    // how much faster than that it is at first, and for how long
         float fade    = 0.3f, fadeFrom = 0.5f;       // how much of its speed it loses, and from which part of the stroke on
         float scratch = 0.7f, settle = 0.025f;       // how unevenly the string slips at first, and how long until it settles
+        float edge    = 0.0f;       // how much of the bow's wave goes straight into the box: the growl of a bass, which its big resonances would bury
         bool  up      = false;                       // an up-bow pulls the other way
         bool  stays   = false;                       // the bow stays on the string when the stroke is over (a held note goes on from there)
     };
@@ -784,7 +785,9 @@ public:
     {
         sr   = sampleRate;
         trim = std::sqrt (sr * (1.0f / 48000.0f));       // (white noise is spread over everything up to half the sample rate)
-        top  = 1.0f - std::exp (-kTwoPi * 8500.0f / sr);
+        top  = 1.0f - std::exp (-kTwoPi * 6500.0f / sr);
+        edgeFrom = 1.0f - std::exp (-kTwoPi * 800.0f / sr);
+        edgeTo   = 1.0f - std::exp (-kTwoPi * 1500.0f / sr);
         reset();
     }
 
@@ -811,6 +814,7 @@ public:
         if (p.by == By::bow)
         {
             offNow = offNext = twice = 0.0f;
+            edge[0] = edge[1] = edge[2] = 0.0f;
             uneven  = 1.0f;
             contact = std::max (kControlBlock, (int) (p.contact * sr));
             knockA  = 1.0f - std::exp (-1.0f / (0.0012f * sr));
@@ -912,6 +916,8 @@ private:
         const int   from = std::clamp (-age, 0, n), to = std::clamp (contact - age, from, n);      // (the bow is on the string from .. to)
         const float d = wave;
         auto saw = [d] (float at) noexcept { return 2.0f * at - 1.0f - polyBlep (at, d); };
+        float direct[kControlBlock] = {};
+        const float growl = plan.edge * (1.0f - 0.7f * fades[2]);
         for (int j = 0; j < n; ++j) air[j] = 0.0f;
         for (int j = from; j < to; ++j)
         {
@@ -946,13 +952,20 @@ private:
             const float pull = speed * lp[1];
             across[j] += hold * (pull - across[j]) + 0.5f * air[j];
             along[j]  += hold * (kAlong * pull - along[j]);
+            if (plan.edge > 0.0f)                                  // (the more of it the calmer the string: broken waves would only rattle)
+            {
+                edge[0] += edgeFrom * (pull - edge[0]);
+                edge[1] += edgeTo * (pull - edge[0] - edge[1]);
+                edge[2] += edgeTo * (edge[1] - edge[2]);
+                direct[j] = growl * edge[2];
+            }
         }
         for (int j = 0; j < n; ++j)
         {
             // the bow's weight on the box: there as it lands, gone as it leaves
             held    += knockA * ((j >= from && j < to ? weight : 0.0f) - held);
             push[0] += knockA * (held - push[0]);
-            out[j] = across[j] + along[j] + plan.knock * push[0] + air[j];
+            out[j] = across[j] + along[j] + plan.knock * push[0] + air[j] + direct[j];
         }
         age += n;
     }
@@ -1056,6 +1069,7 @@ private:
     float softA[2] = { 1.0f, 1.0f }, soft[2] = { 0.0f, 0.0f }, push[2] = { 0.0f, 0.0f }, rub[2] = { 0.0f, 0.0f }, lp[2] = { 0.0f, 0.0f };
     float top = 1.0f, rubA = 1.0f, knockA = 1.0f, away = 1.0f, rubbing = 1.0f, letGo = 1.0f, width = 10.0f;
     float held = 0.0f, slap = 0.0f, speed = 0.0f, againLevel = 0.0f, hits = 1.0f;
+    float edge[3] = { 0.0f, 0.0f, 0.0f }, edgeFrom = 0.1f, edgeTo = 0.2f;
     float offNow = 0.0f, offNext = 0.0f, uneven = 1.0f, twice = 0.0f, where = 0.5f;
     static constexpr int kFades = 4;
     float fades[kFades] = {}, fadeBy[kFades] = {}, grips = 0.1f;        // (what fades from the start of a stroke on: its rise, its accent, its scratch, its noise)

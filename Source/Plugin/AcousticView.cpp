@@ -213,6 +213,9 @@ AcousticView::AcousticView (JousimiesProcessor& p) : state (p.getState())
         { ParamIDs::acTexture,  "Texture",  "What the bow's noise is made of: a smooth hiss, the grain of hair and rosin, or a gritty bow close by. Rosin sets how loud it is" },
         { ParamIDs::acRosin,    "Rosin",    "How loud the noise of the bow is" },
         { ParamIDs::acHuman,    "Human",    "How loose the group is: tuning between the players, who comes in early or late, and how steady their hands are" } };
+    const Control brief[] = {
+        { ParamIDs::acLength,   "Length",   "Short strokes and plucks: how long a note sounds. Clipped, as players play it, or left to ring" },
+        { ParamIDs::acKnock,    "Knock",    "Short strokes and plucks: how much of the wooden box is heard in the start of a note, from the string alone to a knock on the front" } };
     const Control wood[] = {
         { ParamIDs::acSize,     "Size",     "The size of the wooden bodies: smaller and tighter, or larger and deeper. The pitch stays where it is" },
         { ParamIDs::acMute,     "Mute",     "The mute on the bridge: it takes the edge off and lays a veil over the top" },
@@ -225,6 +228,7 @@ AcousticView::AcousticView (JousimiesProcessor& p) : state (p.getState())
         addChildComponent (*into.back());
     };
     for (auto& c : hands) build (playing, c);
+    for (auto& c : brief) build (strokes, c);
     for (auto& c : wood)  build (instrument, c);
 
     const Control lists[] = {
@@ -258,8 +262,27 @@ void AcousticView::switchEngine()
 void AcousticView::showPage (int page)
 {
     for (auto& k : playing)    k->setVisible (page == 0);
+    for (auto& k : strokes)    k->setVisible (page == 0 && playsStrokes());
     for (auto& k : instrument) k->setVisible (page == 1);
     for (auto& c : choices)    c->setVisible (page == 1);
+}
+
+bool AcousticView::playsStrokes() const
+{
+    const int how = choiceOf (state, ParamIDs::acArticulation);
+    return how != (int) dsp::AcousticArticulation::sustain && how != (int) dsp::AcousticArticulation::harmonics;
+}
+
+/** Two rows of four; of five while a short stroke is chosen, its own two first in the second row. */
+void AcousticView::placeHands()
+{
+    std::vector<Knob*> all;
+    for (auto& k : playing) all.push_back (k.get());
+    if (playsStrokes()) for (auto& k : strokes) all.push_back (k.get());
+    if (all.size() > playing.size()) std::rotate (all.begin() + 5, all.begin() + 8, all.end());
+    const int across = (int) all.size() / 2, w = handArea.getWidth() / across, h = handArea.getHeight() / 2;
+    for (size_t i = 0; i < all.size(); ++i)
+        all[i]->setBounds (handArea.getX() + (int) i % across * w, handArea.getY() + (int) i / across * h, w, h);
 }
 
 void AcousticView::resized()
@@ -286,10 +309,10 @@ void AcousticView::resized()
     }
     picture->setBounds (r);
 
-    const int w = knobArea.getWidth() / 4;
-    for (size_t i = 0; i < playing.size(); ++i)       // eight: two rows of four
-        playing[i]->setBounds (knobArea.getX() + (int) (i % 4) * w, knobArea.getY() + (int) (i / 4) * rowH, w, rowH);
+    handArea = knobArea;
+    placeHands();
 
+    const int w = knobArea.getWidth() / 4;
     auto lists = knobArea.removeFromTop (38);
     const int widths[] = { 126, 86, 74, 0 };
     for (size_t i = 0; i < choices.size(); ++i)
@@ -310,6 +333,12 @@ void AcousticView::tick()
         lastEngine = engine;
         engineButton.setButtonText (engine == 1 ? "ENGINE: ON" : "ENGINE: OFF");
         engineButton.setToggleState (engine == 1, juce::dontSendNotification);
+    }
+    if (const bool now = playsStrokes(); now != lastStrokes)
+    {
+        lastStrokes = now;
+        placeHands();
+        for (auto& k : strokes) k->setVisible (now && pages[0].getToggleState());
     }
     picture->tick();
 }

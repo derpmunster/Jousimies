@@ -18,8 +18,9 @@ note -> 1 to 6 PLAYERS (AcousticNote) -> the bus of their instrument (AcousticBu
      -> into the string layer after the ensemble (a section needs no chorus, it is one)
 ```
 
-All of it is in `Source/DSP/Acoustic.h`. It is a model of the signal, not of the friction between
-bow and string: cheaper, easier to control, and in a section the difference is small. By key the
+The held notes are in `Source/DSP/Acoustic.h`, the short strokes in `Source/DSP/AcousticStrokes.h`. It
+is a model of the signal, not of the friction between bow and string: cheaper, easier to control,
+and in a section the difference is small. By key the
 basses play below C2, cellos from C2, violas from G3 and violins from D4, and neighbours share the
 few notes around each border; or one instrument plays the whole keyboard.
 
@@ -50,17 +51,47 @@ first bow is saved, the turns are joined. Two players have half of it, three a q
 | Articulation | What happens |
 |---|---|
 | Sustain | A bow for as long as the key is down. |
-| Staccato | 105 to 130 ms of bow, and the bow stops the string. However long the key is held. |
-| Spiccato | 75 to 90 ms, then the bow leaves the string and it rings for 0.15 to 0.3 s. |
-| Marcato | A hard start, about 4 dB over the held note that follows. |
-| Pizzicato | A real string line, one wave long, that loses its overtones as it goes round; the box answers with a thump. 40 dB down after 0.3 s (violins) to 1.4 s (basses). |
+| Staccato | A tenth of a second of bow, which then comes to rest on the string and stops it. The box rings on for a moment: 40 dB down after 0.15 s (violins) to 0.25 s (basses), however long the key is held. |
+| Spiccato | Half as much bow, then the string rings by itself for as long as the key is down: 40 dB down after 0.4 s (violins) to 1.1 s (cellos). When the key is let go the finger leaves the string and stops it, in 0.2 to 0.3 s. |
+| Marcato | A hard start, 5 to 6 dB over the held note that follows. |
+| Pizzicato | A finger lands, pulls and lets go; the box answers with a knock and rings along. 40 dB down after 0.5 s (violins) to 1.4 s (cellos). |
 | Snap pizzicato | The same, and the string slaps the fingerboard. |
-| Tremolo | 10 to 13 strokes a second, every player at a speed of their own, dips of 6 to 9 dB. |
+| Tremolo | 10 to 13 strokes a second, every player at a speed of their own, dips of 4 to 12 dB. |
 | Harmonics | The finger only touches the string: a flute of a tone in the air of the bow. |
-| Col legno | The wood of the bow: a tick, with a short ring of the string 15 to 18 dB under it. |
+| Col legno | The wood of the bow strikes the string, and the string sings: 30 dB down after 0.1 s (violins) to 0.3 s (basses). |
 
-Short notes bow down and up in turn, start up to 10 ms apart and differ by a decibel, so a fast run
-on one note is played and not repeated. Velocity is force: louder and brighter.
+Short notes bow down and up in turn, the players start up to 12 ms apart (plucks 18, the wood 30) and
+differ by a decibel, so a fast run on one note is played and not repeated. Velocity is force: louder and brighter.
+
+### The short strokes
+
+A held note is a wave that goes on; a short one is what a string and a wooden box do when somebody
+strikes them and leaves them alone. So every stroke but sustain and harmonics (and the start of a
+marcato) has parts of its own:
+
+- **A string** (`StrokeString`): one wave long, in two directions of swing that die away at different
+  speeds, a little stiff, and losing on every round what a string of its kind loses.
+- **A hand** (`ShortStroke`): a finger that lands on the string, pulls it aside and lets go; a bow that
+  lands, scratches until its hair has a hold, drives the string and leaves; or the wood of the bow. Each
+  writes into the string that is there, so a note played again meets what still rings.
+- **A box** (`StrokeBodies`): 48 resonances a side for each instrument, from the air in it upward, each
+  ringing for as long as wood does, and a direct share of the bridge. The low instruments knock and ring.
+- **A section** (`StrokeStage` and the players): 12 early reflections a side; from four players a note
+  on each of them has another one beside them.
+- **Even loudness** (`AcousticStrokeTrims.h`, written by `tools/bench/stroke_trims.py`): how loud every
+  note comes out of its box is measured and taken off, so no note jumps out.
+
+How long strings and boxes ring, how fast they get going and how their tone is balanced was set
+against recordings: 94 of plucked notes from the University of Iowa's Musical Instrument Samples and 150
+of short bows from the VSCO 2 Community Edition. They were only measured. Nothing of them is in the
+plugin, its presets or this repository. In bands of time and frequency the plucks are 4.0 dB away from
+them (the first version: 7.1) and the bounced bows 7.1 dB (11.2). Two things are not as recorded, on
+purpose: short bows scratch about half as much, and the highest plucks ring twice as long. Both
+make more of a note and less of a noise.
+
+A string that finds its own way between sticking to the bow and slipping was built as well. It was
+further from the recordings (9.0 dB), and it found its even wave only after 75 to 140 ms, which is late
+for a stroke of a tenth of a second. The bow therefore writes its wave into the string.
 
 | Frill (its Amount from 0 to 100 %) | |
 |---|---|
@@ -78,7 +109,7 @@ A pitch moved from outside (a bend, FL Studio's slide notes) is a finger slide w
 
 ## Controls
 
-Twenty parameters, appended after `voiceQuality` (275 in all; the first 255 are where they were).
+Twenty-two parameters, appended after `voiceQuality` (277 in all; the first 255 are where they were).
 
 | | | Default |
 |---|---|---|
@@ -100,6 +131,8 @@ Twenty parameters, appended after `voiceQuality` (275 in all; the first 255 are 
 | Strings `acStrings` | Even, Gut, Synthetic, Steel | Even |
 | Violin `acViolin` | Full, Smooth, Bright | Full |
 | Solo `acSolo` | the habits of a soloist | 0 % |
+| Length `acLength` | short strokes: how long the stroke and its ring last, 50 % as described above | 50 % |
+| Knock `acKnock` | short strokes: how much of the wooden box is heard in the start | 50 % |
 
 The rest of the synth keeps its meaning. The AMP envelope is the note's loudness, and Release its
 ring after the key; notes that start themselves (short strokes, marcato, plucks, fortepiano) take
@@ -112,7 +145,8 @@ the effects take the players as they take the string machine, and the choir or t
 beside them.
 
 The ACOUSTIC tab (`Source/Plugin/AcousticView`) has these on two pages, PLAYING and INSTRUMENT,
-under a picture of the instrument's box and of the players' bows as they move.
+under a picture of the instrument's box and of the players' bows as they move. Length and Knock are
+on PLAYING while a stroke is chosen that has them.
 
 ## How it got its sound
 
@@ -122,9 +156,10 @@ under a picture of the instrument's box and of the players' bows as they move.
 | Second round: "a bit too tinny and mosquito like", and of two kinds of bow noise "the steady one is better" | A new violin box: next to measured violins the old one had some 5 dB too little middle (around 1 kHz) and 3 to 4 dB too much edge (2.5 to 5 kHz), and its overtones stood still under the vibrato. The hiss is steady; the kind that pulsed with the string is gone. |
 | Before and after of the violin: "All sounds are usable" | Those sounds stay exactly as they were and became the starting points of the presets. |
 
-The short notes, the ornaments, the string cores, Solo, Position, Mute, Size, Machine and the 180
-presets were made after that, by measurement. The owner has them in three samplers and has not
-judged them yet (22 December 2026).
+| Three samplers of the presets, short notes and ornaments: "it sounds great", with a wish for short strokes "more life-like", and of the col legno: "too abrupt, not enough tone, too much noise" | The short strokes were built anew, see above, measured against recordings, with more tone than those have. |
+
+The ornaments, the string cores, Solo, Position, Mute, Size and Machine were made by measurement and
+have not been judged one by one.
 
 **The sounds that were approved must not change**: Strings Even, Solo 0 %, sustained notes, on each
 of the three violins. `tools/bench/compare.py` proves it against an older build of the bench.
@@ -135,7 +170,7 @@ of the three violins. `tools/bench/compare.py` proves it against an older build 
 
 ## Tests
 
-Render test sections 21 to 27 (`JousimiesRenderTests <dir> 21 27` runs only those named):
+Render test sections 21 to 28 (`JousimiesRenderTests <dir> 21 27` runs only those named):
 
 | | |
 |---|---|
@@ -146,6 +181,7 @@ Render test sections 21 to 27 (`JousimiesRenderTests <dir> 21 27` runs only thos
 | 25 | the presets: the first 900 value for value, 180 new ones, their spread and level |
 | 26 | short bows and plucks |
 | 27 | tremolo, harmonics, col legno, ornaments |
+| 28 | the short strokes as notes: tone over noise, how soon they speak, Length and Knock |
 
 The FL Studio stand-in host checks that the first 255 parameters are where they were.
 
@@ -153,20 +189,23 @@ Some figures, all measured at 48 kHz on the final code:
 
 - The hiss at Rosin 50 % is 34 dB under the tone on a violin's A4 and 36 dB on a cello's low C, and
   27 to 38 dB under it over all instruments and notes.
-- The loudest and the softest note of an instrument are less than 6 dB apart, held or short. (Col
-  legno 8 dB: a tick lands as it lands.)
-- Tuning within 0.4 cents at 44.1 to 192 kHz, plucks included.
+- The loudest and the softest note of an instrument are less than 6 dB apart, held or short (a snap
+  8 dB). Of the short ones about 1 dB is the difference from one stroke to the next.
+- Tuning within 0.4 cents at 44.1 to 192 kHz, plucks within 1.3.
+- Every short stroke is within 10 dB of its loudest 12 ms after the key or sooner.
 - Eight held notes cost 2.0 to 2.3 times the string machine (7.4 % of one core of a 2.1 GHz
-  server), short notes, tremolo and trills the same. Eco is 5 to 8 % cheaper than Normal, High
-  about 14 % dearer. With more than twelve notes sounding, those that have faded by 12 dB make do
-  with two players.
+  server), tremolo and trills hardly more. A chord of eight short notes that is struck again four
+  times a second costs about a third more than the same chord held: every player has a string that
+  has to be kept ringing. Eco is 5 to 8 % cheaper than Normal, High about 14 % dearer. With more than
+  twelve notes sounding, those that have faded by 12 dB make do with two players.
 
 To measure anything yourself: [tools/bench](../tools/bench/README.md).
 
 ## Before changing it
 
 - **Every kind of chance has a generator of its own** (`rng` the players, `rng2` the bows, `rng3`
-  the grain, `rng4` the soloist, `rng5` the short strokes, `rng6` tremolo and ornaments). One more
+  the grain, `rng4` the soloist, `rng5` what differs from stroke to stroke, `rng6` tremolo and
+  ornaments, `rng7` what a hand does to a string). One more
   draw from an old one changes who plays on every note after it, and with that the sounds that were
   approved. A new kind of chance gets a new generator.
 - **One draw, one statement.** Where two numbers are drawn within one expression, every compiler may
@@ -182,7 +221,9 @@ To measure anything yourself: [tools/bench](../tools/bench/README.md).
 
 ## Left for later
 
-- Boxes for violas, cellos and basses as full as the violin's. Theirs have the big resonances but
-  not the small ones, and their figures are scaled from published ones by size.
+- Boxes for the held notes of violas, cellos and basses as full as the violin's. Theirs have the big
+  resonances but not the small ones, and their figures are scaled from published ones by size. (The
+  short strokes have full boxes of their own.)
 - Slurred notes: one bow over several fingers. Today every key is a new stroke; a slide is not.
-- The friction itself (a string that sticks and slips), for squeaks, whistles and scratches.
+- The friction itself (a string that sticks and slips), for squeaks, whistles and scratches. For short
+  strokes it has been tried, see above.

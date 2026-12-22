@@ -88540,6 +88540,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.4"/>
@@ -88642,6 +88644,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.2"/>
@@ -88753,6 +88757,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="modEnvA" value="2.8"/>
     <Param id="modEnvD" value="2.0"/>
@@ -88866,6 +88872,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="modEnvA" value="3.5"/>
     <Param id="modEnvD" value="2.0"/>
@@ -88976,6 +88984,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="modEnvA" value="6.0"/>
     <Param id="modEnvD" value="2.0"/>
@@ -89084,6 +89094,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="modEnvA" value="5.0"/>
     <Param id="modEnvD" value="2.0"/>
@@ -89203,6 +89215,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="0"/>
     <Param id="lfo1Sync" value="0"/>
@@ -89309,6 +89323,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="0"/>
     <Param id="lfo1Sync" value="0"/>
@@ -89420,6 +89436,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="0.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.2"/>
@@ -89516,6 +89534,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.4"/>
+    <Param id="acKnock" value="0.85"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -89523,7 +89543,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="9.31"/>
+    <Param id="fxCOut" value="10.9"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -89678,6 +89698,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -89784,6 +89806,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.07"/>
@@ -89884,6 +89908,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.4"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -89891,7 +89917,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="16.22"/>
+    <Param id="fxCOut" value="10.67"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -90040,6 +90066,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="modEnvA" value="0.001"/>
     <Param id="modEnvD" value="3.5"/>
@@ -90152,6 +90180,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="0"/>
     <Param id="lfo1Sync" value="0"/>
@@ -90264,6 +90294,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.3"/>
@@ -90309,7 +90341,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.6"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.0"/>
+    <Param id="outputGain" value="2.23"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -90366,6 +90398,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.65"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="modEnvA" value="6.0"/>
     <Param id="modEnvD" value="2.0"/>
@@ -90480,6 +90514,8 @@
     <Param id="acStrings" value="1"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.19"/>
@@ -90582,6 +90618,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.38"/>
+    <Param id="acKnock" value="0.85"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -90589,7 +90627,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="10.58"/>
+    <Param id="fxCOut" value="10.85"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -90730,6 +90768,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="5"/>
     <Param id="lfo1Sync" value="1"/>
@@ -90853,6 +90893,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.78"/>
+    <Param id="acKnock" value="0.15"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -90860,7 +90902,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="12.49"/>
+    <Param id="fxCOut" value="11.29"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -90989,6 +91031,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="0.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.1"/>
@@ -91085,6 +91129,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.14"/>
@@ -91185,6 +91231,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.4"/>
+    <Param id="acKnock" value="0.7"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -91192,7 +91240,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="12.72"/>
+    <Param id="fxCOut" value="9.68"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -91336,6 +91384,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.17"/>
@@ -91438,6 +91488,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.38"/>
+    <Param id="acKnock" value="0.55"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -91445,7 +91497,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="9.13"/>
+    <Param id="fxCOut" value="11.22"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -91565,6 +91617,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.16"/>
@@ -91667,6 +91721,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.6"/>
@@ -91770,6 +91826,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.8"/>
+    <Param id="acKnock" value="0.3"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -91777,7 +91835,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="9.43"/>
+    <Param id="fxCOut" value="8.82"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -91914,6 +91972,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.32"/>
+    <Param id="acKnock" value="0.65"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -91921,7 +91981,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="19.01"/>
+    <Param id="fxCOut" value="18.12"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -92041,6 +92101,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.45"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -92048,7 +92110,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="14.4"/>
+    <Param id="fxCOut" value="10.83"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -92182,6 +92244,8 @@
     <Param id="acStrings" value="1"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.42"/>
+    <Param id="acKnock" value="0.6"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -92189,7 +92253,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="19.82"/>
+    <Param id="fxCOut" value="17.25"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -92322,6 +92386,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.65"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -92329,7 +92395,7 @@
     <Param id="fxCLow" value="120"/>
     <Param id="fxCHigh" value="2500"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="12.97"/>
+    <Param id="fxCOut" value="9.84"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -92462,6 +92528,8 @@
     <Param id="acStrings" value="1"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -92577,6 +92645,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="1"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="0"/>
     <Param id="lfo1Sync" value="0"/>
@@ -92694,6 +92764,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0.4"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxDistOn" value="1"/>
     <Param id="fxDistType" value="6"/>
@@ -92811,6 +92883,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="gateDiv" value="2"/>
     <Param id="gateSteps" value="11"/>
@@ -92945,6 +93019,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.58"/>
@@ -93045,6 +93121,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.65"/>
+    <Param id="acKnock" value="0.25"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -93052,7 +93130,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="15.12"/>
+    <Param id="fxCOut" value="9.76"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -93170,6 +93248,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0.3"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.08"/>
@@ -93272,6 +93352,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.52"/>
+    <Param id="acKnock" value="0.4"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -93279,7 +93361,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="14.61"/>
+    <Param id="fxCOut" value="14.73"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -93417,6 +93499,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="1"/>
     <Param id="lfo1Sync" value="1"/>
@@ -93534,6 +93618,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -93651,6 +93737,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.34"/>
@@ -93733,7 +93821,7 @@
     <Param id="voiceQuality" value="1"/>
     <Param id="stringEngine" value="1"/>
     <Param id="acPlayers" value="3"/>
-    <Param id="acBow" value="0.7"/>
+    <Param id="acBow" value="0.82"/>
     <Param id="acPosition" value="0.5"/>
     <Param id="acVibrato" value="0.5"/>
     <Param id="acHuman" value="0.55"/>
@@ -93751,6 +93839,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.52"/>
+    <Param id="acKnock" value="0.4"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -93758,7 +93848,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="10.95"/>
+    <Param id="fxCOut" value="7.82"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -93813,8 +93903,8 @@
     <Param id="fxELoF" value="220"/>
     <Param id="fxELoG" value="-2"/>
     <Param id="mod3Src" value="7"/>
-    <Param id="mod3Dst" value="13"/>
-    <Param id="mod3Amt" value="0.3"/>
+    <Param id="mod3Dst" value="14"/>
+    <Param id="mod3Amt" value="0.35"/>
   </JousimiesPreset>
   <JousimiesPreset name="Flickering Violins" category="Acoustic Strings" genre="Ambient" character="Unique" version="1"
                    description="Violins that tremble at the bridge, so softly that they only glitter.">
@@ -93847,7 +93937,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.6"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.91"/>
+    <Param id="outputGain" value="2.72"/>
     <Param id="granMix" value="0.35"/>
     <Param id="grainSize" value="0.3"/>
     <Param id="granPitch" value="12"/>
@@ -93904,6 +93994,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.1"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.42"/>
@@ -94006,6 +94098,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -94115,6 +94209,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -94254,6 +94350,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.72"/>
+    <Param id="acKnock" value="0.15"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -94261,7 +94359,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="13.17"/>
+    <Param id="fxCOut" value="10.17"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -94385,6 +94483,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -94491,6 +94591,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="mod1Src" value="8"/>
     <Param id="mod1Dst" value="4"/>
@@ -94594,6 +94696,8 @@
     <Param id="acStrings" value="2"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.4"/>
+    <Param id="acKnock" value="0.6"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -94601,7 +94705,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="18.04"/>
+    <Param id="fxCOut" value="16.37"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -94738,6 +94842,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.88"/>
+    <Param id="acKnock" value="0.4"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -94745,7 +94851,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="11.87"/>
+    <Param id="fxCOut" value="8.76"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -94903,6 +95009,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="gateDiv" value="2"/>
     <Param id="gateSteps" value="16"/>
@@ -95037,6 +95145,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0.6"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -95145,6 +95255,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.3"/>
@@ -95256,6 +95368,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="bowPhrase" value="811"/>
     <Param id="bowRate" value="1"/>
@@ -95384,6 +95498,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.22"/>
@@ -95484,6 +95600,8 @@
     <Param id="acStrings" value="1"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="1"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="mod1Src" value="10"/>
     <Param id="mod1Dst" value="13"/>
@@ -95595,6 +95713,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="modEnvA" value="4.0"/>
     <Param id="modEnvD" value="2.0"/>
@@ -95706,6 +95826,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxPhOn" value="1"/>
     <Param id="fxPhRate" value="0.07"/>
@@ -95813,6 +95935,8 @@
     <Param id="acStrings" value="1"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.4"/>
+    <Param id="acKnock" value="0.3"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -95820,7 +95944,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="15.21"/>
+    <Param id="fxCOut" value="12.67"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -95948,6 +96072,8 @@
     <Param id="acStrings" value="2"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.1"/>
@@ -96050,6 +96176,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.32"/>
@@ -96161,6 +96289,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="modEnvA" value="5.0"/>
     <Param id="modEnvD" value="2.0"/>
@@ -96275,6 +96405,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -96282,7 +96414,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="14.92"/>
+    <Param id="fxCOut" value="13.79"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -96428,6 +96560,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="0.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.13"/>
@@ -96524,6 +96658,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.28"/>
@@ -96607,7 +96743,7 @@
     <Param id="stringEngine" value="1"/>
     <Param id="acPlayers" value="4"/>
     <Param id="acBow" value="0.75"/>
-    <Param id="acPosition" value="0.58"/>
+    <Param id="acPosition" value="0.66"/>
     <Param id="acVibrato" value="0.5"/>
     <Param id="acHuman" value="0.5"/>
     <Param id="acSize" value="0.2"/>
@@ -96624,6 +96760,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.28"/>
+    <Param id="acKnock" value="0.75"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -96631,7 +96769,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="11.78"/>
+    <Param id="fxCOut" value="9.96"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -96749,6 +96887,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.8"/>
+    <Param id="acKnock" value="0.2"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -96756,7 +96896,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="10.2"/>
+    <Param id="fxCOut" value="7.4"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -96902,6 +97042,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="1"/>
     <Param id="lfo1Sync" value="1"/>
@@ -97019,6 +97161,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.4"/>
+    <Param id="acKnock" value="0.8"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -97169,6 +97313,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.56"/>
+    <Param id="acKnock" value="0.75"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -97176,7 +97322,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="4.2"/>
+    <Param id="fxCOut" value="2.88"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -97226,7 +97372,7 @@
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
     <Param id="drift" value="0.5"/>
-    <Param id="cutoff" value="2600"/>
+    <Param id="cutoff" value="1700"/>
     <Param id="resonance" value="0.08"/>
     <Param id="keyTrack" value="0.3"/>
     <Param id="filterEnvAmt" value="0"/>
@@ -97251,7 +97397,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.6"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.68"/>
+    <Param id="outputGain" value="2.94"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -97308,6 +97454,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.15"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -97425,6 +97573,8 @@
     <Param id="acStrings" value="1"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0.6"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.36"/>
@@ -97525,6 +97675,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.36"/>
@@ -97607,7 +97759,7 @@
     <Param id="voiceQuality" value="1"/>
     <Param id="stringEngine" value="1"/>
     <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.66"/>
+    <Param id="acBow" value="1"/>
     <Param id="acPosition" value="1"/>
     <Param id="acVibrato" value="0"/>
     <Param id="acHuman" value="0.5"/>
@@ -97625,6 +97777,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.32"/>
+    <Param id="acKnock" value="0.1"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -97632,7 +97786,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="12.35"/>
+    <Param id="fxCOut" value="11.77"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -97660,9 +97814,11 @@
     <Param id="fxELoCut" value="240"/>
     <Param id="fxELoF" value="220"/>
     <Param id="fxELoG" value="-3"/>
+    <Param id="fxEHiF" value="2600"/>
+    <Param id="fxEHiG" value="4.5"/>
     <Param id="mod1Src" value="7"/>
-    <Param id="mod1Dst" value="13"/>
-    <Param id="mod1Amt" value="0.3"/>
+    <Param id="mod1Dst" value="14"/>
+    <Param id="mod1Amt" value="0.35"/>
   </JousimiesPreset>
   <JousimiesPreset name="Night Cello" category="Acoustic Strings" genre="House" character="Morphing" version="1"
                    description="A late cello that keeps changing colour, with a dark echo.">
@@ -97752,6 +97908,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0.7"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -97875,6 +98033,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="gateDiv" value="2"/>
     <Param id="gateSteps" value="16"/>
@@ -98000,6 +98160,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.2"/>
@@ -98103,6 +98265,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="1"/>
     <Param id="lfo1Sync" value="1"/>
@@ -98214,6 +98378,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.34"/>
@@ -98314,6 +98480,8 @@
     <Param id="acStrings" value="2"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.62"/>
+    <Param id="acKnock" value="0.4"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -98321,7 +98489,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="14.33"/>
+    <Param id="fxCOut" value="12.53"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -98459,6 +98627,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="0.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.2"/>
@@ -98555,6 +98725,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.56"/>
+    <Param id="acKnock" value="0.55"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -98562,7 +98734,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="10.17"/>
+    <Param id="fxCOut" value="8.35"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -98665,7 +98837,7 @@
     <Param id="voiceQuality" value="1"/>
     <Param id="stringEngine" value="1"/>
     <Param id="acPlayers" value="6"/>
-    <Param id="acBow" value="0.78"/>
+    <Param id="acBow" value="0.88"/>
     <Param id="acPosition" value="0.5"/>
     <Param id="acVibrato" value="0.5"/>
     <Param id="acHuman" value="0.6"/>
@@ -98683,6 +98855,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.65"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -98690,7 +98864,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="9.83"/>
+    <Param id="fxCOut" value="8.32"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -98754,7 +98928,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.9"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.49"/>
+    <Param id="outputGain" value="1.52"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -98811,6 +98985,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.55"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="mod1Src" value="8"/>
     <Param id="mod1Dst" value="4"/>
@@ -98914,6 +99090,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxDistOn" value="1"/>
     <Param id="fxDistType" value="3"/>
@@ -99031,6 +99209,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="0"/>
     <Param id="lfo1Sync" value="1"/>
@@ -99151,6 +99331,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.35"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -99158,7 +99340,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="11.52"/>
+    <Param id="fxCOut" value="11.92"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -99278,6 +99460,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="0.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.14"/>
@@ -99374,6 +99558,8 @@
     <Param id="acStrings" value="2"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.54"/>
+    <Param id="acKnock" value="0.45"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -99381,7 +99567,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="14.1"/>
+    <Param id="fxCOut" value="11.69"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -99486,8 +99672,8 @@
     <Param id="voiceQuality" value="1"/>
     <Param id="stringEngine" value="1"/>
     <Param id="acPlayers" value="1"/>
-    <Param id="acBow" value="0.55"/>
-    <Param id="acPosition" value="0.38"/>
+    <Param id="acBow" value="0.9"/>
+    <Param id="acPosition" value="0.48"/>
     <Param id="acVibrato" value="0.2"/>
     <Param id="acHuman" value="0.5"/>
     <Param id="acSize" value="0.0"/>
@@ -99504,6 +99690,8 @@
     <Param id="acStrings" value="2"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0.4"/>
+    <Param id="acLength" value="0.6"/>
+    <Param id="acKnock" value="0.45"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -99511,7 +99699,7 @@
     <Param id="fxCLow" value="120"/>
     <Param id="fxCHigh" value="2500"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="5.16"/>
+    <Param id="fxCOut" value="2.84"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -99537,9 +99725,12 @@
     <Param id="fxRvDamp" value="0.5"/>
     <Param id="fxRvAir" value="0.0"/>
     <Param id="fxELoCut" value="28"/>
+    <Param id="fxE2F" value="900"/>
+    <Param id="fxE2G" value="4.0"/>
+    <Param id="fxE2Q" value="0.6"/>
     <Param id="mod1Src" value="7"/>
-    <Param id="mod1Dst" value="13"/>
-    <Param id="mod1Amt" value="0.3"/>
+    <Param id="mod1Dst" value="14"/>
+    <Param id="mod1Amt" value="0.35"/>
   </JousimiesPreset>
   <JousimiesPreset name="Plucked Raindrops" category="Acoustic Strings" genre="Ambient" character="Morphing" version="1"
                    description="Hold one key: slow drops, and a mist that gathers behind them.">
@@ -99629,6 +99820,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.62"/>
+    <Param id="acKnock" value="0.35"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -99636,7 +99829,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="11.26"/>
+    <Param id="fxCOut" value="8.01"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -99780,6 +99973,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.52"/>
+    <Param id="acKnock" value="0.35"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -99787,7 +99982,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="12.18"/>
+    <Param id="fxCOut" value="8.83"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -99906,8 +100101,8 @@
     <Param id="voiceQuality" value="1"/>
     <Param id="stringEngine" value="1"/>
     <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.6"/>
-    <Param id="acPosition" value="0.52"/>
+    <Param id="acBow" value="0.72"/>
+    <Param id="acPosition" value="0.6"/>
     <Param id="acVibrato" value="0.5"/>
     <Param id="acHuman" value="0.4"/>
     <Param id="acSize" value="0.0"/>
@@ -99924,6 +100119,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.36"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -99931,7 +100128,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="12.14"/>
+    <Param id="fxCOut" value="9.88"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -99959,9 +100156,9 @@
     <Param id="fxELoCut" value="130"/>
     <Param id="fxELoF" value="220"/>
     <Param id="fxELoG" value="-2.5"/>
-    <Param id="fxE2F" value="3000"/>
-    <Param id="fxE2G" value="1.5"/>
-    <Param id="fxE2Q" value="0.8"/>
+    <Param id="fxE2F" value="2800"/>
+    <Param id="fxE2G" value="3.0"/>
+    <Param id="fxE2Q" value="0.7"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="13"/>
     <Param id="mod1Amt" value="0.3"/>
@@ -100054,6 +100251,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.13"/>
@@ -100159,6 +100358,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="gateDiv" value="2"/>
     <Param id="gateSteps" value="16"/>
@@ -100284,6 +100485,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.38"/>
@@ -100384,6 +100587,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -100507,6 +100712,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="ampCurveA" value="-0.8"/>
     <Param id="fCurveA" value="-0.6"/>
@@ -100609,6 +100816,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.9"/>
+    <Param id="acKnock" value="0.3"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -100616,7 +100825,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="9.21"/>
+    <Param id="fxCOut" value="7.46"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -100734,6 +100943,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="modEnvA" value="3.5"/>
     <Param id="modEnvD" value="2.0"/>
@@ -100847,6 +101058,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="5"/>
     <Param id="lfo1Sync" value="1"/>
@@ -100967,6 +101180,8 @@
     <Param id="acStrings" value="2"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.82"/>
+    <Param id="acKnock" value="0.35"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -100974,7 +101189,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="12.66"/>
+    <Param id="fxCOut" value="8.36"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -101103,6 +101318,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="modEnvA" value="2.4"/>
     <Param id="modEnvD" value="2.0"/>
@@ -101168,7 +101385,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.9"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.38"/>
+    <Param id="outputGain" value="2.25"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -101225,6 +101442,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.4"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.24"/>
@@ -101336,6 +101555,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="5"/>
     <Param id="lfo1Sync" value="0"/>
@@ -101448,6 +101669,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0.5"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.22"/>
@@ -101548,6 +101771,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="0"/>
     <Param id="lfo1Sync" value="0"/>
@@ -101665,6 +101890,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="5"/>
     <Param id="lfo1Sync" value="1"/>
@@ -101791,6 +102018,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="1"/>
     <Param id="lfo1Sync" value="1"/>
@@ -101899,6 +102128,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.1"/>
+    <Param id="acKnock" value="0.55"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -101906,7 +102137,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="10.67"/>
+    <Param id="fxCOut" value="8.27"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -102052,6 +102283,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.2"/>
@@ -102154,6 +102387,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="modEnvA" value="6.0"/>
     <Param id="modEnvD" value="2.0"/>
@@ -102265,6 +102500,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxPhOn" value="1"/>
     <Param id="fxPhRate" value="0.12"/>
@@ -102381,6 +102618,8 @@
     <Param id="acStrings" value="2"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.35"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -102388,7 +102627,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="18.4"/>
+    <Param id="fxCOut" value="16.19"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -102525,6 +102764,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -102633,6 +102874,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.7"/>
+    <Param id="acKnock" value="0.35"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -102640,7 +102883,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="14.31"/>
+    <Param id="fxCOut" value="13.71"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -102784,6 +103027,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.38"/>
@@ -102886,6 +103131,8 @@
     <Param id="acStrings" value="1"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.09"/>
@@ -102988,6 +103235,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="0.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.22"/>
@@ -103084,6 +103333,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.56"/>
+    <Param id="acKnock" value="0.7"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -103091,7 +103342,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="11.49"/>
+    <Param id="fxCOut" value="8.67"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -103209,6 +103460,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.66"/>
+    <Param id="acKnock" value="0.45"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -103216,7 +103469,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="12.11"/>
+    <Param id="fxCOut" value="10.19"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -103334,6 +103587,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.22"/>
@@ -103436,6 +103691,8 @@
     <Param id="acStrings" value="2"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0.7"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.2"/>
@@ -103536,6 +103793,8 @@
     <Param id="acStrings" value="1"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0.5"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.07"/>
@@ -103636,6 +103895,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="0.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.16"/>
@@ -103732,6 +103993,8 @@
     <Param id="acStrings" value="2"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.15"/>
@@ -103834,6 +104097,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="1"/>
     <Param id="lfo1Sync" value="1"/>
@@ -103954,6 +104219,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.42"/>
+    <Param id="acKnock" value="0.45"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -103961,7 +104228,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="13.44"/>
+    <Param id="fxCOut" value="10.77"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -104072,8 +104339,8 @@
     <Param id="voiceQuality" value="1"/>
     <Param id="stringEngine" value="1"/>
     <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.78"/>
-    <Param id="acPosition" value="0.85"/>
+    <Param id="acBow" value="0.9"/>
+    <Param id="acPosition" value="0.92"/>
     <Param id="acVibrato" value="0.5"/>
     <Param id="acHuman" value="0.8"/>
     <Param id="acSize" value="0.0"/>
@@ -104090,6 +104357,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.3"/>
+    <Param id="acKnock" value="0.7"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -104097,7 +104366,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="11.47"/>
+    <Param id="fxCOut" value="9.0"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -104149,6 +104418,8 @@
     <Param id="fxELoCut" value="190"/>
     <Param id="fxELoF" value="220"/>
     <Param id="fxELoG" value="-2.5"/>
+    <Param id="fxEHiF" value="3000"/>
+    <Param id="fxEHiG" value="2.0"/>
     <Param id="mod3Src" value="7"/>
     <Param id="mod3Dst" value="14"/>
     <Param id="mod3Amt" value="0.35"/>
@@ -104223,8 +104494,8 @@
     <Param id="voiceQuality" value="1"/>
     <Param id="stringEngine" value="1"/>
     <Param id="acPlayers" value="6"/>
-    <Param id="acBow" value="0.85"/>
-    <Param id="acPosition" value="0.65"/>
+    <Param id="acBow" value="0.95"/>
+    <Param id="acPosition" value="0.74"/>
     <Param id="acVibrato" value="0.5"/>
     <Param id="acHuman" value="0.4"/>
     <Param id="acSize" value="0.0"/>
@@ -104241,6 +104512,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.45"/>
+    <Param id="acKnock" value="0.75"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -104248,7 +104521,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="9.89"/>
+    <Param id="fxCOut" value="9.58"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -104285,6 +104558,8 @@
     <Param id="fxELoCut" value="110"/>
     <Param id="fxELoF" value="220"/>
     <Param id="fxELoG" value="-2.5"/>
+    <Param id="fxEHiF" value="2800"/>
+    <Param id="fxEHiG" value="2.5"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="14"/>
     <Param id="mod1Amt" value="0.35"/>
@@ -104377,6 +104652,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.15"/>
@@ -104479,6 +104756,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.42"/>
@@ -104579,6 +104858,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="mod1Src" value="9"/>
     <Param id="mod1Dst" value="3"/>
@@ -104684,6 +104965,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="modEnvA" value="3.0"/>
     <Param id="modEnvD" value="2.0"/>
@@ -104795,6 +105078,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="vowelEnvSrc" value="3"/>
     <Param id="vowelEnvAmt" value="0.85"/>
@@ -104904,6 +105189,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.7"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -104911,7 +105198,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="10.15"/>
+    <Param id="fxCOut" value="9.07"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -105038,6 +105325,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.42"/>
+    <Param id="acKnock" value="0.4"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -105176,6 +105465,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.54"/>
+    <Param id="acKnock" value="0.45"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -105183,7 +105474,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="11.45"/>
+    <Param id="fxCOut" value="10.27"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -105335,6 +105626,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="gateDiv" value="2"/>
     <Param id="gateSteps" value="13"/>
@@ -105484,6 +105777,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="gateDiv" value="2"/>
     <Param id="gateSteps" value="12"/>
@@ -105627,6 +105922,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -105733,6 +106030,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="1"/>
     <Param id="lfo1Sync" value="1"/>
@@ -105853,6 +106152,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.24"/>
@@ -105964,6 +106265,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="mod1Src" value="9"/>
     <Param id="mod1Dst" value="3"/>
@@ -106084,6 +106387,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="0"/>
     <Param id="lfo1Sync" value="1"/>
@@ -106195,6 +106500,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.42"/>
+    <Param id="acKnock" value="0.55"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -106332,6 +106639,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -106395,8 +106704,8 @@
     <Param id="timbreCutoff" value="0.5"/>
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.6"/>
-    <Param id="saturation" value="10.0"/>
-    <Param id="outputGain" value="5.0"/>
+    <Param id="saturation" value="2.5"/>
+    <Param id="outputGain" value="3.0"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -106453,6 +106762,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.72"/>
+    <Param id="acKnock" value="0.6"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -106460,7 +106771,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="11.85"/>
+    <Param id="fxCOut" value="9.33"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -106468,9 +106779,9 @@
     <Param id="fxC1Up" value="0.0"/>
     <Param id="fxC1Gain" value="0"/>
     <Param id="fxC2Thr" value="-16"/>
-    <Param id="fxC2Ratio" value="3"/>
-    <Param id="fxC2Att" value="2"/>
-    <Param id="fxC2Rel" value="80"/>
+    <Param id="fxC2Ratio" value="2"/>
+    <Param id="fxC2Att" value="30"/>
+    <Param id="fxC2Rel" value="180"/>
     <Param id="fxC2Up" value="0.0"/>
     <Param id="fxC2Gain" value="0"/>
     <Param id="fxC3Thr" value="-20"/>
@@ -106587,6 +106898,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxDistOn" value="1"/>
     <Param id="fxDistType" value="5"/>
@@ -106694,6 +107007,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -106800,6 +107115,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="0"/>
     <Param id="lfo1Sync" value="1"/>
@@ -106920,6 +107237,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="modEnvA" value="0.001"/>
     <Param id="modEnvD" value="0.35"/>
@@ -107029,6 +107348,8 @@
     <Param id="acStrings" value="1"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.34"/>
+    <Param id="acKnock" value="0.6"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -107036,7 +107357,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="20.0"/>
+    <Param id="fxCOut" value="19.44"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -107171,6 +107492,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxDistOn" value="1"/>
     <Param id="fxDistType" value="13"/>
@@ -107302,6 +107625,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.2"/>
@@ -107404,6 +107729,8 @@
     <Param id="acStrings" value="1"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.62"/>
+    <Param id="acKnock" value="0.8"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -107411,7 +107738,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="14.25"/>
+    <Param id="fxCOut" value="10.8"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -107531,6 +107858,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0.5"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="0"/>
     <Param id="lfo1Sync" value="1"/>
@@ -107648,6 +107977,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxDistOn" value="1"/>
     <Param id="fxDistType" value="2"/>
@@ -107708,7 +108039,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.9"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="3.11"/>
+    <Param id="outputGain" value="1.25"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -107765,6 +108096,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.35"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="2"/>
     <Param id="lfo1Sync" value="1"/>
@@ -107913,6 +108246,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="modEnvA" value="2.0"/>
     <Param id="modEnvD" value="2.0"/>
@@ -108026,6 +108361,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.27"/>
@@ -108137,6 +108474,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.24"/>
@@ -108239,6 +108578,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="12"/>
@@ -108339,6 +108680,8 @@
     <Param id="acStrings" value="1"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="1"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -108450,6 +108793,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="0.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.15"/>
@@ -108546,6 +108891,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="1"/>
     <Param id="lfo1Sync" value="1"/>
@@ -108654,6 +109001,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="0"/>
     <Param id="lfo1Sync" value="0"/>
@@ -108765,6 +109114,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.26"/>
@@ -108876,6 +109227,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="0"/>
     <Param id="lfo1Sync" value="1"/>
@@ -108987,6 +109340,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -109101,6 +109456,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.17"/>
@@ -109203,6 +109560,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="1"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -109314,6 +109673,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.32"/>
@@ -109417,6 +109778,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="6"/>
     <Param id="lfo1Sync" value="0"/>
@@ -109532,6 +109895,8 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.5"/>
+    <Param id="acKnock" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="lfo1Shape" value="0"/>
     <Param id="lfo1Sync" value="0"/>
@@ -109589,8 +109954,8 @@
     <Param id="timbreCutoff" value="0.5"/>
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
-    <Param id="saturation" value="8.0"/>
-    <Param id="outputGain" value="5.0"/>
+    <Param id="saturation" value="3.0"/>
+    <Param id="outputGain" value="3.0"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -109647,6 +110012,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.3"/>
+    <Param id="acKnock" value="0.85"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -109662,9 +110029,9 @@
     <Param id="fxC1Up" value="0.0"/>
     <Param id="fxC1Gain" value="0"/>
     <Param id="fxC2Thr" value="-16"/>
-    <Param id="fxC2Ratio" value="3"/>
-    <Param id="fxC2Att" value="2"/>
-    <Param id="fxC2Rel" value="80"/>
+    <Param id="fxC2Ratio" value="2"/>
+    <Param id="fxC2Att" value="30"/>
+    <Param id="fxC2Rel" value="180"/>
     <Param id="fxC2Up" value="0.0"/>
     <Param id="fxC2Gain" value="0"/>
     <Param id="fxC3Thr" value="-20"/>
@@ -109773,8 +110140,8 @@
     <Param id="voiceQuality" value="1"/>
     <Param id="stringEngine" value="1"/>
     <Param id="acPlayers" value="3"/>
-    <Param id="acBow" value="0.75"/>
-    <Param id="acPosition" value="0.6"/>
+    <Param id="acBow" value="0.95"/>
+    <Param id="acPosition" value="0.78"/>
     <Param id="acVibrato" value="0"/>
     <Param id="acHuman" value="0.7"/>
     <Param id="acSize" value="0.0"/>
@@ -109791,6 +110158,8 @@
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="2"/>
     <Param id="acSolo" value="0"/>
+    <Param id="acLength" value="0.6"/>
+    <Param id="acKnock" value="0.25"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -109798,7 +110167,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="9.43"/>
+    <Param id="fxCOut" value="5.89"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -109843,6 +110212,8 @@
     <Param id="fxELoCut" value="170"/>
     <Param id="fxELoF" value="220"/>
     <Param id="fxELoG" value="-2"/>
+    <Param id="fxEHiF" value="2600"/>
+    <Param id="fxEHiG" value="2.5"/>
     <Param id="mod2Src" value="7"/>
     <Param id="mod2Dst" value="14"/>
     <Param id="mod2Amt" value="0.35"/>

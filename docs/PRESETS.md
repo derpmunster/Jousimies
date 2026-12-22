@@ -61,6 +61,8 @@ space and level added: Solo Violin, Smooth Solo Violin, Bright Solo Violin, Plai
 Section, Orchestra Pad, Low Cellos, Deep Basses. `--list FILE` writes down where each of the 180
 starts and what was moved from there.
 
+- The 58 that play short strokes (short bows, pizzicato, tremolo and col legno) have a Length and a Knock
+  of their own: how long the string rings, how much of the wooden box is heard.
 - The mod wheel presses the bow, or moves it to the bridge where the bow is hard already.
 - 18 of them play a Bowshots phrase from one held key.
 - A preset of violins alone wants the upper half of the keyboard, one of basses alone the lowest

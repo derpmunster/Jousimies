@@ -1362,6 +1362,7 @@ public:
         const bool bites    = how == (int) AcousticArticulation::marcato;          // (its start is a short stroke, see renderStrokes)
         const bool startsHard = byItself && ! bites;                               // (of the held notes only a fortepiano)
         if (done) return;                              // (a short note is over, though its key may still be down)
+        letGo = released;
         if (brief) released = false;                   // (a stroke that has begun is finished, whatever the key does)
         if (released && frill == (int) AcousticFrill::fall)
         {
@@ -2207,6 +2208,8 @@ private:
     static constexpr float kIsOver = 4.0e-4f, kThinsAt = 6.0e-3f;
     // How soon a staccato stops the string (the bow comes to rest on it; seconds to 60 dB down).
     static constexpr float kStopsWithin = 0.055f;
+    // And a finger that leaves it once its key is let go (a bounced note rings for as long as the key is down).
+    static constexpr float kLiftsWithin = 0.35f;
     // From which part of a marcato's start on the held note opens under it.
     static constexpr float kOpensFrom = 0.25f;
 
@@ -2719,11 +2722,13 @@ private:
             return plan;
         }
         // The bow. How high on the instrument the note is decides how soon the string settles; an up-bow has
-        // less weight, and so has a bow that hurries from string to string.
+        // less weight, and so has a bow that hurries from string to string. (Recorded short bows scratch
+        // half as much again: here the note is to stand in front of it.)
         const float light = 1.0f - (upBow ? 0.2f * m.apart : 0.0f) - 0.35f * strokeHurry;
+        const float bass  = clampf (3.0f * low - 2.0f, 0.0f, 1.0f);      // (1 on basses, nothing from the cellos up)
         plan.by         = ShortStroke::By::bow;
         plan.settle     = f[StrokeBook::settles] * std::exp2 (-2.6f * clampf ((x - 0.35f) * 2.0f, 0.0f, 1.0f));
-        plan.scratch    = clampf ((0.3f + 0.25f * hard) * (1.0f - 0.55f * clampf ((x - 0.5f) * 2.5f, 0.0f, 1.0f)) * (0.5f + 0.5f * m.tex), 0.0f, 1.0f);
+        plan.scratch    = clampf ((0.17f + 0.2f * hard) * (1.0f - 0.55f * clampf ((x - 0.5f) * 2.5f, 0.0f, 1.0f)) * (1.0f - 0.4f * bass) * (0.5f + 0.5f * m.tex), 0.0f, 1.0f);
         plan.grip       = 0.7f * (0.005f + 0.008f * low) * (1.3f - 0.5f * hard);
         // (a large box takes its time to get going, so on low instruments the bow bites sooner and harder: their
         // strokes are to be there with everybody else's)
@@ -2731,7 +2736,8 @@ private:
         plan.accent     = (1.1f + 0.5f * hard) * (1.0f + 0.9f * low) * light;
         plan.accentTime = 0.0084f * (1.0f + 0.5f * low);
         plan.hair       = 0.049f * rosin;
-        plan.rubs       = (0.31f + 0.35f * hard) * rosin * m.startNoise * light;
+        plan.edge       = 10.0f * bass;
+        plan.rubs       = (0.14f + 0.19f * hard) * (1.0f - 0.5f * bass) * rosin * m.startNoise * light;
         plan.rubTime    = 0.018f + 0.02f * low;
         plan.hairHz     = f[StrokeBook::hairFromHz];
         plan.knock      = (0.35f + 0.35f * hard) * knocks * light;
@@ -2754,7 +2760,7 @@ private:
         {
             // (a few centimetres to and fro: the hair stays on the string, and dies away into every turn)
             plan.contact  = s.strokeSeconds;
-            plan.fade     = 0.85f;
+            plan.fade     = 0.6f;
             plan.fadeFrom = 0.45f;
             plan.accent  *= 0.5f;
             plan.scratch *= 0.7f;
@@ -2794,7 +2800,8 @@ private:
         const float pos = clampf (m.posMid + s.posOff * 0.1f * m.human, 0.0f, 1.0f);
         b.beta = (1.0f / 12.0f) * std::exp2 (pos < 0.5f ? 1.2630344f * (1.0f - 2.0f * pos) : -1.0588936f * (2.0f * pos - 1.0f));
         b.comb = 0.5f - 0.2f * pos;
-        const float open = (6.6f + 4.0f * figures[StrokeBook::lands]) * std::exp2 (clampf (m.bowBase + strokePress + (m.velocity01 - 0.7f) * 0.55f, 0.1f, 1.0f) * 3.737f + 0.025f * std::max (0.0f, 57.0f - pitchSlow));
+        const float force = (m.velocity01 - 0.7f) * (m.velocity01 < 0.7f ? 1.1f : 0.55f);      // (a soft stroke is a dark one)
+        const float open = (6.6f + 4.0f * figures[StrokeBook::lands]) * std::exp2 (clampf (m.bowBase + strokePress + force, -0.2f, 1.0f) * 3.737f + 0.025f * std::max (0.0f, 57.0f - pitchSlow));
         float corner = open * hz * std::exp2 ((pos - 0.5f) * 1.6f + s.bowOff * 0.3f * m.human) * (1.0f - 0.5f * std::exp (-std::max (0.0f, since) * (1.0f / 0.012f))) * s.tone * m.coreTone;
         corner = corner * m.brightHz / std::sqrt (corner * corner + m.brightHz * m.brightHz);
         b.corner = 1.0f - std::exp (-kTwoPi * std::min ({ corner, 12000.0f, sr * 0.45f }) / sr);
@@ -2822,7 +2829,7 @@ private:
             {
                 auto& s = players[(size_t) i];
                 const float pos  = clampf (m.posMid + s.posOff * 0.1f * m.human, 0.0f, 1.0f), lucky = rng7.nextBipolar();
-                const float firm = clampf ((m.velocity01 - 0.7f) + (p.bow - 0.55f) + strokePress * 0.5f + s.bowOff * 0.08f * m.human, -1.0f, 1.0f);
+                const float firm = clampf ((m.velocity01 - 0.7f) * 1.5f + (p.bow - 0.55f) + strokePress * 0.5f + s.bowOff * 0.08f * m.human, -1.0f, 1.0f);
                 s.place  = stick ? 0.21f + 0.05f * lucky : clampf (0.27f * std::exp2 (pos < 0.5f ? 0.786f * (1.0f - 2.0f * pos) : -1.536f * (2.0f * pos - 1.0f)) * (1.0f + 0.15f * lucky), 0.06f, 0.5f);
                 s.flesh  = std::min (figures[StrokeBook::fingerHz] * std::exp2 (firm * 2.5f) * s.tone * m.coreTone, 0.42f * sr);
                 s.longer = ringBy * (1.0f + 0.12f * s.pace * m.apart);
@@ -2906,7 +2913,12 @@ private:
                     s.stopped = true;                                          // (the bow comes to rest on the string)
                     setRing (s, m, hz, kStopsWithin * std::sqrt (lengthBy));
                 }
-                else if (std::abs (pitchSlow - s.ringAt) > 0.25f && ! (stops && s.stopped)) setRing (s, m, hz, stickRing);
+                else if (how == (int) AcousticArticulation::spiccato && letGo && ! s.stopped && s.hand.hasLeft())
+                {
+                    s.stopped = true;                                          // (the finger leaves the string, and stops it doing so; an open string rings on)
+                    setRing (s, m, hz, kLiftsWithin * lengthBy * (1.0f + 5.0f * s.open));
+                }
+                else if (std::abs (pitchSlow - s.ringAt) > 0.25f && ! s.stopped) setRing (s, m, hz, stickRing);
                 s.wire.setPeriod (sr / hz, kWaysApart, n);
             }
 
@@ -3195,6 +3207,7 @@ private:
     Gesture gesture = kSustained;
     bool    upBow = false, isAgain = false, done = false;
     float   strokeLate = 0.0f, strokeGain = 1.0f, strokePress = 0.0f, strokeLength = 0.1f, strokeHurry = 0.0f;       // hurry: 1 in a fast run
+    bool    letGo = false;                          // the key is up (a short stroke goes on; what it left ringing is stopped)
     float   scatter = kPluckApart;     // seconds between the first and the last pluck (or tick) of the players
     // the ornament: which, how far it goes, how far a note that grows is under its full level (dB), the seconds
     // since the key of a note that falls was let go (-1: it is down) and the level it had, and what the first player does

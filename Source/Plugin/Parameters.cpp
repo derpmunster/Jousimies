@@ -400,6 +400,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     addChoice (acStrings,      "Acoustic Strings",      dsp::kAcousticStringSetNames,    (int) dsp::AcousticStringSet::count, 0);
     addChoice (acViolin,       "Acoustic Violin",       dsp::kAcousticViolinNames,       (int) dsp::AcousticViolin::count, 0);
     addFloat (acSolo,     "Acoustic Solo",     Range (0.0f, 1.0f), 0.0f, percent());
+    // (short strokes only: how long they sound, and how much of the wooden box is heard in them)
+    addFloat (acLength,   "Acoustic Length",   Range (0.0f, 1.0f), 0.5f, named ({ { 0.15f, "Clipped" }, { 0.4f, "Short" }, { 0.6f, "Natural" }, { 0.85f, "Long" }, { 1.0f, "Ringing" } }));
+    addFloat (acKnock,    "Acoustic Knock",    Range (0.0f, 1.0f), 0.5f, named ({ { 0.03f, "None" }, { 0.35f, "Light" }, { 0.65f, "Natural" }, { 0.85f, "Strong" }, { 1.0f, "Heavy" } }));
 
     return { p.begin(), p.end() };
 }
@@ -443,6 +446,7 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acQuality = get (s, ParamIDs::acQuality);           acMovement = get (s, ParamIDs::acMovement);
     acTexture = get (s, ParamIDs::acTexture);           acStrings = get (s, ParamIDs::acStrings);
     acViolin = get (s, ParamIDs::acViolin);             acSolo = get (s, ParamIDs::acSolo);
+    acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     for (int e = 0; e < 3; ++e)
         for (int g = 0; g < 3; ++g)
             envCurve[(size_t) e][(size_t) g] = get (s, ParamIDs::envCurve (e, g));
@@ -600,6 +604,8 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.acStrings       = juce::jlimit (0, (int) dsp::AcousticStringSet::count - 1, choice (acStrings));
     L.acViolin        = juce::jlimit (0, (int) dsp::AcousticViolin::count - 1, choice (acViolin));
     L.acSolo          = acSolo->load();
+    L.acLength        = acLength->load();
+    L.acKnock         = acKnock->load();
     L.xyX             = xyX->load();
     L.xyY             = xyY->load();
     e.choirVibratoCents = choirVibrato->load();

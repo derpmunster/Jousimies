@@ -9,7 +9,8 @@
     two pages:
 
       PLAYING      what the hands do: players, bow, position, vibrato,
-                   movement, texture, rosin, human
+                   movement, texture, rosin, human; and length and knock
+                   while a short stroke or a pluck is chosen
       INSTRUMENT   what they play: instrument, strings, violin, quality,
                    size, mute, machine, solo
   ==============================================================================
@@ -37,6 +38,8 @@ public:
 
 private:
     void showPage (int page);           // 0 playing, 1 instrument
+    bool playsStrokes() const;          // a way of playing that has a length and a knock of its own
+    void placeHands();
     void switchEngine();
 
     APVTS& state;
@@ -45,9 +48,11 @@ private:
     std::unique_ptr<NumberField> frillAmount;
     std::unique_ptr<Picture> picture;
     std::array<juce::TextButton, 2> pages;
-    std::vector<std::unique_ptr<Knob>> playing, instrument;
+    std::vector<std::unique_ptr<Knob>> playing, strokes, instrument;
     std::vector<std::unique_ptr<ChoiceBox>> choices;
+    juce::Rectangle<int> handArea;      // where the knobs of PLAYING stand
     int lastEngine = -1;
+    bool lastStrokes = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AcousticView)
 };

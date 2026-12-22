@@ -56,6 +56,8 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
   Formant.h          formant choir layer
   Voices.h           the Voices engine: sung voices (vocal-fold pulse, five formants per singer)
   Acoustic.h         the Acoustic engine: players with bows and fingers, four strings, wooden bodies
+  AcousticStrokes.h  its short strokes: a string, a hand and a box for bounced bows and plucks
+                     (AcousticStrokeTrims.h: how loud every note comes out, generated)
   Granular.h         granular pad send
   Modulation.h       LFOs, mod envelope, mod matrix
   TranceGate.h       trance gate and its patterns

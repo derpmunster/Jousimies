@@ -3,13 +3,14 @@
 #   JOUSIMIES_BENCH=build/bench python3 tools/bench/stroke_trims.py            measures and writes
 #   JOUSIMIES_BENCH=build/bench python3 tools/bench/stroke_trims.py --check    only measures: how far the notes are apart
 # Run it after a change to the strings, the boxes or the strokes; build the bench again; run it once more (what it finds
-# comes on top of what the header holds). The mean over the four instruments stays where it is: how loud one kind of
-# stroke is against another stands in AcousticNote::kStrokeLevel.
+# comes on top of what the header holds). Every note is brought to the level of LEVELS, where its kind of stroke is as
+# loud as it should be against the held notes; how loud one stroke is against another stands in AcousticNote::kStrokeLevel.
 import re, sys
 from benchlib import *
 
 HEADER = REPO / "Source" / "DSP" / "AcousticStrokeTrims.h"
 KINDS  = {"bowed": (1, 2), "plucked": (4,), "struck": (8,)}                          # the articulations each is measured on
+LEVELS = {"bowed": -27.8, "plucked": -27.9, "struck": -32.0}                         # dB, the loudest 50 ms at velocity .75
 RANGES = [("basses", 4, 28, 14), ("cellos", 3, 36, 21), ("violas", 2, 48, 21), ("violins", 1, 55, 23)]      # the lowest note, how many
 MOST, TIMES, GAP, SR = 24, 6, 1.0, 48000
 
@@ -31,7 +32,7 @@ found = {}
 for kind, hows in KINDS.items():
     level = {r[0]: np.mean([got[how, players, r[0]].mean(0) for how in hows for players in (1, 4)], 0) for r in RANGES}
     mean  = np.mean([v.mean() for v in level.values()])
-    found[kind] = {name: mean - v for name, v in level.items()}
+    found[kind] = {name: LEVELS[kind] - v for name, v in level.items()}
     own = np.mean([got[how, players, r[0]].std(0).mean() for how in hows for players in (1, 4) for r in RANGES])
     print(f"{kind:8s} mean {mean:6.1f} dB, notes apart by {np.concatenate(list(level.values())).std():.2f} dB (sd), one stroke from the next by {own:.2f}; "
           + ", ".join(f"{n} {v.mean() - mean:+.1f} +- {v.std():.1f}" for n, v in level.items()))

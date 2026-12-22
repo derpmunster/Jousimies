@@ -266,7 +266,7 @@ int main (int argc, char** argv)
     // go at the end. The number stands for the names of the first 255, in their order, as they were
     // before the Acoustic engine added its twenty (FNV-1a over the names, one per line).
     {
-        const int kCount = 275, kSettled = 255;
+        const int kCount = 277, kSettled = 255;
         const uint64_t kNames = 0x67598ad6acde16a9ull;
         uint64_t h = 14695981039346656037ull;
         for (int i = 0; i < std::min (kSettled, plug->Info->NumParams); ++i)
@@ -277,7 +277,7 @@ int main (int argc, char** argv)
             h = (h ^ (uint8_t) '\n') * 1099511628211ull;
         }
         std::printf ("      the first %d parameters stand for %016llx\n", kSettled, (unsigned long long) h);
-        check (plug->Info->NumParams == kCount && h == kNames, "all 275 parameters are there, and the first 255 are where they were");
+        check (plug->Info->NumParams == kCount && h == kNames, "all 277 parameters are there, and the first 255 are where they were");
     }
     // The Acoustic engine is off when the plugin opens, and its controls start at the sound it was tuned at.
     {

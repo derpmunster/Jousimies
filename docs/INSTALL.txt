@@ -92,7 +92,8 @@ WHAT IS NEW IN 0.5.0
     - PLAYING: Players, Bow (airy to hard), Position (fingerboard to
       bridge), Vibrato, Movement (how much of the bow's travel you hear),
       Texture and Rosin (the hiss of the bow), Human (all as one, or a
-      loose crowd).
+      loose crowd). For short strokes also Length (how long they ring) and
+      Knock (how much of the wooden box you hear).
     - INSTRUMENT: which instruments (by key: basses at the bottom, violins
       at the top), Strings (even, gut, synthetic, steel), three violins,
       Size, Mute, Machine, Solo (the habits of a soloist), Quality.

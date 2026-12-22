@@ -1934,6 +1934,7 @@ int main (int argc, char** argv)
             p.layers.acPlayers = 6; p.layers.acBow = 1.0f; p.layers.acPosition = 0.9f; p.layers.acVibrato = 1.0f; p.layers.acHuman = 1.0f;
             p.layers.acSize = -1.0f; p.layers.acMute = 1.0f; p.layers.acRosin = 1.0f; p.layers.acMachine = 0.7f; p.layers.acInstrument = 3; p.layers.acQuality = 2;
             p.layers.acMovement = 1.0f; p.layers.acTexture = 1.0f; p.layers.acStrings = 3; p.layers.acViolin = 2; p.layers.acSolo = 1.0f;
+            p.layers.acLength = 1.0f; p.layers.acKnock = 1.0f;
             play (p, { 48, 55, 60, 64 }, 1.5, L1, R1, 1.0);
             check (L0 == L1 && R0 == R1, "Acoustic off: the string machine is untouched, bit for bit");
         }
@@ -2890,6 +2891,8 @@ int main (int argc, char** argv)
                 { "Strings",    0.0f, 3.0f, [] (EngineParameters& p, float v) { p.layers.acStrings = (int) v; } },
                 { "Violin",     0.0f, 2.0f, [] (EngineParameters& p, float v) { p.layers.acViolin = (int) v; } },
                 { "Solo",       0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acPlayers = 1; p.layers.acSolo = v; } },
+                { "Length",     0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acArticulation = (int) AcousticArticulation::tremolo; p.layers.acLength = v; } },
+                { "Knock",      0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acArticulation = (int) AcousticArticulation::tremolo; p.layers.acKnock = v; } },
                 { "Bow Pressure", -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.modulation.matrix[0] = { ModSource::ampEnv, ModDest::bowPressure, v }; } },
                 { "Bow Position", -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.modulation.matrix[0] = { ModSource::ampEnv, ModDest::bowPosition, v }; } } };
             double worstStep = -1e9, worstBurst = -1e9; int recoveries = 0;
@@ -2929,7 +2932,7 @@ int main (int argc, char** argv)
                     if (burst > worstBurst) { worstBurst = burst; burstName = c.name; }
                 }
             }
-            std::printf ("  18 controls thrown from end to end and back: largest step %+.1f dB against the steady sound (%s), above 12 kHz %+.1f dB (%s)\n", worstStep, stepName, worstBurst, burstName);
+            std::printf ("  20 controls thrown from end to end and back: largest step %+.1f dB against the steady sound (%s), above 12 kHz %+.1f dB (%s)\n", worstStep, stepName, worstBurst, burstName);
             check (recoveries == 0 && worstStep < 1.0 && worstBurst < 8.0, "Acoustic: every control moves under held notes without a click");
         }
 
@@ -3102,7 +3105,9 @@ int main (int argc, char** argv)
         };
 
         // a) A short stroke and a pluck end by themselves, key or no key: their voices are free again
-        //    while the key is still down. A stroke that has begun is finished when the key is let go.
+        //    while the key is still down. A stroke that has begun is finished when the key is let go;
+        //    a bounced string, which rings for as long as the key is down, is then stopped by the finger
+        //    that leaves it.
         {
             bool ends = true, whole = true, clean = true;
             for (const int how : { kStaccato, kSpiccato, kPizzicato, kSnap })
@@ -3125,44 +3130,48 @@ int main (int argc, char** argv)
                         ends  = ends && e->getNumActiveVoices() == 0;
                     }
                     const double held = fallTime (L[0], R[0], 0.05, 5.0, 40.0), let = fallTime (L[1], R[1], 0.05, 5.0, 40.0);
-                    std::printf (" %s %.0f ms%s", r.name, 1000.0 * held, r.instrument == kViolins ? "" : ",");
-                    if (! isPlucked (how)) whole = whole && std::abs (held - let) < 0.004 && std::abs (loudest (L[0], R[0], 0.05, 1.0, 0.02) - loudest (L[1], R[1], 0.05, 1.0, 0.02)) < 0.1;
+                    std::printf ("%s %s %.0f ms", r.instrument == kBasses ? "" : ",", r.name, 1000.0 * held);
+                    if (how == kSpiccato) std::printf (" (%.0f)", 1000.0 * let);
+                    if (! isPlucked (how)) whole = whole && (how == kSpiccato ? let < 0.9 * held : std::abs (held - let) < 0.004) && std::abs (loudest (L[0], R[0], 0.05, 1.0, 0.02) - loudest (L[1], R[1], 0.05, 1.0, 0.02)) < 0.1;
                 }
                 std::printf ("\n");
             }
             check (ends && clean, "Acoustic: short strokes and plucks end on their own and free their voice while the key is still down");
-            check (whole, "Acoustic: a short stroke is the same however short the key is held");
+            check (whole, "Acoustic: a short stroke is played to its end however short the key is held");
         }
 
-        // b) What the strokes are. Staccato: the bow pulls for 90 to 130 ms and the string stops within
-        //    40. Spiccato: 50 to 70 ms, then the string rings free for 0.15 to 0.3 s. Marcato: a hard
-        //    start 4 dB over the note, which is then held as long as the key.
+        // b) What the strokes are. Staccato: a tenth of a second of bow, then it comes to rest on the
+        //    string, which stops; the box rings on for a moment, a bass's longest. Spiccato: half as much
+        //    bow, then the string rings by itself, for a second on the low instruments and for half of one
+        //    on the high ones. Marcato: a hard start some 6 dB over the note, which is then held as long as
+        //    the key.
         {
             bool stacc = true, spicc = true, marc = true;
             for (const auto& r : ranges)
             {
                 const int note = r.lowest + 12;
+                const bool low = r.instrument == kBasses || r.instrument == kCellos;
                 std::vector<float> L, R, L2, R2, L3, R3;
                 play (shortly (r.instrument, kStaccato), { note }, 1.0, L, R);
-                play (shortly (r.instrument, kSpiccato), { note }, 1.0, L2, R2);
+                play (shortly (r.instrument, kSpiccato), { note }, 2.5, L2, R2);
                 play (shortly (r.instrument, kMarcato),  { note }, 3.0, L3, R3);
                 auto until = [&] (const std::vector<float>& l, const std::vector<float>& rr, double down)
                 {
-                    const double peak = loudest (l, rr, 0.0, 0.9, 0.01);
+                    const double peak = loudest (l, rr, 0.0, 0.9, 0.01), all = (double) l.size() / kSampleRate - 0.05;
                     double last = 0.0;
-                    for (double t = 0.0; t + 0.01 <= 0.95; t += 0.0025) if (levelDb (l, rr, t, t + 0.01) > peak - down) last = t;
+                    for (double t = 0.0; t + 0.01 <= all; t += 0.0025) if (levelDb (l, rr, t, t + 0.01) > peak - down) last = t;
                     return last;
                 };
-                const double full = until (L, R, 12.0), gone = until (L, R, 40.0), bounce = until (L2, R2, 6.0), rung = until (L2, R2, 60.0);
+                const double full = until (L, R, 12.0), gone = until (L, R, 40.0), bounce = until (L2, R2, 6.0), rung = until (L2, R2, 40.0);
                 const double start = loudest (L3, R3, 0.0, 0.3, 0.03), after = levelDb (L3, R3, 0.5, 1.0), late = levelDb (L3, R3, 2.0, 2.9);
-                std::printf ("  %-8s staccato: the bow stops after %3.0f ms, silence after %3.0f; spiccato: off the string after %2.0f ms, silence after %3.0f; marcato %.1f dB over its held note\n",
+                std::printf ("  %-8s staccato: the bow stops after %3.0f ms, silence after %3.0f; spiccato: half as loud after %3.0f ms, silence after %4.0f; marcato %.1f dB over its held note\n",
                              r.name, 1000.0 * full, 1000.0 * gone, 1000.0 * bounce, 1000.0 * rung, start - after);
-                stacc = stacc && full > 0.08 && full < 0.15 && gone - full < 0.15;      // (the string stops within 40 ms, the box of a bass rings on for a moment)
-                spicc = spicc && bounce > 0.04 && bounce < 0.11 && rung > 0.18 && rung < 0.45;
-                marc  = marc && start - after > 2.5 && start - after < 6.0 && std::abs (late - after) < 1.5;
+                stacc = stacc && full > 0.08 && full < 0.21 && gone < 0.33 && gone - full < 0.15;
+                spicc = spicc && bounce > 0.06 && bounce < 0.2 && rung > (low ? 0.7 : 0.3) && rung < (low ? 1.5 : 0.8);
+                marc  = marc && start - after > 3.5 && start - after < 7.5 && std::abs (late - after) < 1.5;
             }
             check (stacc, "Acoustic: a staccato is a tenth of a second of bow and a string that stops with it");
-            check (spicc, "Acoustic: a spiccato bounces off the string and leaves it ringing for a moment");
+            check (spicc, "Acoustic: a spiccato bounces off the string and leaves it ringing");
             check (marc,  "Acoustic: a marcato starts hard and is then held as long as the key");
         }
 
@@ -3185,9 +3194,10 @@ int main (int argc, char** argv)
                     for (int pos = 0; pos < total; pos += 64) e->render (L.data() + pos, R.data() + pos, std::min (64, total - pos));
                     e->noteOff (key++);
                     // (Two Hann windows, far enough from the start of the note. A low note's box rings along
-                    // at a pitch of its own for the first tenths of a second, which is no fault of the string's.)
-                    const bool low = note < 57;
-                    const double f = hzOf (note), begins = low ? 0.25 : 0.1, apart = low ? 0.08 : 0.06, window = low ? 0.15 : 0.1;
+                    // at a pitch of its own for the first tenths of a second, which is no fault of the string's;
+                    // the highest note has gone down by 40 dB after one of them, so it is read before that.)
+                    const bool low = note < 57, high = note > 92;
+                    const double f = hzOf (note), begins = low ? 0.25 : high ? 0.05 : 0.1, apart = low ? 0.08 : high ? 0.03 : 0.06, window = low ? 0.15 : high ? 0.04 : 0.1;
                     auto phase = [&] (double from)
                     {
                         const int a = (int) (from * sr), n = (int) (window * sr);
@@ -3206,7 +3216,9 @@ int main (int argc, char** argv)
             check (ok && worst < 3.0, "Acoustic: a plucked note is in tune at every sample rate");
         }
 
-        // d) Even along every instrument: its loudest 50 ms within 3 dB up and down over the range.
+        // d) Even along every instrument: its loudest 50 ms within 3 dB up and down over the range (a snap,
+        //    which is half a noise, within 4), and the instruments as loud as each other. (No two strokes are
+        //    alike: 1 dB of it is from one stroke to the next.)
         for (const int how : { kStaccato, kSpiccato, kMarcato, kPizzicato, kSnap })
         {
             double worst = 0.0, middle[4] = {};
@@ -3214,7 +3226,7 @@ int main (int argc, char** argv)
             {
                 auto e = std::make_unique<JousimiesEngine>();
                 e->prepare (kSampleRate); e->setParameters (shortly (ranges[i].instrument, how), true);
-                double lo = 1e9, hi = -1e9;
+                double lo = 1e9, hi = -1e9, sum = 0.0;
                 NoteKey key = 1;
                 for (int note = ranges[i].lowest; note <= ranges[i].highest; ++note)
                 {
@@ -3223,13 +3235,13 @@ int main (int argc, char** argv)
                     render (*e, 0.25, L, R);
                     e->noteOff (key++);
                     const double db = loudest (L, R, 0.0, 0.25, 0.05);
-                    lo = std::min (lo, db); hi = std::max (hi, db);
+                    lo = std::min (lo, db); hi = std::max (hi, db); sum += db;
                     for (int wait = 0; wait < 60 && e->getNumActiveVoices() > 0; ++wait) { std::vector<float> l, r; render (*e, 0.05, l, r); }
                 }
-                worst = std::max (worst, hi - lo); middle[i] = 0.5 * (hi + lo);
+                worst = std::max (worst, hi - lo); middle[i] = sum / (ranges[i].highest - ranges[i].lowest + 1);
             }
             std::printf ("  %-15s every note of every instrument within %.1f dB up and down; around %.1f / %.1f / %.1f / %.1f dB\n", names[how], 0.5 * worst, middle[0], middle[1], middle[2], middle[3]);
-            check (worst < 6.0 && *std::max_element (middle, middle + 4) - *std::min_element (middle, middle + 4) < 2.0, std::string ("Acoustic: ") + names[how] + " is even along each instrument and from one to the next");
+            check (worst < (how == kSnap ? 8.0 : 6.0) && *std::max_element (middle, middle + 4) - *std::min_element (middle, middle + 4) < 2.0, std::string ("Acoustic: ") + names[how] + " is even along each instrument and from one to the next");
         }
 
         // e) Sixteen fast strokes on one pitch: down-bow and up-bow in turn, the up-bow softer, no two of
@@ -3382,14 +3394,15 @@ int main (int argc, char** argv)
             check (held > -45.0 && voices == 1 && e->getNumActiveVoices() == 0, "Acoustic: a string machine under short strokes holds as long as the key");
         }
 
-        // k) A plucked string costs less than a bowed one.
+        // k) What it costs: a chord that is struck again four times a second takes about a third more than the
+        //    same chord held (every player has a string of their own that has to be kept ringing).
         {
             const auto fourTimesASecond = [] (JousimiesEngine& e, int block) { if (block % 24 == 0) eightKeys (e, 0); };
-            const auto good = [] (const std::vector<double>& c) { return c[1] < 1.25 * c[0] && c[2] < 1.1 * c[0]; };
+            const auto good = [] (const std::vector<double>& c) { return c[1] < 1.8 * c[0] && c[2] < 1.8 * c[0]; };
             const auto loads = costs ({ shortly (0, 0, false), shortly (0, kSpiccato, false), shortly (0, kPizzicato, false) }, 3.0, fourTimesASecond, good);
             const double sustained = loads[0], strokes = loads[1], plucks = loads[2];
             std::printf ("  a chord of 8 notes four times a second: sustained %.2f %%, spiccato %.2f %%, plucked %.2f %% of one core\n", sustained, strokes, plucks);
-            check (good (loads), "Acoustic: short notes cost no more than held ones");
+            check (good (loads), "Acoustic: a fast chord of short notes costs less than twice a held one");
         }
     }
 
@@ -3437,7 +3450,8 @@ int main (int argc, char** argv)
         };
 
         // a) Tremolo. Every player's bow goes to and fro 9 to 15 times a second, each at a speed of its
-        //    own and never in step; every turn is a dip of 6 to 9 dB; the note is as loud as a held one.
+        //    own and never in step; every turn is a dip (deep where the string is soon still, shallow where
+        //    string and box ring across it: 4 to 12 dB); the note is as loud as a held one.
         {
             bool speeds = true, apart = true, dips = true, loud = true;
             for (const auto& [name, instrument, note] : { std::tuple { "basses", kBasses, 38 }, std::tuple { "cellos", kCellos, 50 }, std::tuple { "violas", kViolas, 62 }, std::tuple { "violins", kViolins, 76 } })
@@ -3467,12 +3481,12 @@ int main (int argc, char** argv)
                     sum += *std::max_element (level.begin() + std::max (0, k - 45), level.begin() + k) - level[(size_t) k]; ++count;
                 }
                 const double dip = sum / std::max (1, count), against = levelDb (L1, R1, 0.5, 4.9) - levelDb (L0, R0, 0.5, 4.9);
-                dips = dips && dip > 5.0 && dip < 11.0; loud = loud && std::abs (against) < 2.0;
+                dips = dips && dip > 3.0 && dip < 13.0; loud = loud && std::abs (against) < 2.0;
                 std::printf ("  tremolo, %-8s %.1f / %.1f / %.1f / %.1f strokes a second, one in %.0f turns next to another player's; dips of %.1f dB; %+.1f dB against a held note\n",
                              name, rate[0], rate[1], rate[2], rate[3], (double) turns.size() / std::max (1, together), dip, against);
             }
             check (speeds && apart, "Acoustic: in a tremolo every player bows at a speed of their own, never in step");
-            check (dips && loud, "Acoustic: every stroke of a tremolo dips by 6 to 9 dB, and the note is as loud as a held one");
+            check (dips && loud, "Acoustic: every turn of the bow in a tremolo is a dip, and the note is as loud as a held one");
         }
 
         // b) Harmonics: a flute of a tone (the second overtone well under the first, the third further),
@@ -3496,7 +3510,9 @@ int main (int argc, char** argv)
             check (slow && loud, "Acoustic: a harmonic takes its time to speak and is then as loud as a held note");
         }
 
-        // c) Col legno: a tick, the string some 12 dB under it, and all of it gone before a fifth of a second.
+        // c) Col legno: the wood strikes and the string sings. What is heard of the string just after the
+        //    stroke is hardly under the stroke itself, and it is 30 dB down after a tenth of a second on the
+        //    high instruments, a third of one on the low ones. (How much of it is a note: section 28.)
         {
             bool ok = true, ends = true;
             for (const auto& [name, instrument, note] : { std::tuple { "basses", kBasses, 40 }, std::tuple { "cellos", kCellos, 50 }, std::tuple { "violas", kViolas, 62 }, std::tuple { "violins", kViolins, 74 } })
@@ -3505,16 +3521,16 @@ int main (int argc, char** argv)
                 e->prepare (kSampleRate); e->setParameters (fancy (instrument, How::colLegno), true);
                 std::vector<float> L, R;
                 e->noteOn (1, note, 0.8f);
-                render (*e, 1.5, L, R);
+                render (*e, 2.5, L, R);
                 ends = ends && e->getNumActiveVoices() == 0;
                 auto peak = [&] (double from, double to) { float m = 1e-9f; for (size_t i = (size_t) (from * kSampleRate); i < (size_t) (to * kSampleRate); ++i) m = std::max (m, std::abs (L[i])); return 20.0 * std::log10 (m); };
-                const double tick = peak (0.0, 0.02), string = peak (0.022, 0.045);
+                const double strikes = peak (0.0, 0.02), sings = peak (0.022, 0.045);
                 double last = 0.0;
-                for (double t = 0.0; t < 1.0; t += 0.005) if (peak (t, t + 0.005) > tick - 30.0) last = t;
-                std::printf ("  col legno, %-8s the string %.1f dB under the tick, 30 dB down after %.0f ms\n", name, tick - string, 1000.0 * last);
-                ok = ok && tick - string > 6.0 && tick - string < 22.0 && last < 0.2;
+                for (double t = 0.0; t < 2.4; t += 0.005) if (peak (t, t + 0.005) > strikes - 30.0) last = t;
+                std::printf ("  col legno, %-8s the string %.1f dB under the stroke, 30 dB down after %.0f ms\n", name, strikes - sings, 1000.0 * last);
+                ok = ok && strikes - sings < 8.0 && last > 0.07 && last < 0.4;
             }
-            check (ok && ends, "Acoustic: the wood of the bow ticks, the string rings a moment under it, and the note is over");
+            check (ok && ends, "Acoustic: the wood of the bow strikes, the string sings, and the note is over");
         }
 
         // d) Scoops, slides and grace notes: how far off the note the finger starts, when it has arrived,
@@ -3709,11 +3725,189 @@ int main (int argc, char** argv)
 
         // k) What it costs, against held notes in the same run.
         {
-            const auto good = [] (const std::vector<double>& c) { return *std::max_element (c.begin() + 1, c.end()) < 1.3 * c[0]; };
+            const auto good = [] (const std::vector<double>& c) { return c[1] < 1.7 * c[0] && *std::max_element (c.begin() + 2, c.end()) < 1.3 * c[0]; };
             const auto loads = costs ({ fancy (0, How::sustain, Frill::none, 0.5f, false), fancy (0, How::tremolo, Frill::none, 0.5f, false), fancy (0, How::harmonics, Frill::none, 0.5f, false),
                                         fancy (0, How::sustain, Frill::trillHalf, 0.5f, false), fancy (0, How::sustain, Frill::swell, 0.5f, false) }, 1.5, eightKeys, good);
             std::printf ("  eight notes: held %.2f %%, tremolo %.2f %%, harmonics %.2f %%, trills %.2f %%, swells %.2f %% of one core\n", loads[0], loads[1], loads[2], loads[3], loads[4]);
-            check (good (loads), "Acoustic: tremolo and ornaments cost hardly more than a held note");
+            check (good (loads), "Acoustic: ornaments cost hardly more than a held note, a tremolo less than three quarters more");
+        }
+    }
+
+    // =========================================================================
+    // 28. The short strokes as notes: how much of one is a tone, how soon it speaks, and the two controls
+    //     that are theirs, Length and Knock.
+    // =========================================================================
+    if (section ("28", "The Acoustic engine: short strokes as notes, Length and Knock"))
+    {
+        using How = AcousticArticulation;
+        const int kViolas = (int) AcousticInstrument::violas;
+        struct Player { const char* name; int instrument, note; };
+        const Player low4[4]  = { { "basses", kBasses, 40 }, { "cellos", kCellos, 50 }, { "violas", kViolas, 62 }, { "violins", kViolins, 74 } };
+        const char* const names[] = { "sustain", "staccato", "spiccato", "marcato", "pizzicato", "snap pizzicato", "tremolo", "harmonics", "col legno" };
+        // One note of one player as a preset has them, struck at 50 ms.
+        auto strike = [&] (int instrument, How how, int note, const std::function<void (EngineParameters&)>& change, double seconds, std::vector<float>& L, std::vector<float>& R, int players = 1)
+        {
+            auto p = bowed (instrument);
+            p.layers.acArticulation = (int) how; p.layers.acPlayers = players;
+            if (change) change (p);
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (kSampleRate); e->setParameters (p, true);
+            L.clear(); R.clear();
+            render (*e, 0.05, L, R);
+            e->noteOn (1, note, 0.8f);
+            render (*e, seconds, L, R);
+        };
+        // Where a sound has come within `under` dB of its loudest (over one wave, at least 3 ms).
+        auto comesWithin = [&] (const std::vector<float>& L, const std::vector<float>& R, double under, double hz)
+        {
+            const double window = std::max (0.003, 1.0 / hz);
+            double top = -200.0;
+            for (double t = 0.05; t < 0.45; t += 0.0005) top = std::max (top, levelDb (L, R, t, t + window));
+            double t = 0.05 - window;
+            while (t < 0.45 && levelDb (L, R, t, t + window) < top - under) t += 0.0005;
+            return t + 0.5 * window - 0.05;
+        };
+        // How far a tone of this pitch stands over everything else between two times, in dB: what the sound
+        // has in common with itself one wave later is tone.
+        auto toneOver = [] (const std::vector<float>& x, double from, double to, double hz)
+        {
+            const double wave = kSampleRate / hz;
+            const int whole = (int) wave; const double f = wave - whole;
+            const double w[4] = { -f * (f - 1.0) * (f - 2.0) / 6.0, (f + 1.0) * (f - 1.0) * (f - 2.0) / 2.0, -(f + 1.0) * f * (f - 2.0) / 2.0, (f + 1.0) * f * (f - 1.0) / 6.0 };
+            double xy = 0.0, xx = 0.0, yy = 0.0;
+            for (size_t i = (size_t) (from * kSampleRate); i < (size_t) (to * kSampleRate) && i + (size_t) whole + 2 < x.size(); ++i)
+            {
+                double later = 0.0;
+                for (int k = 0; k < 4; ++k) later += w[k] * x[i + (size_t) (whole + k - 1)];
+                xy += x[i] * later; xx += (double) x[i] * x[i]; yy += later * later;
+            }
+            const double alike = std::clamp (xy / std::sqrt (xx * yy + 1e-30), 1e-3, 1.0 - 1e-6);
+            return 10.0 * std::log10 (alike / (1.0 - alike));
+        };
+
+        // a) A short stroke is a note and not a noise, in its first twentieth of a second as after it.
+        //    (The middle of six strokes: a scratch is a matter of luck.)
+        for (const auto how : { How::staccato, How::spiccato, How::pizzicato, How::colLegno })
+        {
+            bool sings = true;
+            std::printf ("  %-10s tone over noise, first 50 ms / after:", names[(int) how]);
+            for (const auto& i : low4)
+            {
+                std::vector<double> early, late;
+                auto p = bowed (i.instrument); p.layers.acArticulation = (int) how; p.layers.acPlayers = 1;
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                for (int go = 0; go < 6; ++go)
+                {
+                    std::vector<float> L, R;
+                    e->noteOn ((NoteKey) (go + 1), i.note, 0.8f);
+                    render (*e, 0.4, L, R);
+                    e->noteOff ((NoteKey) (go + 1));
+                    std::vector<float> rest, rest2;
+                    render (*e, 1.6, rest, rest2);
+                    size_t starts = 0; float top = 0.0f;
+                    for (float v : L) top = std::max (top, std::abs (v));
+                    while (starts < L.size() && std::abs (L[starts]) < 0.03f * top) ++starts;
+                    const double at = (double) starts / kSampleRate;
+                    early.push_back (toneOver (L, at, at + 0.05, hzOf (i.note)));
+                    late.push_back  (toneOver (L, at + 0.05, at + 0.12, hzOf (i.note)));
+                }
+                std::sort (early.begin(), early.end()); std::sort (late.begin(), late.end());
+                const double first = 0.5 * (early[2] + early[3]), then = 0.5 * (late[2] + late[3]);
+                std::printf (" %s %.1f / %.1f dB%s", i.name, first, then, i.instrument == kViolins ? "\n" : ",");
+                sings = sings && first > 2.0 && then > 6.0;
+            }
+            check (sings, std::string ("Acoustic: a ") + names[(int) how] + " is a note, not a noise");
+        }
+
+        // b) It speaks at once: a section of four is within 10 dB of its loudest a fiftieth of a second after the key.
+        {
+            bool soon = true;
+            for (const auto how : { How::staccato, How::spiccato, How::marcato, How::pizzicato, How::snapPizzicato, How::colLegno })
+            {
+                std::printf ("  %-15s speaks after", names[(int) how]);
+                for (const auto& i : low4)
+                {
+                    std::vector<float> L, R;
+                    strike (i.instrument, how, i.note, {}, 0.5, L, R, 4);
+                    const double after = comesWithin (L, R, 10.0, hzOf (i.note));
+                    std::printf (" %.0f", 1000.0 * after);
+                    soon = soon && after < 0.03;
+                }
+                std::printf (" ms on basses, cellos, violas, violins\n");
+            }
+            check (soon, "Acoustic: every short stroke speaks at once");
+        }
+
+        // c) Length: how long a stroke and what it leaves ringing last, over a range of 8 to 1 and more for what
+        //    rings by itself, less for a bow, which has to have time for a wave; and the note stays as loud.
+        {
+            bool lasts = true, level = true;
+            for (const auto how : { How::staccato, How::spiccato, How::pizzicato, How::snapPizzicato, How::colLegno })
+            {
+                double down[3], loud[3];
+                for (int k = 0; k < 3; ++k)
+                {
+                    std::vector<float> L, R;
+                    strike (kCellos, how, 50, [&] (EngineParameters& p) { p.layers.acLength = 0.5f * (float) k; }, 6.0, L, R);
+                    double top = -200.0, last = 0.0;
+                    for (double t = 0.05; t < 0.5; t += 0.005) top = std::max (top, levelDb (L, R, t, t + 0.03));
+                    for (double t = 0.05; t < 6.0; t += 0.005) if (levelDb (L, R, t, t + 0.03) > top - 30.0) last = t - 0.05;
+                    down[k] = last; loud[k] = top;
+                }
+                std::printf ("  %-15s Length at 0 / 50 / 100 %%: 30 dB down after %.2f / %.2f / %.2f s, level %+.1f and %+.1f dB\n", names[(int) how], down[0], down[1], down[2], loud[0] - loud[1], loud[2] - loud[1]);
+                lasts = lasts && down[0] < 0.75 * down[1] && down[2] > 1.3 * down[1];
+                level = level && std::abs (loud[0] - loud[1]) < 3.5 && std::abs (loud[2] - loud[1]) < 3.5;
+            }
+            check (lasts, "Acoustic: Length is how long a short stroke lasts and rings");
+            check (level, "Acoustic: and a longer one is not another loudness");
+        }
+
+        // d) Knock: how much of the box is heard in the start of a stroke. It is under the note, where the string
+        //    has nothing, and the note stays as loud.
+        {
+            bool knocks = true, level = true;
+            for (const auto& [how, instrument, note, under] : { std::tuple { How::pizzicato, kViolins, 81, 600.0 }, std::tuple { How::spiccato, kViolins, 81, 600.0 }, std::tuple { How::pizzicato, kCellos, 69, 300.0 }, std::tuple { How::colLegno, kCellos, 69, 300.0 } })
+            {
+                double box[3], loud[3];
+                for (int k = 0; k < 3; ++k)
+                {
+                    double sum = 0.0, all = 0.0;
+                    for (int go = 0; go < 4; ++go)
+                    {
+                        std::vector<float> L, R;
+                        strike (instrument, how, note, [&] (EngineParameters& p) { p.layers.acKnock = 0.5f * (float) k; p.engineA.ampSustain = 1.0f - 0.0001f * (float) go; }, 0.45, L, R);
+                        const auto bottom = lowpassed (lowpassed (L, under), under);
+                        sum += rms (bottom, 0.05, 0.11) * rms (bottom, 0.05, 0.11); all += std::pow (10.0, 0.1 * levelDb (L, R, 0.05, 0.11));
+                    }
+                    box[k] = 10.0 * std::log10 (sum); loud[k] = 10.0 * std::log10 (all);
+                }
+                std::printf ("  %-10s %-8s Knock from 0 to 50 to 100 %%: under %.0f Hz %+.1f and another %+.1f dB, the whole start %+.1f and %+.1f dB\n",
+                             names[(int) how], instrument == kViolins ? "violins," : "cellos,", under, box[1] - box[0], box[2] - box[1], loud[1] - loud[0], loud[2] - loud[1]);
+                knocks = knocks && box[1] - box[0] > 0.8 && box[2] - box[1] > 0.8; level = level && std::abs (loud[1] - loud[0]) < 2.0 && std::abs (loud[2] - loud[1]) < 3.0;
+            }
+            check (knocks, "Acoustic: Knock is how much of the box is heard in the start of a stroke");
+            check (level, "Acoustic: and the note over it stays as loud");
+        }
+
+        // e) Both can be turned while strings ring: no click.
+        {
+            double worst = -1e9;
+            for (const bool length : { true, false })
+            {
+                auto p = bowed (kCellos); p.layers.acArticulation = (int) How::pizzicato; p.layers.acRosin = 0.0f;
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                std::vector<float> L, R;
+                int key = 1;
+                for (int n : { 36, 43, 52, 60 }) e->noteOn (key++, n, 0.8f);
+                int next = 0;
+                render (*e, 1.2, L, R, [&] (double t) { if (next < 3 && t >= 0.3 + 0.2 * next) { (length ? p.layers.acLength : p.layers.acKnock) = next % 2 == 0 ? 1.0f : 0.0f; e->setParameters (p); ++next; } });
+                auto step = [&] (double from, double to) { float m = 0.0f; for (size_t i = (size_t) (from * kSampleRate) + 1; i < (size_t) (to * kSampleRate); ++i) m = std::max ({ m, std::abs (L[i] - L[i - 1]), std::abs (R[i] - R[i - 1]) }); return (double) m; };
+                for (const double at : { 0.3, 0.5, 0.7 }) worst = std::max (worst, 20.0 * std::log10 (step (at, at + 0.05) / step (at - 0.05, at)));
+            }
+            std::printf ("  Length and Knock turned from end to end while four strings ring: largest step %+.1f dB against the sound before it\n", worst);
+            check (worst < 1.0, "Acoustic: Length and Knock can be turned while strings ring");
         }
     }
 
