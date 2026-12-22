@@ -179,8 +179,8 @@ AcousticView::AcousticView (JousimiesProcessor& p) : processor (p), state (p.get
     using namespace ParamIDs;
     choice (state, 40, 136, 128, acArticulation, "Articulation", "How a note is played. Sustain, Marcato, Tremolo and Harmonics last as long as the key. The others have a length of their own: "
                                                                  "there Bow is the force of the hand, and Position where it meets the string");
-    choice (state, 176, 136, 128, acFrill, "Frill", "What decorates every note. Each player does it a little differently. Short strokes and plucks leave out what they are too short for");
-    fine (state, { 320, 136, 120, Grid::named }, acFrillAmount, "Amount", "How far the frill goes: how deep the scoop, how wide the slide, how fast the trill, how long the swell");
+    choice (state, 176, 136, 144, acFrill, "Frill", "What decorates every note. Each player does it a little differently. Short strokes and plucks leave out what they are too short for");
+    fine (state, { 336, 136, 104, Grid::named }, acFrillAmount, "Amount", "How far the frill goes: how deep the scoop, how wide the slide, how fast the trill, how long the swell");
 
     bows = &add<Bows> ({ 40, 192, 196, 72 }, processor);
     wood = &add<Wood> ({ 244, 192, 196, 72 }, processor);

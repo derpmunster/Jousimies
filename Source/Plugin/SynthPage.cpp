@@ -273,7 +273,7 @@ SynthPage::SynthPage (JousimiesProcessor& p) : processor (p), state (p.getState(
     section (1160, 640, 360);
     lamp (state, 1160, 644, gateOn, "Trance gate", "Cuts the sound into steps, in time with the song", Size::title);
     gate = &add<Page> (kWindow);
-    auto& patterns = gate->add<juce::ComboBox> ({ 1330, 645, 108, Grid::field });
+    auto& patterns = gate->add<juce::ComboBox> ({ 1322, 645, 104, Grid::field });
     for (int i = 0; i < dsp::kNumGatePatterns; ++i) patterns.addItem (inWords (dsp::kGatePatterns[i].name), i + 1);
     patterns.addSeparator();
     patterns.addItem ("Random", dsp::kNumGatePatterns + 1);
@@ -285,7 +285,7 @@ SynthPage::SynthPage (JousimiesProcessor& p) : processor (p), state (p.getState(
         if (id > 0) applyGatePattern (id - 1);
         patterns.setSelectedId (0, juce::dontSendNotification);
     };
-    gate->choice (state, 1446, 645, 74, gateDiv, {}, "How long a step is");
+    gate->choice (state, 1434, 645, 86, gateDiv, {}, "How long a step is");
     gateGrid = &gate->add<GateGrid> ({ 1160, 682, 360, 116 }, state);
     const auto gateField = [this] (int x, int width, const juce::String& id, const char* name, const char* tip) { gate->fine (state, { x, 812, width, Grid::named }, id, name, tip); };
     gateField (1160, 40, gateSteps,   "Steps",   "How many steps there are before the pattern starts again");

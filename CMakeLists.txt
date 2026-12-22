@@ -17,7 +17,7 @@ if (APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
 endif()
 set (CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Minimum macOS version")   # the tests use std::filesystem
 
-project (Jousimies VERSION 0.7.0 LANGUAGES C CXX)
+project (Jousimies VERSION 0.7.1 LANGUAGES C CXX)
 
 set (CMAKE_CXX_STANDARD 20)
 set (CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -57,6 +57,14 @@ if (JOUSIMIES_BUILD_PLUGIN)
         set (JOUSIMIES_FORMATS VST3 Standalone)   # Linux: development / testing only
     endif()
 
+    # The Sagittarius sign (tools/make_brand.py); macOS wants it on a tile with air around it
+    set (JOUSIMIES_ICONS "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Brand")
+    if (APPLE)
+        set (JOUSIMIES_ICON "${JOUSIMIES_ICONS}/icon-mac.png")
+    else()
+        set (JOUSIMIES_ICON "${JOUSIMIES_ICONS}/icon.png")
+    endif()
+
     juce_add_plugin (Jousimies
         PRODUCT_NAME                "Jousimies"
         COMPANY_NAME                "Jousimies"
@@ -71,6 +79,8 @@ if (JOUSIMIES_BUILD_PLUGIN)
         EDITOR_WANTS_KEYBOARD_FOCUS FALSE
         VST3_CATEGORIES             Instrument Synth
         AU_MAIN_TYPE                kAudioUnitType_MusicDevice
+        ICON_BIG                    "${JOUSIMIES_ICON}"
+        ICON_SMALL                  "${JOUSIMIES_ICONS}/icon-small.png"
         COPY_PLUGIN_AFTER_BUILD     FALSE
         MICROPHONE_PERMISSION_ENABLED FALSE)
 

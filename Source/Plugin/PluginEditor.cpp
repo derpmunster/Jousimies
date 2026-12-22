@@ -100,11 +100,21 @@ private:
     juce::String topText, voicesText;
 };
 
-/** What this is, how its controls work, and whose work is in it. It lies over the page until the next click. */
+/** What this is, how its controls work, what one may do with it, and whose work is in it. It lies over the page until
+    the next click. */
 class JousimiesEditor::About : public juce::Component
 {
 public:
-    explicit About (std::function<void()> close) : onClose (std::move (close)) { setWantsKeyboardFocus (true); }
+    explicit About (std::function<void()> close) : onClose (std::move (close))
+    {
+        setWantsKeyboardFocus (true);
+        const juce::String site (JousimiesProcessor::kWebsite);
+        if (site.isEmpty()) return;
+        website = std::make_unique<Link> (site);
+        website->setTopLeftPosition ((int) kFirst, 234);
+        website->onClick = [site] { juce::URL ("https://" + site).launchInDefaultBrowser(); };
+        addAndMakeVisible (*website);
+    }
     void mouseDown (const juce::MouseEvent&) override       { onClose(); }
     bool keyPressed (const juce::KeyPress& key) override    { if (key != juce::KeyPress::escapeKey) return false; onClose(); return true; }
 
@@ -114,36 +124,69 @@ public:
         drawSagittarius (g, { 100.0f, 120.0f, 560.0f, 560.0f }, Colours::panel);
 
         const auto title = letters (Size::title, Weight::semibold), body = letters (Size::body), strong = letters (Size::body, Weight::semibold);
-        const float x = 760.0f, second = 1320.0f;
-        print (g, juce::String ("Jousimies ") + JousimiesProcessor::kVersionString, x, 160.0f, letters (Size::name, Weight::semibold), Colours::print);
-        print (g, "Freeware. Free for everyone.", x, 196.0f, title, Colours::print);
-        print (g, "It needs no key, no account and no internet, and it never calls home.", x, 224.0f, body, Colours::soft);
+        const auto line = [] (float y, int i) { return y + 34.0f + 28.0f * (float) i; };
+        using Row = std::pair<const char*, const char*>;
+        const auto table = [&] (float x, float y, float tab, std::initializer_list<Row> rows)
+        {
+            int i = 0;
+            for (const auto& row : rows)
+            {
+                print (g, row.first,  x,       line (y, i),   strong, Colours::print);
+                print (g, row.second, x + tab, line (y, i++), body,   Colours::soft);
+            }
+        };
 
-        print (g, "How the controls work", x, 296.0f, title, Colours::print);
-        const std::pair<const char*, const char*> ways[] = {
+        print (g, juce::String ("Jousimies ") + JousimiesProcessor::kVersionString, kFirst, 160.0f, letters (Size::name, Weight::semibold), Colours::print);
+        print (g, "Freeware. Free for everyone.", kFirst, 196.0f, title, Colours::print);
+        print (g, "It needs no key, no account and no internet, and it never calls home.", kFirst, 224.0f, body, Colours::soft);
+
+        const float upper = 306.0f, lower = 550.0f;
+        print (g, "How the controls work", kFirst, upper, title, Colours::print);
+        table (kFirst, upper, 160.0f, {
             { "Drag up or down", "changes a value" },             { "Drag with Shift", "changes it eight times finer" },   { "Double-click", "sets it back to its default" },
-            { "Click a number", "types a new one" },              { "Mouse wheel", "moves it a little" },                  { "Right-click", "opens the menu of your host" } };
-        for (int i = 0; i < 6; ++i)
-        {
-            print (g, ways[i].first, x, 330.0f + 28.0f * (float) i, strong, Colours::print);
-            print (g, ways[i].second, x + 160.0f, 330.0f + 28.0f * (float) i, body, Colours::soft);
-        }
+            { "Click a number", "types a new one" },              { "Mouse wheel", "moves it a little" },                  { "Right-click", "opens the menu of your host" } });
 
-        print (g, "Whose work is in it", second, 296.0f, title, Colours::print);
-        const std::pair<const char*, const char*> parts[] = {
-            { "JUCE 8", "Raw Material Software" },                { "Barlow", "The Barlow Project Authors" },
-            { "VST3 SDK", "Steinberg" },                          { "FL Studio SDK", "Image-Line" } };
-        for (int i = 0; i < 4; ++i)
-        {
-            print (g, parts[i].first, second, 330.0f + 28.0f * (float) i, strong, Colours::print);
-            print (g, parts[i].second, second + 130.0f, 330.0f + 28.0f * (float) i, body, Colours::soft);
-        }
-        print (g, "The licences are in LICENSE.txt.", second, 470.0f, body, Colours::soft);
-        print (g, "Jousimies is Finnish for the archer, Sagittarius.", x, 570.0f, body, Colours::soft);
+        print (g, "What you may do with it", kSecond, upper, title, Colours::print);
+        table (kSecond, upper, 70.0f, {
+            { "Use it", "for any music, also music you sell" },   { "Share it", "with anyone, as it is" },                 { "Never", "sell it, alone or with something else" } });
+        print (g, "The whole licence is in LICENSE.txt.", kSecond, line (upper, 3), body, Colours::soft);
+
+        print (g, "Whose work is in it", kFirst, lower, title, Colours::print);
+        table (kFirst, lower, 160.0f, {
+            { "JUCE 8", "Raw Material Software" },                { "VST3 SDK", "Steinberg" },
+            { "FL Studio SDK", "Image-Line" },                    { "Barlow", "The Barlow Project Authors" } });
+
+        print (g, "More about it", kSecond, lower, title, Colours::print);
+        print (g, "The user's guide is a PDF in the same download.", kSecond, line (lower, 0), body, Colours::soft);
+        print (g, "Jousimies is Finnish for the archer, Sagittarius.", kSecond, line (lower, 1), body, Colours::soft);
     }
 
 private:
+    static constexpr float kFirst = 760.0f, kSecond = 1320.0f;   // the two columns
+
+    /** An address that opens in the browser: underlined, and the line gets bright when it is pointed at. */
+    class Link : public juce::Button
+    {
+    public:
+        explicit Link (const juce::String& address) : juce::Button (address)
+        {
+            setButtonText (address);
+            setMouseCursor (juce::MouseCursor::PointingHandCursor);
+            setSize ((int) std::ceil (widthOf (address, font())), 28);
+        }
+        void paintButton (juce::Graphics& g, bool over, bool down) override
+        {
+            print (g, getButtonText(), 0.0f, 18.0f, font(), Colours::print);
+            g.setColour (over || down ? Colours::print : Colours::line);
+            g.fillRect (0, 23, getWidth(), 1);
+        }
+
+    private:
+        static juce::Font font()    { return letters (Size::body, Weight::semibold); }
+    };
+
     std::function<void()> onClose;
+    std::unique_ptr<Link> website;
 };
 
 //==============================================================================

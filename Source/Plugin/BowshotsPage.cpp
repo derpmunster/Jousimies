@@ -281,8 +281,8 @@ BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.get
 
     // ---- Key and feel ---------------------------------------------------------------------------
     section (720, 576, 400, "Key and feel");
-    choice (state,  720, 620, 124, bowKey,   "Key",   "Held key: the phrase plays from the key you hold. Any other: always from that one");
-    choice (state,  858, 620, 124, bowScale, "Scale", "As written: a major or a minor chord turns the phrase its way. Any other: always that scale");
+    choice (state,  720, 620, 100, bowKey,   "Key",   "Held key: the phrase plays from the key you hold. Any other: always from that one");
+    choice (state,  834, 620, 148, bowScale, "Scale", "As written: a major or a minor chord turns the phrase its way. Any other: always that scale");
     choice (state,  996, 620, 124, bowRate,  "Speed", "Half, normal or double the song's tempo");
     knob (state,  760, 744, bowOctave, "Octave", "Moves the phrase by up to two octaves");
     knob (state,  840, 744, bowSwing,  "Swing",  "How far every other note is late. At the far left as the phrase was written");
