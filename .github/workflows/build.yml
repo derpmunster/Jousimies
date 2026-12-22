@@ -1,17 +1,41 @@
 name: build
-# Puts the packages of the finished build of v0.6.0 on its release right away, instead of after the release's own build.
-# This branch is taken away again.
+# A try of the order of the jobs: on an ordinary push the release job is left out and the other two still run.
+# Nothing is built or uploaded here. This branch can be deleted.
 on:
   push:
 permissions:
-  contents: write
-  actions: read
+  contents: read
 jobs:
-  files:
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    outputs:
+      built: ${{ steps.files.outputs.built }}
+    steps:
+      - id: files
+        run: echo "built=true" >> "$GITHUB_OUTPUT"
+  windows:
+    needs: release
+    if: ${{ !cancelled() && needs.release.outputs.built != 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Put the finished packages on the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: tools/release.sh v0.6.0 a093b03aa095b6dbe75602eca03eb67dc888f0b2
+      - run: echo "windows runs"
+  mac:
+    needs: release
+    if: ${{ !cancelled() && needs.release.outputs.built != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "mac runs"
+  release-done:            # (what a tag does: the release has its files, so nothing is left to build)
+    runs-on: ubuntu-latest
+    outputs:
+      built: ${{ steps.files.outputs.built }}
+    steps:
+      - id: files
+        run: echo "built=true" >> "$GITHUB_OUTPUT"
+  must-not-run:
+    needs: release-done
+    if: ${{ !cancelled() && needs.release-done.outputs.built != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "this must not run"
