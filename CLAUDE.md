@@ -28,7 +28,7 @@ Freeware analog strings / pads / choir synth: native FL Studio plugin, VST3 and 
 - The repository is public: no secrets or personal details. Commit as `derpmunster <44649858+derpmunster@users.noreply.github.com>`.
 - Every push builds and tests Windows and macOS on GitHub Actions (`.github/workflows/build.yml`): artifacts `Jousimies-<version>-Windows` (FL Studio plugin, VST3, standalone) and `Jousimies-<version>-Mac` (VST3, AU, standalone; no FL Studio plugin yet). Every build the owner gets must have Windows, Mac and the standalone app.
 - A new demo reel only when a change makes one worthwhile for the website, not with every build.
-- Every release carries the demo reel and its timings beside the Windows and Mac zips: the approved reel lives in `Reel/` (MP3 + timings, nothing unapproved goes there) and the release step of the Mac job attaches both.
+- Every release carries the demo reel and its timings beside the Windows and Mac zips: the approved reel lives in `Reel/` (MP3 + timings, nothing unapproved goes there) and `tools/release.sh` puts all four on the release about a minute after it was published, from the finished build of that commit (where there is none, the tag's own Windows and Mac jobs build them and do it). So publish only from a commit whose build is green.
 
 ## Quick checks (Linux)
 ```

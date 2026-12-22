@@ -7,16 +7,33 @@ name: build
 # A tag that starts with "v" (v0.4.0) also publishes the zips as a GitHub Release, with
 # docs/RELEASE_NOTES.md as its text; a tag with a hyphen (v0.3.9-test) is marked as a pre-release.
 # A release drafted by hand on GitHub's Releases page (which makes the tag) gets the zips added to it.
+# Where the tagged commit has been built already, the release gets those packages within a minute or so
+# (tools/release.sh); only where it has not are they built for the release first.
 on:
   push:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read          # (to fetch the packages of a finished build)
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    outputs:
+      built: ${{ steps.files.outputs.built }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the finished packages on the release
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/release.sh "$GITHUB_REF_NAME" "$GITHUB_SHA"
   windows:
+    needs: release
+    if: ${{ !cancelled() && needs.release.outputs.built != 'true' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -79,6 +96,8 @@ jobs:
             shots
           if-no-files-found: ignore
   mac:
+    needs: release
+    if: ${{ !cancelled() && needs.release.outputs.built != 'true' }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
