@@ -58,6 +58,7 @@ struct Runner final : Timer
         const double now = Time::getMillisecondCounterHiRes();
         if (last < 0) last = now;
         const double before = threadSeconds();
+        last = jmax (last, now - 200.0);                       // too slow a build for real time: leave some of the sound out
         while (last < now) { render(); last += 10.0; }
         engineSeconds += threadSeconds() - before;
         if (now < until) return;

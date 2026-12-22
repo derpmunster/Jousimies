@@ -88,6 +88,11 @@ public:
     {
         grab = effectAt (e.position);
         moved = false;
+        if (grab >= 0 && e.mods.isPopupMenu())
+        {
+            const int f = std::exchange (grab, -1);
+            showParameterMenu (*this, *state.getParameter (fx::kFxOnIds[f]));
+        }
         repaint();
     }
 
@@ -268,10 +273,10 @@ public:
         for (int i = fx::EOn; i <= fx::EHiCut; ++i)      sum = sum * 1.3f + state.getParameter (idOf (i))->getValue();
         for (int i = fx::E1On; i < fx::kNumFxParams; ++i) sum = sum * 1.1f + state.getParameter (idOf (i))->getValue();
         for (int b = 0; b < fx::kNumEqBells; ++b)        bells += isOn (kFirstBell + b) ? 1 << b : 0;
-        if (bells != lastBells)                                 // a preset, the host or the mouse has added or removed one
+        if (! dragging && ! isOn (chosen)) choose (nearestOn (chosen));   // a preset or the host has taken it away
+        if (bells != lastBells)
         {
             lastBells = bells;
-            if (! isOn (chosen)) chosen = nearestOn (chosen);
             if (onChosen) onChosen();
         }
         if (moved < 0.05f && std::abs (sum - lastSum) < 1.0e-6f) return;
