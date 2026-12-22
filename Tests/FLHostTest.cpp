@@ -231,6 +231,16 @@ static void shot (HWND w, const std::string& path)   // a 24-bit BMP of the wind
     if (FILE* f = std::fopen (path.c_str(), "wb")) { std::fwrite (&h, 14, 1, f); std::fwrite (&bi.bmiHeader, 40, 1, f); std::fwrite (bits, size, 1, f); std::fclose (f); }
     DeleteDC (mem); DeleteObject (b); ReleaseDC (w, dc);
 }
+static std::string inFrontOf (HWND w, int x, int y)   // another program's window over that place of ours: what it is ("" = none)
+{
+    POINT at { x, y };
+    ClientToScreen (w, &at);
+    const HWND top = WindowFromPoint (at);
+    if (top == w || IsChild (w, top)) return {};
+    char kind[128] = "nothing at all", title[128] = "";
+    if (top != nullptr) { GetClassNameA (top, kind, sizeof kind); GetWindowTextA (GetAncestor (top, GA_ROOT), title, sizeof title); }
+    return std::string (kind) + " \"" + title + "\"";
+}
 #endif
 
 int main (int argc, char** argv)
@@ -536,17 +546,29 @@ int main (int argc, char** argv)
         if (argc > 2 && ok) shot ((HWND) plug->EditorHandle, std::string (argv[2]) + "/fl_window.bmp");
         on (6, 6000); render (40); pump (200); off (6); render (300);   // play while it is open
 
-        // 8b) a right-click on a control asks FL for that parameter's menu (Edit events, Create automation clip ...)
+        // 8b) a right-click on a control asks FL for that parameter's menu (Edit events, Create automation clip ...).
+        // The window finds out what is under the mouse by asking Windows, so whatever another program opens in front of
+        // it takes the click, and on a build machine that can happen at any moment. Ours goes in front first; if
+        // something covers it all the same, it is named here and the row is tried again.
         if (ok)
         {
             const HWND w = (HWND) plug->EditorHandle;
             const int y = (int) (r.bottom * 175 / 880);   // the row of large knobs on the SYNTH page (the window is designed at 1840 x 880)
-            for (int x = (int) (r.right * 400 / 1840); x < (int) (r.right * 1400 / 1840) && menuAsked == 0; x += std::max (4, (int) (r.right / 150)))
+            std::string covered = "?";
+            for (int tries = 0; tries < 3 && menuAsked == 0 && ! covered.empty(); ++tries)
             {
-                PostMessageA (w, WM_MOUSEMOVE, 0, MAKELPARAM (x, y));
-                PostMessageA (w, WM_RBUTTONDOWN, MK_RBUTTON, MAKELPARAM (x, y));
-                PostMessageA (w, WM_RBUTTONUP, 0, MAKELPARAM (x, y));
-                pump (60);
+                covered.clear();
+                for (int x = (int) (r.right * 400 / 1840); x < (int) (r.right * 1400 / 1840) && menuAsked == 0; x += std::max (4, (int) (r.right / 150)))
+                {
+                    SetWindowPos (parent, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                    const std::string other = inFrontOf (w, x, y);
+                    if (! other.empty()) covered = other;
+                    PostMessageA (w, WM_MOUSEMOVE, 0, MAKELPARAM (x, y));
+                    PostMessageA (w, WM_RBUTTONDOWN, MK_RBUTTON, MAKELPARAM (x, y));
+                    PostMessageA (w, WM_RBUTTONUP, 0, MAKELPARAM (x, y));
+                    pump (60);
+                }
+                if (! covered.empty()) std::printf ("      in front of the window: %s (screen %d x %d)\n", covered.c_str(), GetSystemMetrics (SM_CXSCREEN), GetSystemMetrics (SM_CYSCREEN));
             }
             std::printf ("      right-click: FL asked %d times, for parameter %d\n", menuAsked, menuParam);
             check (menuAsked > 0 && menuParam >= 0 && menuParam < plug->Info->NumParams, "a right-click on a knob asks FL for that parameter's menu");
