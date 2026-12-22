@@ -49,6 +49,7 @@
 
 #include "AcousticStrokes.h"
 #include "DspUtils.h"
+#include "Four.h"
 #include <array>
 #include <complex>
 #include <vector>
@@ -193,8 +194,8 @@ public:
         return sum;
     }
 
-    /** Adds n (<= kControlBlock) samples to the desks. (No branches in the loops over a row: whatever a compiler can
-        play for four or eight players in one go, it does.) */
+    /** Adds n (<= kControlBlock) samples to the desks. (No branches in the loops over a row: four players are worked
+        out in one go, see Four.) */
     void render (const Moment& m, float (*desks)[kDesks], int n) noexcept
     {
         if (m.dt != controlDt)
@@ -221,73 +222,87 @@ public:
         const float w        = kTwoPi * std::min (m.corner, 0.4f * sr) / sr, still = std::exp (-w), a0 = 1.0f - still, aBy = w * still;
         const float perRound = m.dt * m.vibSpeed, over = 1.0f / sr, step = 1.0f / (float) n, late = 0.055f * m.human;
         const float apart    = std::min (1.0f, m.human), comb = m.comb;
-        int last = 0;                                    // (who is still to be heard)
+        int last = 0, lead = 0;                          // (who is still to be heard; which player in front the next one goes with)
 
         for (int r = 0; r * kRow < playersNow; ++r)
         {
             auto& q = rows[r];
-            float hz[kRow], from[kRow], wanted[kRow], inc[kRow], inv[kRow], a[kRow], beta[kRow], ampStep[kRow];
+            float hzOf[kRow], levelOf[kRow], wantedOf[kRow];
             for (int i = 0; i < kRow; ++i)
             {
-                const int lead = (r * kRow + i) % m.leaders;
-                hz[i]     = m.hz[lead];
-                from[i]   = m.level != nullptr ? m.level[lead] : 1.0f;
-                wanted[i] = r * kRow + i < count ? 1.0f : 0.0f;
-            }
-            for (int i = 0; i < kRow; ++i)
-            {
-                q.drift1[i] += driftA * (q.to[i] - q.drift1[i]);
-                q.drift2[i] += driftA * (q.drift1[i] - q.drift2[i]);
-                q.level[i]  += driftA * (q.toLevel[i] - q.level[i]);
-                const float since = m.seconds - late * q.entry[i];
-                float v = q.vib[i] + perRound * (m.vibHz + 1.4f * m.vibWidth * q.rate[i] * m.human);
-                v -= (float) (int) v;
-                q.vib[i] = v;
-                // (a sine, near enough: two bows of a parabola, rounded once more)
-                const float t = 2.0f * v - 1.0f, bow = 4.0f * t * (1.0f - std::abs (t)), sine = bow * (0.775f + 0.225f * std::abs (bow));
-                const float in = between (0.0f, (since - q.delay[i]) * (1.0f / 0.35f), 1.0f);
-                const float cents = q.tune[i] * m.human + 5.0f * m.wanders * m.human * q.drift2[i] + sine * in * in * (3.0f - 2.0f * in) * m.vibCents * q.depth[i];
-                const float bent  = cents * 5.7762265e-4f;
-                inc[i] = between (0.0f, hz[i] * over * (1.0f + bent + 0.5f * bent * bent), 0.45f);
-                inv[i] = 1.0f / inc[i];
-                // (in from the moment they set in: within a thousandth of a second, so that nobody has to ask)
-                q.onset[i]   += onsetA * (between (0.0f, since * 1000.0f, 1.0f) - q.onset[i]);
-                q.present[i]  = wanted[i] + stays * (q.present[i] - wanted[i]);
-                // a stroke opens from dark, and no two bows press alike
-                a[i]    = between (0.25f * a0, a0 + aBy * (0.16f * q.firm[i] * apart - 0.5f * (1.0f - q.onset[i])), 1.0f);
-                beta[i] = m.beta * (1.0f + 0.2f * q.firm[i] * apart);
-                const float target = q.onset[i] * q.present[i] * from[i] * m.loud * (1.0f + apart * q.own[i]) * (1.0f + 0.12f * apart * q.level[i]);
-                ampStep[i] = (target - q.amp[i]) * step;
+                hzOf[i]     = m.hz[lead];
+                levelOf[i]  = m.level != nullptr ? m.level[lead] : 1.0f;
+                wantedOf[i] = r * kRow + i < count ? 1.0f : 0.0f;
+                if (++lead >= m.leaders) lead = 0;
             }
 
-            float place[kRow], z1[kRow], z2[kRow], amps[kRow];
-            for (int i = 0; i < kRow; ++i) { place[i] = q.phase[i]; z1[i] = q.lp1[i]; z2[i] = q.lp2[i]; amps[i] = q.amp[i]; }
+            // What stays as it is for this block, and what moves: four players and four more.
+            constexpr int kHalves = kRow / Four::kSize;
+            Four inc[kHalves], inv[kHalves], a[kHalves], beta[kHalves], ampStep[kHalves];
+            Four place[kHalves], z1[kHalves], z2[kHalves], amps[kHalves];
+            for (int h = 0; h < kHalves; ++h)
+            {
+                const int  i  = h * Four::kSize;
+                const auto of = [i] (const float* row) noexcept { return Four::from (row + i); };
+                const Four drift1 = of (q.drift1) + driftA * (of (q.to) - of (q.drift1)), drift2 = of (q.drift2) + driftA * (drift1 - of (q.drift2));
+                const Four louder = of (q.level) + driftA * (of (q.toLevel) - of (q.level)), firm = of (q.firm), since = m.seconds - late * of (q.entry);
+                drift1.to (q.drift1 + i);
+                drift2.to (q.drift2 + i);
+                louder.to (q.level + i);
+                Four v = of (q.vib) + perRound * (m.vibHz + 1.4f * m.vibWidth * of (q.rate) * m.human);
+                v = v - whole (v);
+                v.to (q.vib + i);
+                // (a sine, near enough: two bows of a parabola, rounded once more)
+                const Four t = 2.0f * v - 1.0f, bow = 4.0f * t * (1.0f - abs (t)), sine = bow * (0.775f + 0.225f * abs (bow));
+                const Four in = between (0.0f, (since - of (q.delay)) * (1.0f / 0.35f), 1.0f);
+                const Four cents = of (q.tune) * m.human + 5.0f * m.wanders * m.human * drift2 + sine * in * in * (3.0f - 2.0f * in) * m.vibCents * of (q.depth);
+                const Four bent  = cents * 5.7762265e-4f;
+                inc[h] = between (0.0f, of (hzOf) * over * (1.0f + bent + 0.5f * bent * bent), 0.45f);
+                inv[h] = 1.0f / inc[h];
+                // (in from the moment they set in: within a thousandth of a second, so that nobody has to ask)
+                const Four onset = of (q.onset) + onsetA * (between (0.0f, since * 1000.0f, 1.0f) - of (q.onset)), wanted = of (wantedOf);
+                const Four present = wanted + stays * (of (q.present) - wanted);
+                onset.to (q.onset + i);
+                present.to (q.present + i);
+                // a stroke opens from dark, and no two bows press alike
+                a[h]    = between (0.25f * a0, a0 + aBy * (0.16f * firm * apart - 0.5f * (1.0f - onset)), 1.0f);
+                beta[h] = m.beta * (1.0f + 0.2f * firm * apart);
+                const Four target = onset * present * of (levelOf) * m.loud * (1.0f + apart * of (q.own)) * (1.0f + 0.12f * apart * louder);
+                ampStep[h] = (target - of (q.amp)) * step;
+                place[h] = of (q.phase); z1[h] = of (q.lp1); z2[h] = of (q.lp2); amps[h] = of (q.amp);
+            }
+
+            static_assert (kHalves == 2 && kDesks == Four::kSize);
             for (int j = 0; j < n; ++j)
             {
-                float out[kRow];
-                for (int i = 0; i < kRow; ++i)
+                Four out[kHalves];
+                for (int h = 0; h < kHalves; ++h)
                 {
                     // The string's pull on the bridge, less its copy shifted by the bow's place (as in
                     // AcousticNote): two sawtooths, their corners rounded off against aliases.
-                    float t = place[i] + inc[i];
-                    t -= (float) (int) t;
-                    place[i] = t;
-                    float u = t + beta[i];
-                    u -= (float) (int) u;
-                    const float b0 = over0 (1.0f - t * inv[i]), b1 = over0 (1.0f - (1.0f - t) * inv[i]), b2 = over0 (1.0f - u * inv[i]), b3 = over0 (1.0f - (1.0f - u) * inv[i]);
+                    Four t = place[h] + inc[h];
+                    t = t - whole (t);
+                    place[h] = t;
+                    Four u = t + beta[h];
+                    u = u - whole (u);
+                    const Four b0 = over0 (1.0f - t * inv[h]), b1 = over0 (1.0f - (1.0f - t) * inv[h]), b2 = over0 (1.0f - u * inv[h]), b3 = over0 (1.0f - (1.0f - u) * inv[h]);
                     // (twice what is over nothing: hence the quarters)
-                    const float y = 2.0f * t - 1.0f + 0.25f * (b0 * b0 - b1 * b1) - comb * (2.0f * u - 1.0f + 0.25f * (b2 * b2 - b3 * b3));
-                    z1[i]   += a[i] * (y - z1[i]);
-                    z2[i]   += a[i] * (z1[i] - z2[i]);
-                    amps[i] += ampStep[i];
-                    out[i]   = z2[i] * amps[i];
+                    const Four y = 2.0f * t - 1.0f + 0.25f * (b0 * b0 - b1 * b1) - comb * (2.0f * u - 1.0f + 0.25f * (b2 * b2 - b3 * b3));
+                    z1[h]   = z1[h] + a[h] * (y - z1[h]);
+                    z2[h]   = z2[h] + a[h] * (z1[h] - z2[h]);
+                    amps[h] = amps[h] + ampStep[h];
+                    out[h]  = z2[h] * amps[h];
                 }
-                for (int d = 0; d < kDesks; ++d) desks[j][d] += out[d] + out[d + kDesks];
+                (Four::from (desks[j]) + (out[0] + out[1])).to (desks[j]);
+            }
+            for (int h = 0; h < kHalves; ++h)
+            {
+                const int i = h * Four::kSize;
+                place[h].to (q.phase + i); z1[h].to (q.lp1 + i); z2[h].to (q.lp2 + i); amps[h].to (q.amp + i);
             }
             for (int i = 0; i < kRow; ++i)
             {
-                q.phase[i] = place[i]; q.lp1[i] = z1[i]; q.lp2[i] = z2[i]; q.amp[i] = amps[i];
-                if (wanted[i] == 0.0f && q.present[i] < 1.0e-3f) q.present[i] = q.amp[i] = 0.0f;
+                if (wantedOf[i] == 0.0f && q.present[i] < 1.0e-3f) q.present[i] = q.amp[i] = 0.0f;
                 if (q.present[i] > 0.0f) last = r * kRow + i + 1;
             }
         }
@@ -296,12 +311,12 @@ public:
 
 private:
     /** Twice x, or nothing where x is under nothing. */
-    static float over0 (float x) noexcept { return x + std::abs (x); }
+    static Four over0 (Four x) noexcept { return x + abs (x); }
     /** x, but no less than low and no more than high. */
-    static float between (float low, float x, float high) noexcept
+    static Four between (Four low, Four x, Four high) noexcept
     {
-        const float y = 0.5f * (x + low + std::abs (x - low));
-        return 0.5f * (y + high - std::abs (y - high));
+        const Four y = 0.5f * (x + low + abs (x - low));
+        return 0.5f * (y + high - abs (y - high));
     }
 
     /** Eight players. */
@@ -444,12 +459,8 @@ public:
                 if (std::abs (p.soft) < 1.0e-15f) p.soft = 0.0f;
                 intoRing (p.near.data(), mask, at, y, n);
                 intoRing (p.far.data(),  mask, at, dull, n);
-                for (int side = 0; side < 2; ++side)
-                {
-                    float* out = side == 0 ? l : r;
-                    add (p.near.data(), at - p.ear[side].delay[0], p.ear[side].gain[0], out, n);
-                    for (int i = 1; i < kPaths; ++i) add (p.far.data(), at - p.ear[side].delay[i], p.ear[side].gain[i], out, n);
-                }
+                hear (p, p.ear[0], l, n);
+                hear (p, p.ear[1], r, n);
             }
         }
         at += (size_t) n;
@@ -616,24 +627,25 @@ private:
                 const float v3 = in[j] - z2, v1 = a1 * z1 + a2 * v3, v2 = z2 + a2 * z1 + a3 * v3;
                 z1 = 2.0f * v1 - z1;
                 z2 = 2.0f * v2 - z2;
-                const float pull = in[j] - kSqrt2 * v1 - v2;             // (nothing under the air resonance)
-                float sum[kRow] = {};
+                const Four pull = in[j] - kSqrt2 * v1 - v2;              // (nothing under the air resonance)
+                Four sum[kRow / Four::kSize] = { 0.0f, 0.0f };
                 for (int row = 0; row < kModes; row += kRow)
-                    for (int k = 0; k < kRow; ++k)
+                    for (int h = 0; h < kRow / Four::kSize; ++h)
                     {
-                        const int i = row + k;
-                        const float to = turnC[i] * x[i] - turnS[i] * y[i] + gain[i] * pull;
-                        y[i] = turnS[i] * x[i] + turnC[i] * y[i];
-                        x[i] = to;
-                        sum[k] += to;
+                        const int  i = row + h * Four::kSize;
+                        const Four c = Four::from (turnC + i), s = Four::from (turnS + i), was = Four::from (x + i), across = Four::from (y + i);
+                        const Four now = c * was - s * across + Four::from (gain + i) * pull;
+                        (s * was + c * across).to (y + i);
+                        now.to (x + i);
+                        sum[h] = sum[h] + now;
                     }
-                out[j] = (sum[0] + sum[1] + sum[2] + sum[3]) + (sum[4] + sum[5] + sum[6] + sum[7]);
+                out[j] = sum[0].sum() + sum[1].sum();
             }
             // (a box that rings out must end at nothing: numbers too small to hear cost a lot to add up)
-            for (int i = 0; i < kModes; ++i)
+            for (int i = 0; i < kModes; i += Four::kSize)
             {
-                if (std::abs (x[i]) < 1.0e-15f) x[i] = 0.0f;
-                if (std::abs (y[i]) < 1.0e-15f) y[i] = 0.0f;
+                unlessUnder (1.0e-15f, Four::from (x + i)).to (x + i);
+                unlessUnder (1.0e-15f, Four::from (y + i)).to (y + i);
             }
             if (std::abs (z1) < 1.0e-15f) z1 = 0.0f;
             if (std::abs (z2) < 1.0e-15f) z2 = 0.0f;
@@ -718,11 +730,30 @@ private:
         }
     }
 
-    void add (const float* ring, size_t from, float gain, float* out, int n) const noexcept
+    /** Adds to out what one ear gets of the n samples that a desk has just played: straight from there, and by every
+        wall. */
+    void hear (const Place& p, const Ear& ear, float* out, int n) const noexcept
     {
-        from &= mask;
-        if (from + (size_t) n <= mask + 1) { const float* x = ring + from; for (int j = 0; j < n; ++j) out[j] += gain * x[j]; return; }
-        for (int j = 0; j < n; ++j) out[j] += gain * ring[(from + (size_t) j) & mask];
+        const float* x[kPaths];
+        float seam[kPaths][kControlBlock];                      // (where a line comes round in the middle of a block)
+        for (int i = 0; i < kPaths; ++i)
+        {
+            const float* ring = i == 0 ? p.near.data() : p.far.data();
+            const size_t from = (at - ear.delay[i]) & mask;
+            x[i] = ring + from;
+            if (from + (size_t) kControlBlock <= mask + 1) continue;
+            for (int j = 0; j < n; ++j) seam[i][j] = ring[(from + (size_t) j) & mask];
+            x[i] = seam[i];
+        }
+        int j = 0;
+        for (; j + Four::kSize <= n; j += Four::kSize)
+        {
+            Four sum = Four::from (out + j);
+            for (int i = 0; i < kPaths; ++i) sum = sum + ear.gain[i] * Four::from (x[i] + j);
+            sum.to (out + j);
+        }
+        for (; j < n; ++j)
+            for (int i = 0; i < kPaths; ++i) out[j] += ear.gain[i] * x[i][j];
     }
 
     void clearFamily (int f) noexcept

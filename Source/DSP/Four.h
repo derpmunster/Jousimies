@@ -1,0 +1,99 @@
+/*
+  ==============================================================================
+    Jousimies - Four.h
+
+    Four numbers at once.
+
+    Most loops of the engine are left to the compiler, which works out several
+    voices or resonances in one go wherever it can. Not every compiler can do it
+    everywhere: the players behind a section and their stage took half as much
+    time again on Windows as on Linux, and twice as much as on a Mac. Loops as
+    busy as those are written with Four instead, and are equally fast everywhere.
+
+    It counts exactly like four floats one after the other. A loop that is written
+    with it gives the same samples as before as long as every sum is made in the
+    same order.
+  ==============================================================================
+*/
+#pragma once
+
+#if defined (__SSE2__) || defined (_M_X64) || (defined (_M_IX86_FP) && _M_IX86_FP >= 2)
+ #define JOUSIMIES_FOUR_SSE 1
+ #include <emmintrin.h>
+#elif defined (__aarch64__) || defined (_M_ARM64)
+ #define JOUSIMIES_FOUR_NEON 1
+ #include <arm_neon.h>
+#else
+ #include <cmath>
+#endif
+
+namespace jousimies::dsp
+{
+
+struct Four
+{
+    static constexpr int kSize = 4;
+
+   #if JOUSIMIES_FOUR_SSE
+    __m128 v;
+    Four() noexcept = default;
+    Four (__m128 x) noexcept : v (x) {}
+    Four (float x) noexcept : v (_mm_set1_ps (x)) {}
+    static Four from (const float* p) noexcept { return _mm_loadu_ps (p); }
+    void to (float* p) const noexcept          { _mm_storeu_ps (p, v); }
+    friend Four operator+ (Four a, Four b) noexcept { return _mm_add_ps (a.v, b.v); }
+    friend Four operator- (Four a, Four b) noexcept { return _mm_sub_ps (a.v, b.v); }
+    friend Four operator* (Four a, Four b) noexcept { return _mm_mul_ps (a.v, b.v); }
+    friend Four operator/ (Four a, Four b) noexcept { return _mm_div_ps (a.v, b.v); }
+    /** Without its sign. */
+    friend Four abs (Four a) noexcept { return _mm_andnot_ps (_mm_set1_ps (-0.0f), a.v); }
+    /** Without what comes after the point, as (float) (int) x does it. */
+    friend Four whole (Four a) noexcept { return _mm_cvtepi32_ps (_mm_cvttps_epi32 (a.v)); }
+    /** Nothing in the place of those that are smaller than that, whatever their sign. */
+    friend Four unlessUnder (Four least, Four a) noexcept { return _mm_and_ps (a.v, _mm_cmpnlt_ps (abs (a).v, least.v)); }
+
+   #elif JOUSIMIES_FOUR_NEON
+    float32x4_t v;
+    Four() noexcept = default;
+    Four (float32x4_t x) noexcept : v (x) {}
+    Four (float x) noexcept : v (vdupq_n_f32 (x)) {}
+    static Four from (const float* p) noexcept { return vld1q_f32 (p); }
+    void to (float* p) const noexcept          { vst1q_f32 (p, v); }
+    friend Four operator+ (Four a, Four b) noexcept { return vaddq_f32 (a.v, b.v); }
+    friend Four operator- (Four a, Four b) noexcept { return vsubq_f32 (a.v, b.v); }
+    friend Four operator* (Four a, Four b) noexcept { return vmulq_f32 (a.v, b.v); }
+    friend Four operator/ (Four a, Four b) noexcept { return vdivq_f32 (a.v, b.v); }
+    friend Four abs (Four a) noexcept   { return vabsq_f32 (a.v); }
+    friend Four whole (Four a) noexcept { return vcvtq_f32_s32 (vcvtq_s32_f32 (a.v)); }
+    friend Four unlessUnder (Four least, Four a) noexcept { return vbslq_f32 (vcltq_f32 (vabsq_f32 (a.v), least.v), vdupq_n_f32 (0.0f), a.v); }
+
+   #else
+    float v[4];
+    Four() noexcept = default;
+    Four (float x) noexcept : v { x, x, x, x } {}
+    Four (float a, float b, float c, float d) noexcept : v { a, b, c, d } {}
+    static Four from (const float* p) noexcept { return { p[0], p[1], p[2], p[3] }; }
+    void to (float* p) const noexcept          { for (int i = 0; i < 4; ++i) p[i] = v[i]; }
+    friend Four operator+ (Four a, Four b) noexcept { return { a.v[0] + b.v[0], a.v[1] + b.v[1], a.v[2] + b.v[2], a.v[3] + b.v[3] }; }
+    friend Four operator- (Four a, Four b) noexcept { return { a.v[0] - b.v[0], a.v[1] - b.v[1], a.v[2] - b.v[2], a.v[3] - b.v[3] }; }
+    friend Four operator* (Four a, Four b) noexcept { return { a.v[0] * b.v[0], a.v[1] * b.v[1], a.v[2] * b.v[2], a.v[3] * b.v[3] }; }
+    friend Four operator/ (Four a, Four b) noexcept { return { a.v[0] / b.v[0], a.v[1] / b.v[1], a.v[2] / b.v[2], a.v[3] / b.v[3] }; }
+    friend Four abs (Four a) noexcept   { return { std::abs (a.v[0]), std::abs (a.v[1]), std::abs (a.v[2]), std::abs (a.v[3]) }; }
+    friend Four whole (Four a) noexcept { return { (float) (int) a.v[0], (float) (int) a.v[1], (float) (int) a.v[2], (float) (int) a.v[3] }; }
+    friend Four unlessUnder (Four least, Four a) noexcept
+    {
+        for (int i = 0; i < 4; ++i) if (std::abs (a.v[i]) < least.v[i]) a.v[i] = 0.0f;
+        return a;
+    }
+   #endif
+
+    /** The four of them added up, from the first to the last. */
+    float sum() const noexcept
+    {
+        float x[4];
+        to (x);
+        return x[0] + x[1] + x[2] + x[3];
+    }
+};
+
+} // namespace jousimies::dsp

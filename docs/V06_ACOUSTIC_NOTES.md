@@ -254,7 +254,9 @@ Some figures, all measured at 48 kHz on the final code:
   has to be kept ringing. Eco is 5 to 8 % cheaper than Normal, High about 14 % dearer. With more than
   twelve notes sounding, those that have faded by 12 dB make do with two players.
 - A row of eight players behind costs less than one of those in front. Eight held notes with a section
-  of 8 on the stage cost 2.3 to 3.0 times the string machine, with 16 up to 3.9 times. Eco has one row at most.
+  of 8 on the stage cost up to three times the string machine, with 16 up to about four times. Eco has one row
+  at most. The loops of the section and its stage work out four numbers at a time (`Source/DSP/Four.h`): left to
+  the compiler, they took half as much time again on Windows.
 - Section and Stage: violins, violas and cellos stay within 2 dB of their level with 4, 8 or 16 more players,
   basses within 2.5. Where two notes of a soloist meet, the level moves by -7 to +1 dB, and a tenth of a
   second later the first one is 29 dB down.

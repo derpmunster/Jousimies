@@ -2105,6 +2105,7 @@ public:
         // The desks: what they play in this block, all of the note's level in it. A desk in front has the
         // hiss of its bows too; one player alone sits at the first two desks as a soloist (in the middle), or
         // in the chair of a quartet.
+        static_assert (SectionBus::kDesks == Four::kSize);
         float seats[kControlBlock][SectionBus::kDesks];
         float deskOf[kMaxPlayers][SectionBus::kDesks], hissOf[2][SectionBus::kDesks];
         float closeNow = 1.0f, closeStep = 0.0f, farNow = 0.0f, farStep = 0.0f;
@@ -2142,6 +2143,7 @@ public:
         for (int k = 0; k < n; ++k)
         {
             float left = 0.0f, right = 0.0f;
+            Four  seat = 0.0f;
             for (int i = 0; i < run; ++i)
             {
                 auto& s = players[(size_t) i];
@@ -2177,7 +2179,7 @@ public:
                 const float v = s.lp2 * s.amp;
                 left  += v * s.panL;
                 right += v * s.panR;
-                if (staged) for (int d = 0; d < SectionBus::kDesks; ++d) seats[k][d] += v * deskOf[i][d];
+                if (staged) seat = seat + v * Four::from (deskOf[i]);
             }
 
             if (hissing)
@@ -2188,7 +2190,7 @@ public:
                 const float nr = noiseBand[1].process (rng.nextBipolar());
                 left  += nl * noiseNow[0];
                 right += nr * noiseNow[1];
-                if (staged) for (int d = 0; d < SectionBus::kDesks; ++d) seats[k][d] += nl * noiseNow[0] * hissOf[0][d] + nr * noiseNow[1] * hissOf[1][d];
+                if (staged) seat = seat + (nl * noiseNow[0] * Four::from (hissOf[0]) + nr * noiseNow[1] * Four::from (hissOf[1]));
             }
 
             lev += levStep;  normNow += normStep;  glNow += glStep;  grNow += grStep;  waNow += waStep;  wbNow += wbStep;
@@ -2197,7 +2199,7 @@ public:
             {
                 closeNow += closeStep;
                 farNow   += farStep;
-                for (int d = 0; d < SectionBus::kDesks; ++d) seats[k][d] *= g * farNow;
+                (seat * (g * farNow)).to (seats[k]);
                 g *= closeNow;
             }
             float outL = left * g * glNow + 1.0e-18f, outR = right * g * grNow + 1.0e-18f;
@@ -2263,11 +2265,13 @@ public:
                     auto* out = desks.x[lower + which];
                     const float step = (to - now) / (float) n;
                     float w = now, gl = glNow - glStep * (float) n, gr = grNow - grStep * (float) n;
+                    float sits[2][SectionBus::kDesks];                       // (1 for the desks on the left, 1 for those on the right)
+                    for (int d = 0; d < SectionBus::kDesks; ++d) { const bool left = SectionStage::kSide[d] < 0.0f; sits[0][d] = left ? 1.0f : 0.0f; sits[1][d] = left ? 0.0f : 1.0f; }
+                    const Four onLeft = Four::from (sits[0]), onRight = Four::from (sits[1]);
                     for (int k = 0; k < n; ++k)
                     {
                         w += step; gl += glStep; gr += grStep;
-                        const float side[2] = { w * gl, w * gr };
-                        for (int d = 0; d < SectionBus::kDesks; ++d) out[k][d] += seats[k][d] * side[SectionStage::kSide[d] < 0.0f ? 0 : 1];
+                        (Four::from (out[k]) + Four::from (seats[k]) * (w * gl * onLeft + w * gr * onRight)).to (out[k]);
                     }
                 }
                 now = to;

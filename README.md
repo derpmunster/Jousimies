@@ -47,6 +47,7 @@ XY pad: X = Ensemble <-> Granular, Y = Strings <-> Choir.
 ```
 Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
   DspUtils.h         helpers: PolyBLEP, smoothers, biquad, PRNG
+  Four.h             four numbers at once (SSE, NEON or plain), for the busiest loops
   AnalogDrift.h      per-voice Ornstein-Uhlenbeck random walk
   Envelope.h         analog-style exponential ADSR
   LadderFilter.h     4-pole zero-delay-feedback ladder
