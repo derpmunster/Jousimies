@@ -71,55 +71,58 @@ struct ChoirBus
 /** The five formants of a vowel, and how wide they are. */
 struct ChoirThroat { float hz[5], bw[5]; };
 
-/** Four kinds of voices, ten vowels each. */
+/** Four kinds of voices, ten vowels each. A, E, I, O and U are where recorded singers have them: the middle of twenty
+    soloists and of the sixteen singers of a choir, found by fitting this very voice to the level of every overtone of
+    some two thousand sung notes (the recordings themselves are nowhere in here). The other vowels lie between those
+    five as they do in speech. */
 inline constexpr ChoirThroat kChoirThroats[ChoirBus::kParts][kNumVowels] = {
     {   // basses
-        { { 600, 1040, 2250, 2450, 2750 }, { 60, 70, 110, 120, 130 } },    // A
-        { { 400, 1620, 2400, 2800, 3100 }, { 40, 80, 100, 120, 120 } },    // E
-        { { 250, 1750, 2600, 3050, 3340 }, { 60, 90, 100, 120, 120 } },    // I
-        { { 400,  750, 2400, 2600, 2900 }, { 40, 80, 100, 120, 120 } },    // O
-        { { 350,  600, 2400, 2675, 2950 }, { 40, 80, 100, 120, 120 } },    // U
-        { { 620, 1640, 2250, 2900, 3300 }, { 70, 90, 110, 130, 140 } },    // AE
-        { { 390, 1380, 2100, 2850, 3200 }, { 50, 80, 100, 120, 120 } },    // OE
-        { { 270, 1580, 2000, 2800, 3150 }, { 40, 80, 100, 120, 120 } },    // Y
-        { { 470, 1280, 1600, 2850, 3200 }, { 60, 80,  90, 120, 120 } },    // ER
-        { { 250, 1050, 2150, 2650, 3050 }, { 50, 100, 120, 130, 140 } },   // MM (hum)
+        { {  550, 1040, 2575, 3050, 3465 }, { 215, 345, 150, 180, 150 } },    // A
+        { {  395, 1815, 2635, 3215, 3635 }, { 130, 235, 220, 260, 195 } },    // E
+        { {  270, 1895, 2670, 3215, 3625 }, { 115, 245, 175, 195, 180 } },    // I
+        { {  380,  790, 2520, 2935, 3310 }, { 195, 310, 150, 180, 150 } },    // O
+        { {  315,  685, 2400, 2825, 3185 }, { 225, 345, 150, 165, 155 } },    // U
+        { {  540, 1470, 2480, 3055, 3480 }, { 170, 190, 200, 220, 210 } },    // AE
+        { {  355, 1350, 2155, 2980, 3450 }, { 130, 175, 190, 220, 210 } },    // OE
+        { {  245, 1580, 2060, 2930, 3425 }, { 105, 205, 180, 210, 210 } },    // Y
+        { {  415, 1180, 1625, 2950, 3425 }, { 140, 155, 180, 220, 210 } },    // ER
+        { {  250, 1050, 2400, 2900, 3300 }, {  90, 200, 220, 230, 230 } },    // MM: the mouth behind shut lips
     },
     {   // tenors
-        { { 650, 1080, 2650, 2900, 3250 }, { 80, 90, 120, 130, 140 } },
-        { { 400, 1700, 2600, 3200, 3580 }, { 70, 80, 100, 120, 120 } },
-        { { 290, 1870, 2800, 3250, 3540 }, { 40, 90, 100, 120, 120 } },
-        { { 400,  800, 2600, 2800, 3000 }, { 40, 80, 100, 120, 120 } },
-        { { 350,  600, 2700, 2900, 3300 }, { 40, 60, 100, 120, 120 } },
-        { { 660, 1720, 2410, 3300, 3750 }, { 70, 90, 110, 130, 140 } },
-        { { 400, 1450, 2250, 3200, 3600 }, { 50, 80, 100, 120, 120 } },
-        { { 280, 1650, 2100, 3100, 3500 }, { 40, 80, 100, 120, 120 } },
-        { { 490, 1350, 1690, 3200, 3600 }, { 60, 80,  90, 120, 120 } },
-        { { 250, 1100, 2300, 2900, 3400 }, { 50, 100, 120, 130, 140 } },
+        { {  650, 1090, 2815, 3230, 3645 }, { 225, 235, 150, 170, 170 } },
+        { {  430, 1895, 2785, 3370, 4020 }, { 155, 245, 230, 255, 195 } },
+        { {  265, 2050, 2805, 3320, 3795 }, { 105, 265, 205, 185, 190 } },
+        { {  405,  875, 2705, 3190, 3595 }, { 265, 250, 165, 190, 155 } },
+        { {  340,  700, 2625, 3070, 3465 }, { 280, 340, 150, 170, 175 } },
+        { {  610, 1555, 2625, 3240, 3690 }, { 170, 200, 200, 220, 210 } },
+        { {  400, 1430, 2285, 3160, 3660 }, { 130, 185, 190, 220, 210 } },
+        { {  275, 1675, 2185, 3110, 3630 }, { 105, 220, 180, 210, 210 } },
+        { {  470, 1250, 1725, 3130, 3630 }, { 140, 165, 180, 220, 210 } },
+        { {  260, 1100, 2550, 3100, 3500 }, {  90, 200, 220, 230, 230 } },
     },
     {   // altos
-        { { 800, 1150, 2800, 3500, 4950 }, { 80, 90, 120, 130, 140 } },
-        { { 400, 1600, 2700, 3300, 4950 }, { 60, 80, 120, 150, 200 } },
-        { { 350, 1700, 2700, 3700, 4950 }, { 50, 100, 120, 150, 200 } },
-        { { 450,  800, 2830, 3500, 4950 }, { 70, 80, 100, 130, 135 } },
-        { { 325,  700, 2530, 3500, 4950 }, { 50, 60, 170, 180, 200 } },
-        { { 860, 2050, 2850, 3900, 4950 }, { 80, 100, 120, 150, 200 } },
-        { { 450, 1650, 2600, 3600, 4950 }, { 60, 90, 120, 150, 200 } },
-        { { 300, 1900, 2500, 3600, 4950 }, { 50, 90, 120, 150, 200 } },
-        { { 500, 1640, 1960, 3500, 4950 }, { 60, 90, 100, 150, 200 } },
-        { { 280, 1200, 2500, 3500, 4950 }, { 50, 100, 130, 150, 200 } },
+        { {  670, 1150, 3055, 3580, 4040 }, { 240, 195, 155, 180, 175 } },
+        { {  395, 1880, 2960, 3650, 4185 }, { 115, 245, 230, 215, 190 } },
+        { {  270, 2200, 3070, 3795, 4280 }, { 190, 285, 215, 190, 245 } },
+        { {  385,  835, 3075, 3665, 4130 }, { 110, 135, 180, 165, 195 } },
+        { {  330,  720, 2920, 3635, 4100 }, {  90, 135, 195, 170, 180 } },
+        { {  600, 1620, 2875, 3545, 4040 }, { 170, 210, 200, 220, 210 } },
+        { {  390, 1485, 2505, 3460, 4005 }, { 130, 195, 190, 220, 210 } },
+        { {  270, 1740, 2395, 3405, 3975 }, { 105, 225, 180, 210, 210 } },
+        { {  460, 1300, 1890, 3425, 3975 }, { 140, 170, 180, 220, 210 } },
+        { {  280, 1200, 2800, 3500, 4000 }, {  90, 200, 220, 230, 230 } },
     },
     {   // sopranos
-        { { 800, 1150, 2900, 3900, 4950 }, { 80, 90, 120, 130, 140 } },
-        { { 350, 2000, 2800, 3600, 4950 }, { 60, 100, 120, 150, 200 } },
-        { { 270, 2140, 2950, 3900, 4950 }, { 60, 90, 100, 120, 120 } },
-        { { 450,  800, 2830, 3800, 4950 }, { 40, 80, 100, 120, 120 } },
-        { { 325,  700, 2700, 3800, 4950 }, { 50, 60, 170, 180, 200 } },
-        { { 900, 2150, 2950, 4000, 4950 }, { 80, 100, 120, 150, 200 } },
-        { { 470, 1720, 2700, 3800, 4950 }, { 60, 90, 120, 150, 200 } },
-        { { 310, 2000, 2650, 3800, 4950 }, { 50, 90, 120, 150, 200 } },
-        { { 530, 1720, 2100, 3700, 4950 }, { 60, 90, 100, 150, 200 } },
-        { { 290, 1250, 2600, 3700, 4950 }, { 50, 100, 130, 150, 200 } },
+        { {  735, 1295, 3190, 3970, 4480 }, { 245, 170, 180, 165, 175 } },
+        { {  405, 2030, 3005, 3825, 4340 }, { 115, 265, 235, 190, 195 } },
+        { {  295, 2375, 3295, 4090, 4615 }, { 115, 310, 260, 170, 245 } },
+        { {  480, 1000, 3230, 3830, 4320 }, { 210, 130, 185, 160, 180 } },
+        { {  360,  790, 3195, 3980, 4490 }, { 100, 135, 195, 170, 180 } },
+        { {  640, 1770, 3065, 3780, 4305 }, { 180, 230, 200, 220, 210 } },
+        { {  420, 1625, 2670, 3685, 4270 }, { 130, 210, 190, 220, 210 } },
+        { {  290, 1905, 2550, 3630, 4235 }, { 105, 250, 180, 210, 210 } },
+        { {  490, 1425, 2015, 3650, 4235 }, { 140, 185, 180, 220, 210 } },
+        { {  290, 1250, 2950, 3700, 4300 }, {  90, 200, 220, 230, 230 } },
     },
 };
 
@@ -197,7 +200,7 @@ public:
                 q.depth[i] = dice.nextUnipolar();
                 q.delay[i] = dice.nextUnipolar();
                 q.entry[i] = r == 0 && i == 0 ? 0.0f : dice.nextUnipolar();      // (somebody is always on time)
-                q.scoop[i] = dice.nextBipolar();
+                q.scoop[i] = 0.25f + 0.75f * dice.nextBipolar();              // (more often from below)
                 q.own[i]   = dice.nextBipolar();
                 q.open[i]  = dice.nextBipolar();
                 q.swing[i] = dice.nextBipolar();
@@ -287,9 +290,9 @@ public:
 
         // ---- The folds (see VoicesNote for what each of these is) ------------------------------
         const float lowNote = clampf ((60.0f - pitchSlow) * 0.02f, 0.0f, 0.6f);
-        const float tiltHz  = std::max (1.6f * f0, 600.0f * std::exp2 (effort * 3.4f) * (1.0f - 1.35f * lowNote));
-        const float roundHz = tiltHz * (1.6f + 3.0f * effort * effort);
-        const float shelf   = 0.8f + 3.2f * effort;
+        const float tiltHz  = std::max (1.6f * f0, kSoftHz * std::exp2 (effort * kLouder) * (1.0f - 0.7f * lowNote));
+        const float roundHz = tiltHz * 3.0f;
+        const float shelf   = 1.0f + 3.0f * effort;
         Moment m;
         m.p = &p;            m.con = &con;       m.strength = strength;  m.tongue = tongue;
         m.dt = dt;           m.f0 = f0;          m.effort = effort;      m.loose = loose;
@@ -309,7 +312,7 @@ public:
         // ---- How loud everybody is: more people do not make the note louder ---------------------
         const float wantedCrowd = (float) front + kBehind * kBehind * (float) behind;
         crowd = first && crowd <= 0.0f ? wantedCrowd : crowd + (wantedCrowd - crowd) * comes;
-        m.norm = VoicesNote::kLevel / std::sqrt (std::max (1.0f, crowd)) * std::pow (std::max (40.0f, f0) * (1.0f / 220.0f), -0.45f);
+        m.norm = kLevel / std::sqrt (std::max (1.0f, crowd)) * std::pow (std::max (40.0f, f0) * (1.0f / 220.0f), -0.45f);
         const float pace = first && ! joined ? 1.0f : gains;
         left  += (gainL - left) * pace;
         right += (gainR - right) * pace;
@@ -394,19 +397,20 @@ public:
             Folds g;
             g.inc  = inc;
             g.inv  = 1.0f / inc;
-            g.open = between (0.4f, 0.78f - 0.36f * effort + 0.1f * woman + 0.04f * of (q.open) + 0.14f * gather + 0.12f * letGo + 0.4f * lowNote, 0.94f);
+            g.open = between (0.4f, 0.8f - 0.26f * effort + 0.07f * woman + 0.04f * of (q.open) + 0.14f * gather + 0.12f * letGo + 0.2f * lowNote, 0.94f);
             g.over = 1.0f / g.open;
-            g.tilt = between (0.001f, m.tilt * (1.0f + 0.18f * moved + 0.1f * loud) * (1.0f - 0.45f * gather) * (1.0f - 0.4f * letGo), 0.99f);
+            g.tilt = between (0.001f, m.tilt * (1.0f + 0.25f * woman) * (1.0f + 0.18f * moved + 0.5f * loud) * (1.0f - 0.45f * gather) * (1.0f - 0.4f * letGo) * (1.0f - 0.3f * of (q.shut)), 0.99f);
+            g.shelf = (m.shelf + kWomanShelf * woman) * (1.0f - 0.6f * of (q.shut)) * (1.0f + 0.35f * std::min (1.0f, loose) * loud);
 
             const Four present = of (q.present) + (Four::from (wanted) - of (q.present)) * (joins && ! joined ? 1.0f : comes);
             present.to (q.present);
             // (one after the other: some let go a little sooner, some later)
             const Four levelNow = falls < 0.0f ? releasedAt * exp2Of (falls * (1.0f + 0.35f * std::min (1.5f, loose) * of (q.lets))) : Four (level);
-            const Four base = levelNow * present * evenly * (m.norm * m.trimNow) * exp2Of (0.25f * of (q.own)) * (1.0f + 0.12f * mouthOpen);
-            const Four voiced = base * onset * of (q.voice) * of (q.mouth) * (1.0f + 0.07f * moved) * (1.0f + 0.22f * loud);
+            const Four base = levelNow * present * evenly * (m.norm * m.trimNow) * exp2Of (0.5f * of (q.own)) * (1.0f + 0.12f * mouthOpen);
+            const Four voiced = base * onset * of (q.voice) * of (q.mouth) * (1.0f + 0.07f * moved) * (1.0f + 0.42f * loud);
             const Four air  = (0.75f + 0.6f * woman) * (1.0f + 1.5f * gather + (strength > 0.0f ? 0.3f : 1.2f) * letGo) * (1.0f + 0.35f * moved);
             const Four held = breathBase * (VoicesNote::kBreathHeld + (strength > 0.0f || joined ? Four (0.0f) : VoicesNote::kBreathStart * puffed)) * greater (0.1f, of (q.covered));
-            const Four through = base * here1 * air * of (q.mouth) * (0.45f * held + 0.4f * of (q.boost)) * loudness;
+            const Four through = base * here1 * air * of (q.mouth) * (kBreath * held + 0.4f * of (q.boost)) * loudness;
             const Four above   = base * here1 * air * of (q.mouth) * held * (kAir * loudness);
             const float step = 1.0f / (float) n;
             // (whoever goes on from another note is there already; nobody starts with a step)
@@ -414,7 +418,7 @@ public:
             g.ampStep  = (toVoice - of (q.amp)) * step;
             g.airStep  = (through - of (q.air)) * step;
             g.bandStep = (above - of (q.band)) * step;
-            g.shine    = m.shine * (1.0f - of (q.closed));
+            g.shine    = m.shine * (1.0f - 0.6f * of (q.shut));
 
             Four x[kControlBlock];
             sing (q, m, g, x, n);
@@ -475,13 +479,17 @@ public:
     };
 
     static constexpr float kBehind = 0.85f;              // how loud each of those behind is, against one in front
+    static constexpr float kLevel  = 1.06f;              // (as loud as the singers of VoicesNote)
     static constexpr float kThere  = 0.85f;              // (as loud from the stage as from close by)
     static constexpr int   kChoir  = 128;                // so many stand behind all notes together: more notes share them
     static constexpr float kApart = 11.0f;               // how far they stand from the pitch, in cents, at Human 50 %
-    static constexpr float kSlowCents = 14.0f, kQuickCents = 16.0f, kScoop = 14.0f;
-    static constexpr float kLate = 0.055f, kLateTalking = 0.022f;      // the last one comes in this much after the first, in seconds
+    static constexpr float kSlowCents = 14.0f, kQuickCents = 22.0f;    // the unrest of a held pitch: about 5 cents below 1 Hz, 8 up to 3.5 Hz, 6 up to 8 Hz and 3 above (standard deviations, as recorded choristers have them)
+    static constexpr float kScoop = 32.0f;                             // how far from the note a voice may begin, in cents: less than recorded singers do
+    static constexpr float kLate = 0.15f, kLateTalking = 0.05f;        // the last one comes in at most this much after the first, in seconds: 45 ms apart (standard deviation), as four choristers are
     static constexpr float kGlideSeconds = 0.09f;
-    static constexpr float kShine = 0.05f, kAir = 0.55f;
+    static constexpr float kShine = 0.18f, kWomanShelf = 1.2f;          // the top of the voice: how much of it goes past the throat; women have more above 1 kHz
+    static constexpr float kBreath = 0.9f, kAir = 1.3f;                // breath through the throat, and the band of it that nothing holds back
+    static constexpr float kSoftHz = 1500.0f, kLouder = 3.0f;          // where the folds begin to round off, sung as softly as can be, and by how many octaves that rises to the loudest (choristers: 3,000 to 6,000 Hz)
 
 private:
     static Four of (const float* row) noexcept { return Four::from (row); }
@@ -524,7 +532,7 @@ private:
         bool  tongue = false, throughNose = false;
     };
     /** What moves within a block, for the folds and the lungs of four singers. */
-    struct Folds { Four inc, inv, open, over, tilt, ampStep, airStep, bandStep, shine; };
+    struct Folds { Four inc, inv, open, over, tilt, shelf, ampStep, airStep, bandStep, shine; };
 
     /** Four singers. */
     struct Row
@@ -546,11 +554,11 @@ private:
         // the throat: the two vowels as these four sing them, where the mouth is between them, the resonators
         float hz[2][kFormants][kFour] = {}, bw[2][kFormants][kFour] = {}, hum[2][kFour] = {}, vowel[kFour] = {}, vowelSpeed[kFour] = {};
         float a[kFormants][kFour] = {}, b[kFormants][kFour] = {}, c[kFormants][kFour] = {}, y1[kFormants][kFour] = {}, y2[kFormants][kFour] = {};
-        float even[kFour] = {}, evenTo[kFour] = {}, covered[kFour] = {}, nowHz[3][kFour] = {}, nowBw[3][kFour] = {};
+        float nose[kFour] = { 1, 1, 1, 1 }, even[kFour] = {}, evenTo[kFour] = {}, covered[kFour] = {}, nowHz[3][kFour] = {}, nowBw[3][kFour] = {};
         // the nose
         float g[kFour] = {}, z1[kFour] = {}, z2[kFour] = {}, p1[kFour] = {}, p2[kFour] = {}, nx1[kFour] = {}, nx2[kFour] = {}, ny1[kFour] = {}, ny2[kFour] = {};
         // the consonant: how much voice, breath, how far the lips are open, shut and through the nose, how far the formants are pulled
-        float voice[kFour] = { 1, 1, 1, 1 }, boost[kFour] = {}, mouth[kFour] = { 1, 1, 1, 1 }, closed[kFour] = {}, velum[kFour] = {}, pull[kFour] = {};
+        float voice[kFour] = { 1, 1, 1, 1 }, boost[kFour] = {}, mouth[kFour] = { 1, 1, 1, 1 }, closed[kFour] = {}, velum[kFour] = {}, pull[kFour] = {}, shut[kFour] = {};
         float burst[kFour] = {}, burstTo[kFour] = {}, hissing[kFour] = {}, hissTo[kFour] = {}, s1[kFour] = {}, s2[kFour] = {};
         bool  parted[kFour] = {};                  // the mouth has opened
 
@@ -572,12 +580,12 @@ private:
         controlDt = dt;
         slowly  = 1.0f - std::exp (-dt / 0.08f);
         slowBy  = 1.0f - std::exp (-dt / 0.25f);
-        quickBy = 1.0f - std::exp (-dt / 0.028f);
+        quickBy = 1.0f - std::exp (-dt / 0.010f);
         loudBy  = 1.0f - std::exp (-dt / 0.12f);
         comes   = 1.0f - std::exp (-dt / 0.02f);
         gains   = 1.0f - std::exp (-dt / 0.008f);
         letsGo  = 1.0f - std::exp (-dt / 0.03f);
-        settles = 1.0f - std::exp (-dt / 0.06f);
+        settles = 1.0f - std::exp (-dt / 0.07f);
         puffs   = 1.0f - std::exp (-dt / VoicesNote::kBreathSeconds);
         evens   = 1.0f - std::exp (-dt / 0.02f);
         speaks  = 1.0f - std::exp (-dt / 0.011f);
@@ -606,7 +614,7 @@ private:
         if (q.quickLeft[i] <= 0)
         {
             q.quickTo[i]   = dice.nextBipolar();
-            q.quickLeft[i] = (int) ((0.03f + 0.07f * dice.nextUnipolar()) / controlDt);
+            q.quickLeft[i] = (int) ((0.04f + 0.08f * dice.nextUnipolar()) / controlDt);
         }
     }
 
@@ -641,10 +649,11 @@ private:
                 q.partOf[part][i] = 1.0f;
                 q.sings[part] = true;
             }
-            const float v = clampf (voice + 0.7f * size + 0.15f * person * q.kind[i], 0.0f, 2.999f), own = scale * (1.0f + 0.035f * person * q.throat[i]);
+            const float v = clampf (voice + 0.7f * size + 0.15f * person * q.kind[i], 0.0f, 2.999f), own = scale * (1.0f + 0.05f * person * q.throat[i]);
             const int   k = (int) v;
             const float t = v - (float) k;
             q.woman[i] = clampf (v - 1.0f, 0.0f, 1.0f);
+            q.nose[i]  = scale * mix (kNoseSize[k], kNoseSize[k + 1], t) * (1.0f + 0.035f * person * q.throat[i]);
             for (int ab = 0; ab < 2; ++ab)
             {
                 const auto& x = kChoirThroats[k][vowels[ab]];
@@ -712,6 +721,7 @@ private:
         const Four at = between (-0.12f, of (q.vowel), 1.12f);
         const Four hum = between (0.0f, mix (of (q.hum[0]), of (q.hum[1]), at), 1.0f);
         const Four closed = greater (hum, of (q.closed)), velum = greater (greater (hum, of (q.velum)), m.nose);
+        closed.to (q.shut);
         const float person = std::min (1.0f, m.loose);
         const float f0 = m.f0, perHz = kTwoPi / sr, perWidth = kPi / sr;
         Four below = 0.0f;
@@ -720,10 +730,9 @@ private:
             Four hz = mix (of (q.hz[0][f]), of (q.hz[1][f]), at), bw = mix (of (q.bw[0][f]), of (q.bw[1][f]), between (0.0f, at, 1.0f));
             // The mouth: opening it raises the first formant most, closing it and rounding the lips lowers them all.
             hz = hz * exp2Of (greater (0.0f, mouthOpen) * VoicesNote::kMouthUp[f] + lesser (0.0f, mouthOpen) * VoicesNote::kMouthDown[f]);
-            bw = bw * (1.0f + 0.25f * mouthOpen);
-            // Ooh and Uuh: singers lift the first formant, and it is broad.
-            const Four lowFirst = f == 0 ? between (0.0f, (520.0f - hz) * (1.0f / 170.0f), 1.0f) : Four (0.0f);
-            if (f == 0) { hz = hz * (1.0f + 0.17f * lowFirst); ((1.0f - 0.65f * lowFirst) * (1.0f - 1.2f * m.lowNote)).to (q.covered); }
+            bw = bw * (1.0f + 0.25f * mouthOpen) * (f == 0 ? 1.0f : 1.2f - 0.4f * m.effort);
+            // (Ooh and Uuh: breath would ring in a first formant that low)
+            if (f == 0) ((1.0f - 0.65f * between (0.0f, (460.0f - hz) * (1.0f / 150.0f), 1.0f)) * (1.0f - 1.2f * m.lowNote)).to (q.covered);
             if (f < 3 && talking && m.con->locus[f] > 0.0f)
             {
                 float now[kFour];
@@ -732,20 +741,20 @@ private:
                 hz = of (now);
             }
             // Nobody holds a vowel still: jaw and tongue drift, and move a little with the vibrato.
-            hz = hz * (f == 0 ? 1.0f + person * (0.022f * loud + 0.006f * moved) : f == 1 ? 1.0f + person * (0.012f * slow - 0.018f * loud + 0.004f * moved) : 1.0f + person * 0.012f * slow);
+            hz = hz * (f == 0 ? 1.0f + person * (0.08f * loud + 0.006f * moved) : f == 1 ? 1.0f + person * (0.045f * slow - 0.055f * loud + 0.004f * moved) : 1.0f + person * 0.03f * slow);
             if (f == 0)
             {
                 hz = greater (hz, whereUnder (of (q.pull), 0.5f, f0 * 1.02f));      // the vowel opens on a high note
-                bw = greater (greater (bw * VoicesNote::kFirstWidth, hz * (0.26f + 0.12f * lowFirst)), f0 * 0.4f);
+                bw = greater (bw, f0 * 0.3f);
             }
             else
             {
-                hz = greater (hz, below * 1.25f);
-                bw = greater (bw * (f >= 2 ? 1.75f - 0.7f * m.effort : 1.5f), f == 1 ? greater (hz * 0.16f, f0 * 0.25f) : Four (f0 * 0.25f));
+                hz = greater (hz, below * (f == 1 ? 1.25f : f == 2 ? 1.15f : 1.06f));      // (a first formant that has to follow the note pushes the others up)
+                bw = greater (bw, f0 * 0.2f);
             }
             // Lips shut: the voice stays in the nose, whose resonances are few, low and dull.
-            hz = mix (hz, kNoseHz[f] * (1.0f + 0.035f * person * of (q.throat)), closed);
-            bw = mix (bw, Four (kNoseBw[f]), closed);
+            hz = mix (hz, kNoseHz[f] * of (q.nose), closed);
+            bw = mix (bw, Four (std::max (kNoseBw[f], f0 * 0.25f)), closed);
             below = hz;
             if (f < 3) { hz.to (q.nowHz[f]); bw.to (q.nowBw[f]); }
 
@@ -769,9 +778,9 @@ private:
         if (! q.nasal)                                     // (it opens: its past is that of the voice, since nothing has been taken out yet)
             for (int i = 0; i < kFour; ++i) { q.nx1[i] = q.ny1[i] = q.y1[kFormants - 1][i]; q.nx2[i] = q.ny2[i] = q.y2[kFormants - 1][i]; }
         q.nasal = wants;
-        const Four own = 1.0f + 0.04f * person * of (q.kind);
-        const Four poleHz = mix (270.0f, kShutPole, closed) * own, poleBw = mix (100.0f, 260.0f, closed);
-        const Four zeroHz = mix (mix (270.0f, 450.0f, velum), m.tongue ? kGapTongue : kGapLips, closed) * own, zeroBw = mix (100.0f, 130.0f, closed);
+        const Four own = of (q.nose) * (1.0f + 0.03f * person * of (q.kind));
+        const Four poleHz = mix (270.0f, kShutPole, closed) * own, poleBw = mix (100.0f, 350.0f, closed);
+        const Four zeroHz = mix (mix (270.0f, 450.0f, velum), m.tongue ? kGapTongue : kGapLips, closed) * own, zeroBw = mix (100.0f, 150.0f, closed);
         auto section = [this] (Four hz, Four bw, Four& one, Four& two) noexcept
         {
             const Four w = hz * (kTwoPi / sr), w2 = w * w, x = bw * (kPi / sr);
@@ -789,19 +798,20 @@ private:
     /** How loud will these notes be through these throats? Singers even that out without thinking (see VoicesNote::evenGain). */
     void even (Row& q, Moment& m, bool now) noexcept
     {
-        Four power = 0.0f, inv[2], broad[2];
-        for (int f = 0; f < 2; ++f)
+        Four power = 0.0f, inv[3], broad[3];
+        for (int f = 0; f < 3; ++f)
         {
             inv[f] = 1.0f / of (q.nowHz[f]);
             const Four x = of (q.nowBw[f]) * inv[f];
             broad[f] = x * x;
         }
-        for (int h = 1; h <= 10; ++h)
+        const Four bright = 1.0f + m.shelf + kWomanShelf * of (q.woman), lifted = bright * bright;
+        for (int h = 1; h <= 12; ++h)
         {
-            const float hz = m.f0 * (float) h, t1 = hz / m.tiltHz, t2 = hz / m.roundHz;
+            const float hz = m.f0 * (float) h, t1 = hz / m.tiltHz, t2 = hz / m.roundHz, t3 = hz * 0.001f;
             if (hz > 5000.0f) break;
-            Four through = (h == 1 ? 0.45f : 1.0f) / ((float) (h * h) * (1.0f + t1 * t1) * (1.0f + t2 * t2));
-            for (int f = 0; f < 2; ++f)
+            Four through = (h == 1 ? 0.45f : 1.0f) * (1.0f + lifted * (t3 * t3)) / ((float) (h * h) * (1.0f + t1 * t1) * (1.0f + t2 * t2) * (1.0f + t3 * t3));
+            for (int f = 0; f < 3; ++f)
             {
                 const Four x = hz * inv[f], x2 = x * x, d = 1.0f - x2;
                 through = through / (d * d + x2 * broad[f]);
@@ -810,7 +820,7 @@ private:
         }
         float is[kFour];
         power.to (is);
-        for (int i = 0; i < kFour; ++i) q.evenTo[i] = clampf (std::pow (std::max (is[i], 1.0e-6f), -0.5f * VoicesNote::kEvenOut), 0.05f, 3.0f);
+        for (int i = 0; i < kFour; ++i) q.evenTo[i] = clampf (std::pow (std::max (is[i], 1.0e-6f), -0.5f * VoicesNote::kEvenOut), 0.05f, 5.0f);
         if (now) for (int i = 0; i < kFour; ++i) q.even[i] = q.evenTo[i];
     }
 
@@ -822,7 +832,7 @@ private:
         Four amp = of (q.amp), air = of (q.air), band = of (q.band);
         Four y1[kFormants], y2[kFormants], a[kFormants], b[kFormants], c[kFormants];
         for (int f = 0; f < kFormants; ++f) { y1[f] = of (q.y1[f]); y2[f] = of (q.y2[f]); a[f] = of (q.a[f]); b[f] = of (q.b[f]); c[f] = of (q.c[f]); }
-        const Four round = m.round, shelfBy = m.shelfA, shelf = m.shelf, shaky = m.jitter, shimmer = m.shimmer, shineBy = shineA, up = airHigh, down = airLow;
+        const Four round = m.round, shelfBy = m.shelfA, shelf = g.shelf, shaky = m.jitter, shimmer = m.shimmer, shineBy = shineA, up = airHigh, down = airLow;
 
         for (int j = 0; j < n; ++j)
         {
@@ -901,10 +911,11 @@ private:
         s1.to (q.s1); s2.to (q.s2); burst.to (q.burst); burstTo.to (q.burstTo); hissing1.to (q.hissing);
     }
 
-    // The voice in the nose with the lips shut: where its resonances are, how wide, and where the mouth, shut off, takes
-    // its gap out of it (lips, tongue)
-    static constexpr float kNoseHz[kFormants] = { 260.0f, 1000.0f, 2100.0f, 2800.0f, 3600.0f }, kNoseBw[kFormants] = { 90.0f, 220.0f, 350.0f, 420.0f, 520.0f };
-    static constexpr float kShutPole = 750.0f, kGapLips = 1000.0f, kGapTongue = 1650.0f, kThroughNose = 0.45f;
+    // The voice in the nose with the lips shut, as four people hummed it: where its resonances are, how wide, and where the
+    // mouth, shut off, takes its gap out of it (lips, tongue). kNoseSize: basses, tenors, altos, sopranos.
+    static constexpr float kNoseHz[kFormants] = { 275.0f, 1750.0f, 3050.0f, 3600.0f, 4050.0f }, kNoseBw[kFormants] = { 175.0f, 650.0f, 470.0f, 380.0f, 250.0f };
+    static constexpr float kNoseSize[ChoirBus::kParts] = { 0.96f, 1.0f, 1.07f, 1.11f };
+    static constexpr float kShutPole = 980.0f, kGapLips = 910.0f, kGapTongue = 1650.0f, kThroughNose = 0.45f;
 
     float sr = 48000.0f, controlDt = 0.0f, loudness = 1.0f;
     float slowly = 1.0f, slowBy = 1.0f, quickBy = 1.0f, loudBy = 1.0f, comes = 1.0f, gains = 1.0f, letsGo = 1.0f, settles = 1.0f, puffs = 1.0f, evens = 1.0f, speaks = 1.0f, parts = 1.0f;
