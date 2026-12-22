@@ -90,7 +90,12 @@ struct LayerParams
     float voiceStage       = 0.0f;    // 0 the singers are close .. 1 they are heard from their places on the stage
     float voiceNose        = 0.0f;    // 0..1: how much of the voice goes through the nose
     int   voiceModel       = 0;       // 0 the singers of Voices.h unless one of these three asks for the choir, 1 the choir
-    bool  singsAsChoir() const noexcept { return voiceModel == 1 || voiceSection > 0 || voiceStage > 0.0f || voiceNose > 0.0f; }
+    int   voiceChant       = 0;       // 0 none, or which short Latin chant a note sings (kChants in Chants.h, from 1)
+    int   voiceChantPace   = 0;       // when the second syllable comes, see kChantPaceNames
+    float voiceChantLength = 0.35f;   // 0..1: how long a syllable lasts. At the top the last one lasts as long as the key
+    int   voiceChantKeys   = 0;       // 0 every key sings the whole chant, 1 the next syllable
+    bool  chants() const noexcept       { return choirEngine == 1 && voiceChant > 0; }
+    bool  singsAsChoir() const noexcept { return voiceModel == 1 || voiceSection > 0 || voiceStage > 0.0f || voiceNose > 0.0f || voiceChant > 0; }
 
     // The Acoustic engine (Acoustic.h): takes the string machine's place when it is chosen
     int   stringEngine     = 0;       // 0 classic (the string machine), 1 acoustic (players on wooden instruments)
@@ -124,6 +129,40 @@ struct LayerParams
     // XY pad
     float xyX = 0.5f;   // 0 = ensemble, 1 = granular
     float xyY = 0.5f;   // 0 = strings,  1 = choir
+};
+
+/** Whose turn it is when every key sings one syllable of a chant: the keys of a chord sing the same one, the next key the
+    next one, and after a second of rest the chant begins again. */
+class ChantTurns
+{
+public:
+    static constexpr float kChord = 0.035f, kRest = 1.0f;       // keys this close together are one chord; a rest this long starts the chant anew
+
+    /** Time goes on. held: a key is down. */
+    void advance (float dt, bool held) noexcept
+    {
+        sinceChord += dt;
+        rest = held ? 0.0f : rest + dt;
+    }
+
+    /** A key goes down. True when it is the first one of a chord. */
+    bool keyDown() noexcept
+    {
+        const bool begins = sinceChord > kChord;
+        if (begins)
+        {
+            turn = rest > kRest ? 0 : turn + 1;
+            sinceChord = 0.0f;
+        }
+        rest = 0.0f;
+        return begins;
+    }
+    int   syllable (int of) const noexcept { return turn % std::max (1, of); }
+    float ahead() const noexcept           { return sinceChord; }
+
+private:
+    int   turn = -1;
+    float sinceChord = 1.0e6f, rest = 1.0e6f;
 };
 
 /** Raw (unsmoothed) parameter targets, written by the host wrapper once per block. */
@@ -325,9 +364,22 @@ private:
 
         PerNoteVoice* const before = noteBefore (midiNote);
 
+        // A chant: the keys of a chord speak together, and with one syllable a key they take turns. (So do the notes of a
+        // Bowshots phrase, whatever Each key says: a phrase is quicker than a word.)
+        int   syllable = -1;
+        float ahead = 0.0f;
+        if (targets.layers.chants())
+        {
+            if (chantTurns.keyDown()) for (auto& v : voices) v.chantedAgain (midiNote);
+            if (targets.layers.voiceChantKeys == 1 || targets.bowshots.on)
+                syllable = chantTurns.syllable (kChantWords[(size_t) std::clamp (targets.layers.voiceChant - 1, 0, kNumChants - 1)].syllables);
+            ahead = chantTurns.ahead();
+        }
+
         if (auto* v = findVoice (key))   // same key re-used: retrigger in place
         {
             v->start (key, midiNote, velocity01, expr, ageCounter);
+            v->callChant (syllable, ahead);
             newestVoice = v;
             return;
         }
@@ -337,6 +389,7 @@ private:
             if (! v.isActive())
             {
                 v.start (key, midiNote, velocity01, expr, ageCounter);
+                v.callChant (syllable, ahead);
                 if (before != nullptr) { if (targets.layers.choirEngine == 1) v.singOnFrom (*before); else v.goOnFrom (*before); }
                 newestVoice = &v;
                 return;
@@ -356,6 +409,7 @@ private:
                     victim = &v;
 
         victim->steal (key, midiNote, velocity01, expr, ageCounter);
+        victim->callChant (syllable, ahead);
         newestVoice = victim;
     }
 
@@ -366,8 +420,8 @@ private:
     PerNoteVoice* noteBefore (int midiNote) noexcept
     {
         const auto& L = targets.layers;
-        // One or two singers of the choir breathe like one: so do theirs, unless they speak a consonant.
-        const bool singers = L.choirEngine == 1 && L.singsAsChoir() && L.voiceSingers <= 2 && L.voiceSection <= 0 && L.voiceConsonant == 0 && (L.stringEngine != 1 || L.xyY >= 0.999f);
+        // One or two singers of the choir breathe like one: so do theirs, unless they speak a consonant or a chant.
+        const bool singers = L.choirEngine == 1 && L.singsAsChoir() && L.voiceSingers <= 2 && L.voiceSection <= 0 && L.voiceConsonant == 0 && L.voiceChant == 0 && (L.stringEngine != 1 || L.xyY >= 0.999f);
         const bool players = L.stringEngine == 1 && L.acSolo > 0.0f && L.acPlayers <= 3 && L.acFrill == 0 && L.acArticulation == (int) AcousticArticulation::sustain && ! L.choirOn && L.choirEngine != 1;
         if (! singers && ! players) return nullptr;
         PerNoteVoice* found = nullptr;
@@ -592,6 +646,12 @@ public:
             vp.section = L.voiceSection;          vp.stage = sVoiceStage.next();    vp.nose   = sVoiceNose.next();
             vp.asChoir = sung && L.singsAsChoir();
             if (vp.asChoir) vp.notes = getNumActiveVoices();
+            if (L.chants())
+            {
+                vp.chant = L.voiceChant;          vp.chantLength = L.voiceChantLength;
+                vp.chantBeat = chantBeats (L.voiceChantPace) * 60.0f / bpm;
+                chantTurns.advance (dt, std::any_of (voices.begin(), voices.end(), [] (const PerNoteVoice& v) { return v.isHeld(); }));
+            }
             vp.vibratoCents = expr.choirVibratoCents;   vp.vibratoRateHz = expr.choirVibratoRateHz;   vp.vibratoDelay = expr.choirVibratoDelay;
 
             // ---- The Acoustic engine: who plays the strings ---------------------------------
@@ -1010,6 +1070,7 @@ private:
     std::array<Lfo, 2> lfos;
     TranceGate gate;
     BowshotsPlayer bowshots;
+    ChantTurns chantTurns;
     BowshotsPlayer::Events bowEvents {};
     bool bowWasOn = false;
     fx::Effects effects;

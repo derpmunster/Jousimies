@@ -89,6 +89,9 @@ public:
         playersEnv.prepare (sr);
         playersEnv.reset();
         playersOut = false;
+        chantEnv.prepare (sr);
+        chantEnv.reset();
+        chantOut = false;
         settled = true;
 
         const float controlRate = sr / (float) kControlBlock;
@@ -133,7 +136,7 @@ public:
         sinceUp    = 0.0f;
 
         singers.start (! engine.isActive());
-        choirFresh  = ! engine.isActive() || ! choirSings;
+        choirFresh  = (! engine.isActive() && ! chantOut) || ! choirSings;
         choirStarts = true;                          // (who sings is settled in the first block)
         players.start (! engine.isActive() && ! playersOut);
         if (! engine.isActive())
@@ -166,6 +169,7 @@ public:
     {
         engine.kill();
         playersEnv.kill();
+        chantEnv.kill();
         key        = newKey;
         held       = true;
         startAge   = age;
@@ -191,12 +195,13 @@ public:
         modEnv.noteOff (scale);
     }
 
-    void kill() noexcept     { held = false; hasPending = false; engine.kill(); playersEnv.kill(); }
+    void kill() noexcept     { held = false; hasPending = false; engine.kill(); playersEnv.kill(); chantEnv.kill(); }
     void hardReset() noexcept
     {
         held = false; hasPending = false;
         engine.hardReset(); singers.hardReset(); choir.hardReset(); players.hardReset();
         playersEnv.reset(); playersOut = false;
+        chantEnv.reset(); chantOut = false;
         key = kInvalidNoteKey;
     }
 
@@ -222,7 +227,7 @@ public:
     /** The one or two singers of this note can go on to another one now (see canHandOn). */
     bool canSingOn() const noexcept
     {
-        return engine.isActive() && ! hasPending && ! sungOn && choirSings && ! choirStarts && noteSeconds > 0.08f && (held || sinceUp < 0.06f);
+        return engine.isActive() && ! hasPending && ! sungOn && ! chantOut && choirSings && ! choirStarts && noteSeconds > 0.08f && (held || sinceUp < 0.06f);
     }
 
     /** This note has just started, and the singers of another one go on to it, on the same breath (see ChoirNote::goOnFrom). */
@@ -244,6 +249,18 @@ public:
             playersEnv.stopWithin (0.03f);
     }
 
+    /** What this note is to sing of a chant (Chants.h), told right after it was started: one syllable or, with -1, all of
+        it, and for how long the first note of its chord has been singing already, so that a chord speaks together. */
+    void callChant (int syllable, float ahead) noexcept { chantSyllable = syllable; chantAhead = ahead; }
+
+    /** The same pitch is about to chant again: nobody speaks two words at once. (A chant whose key is still down goes on.) */
+    void chantedAgain (int midiNote) noexcept
+    {
+        if (chantOut && ! held && ! hasPending && midiNote == note) chantEnv.stopWithin (0.03f);
+    }
+    /** The syllable of its chant that this note speaks now, or -1. */
+    int getSyllable() const noexcept { return chantOut ? choir.syllableNow() : -1; }
+
     //==============================================================================
     // Per-note expression setters (called from MPE / VST3 / FL adapters).
     void setPitchBend (float semis) noexcept { expression.pitchBendSemis = semis; }
@@ -253,13 +270,13 @@ public:
     void setVolume (float v) noexcept        { expression.volume = clampf (v, 0.0f, 4.0f); }
 
     //==============================================================================
-    bool     isActive() const noexcept    { return engine.isActive() || hasPending || playersOut; }
+    bool     isActive() const noexcept    { return engine.isActive() || hasPending || playersOut || chantOut; }
     bool     isHeld() const noexcept      { return held; }
     bool     isReleasing() const noexcept { return ! held; }
     NoteKey  getKey() const noexcept      { return key; }
     int      getNote() const noexcept     { return hasPending ? pendingNote : note; }
     uint64_t getAge() const noexcept      { return startAge; }
-    float    getLevel() const noexcept    { return playersOut ? std::max (engine.getLevel(), playersEnv.getLevel()) : engine.getLevel(); }
+    float    getLevel() const noexcept    { return std::max (engine.getLevel(), std::max (playersOut ? playersEnv.getLevel() : 0.0f, chantOut ? chantEnv.getLevel() : 0.0f)); }
     const AdsrEnvelope& getAmpEnv() const noexcept    { return engine.getAmpEnv(); }
     const AdsrEnvelope& getFilterEnv() const noexcept { return engine.getFilterEnv(); }
     const AdsrEnvelope& getModEnv() const noexcept    { return modEnv; }
@@ -285,14 +302,15 @@ public:
                  ChoirBus* cb = nullptr) noexcept
     {
         if (ap == nullptr) playersOut = false;           // (the players have been sent home)
-        if (hasPending && ! engine.isActive() && ! playersOut)
+        if (vp == nullptr || choirL == nullptr) chantOut = false;      // (and so have the singers)
+        if (hasPending && ! engine.isActive() && ! playersOut && ! chantOut)
         {
             hasPending = false;
             const NoteExpression e = expression;
             start (key, pendingNote, pendingVelocity, e, startAge);
         }
 
-        if (! engine.isActive() && ! playersOut)
+        if (! engine.isActive() && ! playersOut && ! chantOut)
             return;
 
         const float dt = (float) n / sr;
@@ -413,11 +431,11 @@ public:
             }
             else engine.idle (a, n);
 
-            if (sung && engine.isActive())
+            if (sung && (engine.isActive() || chantOut))
             {
                 const float envNow = vowelEnvSource == 1 ? engine.getFilterEnvLevel() : vowelEnvSource == 2 ? engine.getLevel()
                                    : vowelEnvSource == 3 ? sources[(size_t) ModSource::modEnv] : 0.0f;
-                sing (*vp, m, vowelEnvAmount * envNow, choirL, choirR, cb, n);
+                sing (*vp, a, m, vowelEnvAmount * envNow, choirL, choirR, cb, n);
             }
             // Bow Pressure and Bow Position of the mod matrix move this note's own bow (an arm has
             // weight: a step in the matrix takes it a hundredth of a second).
@@ -466,7 +484,8 @@ public:
         // singers take the choir's place. Every singer has their own vibrato, so the note's pitch
         // goes to them without the choir's.
         if (sungOn && ! held) a.ampRelease = std::min (a.ampRelease, kHandedOn);        // (its singers have gone on to the next)
-        if (joining < 1.0f)
+        if (! engine.isActive()) {}                                                      // (a chant goes on to its end when the key is up)
+        else if (joining < 1.0f)
         {
             // (a note that goes on from another one starts at its full level: the strings that play along fade in)
             float sl[kControlBlock] = {}, sr2[kControlBlock] = {};
@@ -476,7 +495,7 @@ public:
         else engine.render (a, m, outL, outR, nullptr, nullptr, n);
         const float envNow = vowelEnvSource == 1 ? engine.getFilterEnvLevel() : vowelEnvSource == 2 ? engine.getLevel()
                            : vowelEnvSource == 3 ? sources[(size_t) ModSource::modEnv] : 0.0f;
-        sing (*vp, m, vowelEnvAmount * envNow, choirL, choirR, cb, n);
+        sing (*vp, a, m, vowelEnvAmount * envNow, choirL, choirR, cb, n);
     }
 
     /** This voice's mod source values from its last render (for global destinations). */
@@ -493,15 +512,30 @@ public:
 
 private:
     /** The Voices engine: the note's singers, or the choir's. Who takes a note is settled when it starts. */
-    void sing (const VoicesParams& vp, const VoiceModulation& m, float vowelEnv, float* outL, float* outR, ChoirBus* bus, int n) noexcept
+    void sing (const VoicesParams& vp, const EngineAParams& p, const VoiceModulation& m, float vowelEnv, float* outL, float* outR, ChoirBus* bus, int n) noexcept
     {
         if (choirStarts)
         {
             choirStarts = false;
             choirSings  = bus != nullptr && vp.asChoir;
-            if (choirSings) choir.start (choirFresh);
+            chantOut    = choirSings && vp.chant > 0;
+            chants      = chantOut;
+            if (choirSings) choir.start (choirFresh, { chants ? vp.chant : 0, chantSyllable, vp.chantLength, vp.chantBeat, chantAhead });
+            if (chants) { chantEnv.setParameters (p.ampAttack, p.ampDecay, p.ampSustain, p.ampRelease, p.ampCurveA, p.ampCurveD, p.ampCurveR); chantEnv.startAtPeak(); }
         }
-        if (choirSings && bus != nullptr) choir.render (vp, m.pitchNote, engine.getLevel(), velocity, vowelEnv, m.cutoffOctaves, ! held, m.gainL, m.gainR, outL, outR, *bus, n);
+        if (chants)
+        {
+            // A chant has a volume envelope of its own, the same one without its attack: the consonant is the attack.
+            // Decay and sustain shape it. The key does not cut it, and does not hold it either: it is over when its last
+            // sound has been spoken. (Only with Length at its top does the last vowel wait for the key.)
+            if (! chantOut || bus == nullptr) return;
+            chantEnv.setParameters (p.ampAttack, p.ampDecay, p.ampSustain, p.ampRelease, p.ampCurveA, p.ampCurveD, p.ampCurveR);
+            if (! held) choir.keyIsUp();
+            for (int i = 0; i < n; ++i) chantEnv.process();
+            choir.render (vp, m.pitchNote, chantEnv.getLevel(), velocity, 0.0f, m.cutoffOctaves, false, m.gainL, m.gainR, outL, outR, *bus, n);
+            chantOut = chantEnv.isActive() && ! choir.isOver();
+        }
+        else if (choirSings && bus != nullptr) choir.render (vp, m.pitchNote, engine.getLevel(), velocity, vowelEnv, m.cutoffOctaves, ! held, m.gainL, m.gainR, outL, outR, *bus, n);
         else                              singers.render (vp, m.pitchNote, engine.getLevel(), velocity, vowelEnv, m.gainL, m.gainR, outL, outR, n);
     }
 
@@ -509,6 +543,10 @@ private:
     VoicesNote singers;
     ChoirNote choir;
     bool  choirSings = false, choirStarts = true, choirFresh = true;     // (see sing)
+    AdsrEnvelope chantEnv;             // the volume of a note that chants (Chants.h), see sing
+    bool  chants = false, chantOut = false;                              // it is one; it is still to be heard, whatever the key does
+    int   chantSyllable = -1;          // see callChant
+    float chantAhead = 0.0f;
     AcousticNote players;
     AdsrEnvelope playersEnv;           // the volume of a note that starts itself (see render)
     int   articulation = 0, frill = 0; // AcousticArticulation and AcousticFrill of this note

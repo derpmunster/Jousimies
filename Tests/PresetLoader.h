@@ -158,6 +158,8 @@ inline EngineParameters parametersFromValues (const std::map<std::string, float>
     L.acSection = std::clamp (ivalue ("acSection", L.acSection), 0, SectionPlayers::kMost);   L.acStage = value ("acStage", L.acStage);
     L.voiceSection = std::clamp (ivalue ("voiceSection", L.voiceSection), 0, ChoirNote::kMaxBehind);   L.voiceStage = value ("voiceStage", L.voiceStage);
     L.voiceNose = value ("voiceNose", L.voiceNose);   L.voiceModel = std::clamp (ivalue ("voiceModel", L.voiceModel), 0, 1);
+    L.voiceChant = std::clamp (ivalue ("voiceChant", L.voiceChant), 0, kNumChants);   L.voiceChantPace = std::clamp (ivalue ("voiceChantPace", L.voiceChantPace), 0, kNumChantPaces - 1);
+    L.voiceChantLength = value ("voiceChantLength", L.voiceChantLength);              L.voiceChantKeys = std::clamp (ivalue ("voiceChantKeys", L.voiceChantKeys), 0, 1);
     // (not parameters: with these the test bench leaves out parts of the bow, plays the open strings
     // that ring along weaker, and makes the four strings differ more or less)
     L.acParts = ivalue ("acParts", L.acParts);
