@@ -41,6 +41,10 @@
           instrument's open strings ring along with the notes that suit them.
       -> a STAGE: a few early reflections, not a reverb.
 
+    Up to sixteen more players can sit behind these (Section), and all of them
+    can be moved from close by to their desks on a stage (Stage): that is what
+    makes a string section of a few good players. See AcousticSection.h.
+
     It is a model of the signal, not of the friction between bow and string:
     cheaper, easier to control, and in a section the difference is small.
 
@@ -49,6 +53,7 @@
 */
 #pragma once
 
+#include "AcousticSection.h"
 #include "AcousticStrokes.h"
 #include "AnalogDrift.h"
 #include "Formant.h"
@@ -181,8 +186,14 @@ struct AcousticParams
     float frillAmount = 0.5f;   // how far it goes: 0 a hint of it .. 1 all of it (how deep, how long or how fast: see AcousticNote::ornament and growth)
     float length      = 0.5f;   // short strokes: how long they sound, 0 a third as long .. 0.5 as players play them .. 1 three times as long
     float knock       = 0.5f;   // short strokes: how much the wooden box is knocked, 0 not at all .. 0.5 as measured .. 1 twice that
+    int   section     = 0;      // held notes: how many more players sit behind these, 0..16 (AcousticSection.h)
+    float stage       = 0.0f;   // held notes: 0 the players are close, through the boxes of AcousticBodies .. 1 at their desks on the stage
     bool  crowded     = false;  // very many notes sound: one that has all but faded makes do with two players
     AcousticBowing* bowing = nullptr;        // what one short stroke hands on to the next
+    SectionChairs*  chairs = nullptr;        // who of a quartet played what last
+
+    /** How much of a soloist plays: all of Solo with one player, half of it with two, a quarter with three. */
+    float alone() const noexcept { return clampf (solo, 0.0f, 1.0f) * (players <= 1 ? 1.0f : players == 2 ? 0.5f : players == 3 ? 0.25f : 0.0f); }
     int   parts       = AcousticPart::all;   // for the test bench only: which parts of the bow run
     float colours     = 1.0f;                // for the test bench only: how far the four strings differ in colour (1 as built)
 };
@@ -1161,6 +1172,10 @@ private:
     is deeper in the middle of a stroke and never keeps its speed for long, the first bow of a
     note is saved, and the turns are joined up. Two players have half of these habits, three a
     quarter, a desk of four none.
+    A soloist also has only one bow and one left hand, so a note that follows another one goes on
+    from it (goOnFrom): the same person, whose vibrato goes on, and a new finger under the same
+    bow. The bow turns with the note where its hair ends, on an accent, or when the same pitch
+    comes again. Nothing slides from note to note: that is what the ornaments are for.
 
     THE SHORT STROKES (staccato, spiccato, plucks, tremolo, the wood of the bow, and the start of a
     marcato) have strings, boxes and a stage of their own: see AcousticStrokes.h for what a hand does to a
@@ -1223,6 +1238,7 @@ public:
         loudFall = std::exp (-1.0f / (0.02f * controlRate));
         (void) meeting();
         rates = {};
+        section.prepare (sr, index);
         hardReset();
     }
 
@@ -1244,6 +1260,11 @@ public:
         noiseNow[0] = noiseNow[1] = 0.0f;
         for (auto& z : overZ) z = 0.0f;
         quietStrings();
+        section.reset();
+        chair = -1;
+        joined = Joined::no;
+        for (auto& v : deskLast) v = 0.0f;
+        for (auto& v : deskFade) v = 0.0f;
         lastLevel = 0.0f;
         loud = contact = 0.0f;
         alone = 0.0f;
@@ -1319,6 +1340,8 @@ public:
             s.surface = s.surfHold = 0.0f;
             s.leadHeld = 0.0f;
         }
+        section.start (isFresh);
+        joined = Joined::no;                 // (until goOnFrom says otherwise)
         sinceTurn = 10.0f;
         seconds = 0.0f;
         bowContact = 1.0f;
@@ -1329,6 +1352,53 @@ public:
         block = 0;
     }
 
+    /** How a note goes on from the one before it (see goOnFrom). */
+    enum class Joined { no, slurred, turned };
+
+    /** This note has just started, and the same players play it who played another one a moment ago: a soloist has
+        one bow and one left hand. So they are the same people, their vibrato goes on, and the bow stands where it
+        stood. A new finger under a bow that goes on is a slur: no new start. If the bow has come to the end of its
+        hair, or the note is to be a new one (the same pitch again, an accent), the bow turns with the note.
+        Returns how it went. */
+    Joined goOnFrom (const AcousticNote& before, bool wantsNewBow) noexcept
+    {
+        const auto& first = before.players[0];
+        const float hairLeft = first.bowDir > 0.0f ? first.bowEnd - first.bowAt : first.bowAt - first.bowEnd;
+        joined = wantsNewBow || first.turnAge >= 0.0f || hairLeft < 0.18f ? Joined::turned : Joined::slurred;
+        for (int i = 0; i < kMaxPlayers; ++i)
+        {
+            auto& s = players[(size_t) i];
+            const auto& o = before.players[(size_t) i];
+            s.drift.goOnFrom (o.drift);
+            s.tuning = o.tuning; s.levelDb = o.levelDb; s.bowOff = o.bowOff; s.posOff = o.posOff; s.pace = o.pace;
+            s.vibRate = o.vibRate; s.vibDepth = o.vibDepth; s.vibDelay = o.vibDelay; s.vibPhase = o.vibPhase;
+            for (int k = 0; k < 2; ++k) { s.vibLife[k] = o.vibLife[k]; s.grain[k] = o.grain[k]; }
+            for (int k = 0; k < 3; ++k) { s.wanderPitch[k] = o.wanderPitch[k]; s.wanderLevel[k] = o.wanderLevel[k]; }
+            s.bowAt  = o.bowAt;
+            s.bowDir = o.bowDir;
+            s.bowEnd = o.bowEnd;
+            if (joined == Joined::slurred)
+            {
+                s.starting = 0.0f;
+                s.struck = true;
+                s.firstStroke = o.firstStroke; s.sinceStroke = o.sinceStroke; s.easeHeld = o.easeHeld;
+                s.tremble = o.tremble; s.tremPhase = o.tremPhase; s.tremHz = o.tremHz;
+            }
+            else
+            {
+                // (in the middle of a turn the bow may have set off the other way already)
+                if (o.turnAge < 0.0f || ! o.flipped) { s.bowDir = -o.bowDir; s.bowEnd = strokeEnd (s.bowDir); }
+                s.starting = 0.6f;
+                s.firstStroke = false;
+            }
+        }
+        notePace  = before.notePace;
+        sinceTurn = before.sinceTurn;
+        contact   = before.contact;
+        loud      = before.loud;
+        return joined;
+    }
+
     /** Adds n (<= kControlBlock) samples into the bus of the note's instrument.
         pitchIn: fractional MIDI note with the note's bend, without any vibrato (each player has their own).
         level: the note's volume envelope now (the bow's speed; the ramp from the last call is made here).
@@ -1337,7 +1407,7 @@ public:
         have the filter: here it is how bright the bow may get.
         released: the key is up, so the bow has left the string and the note rings out. */
     void render (const AcousticParams& p, float pitchIn, float level, float brightHz, float velocity01,
-                 float pressure, float timbre, bool released, float gainL, float gainR, AcousticBus& bus, StrokeBus& strokes, int n) noexcept
+                 float pressure, float timbre, bool released, float gainL, float gainR, AcousticBus& bus, StrokeBus& strokes, SectionBus& desks, int n) noexcept
     {
         const float dt = (float) n / sr;
         seconds += dt;
@@ -1406,7 +1476,7 @@ public:
         // half of it, three a quarter, a desk of four nothing (by the Players knob: a quality mode
         // that takes players away does not turn the rest into soloists). Movement scales the
         // habits: habit for what a soloist does or does not, habits for what can be done twice as much.
-        const float aloneTarget = clampf (p.solo, 0.0f, 1.0f) * (p.players <= 1 ? 1.0f : p.players == 2 ? 0.5f : p.players == 3 ? 0.25f : 0.0f);
+        const float aloneTarget = p.alone();
         if (first) alone = aloneTarget;
         else       alone += (aloneTarget - alone) * rates.aloneA;
         if (alone < 1.0e-4f) alone = 0.0f;
@@ -1527,7 +1597,7 @@ public:
         if (! released)
         {
             const float now = std::log2 (clampf (levelIn / std::max (0.25f, p.sustain), 0.5f, 2.0f));
-            loud = first ? now : loud + (now - loud) * rates.loudA;
+            loud = first && joined == Joined::no ? now : loud + (now - loud) * rates.loudA;
         }
 
         // Louder is more bow. Measured on violinists, piano is 0.5 N at 40 mm from the bridge and
@@ -1556,8 +1626,8 @@ public:
         }
         // (No bow jumps along the string: it takes a quarter of a second to get somewhere else.
         // A note starts where its velocity puts the bow.)
-        if (first) contact = dynamic ? clampf (played * move * (1.0f / 6.0f), -1.0f / 3.0f, 1.0f / 3.0f) : 0.0f;
-        else       contact += (nearer - contact) * rates.contactA;
+        if (first && joined == Joined::no) contact = dynamic ? clampf (played * move * (1.0f / 6.0f), -1.0f / 3.0f, 1.0f / 3.0f) : 0.0f;
+        else                               contact += (nearer - contact) * rates.contactA;
         const float posMid = clampf (p.position + (timbre - 0.5f) * 0.8f + contact, 0.0f, 1.0f);
 
         // The start of a stroke: it takes the string a few hundredths of a second to settle into
@@ -1570,6 +1640,7 @@ public:
         // weight at its start and takes longer)
         if (byItself) catchT *= gesture.quick * (upBow ? 1.4f : 1.0f);
         if (touched)  catchT = 0.045f;                                 // (a harmonic has to be coaxed: 80 ms until it is all there)
+        if (joined == Joined::slurred) catchT = std::min (catchT, 0.008f);     // (a finger falls under a bow that is on its way)
         const float startDecay = std::exp (-dt / catchT);
         const float onsetA     = 1.0f - std::exp (-dt / (catchT * 0.6f));
         const float lowNote    = clampf ((60.0f - pitchSlow) * (1.0f / 12.0f), 0.0f, 1.0f);
@@ -1611,10 +1682,22 @@ public:
         // A short stroke has a string and a box of its own.
         const Moment moment { first, released, dt, level, human, apart, tex, place, between, lower, count, pitchIn, f0Now, fretted, core, strung, coreTone, startNoise, wanders,
                               vibHz, vibWidth, vibCents, velocity01, bowBase, posMid, brightCap * ringDark, gainL, gainR };
-        if (hasItsString (how)) { renderStrokes (p, moment, nullptr, bus, strokes, n); return; }
+        if (hasItsString (how))
+        {
+            if (deskFade[0] != 0.0f || deskFade[1] != 0.0f || deskFade[2] != 0.0f || deskFade[3] != 0.0f)
+            {
+                // (what a section has left on its desks for the short stroke that took the string over)
+                desks.open (lower);
+                for (int k = 0; k < n; ++k)
+                    for (int d = 0; d < SectionBus::kDesks; ++d) { deskFade[d] *= fadeFall; desks.x[lower][k][d] += deskFade[d]; }
+                for (auto& v : deskFade) if (std::abs (v) < 1.0e-7f) v = 0.0f;
+            }
+            renderStrokes (p, moment, nullptr, bus, strokes, n);
+            return;
+        }
 
         float inc[kMaxPlayers], ampStep[kMaxPlayers], aStep[kMaxPlayers], betaStep[kMaxPlayers], comb[kMaxPlayers];
-        float surfStep[kMaxPlayers];
+        float surfStep[kMaxPlayers], fingers[kMaxPlayers], leaves[kMaxPlayers];
         bool  soft[kMaxPlayers];
         float noiseTarget[2] = { 0.0f, 0.0f }, crowd = 0.0f;
         // (Very many notes at once, a chord whose predecessors still ring under it: a note that has faded by
@@ -1673,11 +1756,14 @@ public:
                 s.vibLife[1] += rates.lifeA * (s.vibLife[0] - s.vibLife[1]);
                 life = 0.25f * s.vibLife[1] * rates.lifeUnit * habits;
             }
-            const float rate = (vibHz + vibWidth * s.vibRate * human + life) * p.vibratoRate * (1.0f + 0.05f * drift * apart);
+            // (A soloist's hand is a little slower than a desk player's: 5 to 5.5 times a second on a violin, as measured.)
+            const float rate = (vibHz * (1.0f - 0.14f * alone) + vibWidth * s.vibRate * human + life) * p.vibratoRate * (1.0f + 0.05f * drift * apart);
             s.vibPhase += rate * dt;
             if (s.vibPhase >= 1.0f) s.vibPhase -= 1.0f;
-            const float delay  = std::max (0.05f, 0.3f + 0.15f * s.vibDelay * human);
-            const float fadeIn = clampf ((since - delay) / 0.3f, 0.0f, 1.0f);
+            // (A soloist's comes sooner. From one note to the next in the same line it goes on, a little less under the new finger.)
+            const float delay  = std::max (0.05f, (0.3f + 0.15f * s.vibDelay * human) * (1.0f - 0.5f * alone));
+            float fadeIn = clampf ((since - delay) / 0.3f, 0.0f, 1.0f);
+            if (joined != Joined::no) fadeIn = std::max (fadeIn, 0.5f + 0.5f * clampf (since * 5.0f, 0.0f, 1.0f));
             const float vibrato = vibCents > 0.0f ? std::sin (kTwoPi * s.vibPhase) * fadeIn * fadeIn * vibCents * std::max (0.0f, 1.0f + 0.4667f * s.vibDepth * human) : 0.0f;
 
             // ---- The stroke ------------------------------------------------------------
@@ -1785,7 +1871,7 @@ public:
                 const float e   = std::max (in, out);
                 float ease = e * e * (3.0f - 2.0f * e);
                 if (released) ease = s.easeHeld; else s.easeHeld = ease;
-                const float r    = clampf ((since - 0.15f) / s.bloomIn, 0.0f, 1.0f);
+                const float r    = clampf (std::max (0.0f, since - 0.15f) / s.bloomIn + (joined != Joined::no ? 0.5f : 0.0f), 0.0f, 1.0f);
                 const float full = r * r * (3.0f - 2.0f * r);
                 bloomDb  = habits * (s.bloomDb * (full - 0.5f) - ease);
                 vibShape *= 1.0f + habit * (0.25f * full * (1.0f - ease) - 0.3f * ease);
@@ -1822,7 +1908,7 @@ public:
                         + drift * human * 3.0f * wanders
                         + s.wanderPitch[2] * rates.wanderUnit * wanders
                         + vibrato * vibShape
-                        - s.startCents * s.starting
+                        - s.startCents * s.starting * (1.0f - 0.5f * alone)               // (a soloist's finger is surer)
                         - 2.0f * turn;
             if (jittery)
             {
@@ -1841,7 +1927,9 @@ public:
             if (frill != 0) frilled = ornament (s, since, dt, released, 1.0f);
             if (i == 0) led = frilled;
             s.off = frilled.semis;
-            inc[i] = std::min (0.45f, fingerAt (s, i, first, pitchIn, f0Now, frilled.semis, human, dt) * (1.0f + bent + 0.5f * bent * bent) / sr);
+            fingers[i] = fingerAt (s, i, first, pitchIn, f0Now, frilled.semis, human, dt);
+            leaves[i]  = frilled.level;
+            inc[i] = std::min (0.45f, fingers[i] * (1.0f + bent + 0.5f * bent * bent) / sr);
 
             // The bow's place on the string. Where the bow sits, the string cannot swing freely:
             // the overtones that would have a still point there are held back. A second copy of the
@@ -1939,8 +2027,17 @@ public:
         live = stillHere;
         if (bites && (first || strokesLeft)) renderStrokes (p, moment, inc, bus, strokes, n);
 
+        // ---- The section behind them, and the stage (AcousticSection.h) ------------------
+        // staged: some of what the players in front play goes to their desks on the stage.
+        const int   behind  = human > 0.0f && ! thinned ? std::clamp (p.section, 0, p.quality <= 0 ? SectionPlayers::kRow : SectionPlayers::kMost) : 0;
+        const bool  backed  = behind > 0 || section.playing();
+        const float stageTo = clampf (p.stage, 0.0f, 1.0f);
+        if (first) stageNow = stageTo;
+        const bool  staged  = stageTo > 0.0f || stageNow > 0.0f, onDesks = staged || backed;
+        const float inBack  = SectionPlayers::kSoft * SectionPlayers::kSoft * (first ? (float) behind : section.crowd());
+
         // More players do not make the note louder; a firmer bow does, a little.
-        const float crowdTrim  = 1.0f / std::sqrt (std::max (1.0f, crowd));
+        const float crowdTrim  = 1.0f / std::sqrt (std::max (1.0f, crowd + inBack));
         float normTarget = kLevel * (0.75f + 0.5f * bowBase) * swell * crowdTrim;
         if (first) normNow = normTarget;
         const float normStep = (normTarget - normNow) / (float) n;
@@ -1951,7 +2048,9 @@ public:
         // The rosin's hiss sits where the instrument sings (around 3 kHz on a violin), some 30 dB
         // under the tone at a natural bow (at Rosin 50 %; on a violin 27 to 33 dB, by the note),
         // 6 dB less on low notes, where there is nothing up there to cover it.
-        const float hissLevel = kRosin * rosinTrim * rateTrim * clampf (p.rosin, 0.0f, 1.0f) * 2.0f * dbToGain (-6.0f * lowNote) * bowContact * crowdTrim;
+        // (The players behind have no noise of their own: those in front make theirs.)
+        float hissLevel = kRosin * rosinTrim * rateTrim * clampf (p.rosin, 0.0f, 1.0f) * 2.0f * dbToGain (-6.0f * lowNote) * bowContact * crowdTrim;
+        if (inBack > 0.0f) hissLevel *= std::sqrt ((crowd + inBack) / std::max (1.0f, crowd));
         float noiseStep[2];
         // (on the plain upper strings it sits a quarter higher than on the wound lower ones)
         const float hissHz = rosinHz * (1.0f + 0.25f * plainNote);
@@ -2003,6 +2102,41 @@ public:
         float* aol = bus.overL[lower];     float* aor = bus.overR[lower];
         float* bol = bus.overL[lower + 1]; float* bor = bus.overR[lower + 1];
 
+        // The desks: what they play in this block, all of the note's level in it. A desk in front has the
+        // hiss of its bows too; one player alone sits at the first two desks as a soloist (in the middle), or
+        // in the chair of a quartet.
+        float seats[kControlBlock][SectionBus::kDesks];
+        float deskOf[kMaxPlayers][SectionBus::kDesks], hissOf[2][SectionBus::kDesks];
+        float closeNow = 1.0f, closeStep = 0.0f, farNow = 0.0f, farStep = 0.0f;
+        if (onDesks)
+        {
+            for (auto& row : seats) for (auto& v : row) v = 0.0f;
+            for (auto& row : deskOf) for (auto& v : row) v = 0.0f;
+            for (auto& row : hissOf) for (auto& v : row) v = 0.0f;
+        }
+        if (staged)
+        {
+            constexpr float kHalf = 0.70710678f;
+            if (first) chair = count == 1 && alone <= 0.0f && p.chairs != nullptr ? p.chairs->take (pitchIn) : -1;
+            if (chair >= 0 && count == 1)
+            {
+                if (! released) p.chairs->stay (chair);
+                for (auto& row : deskOf) row[chair] = 1.0f;
+                hissOf[0][chair] = hissOf[1][chair] = kHalf;
+            }
+            else
+            {
+                if (count == 1) for (auto& row : deskOf) row[0] = row[1] = kHalf;
+                else            for (int i = 0; i < kMaxPlayers; ++i) deskOf[i][i & (SectionBus::kDesks - 1)] = 1.0f;
+                hissOf[0][0] = hissOf[1][1] = kHalf;
+            }
+            // (as loud from there as from close by, and in between)
+            const float from = stageNow * (kPi * 0.5f), to = stageTo * (kPi * 0.5f);
+            closeNow = std::cos (from); closeStep = (std::cos (to) - closeNow) / (float) n;
+            farNow   = std::sin (from); farStep   = (std::sin (to) - farNow) / (float) n;
+            stageNow = stageTo;
+        }
+
         const bool  fading = fade[0] != 0.0f || fade[1] != 0.0f;
 
         for (int k = 0; k < n; ++k)
@@ -2043,6 +2177,7 @@ public:
                 const float v = s.lp2 * s.amp;
                 left  += v * s.panL;
                 right += v * s.panR;
+                if (staged) for (int d = 0; d < SectionBus::kDesks; ++d) seats[k][d] += v * deskOf[i][d];
             }
 
             if (hissing)
@@ -2053,10 +2188,18 @@ public:
                 const float nr = noiseBand[1].process (rng.nextBipolar());
                 left  += nl * noiseNow[0];
                 right += nr * noiseNow[1];
+                if (staged) for (int d = 0; d < SectionBus::kDesks; ++d) seats[k][d] += nl * noiseNow[0] * hissOf[0][d] + nr * noiseNow[1] * hissOf[1][d];
             }
 
             lev += levStep;  normNow += normStep;  glNow += glStep;  grNow += grStep;  waNow += waStep;  wbNow += wbStep;
-            const float g = lev * normNow;
+            float g = lev * normNow;
+            if (staged)
+            {
+                closeNow += closeStep;
+                farNow   += farStep;
+                for (int d = 0; d < SectionBus::kDesks; ++d) seats[k][d] *= g * farNow;
+                g *= closeNow;
+            }
             float outL = left * g * glNow + 1.0e-18f, outR = right * g * grNow + 1.0e-18f;
             if (fading) { fade[0] *= fadeFall; fade[1] *= fadeFall; outL += fade[0]; outR += fade[1]; }
             if (k == n - 1) { lastOut[0] = outL; lastOut[1] = outR; }
@@ -2078,6 +2221,59 @@ public:
             }
         }
         if (! hissing) { noiseNow[0] = noiseNow[1] = 0.0f; }
+        if (backed)
+        {
+            // The players behind have the same string and bow as those in front, without what makes each of
+            // these a person: the middle of all of them.
+            const auto& s = players[0];
+            const float beta = (1.0f / 12.0f) * std::exp2 (posMid < 0.5f ? 1.2630344f * (1.0f - 2.0f * posMid) : -1.0588936f * (2.0f * posMid - 1.0f));
+            SectionPlayers::Moment m;
+            m.comb = 0.5f - 0.2f * posMid;
+            const float combNorm = 1.0f / std::sqrt (1.0f + m.comb * m.comb - 2.0f * m.comb * (1.0f - 6.0f * beta + 6.0f * beta * beta));
+            const float open = touched ? (AcousticStrings::kTouchedCorner + 0.5f * (bow - 0.55f)) * std::exp2 ((posMid - 0.5f) * 0.8f) * f0
+                                       : 3.0f * std::exp2 (bow * 3.737f + (posMid - 0.5f) * 1.6f) * f0 * lowBoost;
+            const float corner = open * ringDark * s.tone * coreTone;
+            m.corner   = std::min (12000.0f, corner * brightCap / std::sqrt (corner * corner + brightCap * brightCap));
+            m.beta     = beta;
+            m.count    = behind;           m.first   = first && ! isAgain;
+            m.seconds  = seconds;          m.dt      = dt;
+            m.human    = human;            m.wanders = wanders;
+            m.hz       = fingers;          m.level   = leaves;          m.leaders = std::max (1, run);
+            m.vibHz    = vibHz;            m.vibWidth = vibWidth;       m.vibSpeed = p.vibratoRate;
+            m.vibCents = vibCents * (1.0f - 0.6667f * s.open);
+            m.catches  = catchT;
+            m.loud     = SectionPlayers::kSoft * level * normNow * combNorm * (byItself ? s.shape : 1.0f) * (touched ? kTouchedLevel : 1.0f)
+                       * ((p.parts & AcousticPart::noiseOnly) != 0 ? 0.0f : 1.0f);
+            section.render (m, seats, n);
+        }
+        if (onDesks)
+        {
+            // From the desks into the boxes of the stage: evened out against those, and a note that is panned
+            // sounds more from the desks on that side.
+            const auto& there = SectionStage::noteLevels();
+            const float daTo = (1.0f - between) * there.gainFor (lower, seenAs, touched) * meet, dbTo = between * there.gainFor (lower + 1, seenAs, touched) * meet;
+            if (first) { daNow = daTo; dbNow = dbTo; }
+            for (int which = 0; which < 2; ++which)
+            {
+                const float to = which == 0 ? daTo : dbTo;
+                float& now = which == 0 ? daNow : dbNow;
+                if (to > 1.0e-4f || now > 1.0e-4f)
+                {
+                    desks.open (lower + which);
+                    auto* out = desks.x[lower + which];
+                    const float step = (to - now) / (float) n;
+                    float w = now, gl = glNow - glStep * (float) n, gr = grNow - grStep * (float) n;
+                    for (int k = 0; k < n; ++k)
+                    {
+                        w += step; gl += glStep; gr += grStep;
+                        const float side[2] = { w * gl, w * gr };
+                        for (int d = 0; d < SectionBus::kDesks; ++d) out[k][d] += seats[k][d] * side[SectionStage::kSide[d] < 0.0f ? 0 : 1];
+                    }
+                }
+                now = to;
+            }
+            for (int d = 0; d < SectionBus::kDesks; ++d) deskLast[d] = seats[n - 1][d] * (daNow + dbNow) * (SectionStage::kSide[d] < 0.0f ? glNow : grNow);
+        }
         if (fading) for (auto& f : fade) if (std::abs (f) < 1.0e-7f) f = 0.0f;
         for (auto& z : overZ) if (std::abs (z) < 1.0e-15f) z = 0.0f;      // (a note that fades must end at nothing)
     }
@@ -2367,6 +2563,8 @@ private:
         {
             fade[0] = lastOut[0]; fade[1] = lastOut[1];
             fadeFall = std::exp (-1.0f / (0.0015f * sr));
+            for (int d = 0; d < SectionBus::kDesks; ++d) { deskFade[d] = deskLast[d]; deskLast[d] = 0.0f; }
+            section.reset();
             for (auto& s : players) { s.amp = s.onset = 0.0f; s.lp1 = s.lp2 = 0.0f; }
         }
         else if (isAgain && (byItself || startsItself (before)))
@@ -3247,6 +3445,13 @@ private:
     std::array<Player, kMaxPlayers> players;
     SvfBandpass noiseBand[2];
     float noiseNow[2] = { 0.0f, 0.0f };
+    // The section behind the players, and the stage: how much of the players is heard from there, the chair of one
+    // player alone (-1: a soloist's), what the families of the desks get of the note, and what was sent there last
+    // (and what is left of that when a short stroke takes the string over).
+    SectionPlayers section;
+    Joined joined = Joined::no;                     // whether the note went on from another one, and how
+    int   chair = -1;
+    float stageNow = 0.0f, daNow = 0.0f, dbNow = 0.0f, deskLast[SectionBus::kDesks] = {}, deskFade[SectionBus::kDesks] = {};
 };
 
 } // namespace jousimies::dsp

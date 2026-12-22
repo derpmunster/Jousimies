@@ -22,7 +22,7 @@ for i in range(1, 9): DRY.update({f"mod{i}Src": 0, f"mod{i}Dst": 0, f"mod{i}Amt"
 
 # The Acoustic engine with every control in the middle, a plain envelope and the filter out of the way.
 ACOUSTIC = dict(DRY, stringEngine=1, acPlayers=4, acBow=.55, acPosition=.5, acVibrato=.5, acHuman=.5, acSize=0, acMute=0, acRosin=.5, acMachine=0,
-                acArticulation=0, acFrill=0, acFrillAmount=.5, acInstrument=0, acQuality=1, acMovement=.5, acTexture=.5, acStrings=0, acViolin=0, acSolo=0, acLength=.5, acKnock=.5,
+                acArticulation=0, acFrill=0, acFrillAmount=.5, acInstrument=0, acQuality=1, acMovement=.5, acTexture=.5, acStrings=0, acViolin=0, acSolo=0, acLength=.5, acKnock=.5, acSection=0, acStage=0,
                 cutoff=16000, filterEnvAmt=0, keyTrack=0, velSens=.4, spread=.3, vibratoRate=5, ampAttack=.08, ampDecay=.3, ampSustain=.9, ampRelease=.3,
                 ampCurveA=0, ampCurveD=0, ampCurveR=0, atCutoff=0, atVibrato=0, timbreCutoff=0)
 

@@ -264,9 +264,9 @@ int main (int argc, char** argv)
     std::printf ("      %d parameters\n", plug->Info->NumParams);
     // FL Studio stores automation and controller links by a parameter's position, so new ones only ever
     // go at the end. The number stands for the names of the first 255, in their order, as they were
-    // before the Acoustic engine added its twenty (FNV-1a over the names, one per line).
+    // before the Acoustic engine added its own (FNV-1a over the names, one per line).
     {
-        const int kCount = 277, kSettled = 255;
+        const int kCount = 279, kSettled = 255;
         const uint64_t kNames = 0x67598ad6acde16a9ull;
         uint64_t h = 14695981039346656037ull;
         for (int i = 0; i < std::min (kSettled, plug->Info->NumParams); ++i)
@@ -277,7 +277,7 @@ int main (int argc, char** argv)
             h = (h ^ (uint8_t) '\n') * 1099511628211ull;
         }
         std::printf ("      the first %d parameters stand for %016llx\n", kSettled, (unsigned long long) h);
-        check (plug->Info->NumParams == kCount && h == kNames, "all 277 parameters are there, and the first 255 are where they were");
+        check (plug->Info->NumParams == kCount && h == kNames, "all 279 parameters are there, and the first 255 are where they were");
     }
     // The Acoustic engine is off when the plugin opens, and its controls start at the sound it was tuned at.
     {
@@ -286,16 +286,17 @@ int main (int argc, char** argv)
             { "Acoustic Human", "50 %" }, { "Acoustic Size", "0 %" }, { "Acoustic Mute", "0 %" }, { "Acoustic Rosin", "50 %" }, { "Acoustic Machine", "0 %" },
             { "Acoustic Articulation", "Sustain" }, { "Acoustic Frill", "None" }, { "Acoustic Frill Amount", "50 %" }, { "Acoustic Instrument", "Orchestra" },
             { "Acoustic Quality", "Normal" }, { "Acoustic Movement", "50 %" }, { "Acoustic Texture", "50 %" }, { "Acoustic Strings", "Even" },
-            { "Acoustic Violin", "Full" }, { "Acoustic Solo", "0 %" } };
+            { "Acoustic Violin", "Full" }, { "Acoustic Solo", "0 %" },
+            { "Acoustic Length", "50 %" }, { "Acoustic Knock", "50 %" }, { "Acoustic Section", "Off" }, { "Acoustic Stage", "0 %" } };
         bool right = true;
-        for (int k = 0; k < 20; ++k)
+        for (int k = 0; k < (int) std::size (start); ++k)
         {
             char text[300] = {};
             const int i = param (start[k][0]);
             if (i >= 0) plug->GetName (FPN_ParamValue, i, plug->ProcessParam (i, 0, REC_GetValue), text);
             if (i != 255 + k || std::strncmp (text, start[k][1], std::strlen (start[k][1])) != 0) { right = false; std::printf ("      %s is number %d and reads \"%s\"\n", start[k][0], i, text); }
         }
-        check (right, "the Acoustic engine's twenty follow, and start where they should");
+        check (right, "the Acoustic engine's twenty-four follow, and start where they should");
     }
 
     plug->Dispatcher (FPD_SetSampleRate, 0, (intptr_t) kRate);

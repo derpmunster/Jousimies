@@ -125,6 +125,9 @@ public:
         stage = Stage::attack;
     }
 
+    /** A note that goes on from another one starts at the level that one has (call it before noteOn). */
+    void startFrom (float levelNow) noexcept { level = clampf (levelNow, 0.0f, 1.0f); }
+
     /** releaseScale > 1 lengthens this note's release (per-note release from FL
         Studio or MIDI note-off velocity). */
     void noteOff (float releaseScale = 1.0f) noexcept

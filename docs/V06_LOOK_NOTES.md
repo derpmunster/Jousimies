@@ -86,8 +86,8 @@ colour out of it. The preset, the instrument and the main knobs must still be th
 ## What was checked
 
 - All 1,080 presets render the same samples as before the change (`tools/bench/hash_presets.cpp`).
-- Every parameter the old pages showed is on the new ones, and the plugin still has its 277 in their old
-  places (the FL host test).
+- Every parameter the old pages showed is on the new ones, and in the plugin all of them are still in their
+  old places (the FL host test).
 - All four pages with everything switched off and everything on, at 60, 90 and 150 %, small and grey.
 - Thousands of random clicks, drags, keys and moves by the host, with the compiler's checks of memory
   and undefined behaviour on: no error (`tools/bench/random_user.py`).

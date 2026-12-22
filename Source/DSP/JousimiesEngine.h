@@ -110,6 +110,8 @@ struct LayerParams
     float acSolo           = 0.0f;    // 0..1: the habits of one player alone
     float acLength         = 0.5f;    // 0..1: how long a short stroke sounds (0.5 as players play it)
     float acKnock          = 0.5f;    // 0..1: how much of the wooden box is heard in it (0.5 as measured)
+    int   acSection        = 0;       // 0..16: how many more players sit behind those of a held note (AcousticSection.h)
+    float acStage          = 0.0f;    // 0 the players are close .. 1 they are heard from their desks on the stage
     int   acParts          = AcousticPart::all;   // for the test bench only: which parts of the bow run
     float acRinging        = 1.0f;    // for the test bench only: the open strings that ring along (1 as built, 0 none)
     float acStringColours  = 1.0f;    // for the test bench only: how far the four strings differ in colour (1 as built)
@@ -186,6 +188,8 @@ public:
         acousticStage.prepare (sr);
         strokeBodies.prepare (sr);
         strokeStage.prepare (sr);
+        sectionStage.prepare (sr);
+        sectionChairs.reset();
         strokeTail = 0;
         strokeTailBlocks = (int) (1.2f * controlRate);     // (their boxes and their stage are silent long before that)
         acousticTail = 0;
@@ -206,7 +210,7 @@ public:
                          &sSection, &sBow, &sBody, &sSize, &sBright, &sStringVib,
                          &sVoiceBreath, &sVoiceSize, &sVoiceEffort, &sVoiceMouth,
                          &sAcBow, &sAcPosition, &sAcVibrato, &sAcHuman, &sAcSize, &sAcMute, &sAcRosin, &sAcMachine,
-                         &sAcMovement, &sAcTexture, &sAcSolo, &sAcBright, &sAcWood, &sAcLength, &sAcKnock })
+                         &sAcMovement, &sAcTexture, &sAcSolo, &sAcBright, &sAcWood, &sAcLength, &sAcKnock, &sAcStage })
             s->prepare (controlRate, 0.03f);
         for (auto* s : { &sAcoustic, &sAcStrung, &sAcCore }) s->prepare (controlRate, 0.02f);   // one string engine hands over to the other in 20 ms, and so does one set of strings to the next
 
@@ -228,6 +232,8 @@ public:
         acousticBowing.reset();
         strokeBodies.reset();
         strokeStage.reset();
+        sectionStage.reset();
+        sectionChairs.reset();
         saturation.reset();
         limiter.reset();
         fxExtras.reset();
@@ -309,6 +315,8 @@ private:
         if (targets.layers.stringEngine == 1 && (isPlucked (targets.layers.acArticulation) || isShortStroke (targets.layers.acArticulation)))
             for (auto& v : voices) v.playedAgain (midiNote);
 
+        PerNoteVoice* const before = noteBefore (midiNote);
+
         if (auto* v = findVoice (key))   // same key re-used: retrigger in place
         {
             v->start (key, midiNote, velocity01, expr, ageCounter);
@@ -321,6 +329,7 @@ private:
             if (! v.isActive())
             {
                 v.start (key, midiNote, velocity01, expr, ageCounter);
+                if (before != nullptr) v.goOnFrom (*before);
                 newestVoice = &v;
                 return;
             }
@@ -340,6 +349,25 @@ private:
 
         victim->steal (key, midiNote, velocity01, expr, ageCounter);
         newestVoice = victim;
+    }
+
+    /** A soloist (Solo) has one bow: a note that follows another one, or overlaps with it, is the next note of the
+        same line, not a second player's. Which note it goes on from: the nearest in pitch, up to an octave away.
+        (Notes that begin together are a chord, see PerNoteVoice::canHandOn. A choir that sings along starts
+        every note anew, and so do they all.) */
+    PerNoteVoice* noteBefore (int midiNote) noexcept
+    {
+        const auto& L = targets.layers;
+        if (L.stringEngine != 1 || L.acSolo <= 0.0f || L.acPlayers > 3 || L.acFrill != 0 || L.acArticulation != (int) AcousticArticulation::sustain || L.choirOn || L.choirEngine == 1) return nullptr;
+        PerNoteVoice* found = nullptr;
+        for (auto& v : voices)
+        {
+            const int away = std::abs (v.getNote() - midiNote);
+            if (! v.canHandOn() || away > 12) continue;
+            const int least = found != nullptr ? std::abs (found->getNote() - midiNote) : 100;
+            if (away < least || (away == least && v.getAge() > found->getAge())) found = &v;
+        }
+        return found;
     }
 
     void releaseVoice (NoteKey key, float releaseVelocity01) noexcept
@@ -376,6 +404,8 @@ public:
         acousticBowing.reset();
         strokeBodies.reset();
         strokeStage.reset();
+        sectionStage.reset();
+        sectionChairs.reset();
         stringBody.reset();
         gate.reset();
     }
@@ -398,6 +428,8 @@ public:
         acousticBowing.reset();
         strokeBodies.reset();
         strokeStage.reset();
+        sectionStage.reset();
+        sectionChairs.reset();
         stringBody.reset();
         gate.reset();
         saturation.reset();
@@ -564,19 +596,22 @@ public:
             acp.articulation = L.acArticulation;  acp.mute = acousticMute;          acp.bowing = &acousticBowing;
             acp.frill        = L.acFrill;         acp.frillAmount = L.acFrillAmount;
             acp.length       = sAcLength.next();  acp.knock    = sAcKnock.next();
+            acp.section      = L.acSection;       acp.stage    = sAcStage.next();   acp.chairs = &sectionChairs;
             if (acoustic > 0.0f) acp.crowded = getNumActiveVoices() > kCrowd;
             acousticBowing.advance (dt);
+            sectionChairs.advance();
             const float classicGain  = 1.0f - acoustic * (1.0f - clampf (sAcMachine.next(), 0.0f, 1.0f));
             const bool  bowed        = acoustic > 0.0f;
             acousticBus.begin();
             strokeBus.begin();
+            sectionBus.begin();
 
             float cl[kControlBlock] = {}, cr[kControlBlock] = {};
             for (auto& v : voices)
                 v.render (a, expr, targets.modulation, g, l, r,
                           choirActive ? cl : nullptr, choirActive ? cr : nullptr, n,
                           sung ? &vp : nullptr, L.vowelEnvSource, L.vowelEnvAmount,
-                          bowed ? &acp : nullptr, &acousticBus, &strokeBus, acoustic, classicGain);
+                          bowed ? &acp : nullptr, &acousticBus, &strokeBus, &sectionBus, acoustic, classicGain);
 
             for (int i = 0; i < n; ++i) { l[i] *= kVoiceMixGain; r[i] *= kVoiceMixGain; }
             if (faultForTest) { l[0] = r[0] = std::numeric_limits<float>::quiet_NaN(); faultForTest = false; }
@@ -621,6 +656,13 @@ public:
                 strokeStage.process (bl, br, n);
                 for (int i = 0; i < n; ++i) { l[i] += bl[i] * kVoiceMixGain; r[i] += br[i] * kVoiceMixGain; }
                 if (--strokeTail == 0) { strokeBodies.reset(); strokeStage.reset(); }
+            }
+            // The players who sit at their desks on the stage: a section, or whoever Stage sends there.
+            if (sectionStage.sounds (sectionBus))
+            {
+                float bl[kControlBlock] = {}, br[kControlBlock] = {};
+                sectionStage.process (sectionBus, { acp.size, acousticMute, std::min (1.0f, acp.spread * 1.5f) }, bl, br, n);
+                for (int i = 0; i < n; ++i) { l[i] += bl[i] * kVoiceMixGain; r[i] += br[i] * kVoiceMixGain; }
             }
 
             // ---- Layer B: granular pad send (always records, plays when > 0) ------
@@ -854,7 +896,7 @@ private:
             { &sAcoustic, L.stringEngine == 1 ? 1.0f : 0.0f }, { &sAcBow, L.acBow }, { &sAcPosition, L.acPosition },
             { &sAcVibrato, L.acVibrato }, { &sAcHuman, L.acHuman }, { &sAcSize, L.acSize }, { &sAcMute, L.acMute },
             { &sAcRosin, L.acRosin }, { &sAcMachine, L.acMachine }, { &sAcMovement, L.acMovement }, { &sAcTexture, L.acTexture },
-            { &sAcSolo, L.acSolo }, { &sAcLength, L.acLength }, { &sAcKnock, L.acKnock },
+            { &sAcSolo, L.acSolo }, { &sAcLength, L.acLength }, { &sAcKnock, L.acKnock }, { &sAcStage, L.acStage },
             // (Even strings are neither gut nor steel; the bright box and the smooth one have no small resonances)
             { &sAcStrung, L.acStrings > 0 ? 1.0f : 0.0f }, { &sAcCore, L.acStrings > 0 ? (float) (std::min (L.acStrings, 3) - 1) : 1.0f },
             { &sAcBright, L.acViolin == (int) AcousticViolin::bright ? 1.0f : 0.0f }, { &sAcWood, L.acViolin == (int) AcousticViolin::full ? 1.0f : 0.0f }
@@ -899,6 +941,10 @@ private:
     StrokeBodies strokeBodies;
     StrokeStage strokeStage;
     StrokeBus strokeBus;
+    // The desks on the stage and what they play, and who of a quartet played what last
+    SectionStage sectionStage;
+    SectionBus sectionBus;
+    SectionChairs sectionChairs;
     int strokeTail = 0, strokeTailBlocks = 3000;
     StringBody stringBody;
     std::array<EnvelopeView, 3> envelopeViews;
@@ -930,7 +976,7 @@ private:
                    sSection, sBow, sBody, sSize, sBright, sStringVib,
                    sVoiceBreath, sVoiceSize, sVoiceEffort, sVoiceMouth,
                    sAcoustic, sAcBow, sAcPosition, sAcVibrato, sAcHuman, sAcSize, sAcMute, sAcRosin, sAcMachine,
-                   sAcMovement, sAcTexture, sAcStrung, sAcCore, sAcSolo, sAcBright, sAcWood, sAcLength, sAcKnock;
+                   sAcMovement, sAcTexture, sAcStrung, sAcCore, sAcSolo, sAcBright, sAcWood, sAcLength, sAcKnock, sAcStage;
 };
 
 } // namespace jousimies::dsp

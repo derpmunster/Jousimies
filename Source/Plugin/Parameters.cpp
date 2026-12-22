@@ -403,6 +403,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     // (short strokes only: how long they sound, and how much of the wooden box is heard in them)
     addFloat (acLength,   "Acoustic Length",   Range (0.0f, 1.0f), 0.5f, named ({ { 0.15f, "Clipped" }, { 0.4f, "Short" }, { 0.6f, "Natural" }, { 0.85f, "Long" }, { 1.0f, "Ringing" } }));
     addFloat (acKnock,    "Acoustic Knock",    Range (0.0f, 1.0f), 0.5f, named ({ { 0.03f, "None" }, { 0.35f, "Light" }, { 0.65f, "Natural" }, { 0.85f, "Strong" }, { 1.0f, "Heavy" } }));
+    // (held notes only: how many more players sit behind those of Players, and how much of everybody is heard from the stage)
+    p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { acSection, 1 }, "Acoustic Section", 0, dsp::SectionPlayers::kMost, 0,
+                 juce::AudioParameterIntAttributes().withStringFromValueFunction ([] (int v, int) { return v == 0 ? juce::String ("Off") : "+" + juce::String (v); })
+                                                    .withValueFromStringFunction ([] (const juce::String& t) { return juce::roundToInt (typedNumber (t)); })));
+    addFloat (acStage,    "Acoustic Stage",    Range (0.0f, 1.0f), 0.0f, named ({ { 0.03f, "Close" }, { 0.45f, "Near" }, { 0.85f, "On stage" }, { 1.0f, "Far" } }));
 
     return { p.begin(), p.end() };
 }
@@ -447,6 +452,7 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acTexture = get (s, ParamIDs::acTexture);           acStrings = get (s, ParamIDs::acStrings);
     acViolin = get (s, ParamIDs::acViolin);             acSolo = get (s, ParamIDs::acSolo);
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
+    acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
     for (int e = 0; e < 3; ++e)
         for (int g = 0; g < 3; ++g)
             envCurve[(size_t) e][(size_t) g] = get (s, ParamIDs::envCurve (e, g));
@@ -606,6 +612,8 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.acSolo          = acSolo->load();
     L.acLength        = acLength->load();
     L.acKnock         = acKnock->load();
+    L.acSection       = juce::jlimit (0, dsp::SectionPlayers::kMost, choice (acSection));
+    L.acStage         = acStage->load();
     L.xyX             = xyX->load();
     L.xyY             = xyY->load();
     e.choirVibratoCents = choirVibrato->load();

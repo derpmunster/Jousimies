@@ -112,11 +112,14 @@ WHAT IS NEW IN 0.6.0
     - Playing: Players, Bow (airy to hard), Position (fingerboard to
       bridge), Vibrato, Movement (how much of the bow's travel you hear),
       Texture and Rosin (the hiss of the bow), Human (all as one, or a
-      loose crowd). For short strokes also Length (how long they ring) and
-      Knock (how much of the wooden box you hear).
+      loose crowd). For held notes also Section (up to 16 more players
+      behind these) and Stage (from close by to their desks in a hall),
+      for short strokes Length (how long they ring) and Knock (how much of
+      the wooden box you hear).
     - Instrument: which instruments (by key: basses at the bottom, violins
       at the top), Strings (even, gut, synthetic, steel), three violins,
-      Size, Mute, Machine, Solo (the habits of a soloist), Quality.
+      Size, Mute, Machine, Solo (the habits of a soloist, who joins notes
+      that follow one another under one bow), Quality.
     - Velocity and Mod Y press the bow, Mod X moves it to the bridge, and a
       slide note is a finger that slides. Bow Pressure and Bow Position are
       new destinations in the mod matrix.

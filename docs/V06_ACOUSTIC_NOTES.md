@@ -16,9 +16,16 @@ note -> 1 to 6 PLAYERS (AcousticNote) -> the bus of their instrument (AcousticBu
      -> the BODIES: a left and a right box per instrument (AcousticBodies)
      -> the STAGE: a few early reflections, not a reverb (AcousticStage)
      -> into the string layer after the ensemble (a section needs no chorus, it is one)
+
+or, with Stage and Section, for held notes:
+
+     -> their DESKS, with up to 16 MORE PLAYERS behind them (SectionPlayers)
+     -> four desks per instrument, each with a box, a place and walls of its own (SectionStage)
+     -> into the string layer as above
 ```
 
-The held notes are in `Source/DSP/Acoustic.h`, the short strokes in `Source/DSP/AcousticStrokes.h`. It
+The held notes are in `Source/DSP/Acoustic.h`, the section behind them and its stage in
+`Source/DSP/AcousticSection.h`, the short strokes in `Source/DSP/AcousticStrokes.h`. It
 is a model of the signal, not of the friction between bow and string: cheaper, easier to control,
 and in a section the difference is small. By key the
 basses play below C2, cellos from C2, violas from G3 and violins from D4, and neighbours share the
@@ -45,6 +52,41 @@ Smooth (the same balance, overtones at rest) and Bright (less middle, more edge)
 
 **Solo** gives one player the habits of a soloist: a held note blooms by 2 dB, the vibrato lives, the
 first bow is saved, the turns are joined. Two players have half of it, three a quarter, four none.
+A soloist also has only one bow and one left hand. A held note that overlaps the one before, or follows it
+within 60 ms, goes on from it: the same person, a vibrato that goes on, and a new finger under the same bow.
+The note before ends with its key and does not ring on for its Release. The bow turns with the new note where
+its hair ends, on an accent, or when the same pitch comes again. Notes that begin together (within 80 ms) are a
+chord on several strings, and all of them sound. Nothing slides from one note to the next: that is what the
+ornaments and slide notes are for.
+
+### The section and the stage
+
+Four players through one pair of boxes are four players, and next to recorded sections they were a small
+spot between the speakers. Between left and right a recorded section of violins has a correlation of 0.06
+(1 is one point in the middle, 0 nothing in common). Four violins of this engine had 0.57 and chords of the
+small sections up to 0.76. So there are two more controls, for held notes:
+
+- **Section** puts up to 16 more players behind the ones you shape. They have the same strings, bow and
+  vibrato, and no two of them agree: in pitch (8 cents), in the speed, depth and start of the vibrato, in
+  how firm the bow is, and in when it sets in, so a section comes in one after the other and stops the same way.
+  More players are not louder. Human at nothing has none of them, as they would all be the same player.
+- **Stage** takes all of them from close by to their desks. Every instrument has four desks, each with a box
+  of its own (48 resonances) and a place of its own. Left and right hear a desk at different moments, as
+  two microphones two metres apart do, and floor, ceiling and walls answer each desk from other sides. Violins fill
+  the space between the speakers, cellos and basses keep nearer to the middle. The section is always heard
+  from there, whatever Stage says. A soloist stands in the middle, and players one to a part without Solo sit down as a
+  quartet: the highest note at the first violin's chair on the left, the lowest at the cello's on the right.
+
+At nothing both are gone and the engine plays as it did without them. The short strokes have a section and a
+stage of their own, see below.
+
+Held notes were set against recordings as the short strokes were: 131 notes of the VSCO 2 Community Edition
+(sections of violins, violas and cellos, one violinist, one bass), only measured, nothing of them in here. A
+held note of the violins now has a correlation of about 0.15, and chords on the presets that were voiced again
+0.1 to 0.5, where they had 0.4 to 0.8. Overtones are 11 to 14 cents wide and move by 5.1 to 5.6 dB (recorded: 9 to
+12 cents, 5 to 5.5 dB). The balance of the tone is within 1 to 3 dB of the recorded sections from 280 Hz to
+14 kHz. That it takes six to nine violins, and microphones that hear different things, before listeners hear a
+section is also what Ioannou and Kob found (ISMA 2019).
 
 ## Ways of playing
 
@@ -114,7 +156,7 @@ A pitch moved from outside (a bend, FL Studio's slide notes) is a finger slide w
 
 ## Controls
 
-Twenty-two parameters, appended after `voiceQuality` (277 in all; the first 255 are where they were).
+Twenty-four parameters, appended after `voiceQuality` (279 in all; the first 255 are where they were).
 
 | | | Default |
 |---|---|---|
@@ -135,9 +177,11 @@ Twenty-two parameters, appended after `voiceQuality` (277 in all; the first 255 
 | Texture `acTexture` | the grain of the hiss | 50 % |
 | Strings `acStrings` | Even, Gut, Synthetic, Steel | Even |
 | Violin `acViolin` | Full, Smooth, Bright | Full |
-| Solo `acSolo` | the habits of a soloist | 0 % |
+| Solo `acSolo` | the habits of a soloist, whose notes are joined under one bow | 0 % |
 | Length `acLength` | short strokes: how long the stroke and its ring last, 50 % as described above | 50 % |
 | Knock `acKnock` | short strokes: how much of the wooden box is heard in the start | 50 % |
+| Section `acSection` | held notes: how many more players sit behind these, 0 to 16 | Off |
+| Stage `acStage` | held notes: close by, near, on stage, far | 0 % |
 
 The rest of the synth keeps its meaning. The AMP envelope is the note's loudness, and Release its
 ring after the key; notes that start themselves (short strokes, marcato, plucks, fortepiano) take
@@ -151,7 +195,9 @@ beside them.
 
 Behind the word Acoustic (`Source/Plugin/AcousticView`) these stand in two halves, each under a
 picture that opens it: Playing, with the players' bows as they move, and Instrument, with the tone of
-the wooden box. Length and Knock are grey while a held note is chosen.
+the wooden box. The last column under the bows shows what the way of playing has: Section and Stage for held
+notes, Length and Knock for short strokes, and all four for a marcato, which starts as the one and goes on as
+the other.
 
 ## How it got its sound
 
@@ -163,12 +209,14 @@ the wooden box. Length and Knock are grey while a held note is chosen.
 | Three samplers of the presets, short notes and ornaments: "it sounds great", with a wish for short strokes "more life-like", and of the col legno: "too abrupt, not enough tone, too much noise" | The short strokes were built anew, see above, measured against recordings, with more tone than those have. |
 | Demo of the new short strokes: the col legno chords and the plucked violins "still too short, more tonality is needed", "maybe just a smidge longer decay" | The strings under the wood ring longer (a chord is 20 dB down after 0.23 s instead of 0.14), and so do snaps. A short key no longer cuts them. |
 | The same strokes with longer strings: "let's go with" them, but the violin pizzicato "can be closer to before" | A violin's pluck rings 1.2 times as long as in the demo, no longer 1.7 times. |
+| The first reel of 0.6.0: too much pitch bending in the solos, and small ensembles that are "too narrow", not like "a string section playing together" | Section and Stage, and notes that a soloist joins. No solo preset slides, scoops or starts from a grace note any more, their vibrato is calmer, and the small sections have a hall like the large ones. 57 presets were voiced again; pads, blends, short strokes and plucks stayed as they were. |
+| Before and after of ten of those presets, with a new reel | Approved for 0.6.0. |
 
-The ornaments, the string cores, Solo, Position, Mute, Size and Machine were made by measurement and
+The ornaments, the string cores, Position, Mute, Size and Machine were made by measurement and
 have not been judged one by one.
 
-**The sounds that were approved must not change**: Strings Even, Solo 0 %, sustained notes, on each
-of the three violins. `tools/bench/compare.py` proves it against an older build of the bench.
+**The sounds that were approved must not change**: Strings Even, Solo 0 %, Section off and Stage 0 %, sustained
+notes, on each of the three violins. `tools/bench/compare.py` proves it against an older build of the bench.
 
 ## Presets
 
@@ -176,7 +224,7 @@ of the three violins. `tools/bench/compare.py` proves it against an older build 
 
 ## Tests
 
-Render test sections 21 to 28 (`JousimiesRenderTests <dir> 21 27` runs only those named):
+Render test sections 21 to 29 (`JousimiesRenderTests <dir> 21 27` runs only those named):
 
 | | |
 |---|---|
@@ -188,6 +236,7 @@ Render test sections 21 to 28 (`JousimiesRenderTests <dir> 21 27` runs only thos
 | 26 | short bows and plucks |
 | 27 | tremolo, harmonics, col legno, ornaments |
 | 28 | the short strokes as notes: tone over noise, how soon they speak, Length and Knock |
+| 29 | the section behind the players, how wide the stage is, a soloist's joined notes, load |
 
 The FL Studio stand-in host checks that the first 255 parameters are where they were.
 
@@ -200,10 +249,15 @@ Some figures, all measured at 48 kHz on the final code:
 - Tuning within 0.4 cents at 44.1 to 192 kHz, plucks within 1.3.
 - Every short stroke is within 10 dB of its loudest 12 ms after the key or sooner.
 - Eight held notes cost 2.0 to 2.3 times the string machine (7.4 % of one core of a 2.1 GHz
-  server), tremolo and trills hardly more. A chord of eight short notes that is struck again four
+  server), trills hardly more, a tremolo up to half as much again. A chord of eight short notes that is struck again four
   times a second costs about a third more than the same chord held: every player has a string that
   has to be kept ringing. Eco is 5 to 8 % cheaper than Normal, High about 14 % dearer. With more than
   twelve notes sounding, those that have faded by 12 dB make do with two players.
+- A row of eight players behind costs less than one of those in front. Eight held notes with a section
+  of 8 on the stage cost 2.3 to 3.0 times the string machine, with 16 up to 3.9 times. Eco has one row at most.
+- Section and Stage: violins, violas and cellos stay within 2 dB of their level with 4, 8 or 16 more players,
+  basses within 2.5. Where two notes of a soloist meet, the level moves by -7 to +1 dB, and a tenth of a
+  second later the first one is 29 dB down.
 
 To measure anything yourself: [tools/bench](../tools/bench/README.md).
 
@@ -211,7 +265,7 @@ To measure anything yourself: [tools/bench](../tools/bench/README.md).
 
 - **Every kind of chance has a generator of its own** (`rng` the players, `rng2` the bows, `rng3`
   the grain, `rng4` the soloist, `rng5` what differs from stroke to stroke, `rng6` tremolo and
-  ornaments, `rng7` what a hand does to a string). One more
+  ornaments, `rng7` what a hand does to a string, and `SectionPlayers` its own for those behind). One more
   draw from an old one changes who plays on every note after it, and with that the sounds that were
   approved. A new kind of chance gets a new generator.
 - **One draw, one statement.** Where two numbers are drawn within one expression, every compiler may
@@ -230,6 +284,8 @@ To measure anything yourself: [tools/bench](../tools/bench/README.md).
 - Boxes for the held notes of violas, cellos and basses as full as the violin's. Theirs have the big
   resonances but not the small ones, and their figures are scaled from published ones by size. (The
   short strokes have full boxes of their own.)
-- Slurred notes: one bow over several fingers. Today every key is a new stroke; a slide is not.
+- Slurred notes for a section. A soloist joins them; from four players on every key is a new stroke (a slide
+  note is not).
+- A section behind the short strokes that can be set. From four players on they have one more beside each.
 - The friction itself (a string that sticks and slips), for squeaks, whistles and scratches. For short
   strokes it has been tried, see above.

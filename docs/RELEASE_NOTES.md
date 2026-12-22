@@ -12,13 +12,15 @@ Download `Jousimies-0.6.0-Windows.zip` or `Jousimies-0.6.0-Mac.zip` below and un
 
 **Acoustic: strings with players, bows and wooden bodies**
 - A second engine for the strings. Every note has one to six players, each with their own bow, tuning, vibrato and timing, on basses, cellos, violas and violins whose bodies answer every note differently. It does not try to be a copy of an orchestra: it goes from sections and soloists to sounds no orchestra can play.
+- Section puts up to 16 more players behind the ones you shape, each with a tuning, a timing and a place of their own, and Stage takes all of them from close by to their desks in a hall. That way even a small group sounds like a string section.
+- A soloist (Solo) plays a line the way one bow does: notes that follow one another are joined, and nothing slides unless you ask for it.
 - Nine ways of playing: held notes, staccato, spiccato, marcato, pizzicato, snap pizzicato, tremolo, harmonics and col legno. Nine ornaments: a scoop, a slide, a fall, two grace notes, two trills, a swell and a fortepiano, with an Amount.
 - The short strokes are played on real strings: a finger, a bow or the wood of a bow sets each player's string going, and a wooden box knocks and rings with it. Length and Knock set how long they ring and how much of the box you hear.
 - At the top left of the Synth page stand three instruments now: Strings, Acoustic and Voices, each with a lamp. Switch on the lamp of Acoustic and the players take the place of the string machine. Machine lets it play on under them, for the best of both.
 - Shape the sound by what the hands do (Players, Bow, Position from fingerboard to bridge, Vibrato, Movement, Texture, Rosin, Human) and by what they play (instrument, strings of gut, synthetic or steel, three violins, Size, Mute, Solo).
 - Every note keeps its own expression: velocity and Mod Y press the bow, Mod X moves it toward the bridge, and a slide note in FL Studio is a finger that slides without a new start. Bow Pressure and Bow Position are new destinations in the mod matrix.
 - 180 new presets in a category of their own, Acoustic Strings, which makes 1,080: sections, pads, solo instruments, short bows, pizzicato, ornaments, and blends with the string machine and the voices. 18 of them play a phrase while you hold one key.
-- Acoustic needs about twice the computing power of the string machine. Quality on Eco makes it a little lighter.
+- Acoustic needs about twice the computing power of the string machine, and up to four times with the largest section on the stage. Quality on Eco makes it lighter.
 
 **A new look**
 - The whole window is drawn anew, like a printed front panel: flat navy, white print, whole words and one typeface. Gold means on, or sounding at this moment; red means careful; what is not heard at the moment is grey.

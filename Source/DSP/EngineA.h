@@ -156,6 +156,17 @@ public:
         filtEnv.noteOn();
     }
 
+    /** This note has just started, and goes on from another voice's: its envelopes set out from where those of
+        that note are (or were, when it was let go a moment ago), not from nothing. share: of its loudness. */
+    void goOnFrom (const EngineAVoice& before, float share) noexcept
+    {
+        auto levelOf = [] (const AdsrEnvelope& e) noexcept { return e.getStage() == AdsrEnvelope::Stage::release ? std::max (e.getLevel(), e.getReleaseStart()) : e.getLevel(); };
+        ampEnv.startFrom (levelOf (before.ampEnv) * share);
+        filtEnv.startFrom (levelOf (before.filtEnv));
+        ampEnv.noteOn();
+        filtEnv.noteOn();
+    }
+
     void releaseNote (float releaseScale) noexcept
     {
         ampEnv.noteOff (releaseScale);

@@ -145,7 +145,8 @@ struct Runner final : Timer
             return nullptr;
         };
         auto* window = tips != nullptr ? tips : tips = find (*editor);
-        for (auto* c = Desktop::getInstance().getMainMouseSource().getComponentUnderMouse(); c != nullptr && window != nullptr; c = c->getParentComponent())
+        // (What is there now, not what the mouse last reported it was on: that can be a move behind.)
+        for (auto* c = editor->getComponentAt (editor->getLocalPoint (nullptr, Desktop::getMousePosition())); c != nullptr && window != nullptr; c = c->getParentComponent())
             if (auto* client = dynamic_cast<TooltipClient*> (c))
                 if (client->getTooltip().isNotEmpty()) { window->displayTip (Desktop::getMousePosition(), client->getTooltip()); return; }
         std::printf ("no tool tip\n");

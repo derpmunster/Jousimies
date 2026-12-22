@@ -54,6 +54,9 @@ public:
         return smoother.process (value);
     }
 
+    /** Goes on from where another walk stands (each keeps its own chance). */
+    void goOnFrom (const AnalogDrift& other) noexcept { value = other.value; smoother.reset (other.smoother.get()); }
+
     /** Where the walk stands now. */
     float current() const noexcept { return value; }
 

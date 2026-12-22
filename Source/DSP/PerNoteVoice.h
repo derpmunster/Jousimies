@@ -124,6 +124,9 @@ public:
         startAge   = age;
         held       = true;
         hasPending = false;
+        handedOn   = false;
+        joining    = 1.0f;
+        sinceUp    = 0.0f;
 
         singers.start (! engine.isActive());
         players.start (! engine.isActive() && ! playersOut);
@@ -191,6 +194,25 @@ public:
         key = kInvalidNoteKey;
     }
 
+    /** The players of this note can go on to another one now: they bow a held note, and have had a moment for it, and
+        have not left it for longer than a slur takes (and have not gone on to a third one yet). */
+    bool canHandOn() const noexcept
+    {
+        return engine.isActive() && ! hasPending && ! handedOn && settled && frill == 0
+            && articulation == (int) AcousticArticulation::sustain && noteSeconds > 0.08f && (held || sinceUp < 0.06f);
+    }
+
+    /** This note has just started, and the players of another one go on to it (see AcousticNote::goOnFrom). That one
+        is over: if its key is up it ends at once, otherwise as soon as it is let go. */
+    void goOnFrom (PerNoteVoice& before) noexcept
+    {
+        const bool newBow = before.note == note || velocity > before.velocity + 0.15f;
+        const auto how = players.goOnFrom (before.players, newBow);
+        engine.goOnFrom (before.engine, how == AcousticNote::Joined::slurred ? 1.0f : 0.6f);
+        joining = 0.0f;
+        before.handedOn = true;
+    }
+
     /** The same pitch is plucked, or struck with a short bow, again: a string cannot ring on from
         before while it is played anew. (Notes that began together stay together.) */
     void playedAgain (int midiNote) noexcept
@@ -236,7 +258,7 @@ public:
     void render (const EngineAParams& p, const ExpressionParams& ep, const ModulationParams& mp,
                  const GlobalModState& g, float* outL, float* outR, float* choirL, float* choirR, int n,
                  const VoicesParams* vp = nullptr, int vowelEnvSource = 0, float vowelEnvAmount = 0.0f,
-                 const AcousticParams* ap = nullptr, AcousticBus* ab = nullptr, StrokeBus* sb = nullptr, float acousticGain = 0.0f, float classicGain = 1.0f) noexcept
+                 const AcousticParams* ap = nullptr, AcousticBus* ab = nullptr, StrokeBus* sb = nullptr, SectionBus* db = nullptr, float acousticGain = 0.0f, float classicGain = 1.0f) noexcept
     {
         if (ap == nullptr) playersOut = false;           // (the players have been sent home)
         if (hasPending && ! engine.isActive() && ! playersOut)
@@ -251,6 +273,7 @@ public:
 
         const float dt = (float) n / sr;
         noteSeconds += dt;
+        if (! held) sinceUp += dt;
 
         // ---- Per-note expression (control rate, smoothed) -----------------------
         const float bend     = bendSmoother.process (expression.pitchBendSemis);
@@ -315,7 +338,11 @@ public:
         const float velGain = dbToGain (-24.0f * p.velocitySens * (1.0f - velocity));
         const float modVol  = clampf (1.0f + mod[(size_t) ModDest::volume], 0.0f, 2.0f);
         float gl, gr;
-        equalPowerPan (pan + spreadSide * ep.voiceSpread * 0.35f + mod[(size_t) ModDest::pan], gl, gr);
+        // (Every voice has a place of its own between left and right. When the Acoustic engine holds a note, its desks on
+        // the stage are that, and a soloist stands in one place, whichever note they play.)
+        const int   how   = settled || ap == nullptr ? articulation : ap->articulation;
+        const float aside = ap != nullptr && ! hasItsString (how) ? (1.0f - ap->stage) * (1.0f - ap->alone()) : 1.0f;
+        equalPowerPan (pan + spreadSide * ep.voiceSpread * 0.35f * aside + mod[(size_t) ModDest::pan], gl, gr);
         m.gainL = gl * velGain * volume * modVol;
         m.gainR = gr * velGain * volume * modVol;
 
@@ -323,7 +350,7 @@ public:
         a.resonance   = clampf (p.resonance + mod[(size_t) ModDest::resonance], 0.0f, 0.95f);
         a.driftAmount = clampf (p.driftAmount + mod[(size_t) ModDest::drift], 0.0f, 1.0f);
 
-        if (ap != nullptr && ab != nullptr && sb != nullptr)
+        if (ap != nullptr && ab != nullptr && sb != nullptr && db != nullptr)
         {
             // The Acoustic engine: the note's players take the string machine's place. The string
             // voice keeps the note's envelopes, and sounds only as far as Machine lets it (or where
@@ -343,6 +370,7 @@ public:
             const float rings = players.ringTime();
             a.ampRelease = rings <= 1.0f ? a.ampRelease * rings : std::max (a.ampRelease, std::min (a.ampRelease * rings, 4.0f));
             a.ampRelease = std::max (a.ampRelease, players.fallTime());      // (a note that falls off takes the time it takes)
+            if (handedOn && ! held) a.ampRelease = std::min (a.ampRelease, kHandedOn);      // (its players have gone on to the next)
             const bool machinePlays = classicGain > 1.0e-4f || (choirL != nullptr && ! sung);
             if (machinePlays && engine.isActive())
             {
@@ -354,6 +382,8 @@ public:
                 under.gainR *= frilled.level;
                 float sl[kControlBlock] = {}, sr2[kControlBlock] = {};
                 engine.render (a, under, sl, sr2, sung ? nullptr : choirL, sung ? nullptr : choirR, n);
+                // (a note that goes on from another one starts at its full level: the machine under it fades in)
+                for (int i = 0; i < n && joining < 1.0f; ++i) { joining = std::min (1.0f, joining + 1.0f / (0.01f * sr)); sl[i] *= joining; sr2[i] *= joining; }
                 for (int i = 0; i < n; ++i) { outL[i] += sl[i] * classicGain; outR[i] += sr2[i] * classicGain; }
             }
             else engine.idle (a, n);
@@ -394,7 +424,7 @@ public:
                 level = playersEnv.getLevel();
             }
             players.render (own, plainPitch, level, brightHz, velocity, pressure, timbre, ! held,
-                            m.gainL * acousticGain, m.gainR * acousticGain, *ab, *sb, n);
+                            m.gainL * acousticGain, m.gainR * acousticGain, *ab, *sb, *db, n);
             playersOut = byItself && playersEnv.isActive() && ! players.isOver();
             // (nothing else plays in this note, and the players are done: it is over, key or no key)
             if ((byItself ? ! playersOut : players.isOver()) && ! machinePlays && ! sung) engine.hardReset();
@@ -436,6 +466,11 @@ private:
     int   articulation = 0, frill = 0; // AcousticArticulation and AcousticFrill of this note
     bool  settled = true;              // false until the first block of a note has settled how it is played
     bool  playersOut = false;          // such a note is still sounding, whatever the string voice does
+    // One line of a soloist: how long a note whose players have gone on takes to end (seconds), whether they have,
+    // how far the string machine under a note that goes on from another has faded in, and how long the key has been up
+    static constexpr float kHandedOn = 0.045f;
+    bool  handedOn = false;
+    float joining = 1.0f, sinceUp = 0.0f;
     float releaseScale = 1.0f;
     float sr = 48000.0f;
     int voiceIndex = 0;

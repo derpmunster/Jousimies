@@ -56,11 +56,15 @@ They follow the 900, which stay value for value what they were.
 These are not drawn from seeds. Each is a row in the script (`SECTIONS`, `PADS`, `HYBRIDS`, `SOLOS`,
 `STROKES`, `PLUCKS`, `FRILLS`): name, genre, character, where it starts, its description, the engine's
 controls that were moved, and the rest of the patch. It starts from one of the eight sounds the
-owner had heard and found usable (`STARTS`). The first eight presets are those sounds, with nothing but
-space and level added: Solo Violin, Smooth Solo Violin, Bright Solo Violin, Plain Solo Violin, Violin
-Section, Orchestra Pad, Low Cellos, Deep Basses. `--list FILE` writes down where each of the 180
-starts and what was moved from there.
+owner had heard and found usable (`STARTS`). The first eight presets carry their names: Solo Violin, Smooth
+Solo Violin, Bright Solo Violin, Plain Solo Violin, Violin Section, Orchestra Pad, Low Cellos, Deep Basses.
+`--list FILE` writes down where each of the 180 starts and what was moved from there.
 
+- 38 sections have 4 to 16 more players behind the ones you shape (Section, mostly 8 or 10) and sit on a stage
+  (Stage), so even four players sound like a string section in a hall. In Loft Quartet every player has a
+  part and a chair of their own.
+- The 16 solos stand on the stage too. Notes that follow one another are joined under one bow, and none
+  of these presets slides, scoops or begins with a grace note.
 - The 58 that play short strokes (short bows, pizzicato, tremolo and col legno) have a Length and a Knock
   of their own: how long the string rings, how much of the wooden box is heard.
 - The mod wheel presses the bow, or moves it to the bridge where the bow is hard already.

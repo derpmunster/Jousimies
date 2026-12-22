@@ -2894,6 +2894,8 @@ int main (int argc, char** argv)
                 { "Solo",       0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acPlayers = 1; p.layers.acSolo = v; } },
                 { "Length",     0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acArticulation = (int) AcousticArticulation::tremolo; p.layers.acLength = v; } },
                 { "Knock",      0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acArticulation = (int) AcousticArticulation::tremolo; p.layers.acKnock = v; } },
+                { "Section",    0.0f, 16.0f, [] (EngineParameters& p, float v) { p.layers.acSection = (int) v; } },
+                { "Stage",      0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acStage = v; } },
                 { "Bow Pressure", -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.modulation.matrix[0] = { ModSource::ampEnv, ModDest::bowPressure, v }; } },
                 { "Bow Position", -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.modulation.matrix[0] = { ModSource::ampEnv, ModDest::bowPosition, v }; } } };
             double worstStep = -1e9, worstBurst = -1e9; int recoveries = 0;
@@ -3924,6 +3926,130 @@ int main (int argc, char** argv)
             }
             std::printf ("  Length and Knock turned from end to end while four strings ring: largest step %+.1f dB against the sound before it\n", worst);
             check (worst < 1.0, "Acoustic: Length and Knock can be turned while strings ring");
+        }
+    }
+
+    // =========================================================================
+    // 29. Who sits behind the players of a held note (Section), where all of them are heard from
+    //     (Stage), and one player alone who goes from note to note under one bow (Solo).
+    // =========================================================================
+    if (section ("29", "The Acoustic engine: the section, the stage and a soloist's line"))
+    {
+        const int kViolas = (int) AcousticInstrument::violas;
+        struct Family { const char* name; int instrument, note; };
+        const Family families[4] = { { "basses", kBasses, 40 }, { "cellos", kCellos, 50 }, { "violas", kViolas, 62 }, { "violins", kViolins, 74 } };
+        // How much left and right have in common: 1 the same in both, 0 nothing.
+        auto together = [] (const std::vector<float>& L, const std::vector<float>& R, double from, double to)
+        {
+            double ll = 1e-20, rr = 1e-20, lr = 0.0;
+            for (size_t i = (size_t) (from * kSampleRate); i < std::min (L.size(), (size_t) (to * kSampleRate)); ++i) { ll += (double) L[i] * L[i]; rr += (double) R[i] * R[i]; lr += (double) L[i] * R[i]; }
+            return lr / std::sqrt (ll * rr);
+        };
+
+        // a) More players are not louder, only more; the violins fill the space between the speakers, as recorded
+        //    ones do, and the low strings keep to the middle, where a low note is not lost on one speaker.
+        {
+            double furthest = 0.0, wide[4] = {}, close[4] = {}; bool clean = true;
+            for (int f = 0; f < 4; ++f)
+            {
+                double level[4];
+                const int behind[4] = { 0, 4, 8, 16 };
+                for (int k = 0; k < 4; ++k)
+                {
+                    auto p = bowed (families[f].instrument); p.expression.voiceSpread = 0.6f; p.engineA.ampAttack = 0.2f;
+                    p.layers.acSection = behind[k]; p.layers.acStage = k == 0 ? 0.0f : 0.8f;
+                    double sum = 0.0;
+                    for (const int up : { 0, 3, 5, 8 })
+                    {
+                        std::vector<float> L, R;
+                        clean = play (p, { families[f].note + up }, 3.0, L, R) == 0 && clean;
+                        sum += std::pow (10.0, 0.1 * levelDb (L, R, 1.0, 2.9));
+                        if (k == 0) close[f] += 0.25 * together (L, R, 1.0, 2.9);
+                        if (k == 2) wide[f]  += 0.25 * together (L, R, 1.0, 2.9);
+                    }
+                    level[k] = 10.0 * std::log10 (0.25 * sum);
+                    furthest = std::max (furthest, std::abs (level[k] - level[0]));
+                }
+                std::printf ("  %-8s 4 / 8 / 16 behind, on the stage: %+.1f / %+.1f / %+.1f dB; left and right have %.2f in common, close by %.2f\n",
+                             families[f].name, level[1] - level[0], level[2] - level[0], level[3] - level[0], wide[f], close[f]);
+            }
+            check (clean && furthest < 2.5, "Section: more players are not louder, on any instrument");
+            check (std::abs (wide[3]) < 0.35 && wide[3] < close[3] - 0.15, "Stage: the violins sit all over it");
+            check (wide[0] > 0.3 && wide[1] > 0.1, "Stage: basses and cellos keep to the middle");
+        }
+
+        // b) Turned back to nothing, nothing of either is left: the next note is the one that an engine plays which
+        //    has never had them. (Not bit for bit: some filter may still hold the last trace a number can.)
+        {
+            std::vector<float> L[2], R[2];
+            for (int used = 0; used < 2; ++used)
+            {
+                auto p = bowed (0); p.expression.voiceSpread = 0.4f;
+                if (used == 1) { p.layers.acSection = 16; p.layers.acStage = 0.8f; }
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                std::vector<float> before[2];
+                e->noteOn (1, 60, 0.8f); render (*e, 0.5, before[0], before[1]); e->noteOff (1);
+                p.layers.acSection = 0; p.layers.acStage = 0.0f; e->setParameters (p);
+                render (*e, 2.5, before[0], before[1]);
+                e->noteOn (2, 67, 0.8f); render (*e, 1.5, L[used], R[used]);
+            }
+            float differ = 0.0f;
+            for (size_t i = 0; i < L[0].size(); ++i) differ = std::max ({ differ, std::abs (L[0][i] - L[1][i]), std::abs (R[0][i] - R[1][i]) });
+            check (differ < 1.0e-9f, "Section and Stage at nothing: nothing of them is left");
+        }
+
+        // c) One player alone has one bow. Notes that follow one another are joined: the level hardly moves where they
+        //    meet, and the note before is gone at once, not ringing on for its Release. Two notes that begin together
+        //    are two strings, and both sound.
+        {
+            double lowest = 1e9, highest = -1e9, left = -1e9, leftWithout = 1e9; int recoveries = 0;
+            for (const auto& f : families)
+            {
+                for (const float solo : { 0.75f, 0.0f })
+                {
+                    auto p = bowed (f.instrument); p.layers.acPlayers = 1; p.layers.acSolo = solo; p.engineA.ampAttack = 0.12f; p.engineA.ampRelease = 1.5f;
+                    auto e = std::make_unique<JousimiesEngine>();
+                    e->prepare (kSampleRate); e->setParameters (p, true);
+                    std::vector<float> L, R;
+                    const int line[4] = { 0, 7, 2, 9 };                         // (a fifth up, a fourth down: neither is an overtone of the other's)
+                    for (int k = 0; k < 4; ++k)
+                    {
+                        e->noteOn ((NoteKey) (k + 1), f.note + line[k], 0.75f);
+                        if (k > 0) e->noteOff ((NoteKey) k);
+                        render (*e, 0.8, L, R);
+                    }
+                    recoveries += e->getRecoveryCount();
+                    for (int k = 1; k < 4; ++k)
+                    {
+                        const double at = 0.8 * k, usual = 0.5 * (levelDb (L, R, at - 0.3, at - 0.02) + levelDb (L, R, at + 0.3, at + 0.6)), hz = hzOf (f.note + line[k - 1]);
+                        if (solo > 0.0f)
+                            for (double t = at - 0.01; t < at + 0.12; t += 0.01) { const double db = levelDb (L, R, t, t + 0.03) - usual; lowest = std::min (lowest, db); highest = std::max (highest, db); }
+                        const double rest = 10.0 * std::log10 (power (L, at + 0.1, 0.2, hz) / power (L, at - 0.3, 0.2, hz));
+                        if (solo > 0.0f) left = std::max (left, rest); else leftWithout = std::min (leftWithout, rest);
+                    }
+                }
+            }
+            std::printf ("  where two notes of a soloist meet the level is %+.1f to %+.1f dB; a tenth of a second later %.0f dB are left of the first (a note that rings on: %.0f dB)\n", lowest, highest, left, leftWithout);
+            check (recoveries == 0 && lowest > -9.0 && highest < 4.5, "Solo: notes that follow one another are joined under one bow");       // (where the bow turns with the note it has to set out again)
+            check (left < -22.0 && leftWithout > left + 8.0, "Solo: and the note before does not ring on under the next");
+
+            auto p = bowed (kViolins); p.layers.acPlayers = 1; p.layers.acSolo = 0.75f;
+            std::vector<float> L, R;
+            play (p, { 62, 71 }, 1.5, L, R);
+            const double lower = 10.0 * std::log10 (power (L, 0.6, 0.8, hzOf (62))), upper = 10.0 * std::log10 (power (L, 0.6, 0.8, hzOf (71)));
+            check (std::abs (lower - upper) < 12.0, "Solo: two notes that begin together both sound");
+        }
+
+        // d) What a section of sixteen on the stage costs, against the string machine in the same run.
+        {
+            auto machine = solinaPreset(); machine.fx = {}; machine.gate.on = false;
+            auto four = machine; four.layers.stringEngine = 1;
+            auto many = four; many.layers.acSection = 16; many.layers.acStage = 0.8f;
+            constexpr double kTimes = 4.5;                                      // (3.7 to 3.9 as built)
+            const auto loads = costs ({ machine, four, many }, 4.0, eightKeys, [&] (const std::vector<double>& c) { return c[2] < kTimes * c[0]; });
+            std::printf ("  8 notes on the string machine %.2f %%, with four players %.2f %%, with sixteen more on the stage %.2f %% of one core: %.2f times\n", loads[0], loads[1], loads[2], loads[2] / loads[0]);
+            check (loads[2] < kTimes * loads[0], "Section: sixteen more players on the stage cost under four and a half times the string machine");
         }
     }
 

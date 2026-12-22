@@ -12,6 +12,7 @@ namespace
 {
     int   choiceOf (const APVTS& state, const char* id) { return juce::roundToInt (state.getRawParameterValue (id)->load()); }
     float valueOf (const APVTS& state, const char* id)  { return state.getRawParameterValue (id)->load(); }
+    bool  isHeld (int articulation)                     { return ! dsp::hasItsString (articulation); }
 }
 
 //==============================================================================
@@ -72,7 +73,7 @@ private:
 class AcousticView::Bows : public PictureTab
 {
 public:
-    explicit Bows (JousimiesProcessor& p) : PictureTab (p, "Playing", { ParamIDs::stringEngine, ParamIDs::acArticulation, ParamIDs::acPlayers, ParamIDs::acQuality })
+    explicit Bows (JousimiesProcessor& p) : PictureTab (p, "Playing", { ParamIDs::stringEngine, ParamIDs::acArticulation, ParamIDs::acPlayers, ParamIDs::acQuality, ParamIDs::acSection })
     {
         setTooltip ("What the players do. The picture shows their bows on the string as they travel, or their fingers when they pluck it");
         places.fill (0.5f);
@@ -94,7 +95,8 @@ public:
     {
         const int quality = choiceOf (state, ParamIDs::acQuality);
         const int players = juce::jmin (choiceOf (state, ParamIDs::acPlayers), quality <= 0 ? 3 : quality == 1 ? 4 : dsp::AcousticNote::kMaxPlayers);   // what the quality lets through
-        paintFrame (g, juce::String (players) + (players == 1 ? " player" : " players"));
+        const int behind  = isHeld (choiceOf (state, ParamIDs::acArticulation)) ? choiceOf (state, ParamIDs::acSection) : 0;                             // they have no bows in the picture
+        paintFrame (g, juce::String (players) + (behind > 0 ? " + " + juce::String (behind) : juce::String()) + (players + behind == 1 ? " player" : " players"));
 
         const auto r = field();
         const bool sounds = sounding > 0 && choiceOf (state, ParamIDs::stringEngine) == 1;
@@ -190,12 +192,22 @@ AcousticView::AcousticView (JousimiesProcessor& p) : processor (p), state (p.get
     bow      = &playing->knob (state, 160, 304, acBow,      "Bow",      "How hard the bow presses: airy, natural, or hard and bright with a bite at the start. Playing harder adds to it");
     position = &playing->knob (state, 240, 304, acPosition, "Position", "Where the bow sits on the string: soft and flutey over the fingerboard, thin and glassy near the bridge");
     playing->knob (state, 320, 304, acVibrato,  "Vibrato",  "How wide the vibrato is. Each player starts it a moment after the note, at a speed of their own");
-    length   = &playing->knob (state, 400, 304, acLength,   "Length",   "Short strokes and plucks: how long a note sounds. Clipped, as players play it, or left to ring");
     playing->knob (state,  80, 408, acMovement, "Movement", "How much of the travel of the bow is heard: the rise into a turn, the tremble after it, the thinner tone at the tip");
     playing->knob (state, 160, 408, acTexture,  "Texture",  "What the noise of the bow is made of: a smooth hiss, the grain of hair and rosin, or a gritty bow close by");
     playing->knob (state, 240, 408, acRosin,    "Rosin",    "How loud the noise of the bow is");
     playing->knob (state, 320, 408, acHuman,    "Human",    "How loose the group is: its tuning, who comes in early or late, how steady the hands are");
-    knock    = &playing->knob (state, 400, 408, acKnock,    "Knock",    "Short strokes and plucks: how much of the wooden box is heard in the start of a note");
+
+    // The last column is for what only held notes have, or only short strokes. A marcato is both: a stroke, and the note it goes on into.
+    struct { const char *id, *name, *tip; } const last[] = {
+        { acSection, "Section", "Held notes: how many more players sit behind the others. No two of them quite agree, and that is what makes a section" },
+        { acStage,   "Stage",   "Held notes: where you hear the players from. Close by, or at their desks on a stage, wide and with the room around them. Those of Section always sit there" },
+        { acLength,  "Length",  "Short strokes and plucks: how long a note sounds. Clipped, as players play it, or left to ring" },
+        { acKnock,   "Knock",   "Short strokes and plucks: how much of the wooden box is heard in the start of a note" } };
+    for (int i = 0; i < 4; ++i)
+    {
+        lastKnobs[(size_t) i] = &playing->knob (state, 400, i % 2 == 0 ? 304 : 408, last[i].id, last[i].name, last[i].tip);
+        lastFine[(size_t) i]  = &playing->fine (state, { 368, 272 + 48 * i, 72, Grid::named }, last[i].id, last[i].name, last[i].tip);
+    }
 
     instrument = &add<Page> (kWindow);
     instrument->choice (state,  40, 280,  96, acInstrument, "Instrument", "Who plays. By key: basses at the bottom of the keyboard, then cellos, violas and violins. Or one of them over the whole keyboard");
@@ -205,7 +217,7 @@ AcousticView::AcousticView (JousimiesProcessor& p) : processor (p), state (p.get
     instrument->knob (state,  80, 408, acSize,    "Size",    "The size of the wooden bodies: smaller and tighter, or larger and deeper. The pitch stays where it is");
     instrument->knob (state, 160, 408, acMute,    "Mute",    "The mute on the bridge: it takes the edge off and lays a veil over the top");
     instrument->knob (state, 240, 408, acMachine, "Machine", "Brings the string machine back in under the players, a wide, warm bed. At zero only the players are heard");
-    instrument->knob (state, 320, 408, acSolo,    "Solo",    "The habits of a soloist, for notes with one or two players: a note that blooms, a livelier vibrato, joined bows");
+    instrument->knob (state, 320, 408, acSolo,    "Solo",    "The habits of a soloist, for notes with one to three players: a note blooms, the vibrato lives, and notes that follow one another are joined under one bow");
 
     showHalf (0);
 }
@@ -224,11 +236,13 @@ void AcousticView::tick()
 {
     const bool off = choiceOf (state, ParamIDs::stringEngine) == 0;
     setDimmed (off);
-    // A held note is as long as its key and has nothing that knocks.
-    const int how = choiceOf (state, ParamIDs::acArticulation);
-    const bool heldNote = how == (int) dsp::AcousticArticulation::sustain || how == (int) dsp::AcousticArticulation::harmonics;
-    length->setDimmed (off || heldNote);
-    knock->setDimmed (off || heldNote);
+    const int  how     = choiceOf (state, ParamIDs::acArticulation);
+    const bool marcato = how == (int) dsp::AcousticArticulation::marcato, held = isHeld (how);
+    for (size_t i = 0; i < 4; ++i)
+    {
+        lastKnobs[i]->setVisible (! marcato && held == (i < 2));
+        lastFine[i]->setVisible (marcato);
+    }
 
     const auto& view = processor.getEngine().getModView();
     const bool sounding = ! off && processor.getNumActiveVoices() > 0;
