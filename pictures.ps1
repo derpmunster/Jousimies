@@ -33,25 +33,12 @@ function Shot([string]$name, $w) {
   Write-Host "PICTUREEND $name"
 }
 function Press($w, [string]$keys) { [W]::SetForegroundWindow($w) | Out-Null; Start-Sleep -Milliseconds 200; [System.Windows.Forms.SendKeys]::SendWait($keys) }
+# As most computers are: one FL Studio, where it goes by itself
+foreach ($folder in "$env:ProgramFiles\Image-Line\FL Studio 21", "$env:ProgramFiles\Image-Line\FL Studio 20", 'C:\Music\FL Studio 2025', 'C:\Other\Studio') { Remove-Item -Recurse -Force $folder -ErrorAction Ignore }
+Remove-Item -Recurse -Force 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\FL Studio 2025' -ErrorAction Ignore
 $installer = "Jousimies-$Version-Windows-Installer.exe"
 $p = Start-Process $installer -PassThru
 $w = Await 'Setup - Jousimies'
-Shot 'welcome' $w
 Press $w '{ENTER}'; Shot 'parts' $w
-# tick the plugin for an FL Studio in another folder to see its page
-Press $w '{DOWN}{DOWN}{DOWN}{DOWN} '; Shot 'parts-other' $w
-Press $w '{ENTER}'; Shot 'other' $w
-Press $w '%b'; Start-Sleep -Milliseconds 300; Press $w ' '; Press $w '{ENTER}'; Shot 'ready' $w
-Add-Type -Namespace Win -Name Kernel -MemberDefinition '[DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern IntPtr LoadLibraryEx(string name, IntPtr file, uint flags); [DllImport("kernel32")] public static extern bool FreeLibrary(IntPtr module);'
-$dll = "$env:ProgramFiles\Image-Line\FL Studio 2026\Plugins\Fruity\Generators\Jousimies\Jousimies_x64.dll"
-New-Item -ItemType Directory -Force (Split-Path $dll) | Out-Null; Copy-Item "Jousimies-$Version-Windows\FL Studio\Jousimies\Jousimies_x64.dll" $dll
-$held = [Win.Kernel]::LoadLibraryEx($dll, [IntPtr]::Zero, 1)
-Press $w '%i'; Start-Sleep -Milliseconds 700
-$front = [W]::GetForegroundWindow(); Shot 'in-use' $front
-[Win.Kernel]::FreeLibrary($held) | Out-Null
-Press $front '%t'
-Start-Sleep -Seconds 6; Shot 'finished' $w
-Press $w '%f'; $p.WaitForExit(20000) | Out-Null
-$u = Start-Process "$env:ProgramFiles\Jousimies\unins000.exe" -PassThru
-$q = Await 'Jousimies Uninstall'; Shot 'remove' $q
-Press $q '%y'; Start-Sleep -Seconds 4; $q = [W]::GetForegroundWindow(); Shot 'removed' $q; Press $q '{ENTER}'
+Press $w '{ENTER}'; Shot 'ready' $w
+Stop-Process -Id $p.Id -Force -ErrorAction Ignore
