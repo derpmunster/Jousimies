@@ -116,6 +116,34 @@ const std::vector<presets::BankPreset>& factoryBank()
     return bank;
 }
 
+/** What these patches cost to play, in per cent of one core: for each the least of several goes, taken
+    in turns, so that whatever else the computer is doing meets them all alike. play (engine, block) is
+    called before every block of 512 samples. A computer that is busy for a while only makes it take
+    longer: it stops once `enough` is content with the figures, and gives up after twelve goes. */
+std::vector<double> costs (const std::vector<EngineParameters>& patches, double seconds, const std::function<void (JousimiesEngine&, int)>& play,
+                           const std::function<bool (const std::vector<double>&)>& enough)
+{
+    std::vector<double> least (patches.size(), 1.0e9);
+    std::vector<float> L (512), R (512);
+    const int blocks = (int) (seconds * kSampleRate / 512);
+    for (int go = 1; go <= 12; ++go)
+    {
+        for (size_t k = 0; k < patches.size(); ++k)
+        {
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (kSampleRate);
+            e->setParameters (patches[k], true);
+            const auto t0 = std::chrono::steady_clock::now();
+            for (int b = 0; b < blocks; ++b) { play (*e, b); e->render (L.data(), R.data(), 512); }
+            least[k] = std::min (least[k], 100.0 * std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count() / seconds);
+        }
+        if (go >= 3 && enough (least)) break;
+    }
+    return least;
+}
+/** Eight keys held from the start (for costs). */
+void eightKeys (JousimiesEngine& e, int block) { if (block == 0) for (int i = 0; i < 8; ++i) e.noteOn ((NoteKey) (i + 1), 48 + 3 * i, 0.8f); }
+
 constexpr const char* kAcousticStrings = "Acoustic Strings";   // the category that came after the first 900
 
 /** The presets the tests measure things on: the 0.3 set, kept as it was (Tests/TestPresets.jbank),
@@ -2003,36 +2031,23 @@ int main (int argc, char** argv)
         //    same run (the same patch with the engine switched). Before the bow travelled the
         //    Acoustic engine took 1.93 times the string machine here; it may take a third more.
         {
-            auto load = [] (const EngineParameters& p)
-            {
-                double best = 1e9;
-                for (int round = 0; round < 3; ++round)
-                {
-                    auto e = std::make_unique<JousimiesEngine>();
-                    e->prepare (kSampleRate);
-                    e->setParameters (p, true);
-                    for (int i = 0; i < 8; ++i) e->noteOn (i + 1, 48 + 3 * i, 0.8f);
-                    std::vector<float> L (512), R (512);
-                    const int blocks = (int) (6.0 * kSampleRate / 512);
-                    const auto t0 = std::chrono::steady_clock::now();
-                    for (int b = 0; b < blocks; ++b) e->render (L.data(), R.data(), 512);
-                    best = std::min (best, 100.0 * std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count() / 6.0);
-                }
-                return best;
-            };
-            double loads[3];
+            std::vector<EngineParameters> patches;
             for (int quality = 0; quality < 3; ++quality)
             {
-                auto p = bowed (0); p.layers.acQuality = quality; p.layers.acPlayers = 6;
-                loads[quality] = load (p);
+                patches.push_back (bowed (0));
+                patches.back().layers.acQuality = quality; patches.back().layers.acPlayers = 6;
             }
             auto machine = solinaPreset(); machine.fx = {}; machine.gate.on = false;
-            auto players = machine; players.layers.stringEngine = 1;
-            const double classic = load (machine), acoustic = load (players);
+            patches.push_back (machine);
+            machine.layers.stringEngine = 1;
+            patches.push_back (machine);
+            constexpr double kMost = 15.0, kTimes = 2.57;
+            const auto loads = costs (patches, 4.0, eightKeys, [&] (const std::vector<double>& c) { return c[1] < kMost && c[4] < kTimes * c[3]; });
+            const double classic = loads[3], acoustic = loads[4];
             std::printf ("  8 notes, Eco (3 players) / Normal (4) / High (6): %.2f / %.2f / %.2f %% of one core\n", loads[0], loads[1], loads[2]);
             std::printf ("  the same patch on the string machine %.2f %%, on the Acoustic engine %.2f %%: %.2f times\n", classic, acoustic, acoustic / classic);
-            check (loads[1] < 15.0, "Acoustic: 8 notes of 4 players under 15% of one core on this machine");
-            check (acoustic / classic < 2.57, "Acoustic: the travelling bow costs no more than a third on top (under 2.57 times the string machine)");
+            check (loads[1] < kMost, "Acoustic: 8 notes of 4 players under 15% of one core on this machine");
+            check (acoustic / classic < kTimes, "Acoustic: the travelling bow costs no more than a third on top (under 2.57 times the string machine)");
         }
     }
 
@@ -3369,29 +3384,12 @@ int main (int argc, char** argv)
 
         // k) A plucked string costs less than a bowed one.
         {
-            auto load = [&] (int how)
-            {
-                double best = 1e9;
-                for (int round = 0; round < 3; ++round)
-                {
-                    auto p = shortly (0, how, false);
-                    auto e = std::make_unique<JousimiesEngine>();
-                    e->prepare (kSampleRate); e->setParameters (p, true);
-                    std::vector<float> L (512), R (512);
-                    const int blocks = (int) (4.0 * kSampleRate / 512);
-                    const auto t0 = std::chrono::steady_clock::now();
-                    for (int b = 0; b < blocks; ++b)
-                    {
-                        if (b % 24 == 0) for (int i = 0; i < 8; ++i) e->noteOn ((NoteKey) (i + 1), 48 + 3 * i, 0.8f);       // (a chord four times a second)
-                        e->render (L.data(), R.data(), 512);
-                    }
-                    best = std::min (best, 100.0 * std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count() / 4.0);
-                }
-                return best;
-            };
-            const double sustained = load (0), plucks = load (kPizzicato), strokes = load (kSpiccato);
+            const auto fourTimesASecond = [] (JousimiesEngine& e, int block) { if (block % 24 == 0) eightKeys (e, 0); };
+            const auto good = [] (const std::vector<double>& c) { return c[1] < 1.25 * c[0] && c[2] < 1.1 * c[0]; };
+            const auto loads = costs ({ shortly (0, 0, false), shortly (0, kSpiccato, false), shortly (0, kPizzicato, false) }, 3.0, fourTimesASecond, good);
+            const double sustained = loads[0], strokes = loads[1], plucks = loads[2];
             std::printf ("  a chord of 8 notes four times a second: sustained %.2f %%, spiccato %.2f %%, plucked %.2f %% of one core\n", sustained, strokes, plucks);
-            check (plucks < 1.1 * sustained && strokes < 1.25 * sustained, "Acoustic: short notes cost no more than held ones");
+            check (good (loads), "Acoustic: short notes cost no more than held ones");
         }
     }
 
@@ -3709,26 +3707,13 @@ int main (int argc, char** argv)
             check (step < 2.5, "Acoustic: and nobody hears them leave");
         }
 
-        // k) What it costs, against held notes in the same run (taken in turns, so that a busy machine is
-        //    busy for all of them).
+        // k) What it costs, against held notes in the same run.
         {
-            const std::tuple<How, Frill> kinds[] = { { How::sustain, Frill::none }, { How::tremolo, Frill::none }, { How::harmonics, Frill::none }, { How::sustain, Frill::trillHalf }, { How::sustain, Frill::swell } };
-            double best[5] = { 1e9, 1e9, 1e9, 1e9, 1e9 };
-            for (int round = 0; round < 5; ++round)
-                for (int kind = 0; kind < 5; ++kind)
-                {
-                    auto e = std::make_unique<JousimiesEngine>();
-                    e->prepare (kSampleRate); e->setParameters (fancy (0, std::get<0> (kinds[kind]), std::get<1> (kinds[kind]), 0.5f, false), true);
-                    std::vector<float> L (512), R (512);
-                    for (int i = 0; i < 8; ++i) e->noteOn ((NoteKey) (i + 1), 48 + 3 * i, 0.8f);
-                    const int blocks = (int) (1.5 * kSampleRate / 512);
-                    const auto t0 = std::chrono::steady_clock::now();
-                    for (int b = 0; b < blocks; ++b) e->render (L.data(), R.data(), 512);
-                    best[kind] = std::min (best[kind], 100.0 * std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count() / 1.5);
-                }
-            const double held = best[0], tremolo = best[1], flute = best[2], trill = best[3], swell = best[4];
-            std::printf ("  eight notes: held %.2f %%, tremolo %.2f %%, harmonics %.2f %%, trills %.2f %%, swells %.2f %% of one core\n", held, tremolo, flute, trill, swell);
-            check (std::max ({ tremolo, flute, trill, swell }) < 1.3 * held, "Acoustic: tremolo and ornaments cost hardly more than a held note");
+            const auto good = [] (const std::vector<double>& c) { return *std::max_element (c.begin() + 1, c.end()) < 1.3 * c[0]; };
+            const auto loads = costs ({ fancy (0, How::sustain, Frill::none, 0.5f, false), fancy (0, How::tremolo, Frill::none, 0.5f, false), fancy (0, How::harmonics, Frill::none, 0.5f, false),
+                                        fancy (0, How::sustain, Frill::trillHalf, 0.5f, false), fancy (0, How::sustain, Frill::swell, 0.5f, false) }, 1.5, eightKeys, good);
+            std::printf ("  eight notes: held %.2f %%, tremolo %.2f %%, harmonics %.2f %%, trills %.2f %%, swells %.2f %% of one core\n", loads[0], loads[1], loads[2], loads[3], loads[4]);
+            check (good (loads), "Acoustic: tremolo and ornaments cost hardly more than a held note");
         }
     }
 

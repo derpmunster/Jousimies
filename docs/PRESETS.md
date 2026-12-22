@@ -1,6 +1,7 @@
 # Jousimies presets (0.5.0)
 
-900 factory presets, all made with the synth alone (no samples). They are one bank,
+1,080 factory presets, all made with the synth alone (no samples): 900 for the string machine,
+the choir and the singers, and 180 for the Acoustic engine. They are one bank,
 `Presets/Factory.jbank`, compiled into the plug-in and written by `tools/make_presets.py`.
 Change a sound there, never in the bank.
 
@@ -8,9 +9,9 @@ Change a sound there, never in the bank.
 
 | | |
 |---|---|
-| Genre (180 each) | Trance, House, Ambient, Cinematic, Pop |
-| Category (per genre) | Strings 40, Pads 36, Choirs 28, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10 |
-| Character | Classic 300, Morphing 300, Unique 150, Experimental 150 |
+| Genre (216 each) | Trance, House, Ambient, Cinematic, Pop |
+| Category (per genre) | Strings 40, Pads 36, Choirs 28, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10, Acoustic Strings 36 |
+| Character | Classic 360, Morphing 360, Unique 180, Experimental 180 |
 
 - **Classic**: the sound itself, with the mod wheel, velocity and pressure doing what you expect.
 - **Morphing**: a classic sound that moves by itself: a slow LFO on the XY pad (strings to choir,
@@ -24,7 +25,7 @@ Change a sound there, never in the bank.
 Every description is one or two short phrases: what the sound is, then what sets it apart (or
 how dark or bright and how fast it is).
 
-## How they are made
+## How the 900 are made
 
 A preset comes from a recipe: one of 45 kinds of sound (a string machine, a bowed section, low
 strings, a swell, a glass pad, a monk choir, a talking choir, a brass stab, a bowed solo lead, a
@@ -37,17 +38,52 @@ the song. The same seed always gives the same preset, so the bank can be rebuilt
 Strings, pads and choirs leave room for a bass and a kick: a low cut, and for most strings a
 shelf down around 200 Hz. Low strings, basses and drones keep their weight.
 
+## Acoustic Strings (0.5.0)
+
+180 presets of bowed and plucked players (the engine: [V05_ACOUSTIC_NOTES.md](V05_ACOUSTIC_NOTES.md)).
+They follow the 900, which stay value for value what they were.
+
+| Kind | | |
+|---|---|---|
+| Sections | 40 | violins, violas, cellos, basses, the orchestra, a quartet |
+| Pads | 30 | slow bows, muted, at the fingerboard or the bridge, some into the grains |
+| Hybrids | 22 | over the string machine, beside singers, through distortion or grains |
+| Solo | 16 | one violin, viola, cello or bass at the front of the stage |
+| Short bows | 26 | staccato, spiccato, marcato |
+| Pizzicato | 22 | sections, one finger, a snap, a bass |
+| Frills | 24 | tremolo, harmonics, col legno, trills, falls, slides, grace notes, swells |
+
+These are not drawn from seeds. Each is a row in the script (`SECTIONS`, `PADS`, `HYBRIDS`, `SOLOS`,
+`STROKES`, `PLUCKS`, `FRILLS`): name, genre, character, where it starts, its description, the engine's
+controls that were moved, and the rest of the patch. It starts from one of the eight sounds the
+owner had heard and found usable (`STARTS`). The first eight presets are those sounds, with nothing but
+space and level added: Solo Violin, Smooth Solo Violin, Bright Solo Violin, Plain Solo Violin, Violin
+Section, Orchestra Pad, Low Cellos, Deep Basses. `--list FILE` writes down where each of the 180
+starts and what was moved from there.
+
+- The mod wheel presses the bow, or moves it to the bridge where the bow is hard already.
+- 18 of them play a Bowshots phrase from one held key.
+- A preset of violins alone wants the upper half of the keyboard, one of basses alone the lowest
+  octaves. The levelling plays them there.
+
 ## Levels
 
 `tools/preset_stats.cpp` plays a C minor chord through every preset and measures it;
 `python3 tools/make_presets.py Presets --level /tmp/preset_stats` trims each preset's Output so
-that the loudest 0.2 s sits at -20 dB, and keeps the trims in `tools/preset_trims.json`.
+that the loudest 0.2 s sits at -20 dB, and keeps the trims in `tools/preset_trims.json`. Add
+`--only "Acoustic Strings"` to level one category and leave the rest alone.
+
+Output ends at +6 dB, which is not enough for a pluck that is over in a moment. Short bows, plucks and
+col legno therefore go through one gentle compressor, and its Output takes the trim (`struck()`).
 
 ## Tests
 
-Render test 16 checks on every build that the bank has 900 presets with names of their own, 180
-per genre and the split of characters above, that every preset plays a chord clean and in level,
-and plays every 30th through a four-chord phrase (the WAVs are in the `test-renders` artifact).
+Render test 16 checks on every build that every preset has a name of its own, that the first 900 are
+180 per genre with a third Classic, a third Morphing, a sixth Unique and a sixth Experimental, that
+each plays a chord clean and in level, and plays every 30th through a four-chord phrase (the WAVs
+are in the `test-renders` artifact). Test 25 checks that those 900 are the old ones, value for
+value, and that the 180 of Acoustic Strings are spread evenly, sound, keep clear of clipping and sit
+at -20 dB within 1 dB.
 
 ## Your own presets and packs
 

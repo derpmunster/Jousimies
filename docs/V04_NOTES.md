@@ -174,7 +174,7 @@ classic choir and add a separate engine "that sounds more like authentic human v
   depth, onset), a late entry and a scoop. Around them: breath as one quiet band of air from 3 to
   6 kHz, consonants, a mouth that opens and closes, a singer's formant near 3 kHz, three early
   reflections, a faint chest tone, a 90 Hz low cut.
-- Twelve parameters appended (`choirEngine` first, `voiceQuality` last): 255 in all.
+- Twelve parameters appended (`choirEngine` first, `voiceQuality` last): 255 in all at that point.
 - What the owner's listening found, and what it was:
   - "hiss in the Da's and Doh's": the noise burst of D, B and G as the mouth opens (not breath).
   - "a guttural, growly drone", "like a low pitched sawtooth or low density white noise": the
@@ -191,3 +191,5 @@ classic choir and add a separate engine "that sounds more like authentic human v
 - CPU (one core of a 2.1 GHz server, bench build): 8 notes with 4 singers about 10 % including the
   string engine underneath.
 
+The other engine of 0.5.0, the players of the Acoustic engine, has notes of its own:
+[V05_ACOUSTIC_NOTES.md](V05_ACOUSTIC_NOTES.md).

@@ -59,7 +59,7 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
 
 PRESETS, PACKS AND YOUR OWN SOUNDS
 ----------------------------------
-  The PRESETS page lists the 900 factory presets by category, genre and
+  The PRESETS page lists the 1,080 factory presets by category, genre and
   character. Click one to load it; the star marks a favourite; < and > in
   the header walk the list as it is filtered.
 
@@ -77,14 +77,40 @@ PRESETS, PACKS AND YOUR OWN SOUNDS
 
 WHAT IS NEW IN 0.5.0
 --------------------
+  Acoustic: bowed and plucked strings
+    - A second engine for the strings: one to six players on every note,
+      each with a bow of their own, on violins, violas, cellos and basses
+      with wooden bodies. It is all synthesis, like the rest.
+    - The Instrument panel on the SYNTH page has three sides now: STRINGS,
+      ACOUSTIC and VOICES. ENGINE: ON on the Acoustic side puts the
+      players in place of the string machine. Machine lets it play on
+      under them.
+    - Articulation: held notes, staccato, spiccato, marcato, pizzicato,
+      snap pizzicato, tremolo, harmonics, col legno.
+    - Frill and its Amount: scoop, slide up, fall, grace notes, trills,
+      swell, fortepiano.
+    - PLAYING: Players, Bow (airy to hard), Position (fingerboard to
+      bridge), Vibrato, Movement (how much of the bow's travel you hear),
+      Texture and Rosin (the hiss of the bow), Human (all as one, or a
+      loose crowd).
+    - INSTRUMENT: which instruments (by key: basses at the bottom, violins
+      at the top), Strings (even, gut, synthetic, steel), three violins,
+      Size, Mute, Machine, Solo (the habits of a soloist), Quality.
+    - Velocity and Mod Y press the bow, Mod X moves it to the bridge, and a
+      slide note is a finger that slides. Bow Pressure and Bow Position are
+      new destinations in the mod matrix.
+    - 180 new presets in a category of their own, Acoustic Strings:
+      sections, pads, solo instruments, short bows, pizzicato, ornaments,
+      and blends with the string machine and the voices. 18 of them play a
+      phrase while you hold one key.
+
   Voices: sung voices
     - A second choir engine that sings: one to six singers on every note,
       each with their own tuning, vibrato, timing and throat. It is all
       synthesis, like the rest.
-    - The Instrument panel on the SYNTH page has two sides, STRINGS and
-      VOICES. ENGINE: ON on the Voices side puts the singers in place of
-      the classic choir; the XY pad then blends strings (bottom) and
-      voices (top).
+    - ENGINE: ON on the Voices side of the Instrument panel puts the
+      singers in place of the classic choir; the XY pad then blends
+      strings (bottom) and voices (top).
     - Controls: Singers, Effort (whisper to shout), Breath, Human (how
       loose the group is), Vib Vary, Size (giants to children), Mouth,
       Voices (men, women, mixed, by key), Starts with (a consonant, for
@@ -93,6 +119,9 @@ WHAT IS NEW IN 0.5.0
       choirs, treble and men's choirs, whispers, syllables, sung stabs
       and ensembles of strings with voices. The classic choir is still in
       the synth (ENGINE: OFF) and in presets of other categories.
+
+  Projects made with 0.4 open as before: both engines are off until you
+  turn them on or load a preset that uses them.
 
 
 WHAT IS NEW IN 0.4.0

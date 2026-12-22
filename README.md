@@ -7,8 +7,11 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 > *Jousi* is Finnish for "bow", and a *jousimies* is an archer.
 
 Status: **version 0.5.0**. All three engines, the trance gate, the FX suite and Bowshots
-work; 900 factory presets with a browser, 1,200 Bowshots phrases, a wide window with drawn
-envelopes and a Strings panel. See [docs/V04_NOTES.md](docs/V04_NOTES.md) for what changed
+work, and two more engines can take the place of the first ones: **Acoustic** (bowed and plucked
+players on wooden instruments, for the string machine) and **Voices** (singers, for the choir).
+1,080 factory presets with a browser, 1,200 Bowshots phrases, a wide window with drawn envelopes
+and an Instrument panel. See [docs/V05_ACOUSTIC_NOTES.md](docs/V05_ACOUSTIC_NOTES.md) for the
+Acoustic engine, [docs/V04_NOTES.md](docs/V04_NOTES.md) for the Voices engine and everything else
 since 0.3.1, and [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
 [docs/STAGE1_NOTES.md](docs/STAGE1_NOTES.md) for the stages before it.
 
@@ -25,15 +28,17 @@ Bowshots (optional): held keys (the chord) -> phrase player -> notes for the voi
 32 x PerNoteVoice (Engine A: 2 saws + sub, drift random walk, 24 dB ladder, ADSRs,
                    own per-note bend / pressure / timbre / pan)
    |-- string body bus --> BBD Ensemble (Engine B) --+--> Layer A: strings
+   |     (or: Acoustic players -> wooden bodies -> stage, instead of it or together with it)
    |                                                 +--> Layer B: granular pad send
    |                                                       (-12 st, 200-500 ms, 4 kHz LP, 0-40 %)
    '-- bright choir bus --> BBD Ensemble --> Formant filter (Engine C: ten vowels, morph,
                                              vowel LFO and envelope, delayed vibrato) + air grains --> Layer C: choir
+(or: Voices, one to six singers a note, in the place of Layer C's choir)
 Layers A + B + C --> Trance gate (16 patterns) --> FX suite (7 effects, user order)
                  --> Tape saturation --> Output --> Soft limiter (-0.1 dBFS)
 
 XY pad: X = Ensemble <-> Granular, Y = Strings <-> Choir.
-8-slot mod matrix: LFO 1-2, mod envelope, velocity, pressure, slide, mod wheel, key, random.
+8-slot mod matrix: LFO 1-2, the envelopes, velocity, pressure, slide, mod wheel, key, random.
 ```
 
 ## Source layout
@@ -50,6 +55,7 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
   MasterBus.h        tape saturation + look-ahead soft limiter
   Formant.h          formant choir layer
   Voices.h           the Voices engine: sung voices (vocal-fold pulse, five formants per singer)
+  Acoustic.h         the Acoustic engine: players with bows and fingers, four strings, wooden bodies
   Granular.h         granular pad send
   Modulation.h       LFOs, mod envelope, mod matrix
   TranceGate.h       trance gate and its patterns
@@ -64,12 +70,13 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
 Source/Midi/       MidiExpressionRouter: MIDI / MPE -> per-note engine calls
 Source/FL/         native FL Studio plugin (FL SDK voices -> engine NoteKeys), hosts the JUCE processor + window
 Source/Plugin/     JUCE processor, parameters, presets, UI (look: JousimiesLookAndFeel.h)
-Presets/           Factory.jbank: the 900 factory presets (XML, real units); docs/PRESETS.md describes them
+Presets/           Factory.jbank: the 1,080 factory presets (XML, real units); docs/PRESETS.md describes them
 Resources/Fonts/   Lato and Michroma (SIL OFL 1.1), embedded in the plugin
 Tests/             headless render + behaviour tests (no JUCE needed)
 tools/             make_presets.py (writes the factory bank) with preset_stats.cpp (levels it),
                    make_bowshots.py (the phrase library), make_reel.py + render_reel.cpp (the demo
-                   reel), port_fx.py (re-ports the TapparSAW FX)
+                   reel), port_fx.py (re-ports the TapparSAW FX), bench/ (measures the engine and
+                   takes pictures of the window: tools/bench/README.md)
 ```
 
 ## Download

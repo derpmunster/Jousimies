@@ -1,0 +1,65 @@
+# The test bench
+
+Small programs that play the engine without a host and measure what comes out. They answer the
+questions a pass or fail in `Tests/` cannot: is this change audible, where does a hiss sit, which
+two presets sound alike, what does a note cost. Nothing here ships with the plugin.
+
+```sh
+# from the root of the repository; Python needs numpy, nothing else
+g++ -std=c++20 -O2 -I. tools/bench/bench.cpp -o build/bench
+g++ -std=c++20 -O2 -I. tools/bench/hash_presets.cpp -o build/hash_presets -lpthread
+```
+
+| | |
+|---|---|
+| `bench.cpp` | Plays notes through a factory preset with any control changed (a WAV), or prints levels along the keyboard, or the load. The scripts below all go through it. |
+| `benchlib.py` | What they share: `play()`, `DRY` (everything after the strings off), `ACOUSTIC` (its controls in the middle), spectrum, loudness, noise under a tone. |
+| `hash_presets.cpp` | One hash for each preset of a bank. Equal before and after a change: not one sample is different. |
+| `compare.py` | Two benches, old and new, note for note: the same samples, a rounding, or a real difference. |
+| `noise.py` | The hiss of the bow under one steady player, for every instrument. |
+| `evenness.py` | How even each instrument is along its range, for every way of playing. |
+| `cost.py` | What eight notes cost next to the string machine. |
+| `likeness.py` | The pairs of Acoustic Strings presets that sound most alike. `--short` for short bows and plucks. |
+| `as_played.py` | Every Acoustic Strings preset in the kind of phrase it is made for: loudness, peaks, brightness, tail. |
+| `window.cpp`, `build_window.py` | Pictures of the plugin's window, with any preset, page and notes, without a screen. |
+
+`JOUSIMIES_BENCH` names the bench the scripts use, if it is not `build/bench`.
+
+## Proving that a change keeps the sounds
+
+```sh
+git worktree add /tmp/before HEAD                       # the engine before the change
+g++ -std=c++20 -O2 -I/tmp/before tools/bench/hash_presets.cpp -o build/hash_before -lpthread
+build/hash_before Presets/Factory.jbank > /tmp/before.txt
+build/hash_presets Presets/Factory.jbank > /tmp/after.txt
+diff /tmp/before.txt /tmp/after.txt                     # nothing: every preset is the same, sample for sample
+git worktree remove /tmp/before
+```
+
+Where it does print something, build `bench.cpp` the same two ways and let `compare.py` say how
+large the difference is.
+
+## Measuring without fooling yourself
+
+Each of these has given a wrong answer once.
+
+- **Switch off what is not asked about.** Factory presets have the EQ and the compressor on, a mod
+  matrix, and drift. Drift alone looks like noise beside every overtone. `DRY` takes care of it.
+- **Read noise over the whole gap between two overtones.** Masking a fixed width around each
+  overtone hides most of the gap on a low note and reads up to 10 dB too little. And read one
+  channel at a time: a sum to mono cancels part of it.
+- **A new engine gives every note the same players.** The same seed draws the same people, so
+  "every key is 0.6 dB louder" can be one draw repeated. Play many notes in one engine
+  (`evenness.py` does).
+- **When the pitch moves, measure bands and not frequencies.** A firm bow flattens the note, and a
+  vibrato moves every overtone: energy at a fixed frequency then falls without anything getting
+  softer.
+- **For a slide of more than two semitones, find the pitch by autocorrelation.** Trackers that
+  follow a phase lose it.
+- **Make the level window longer than the wave.** 4 ms on a low note shows the wave itself.
+- **A low pluck starts with the box, not the string.** For the first tenths of a second its thump
+  rings at a pitch of its own, so read the tuning later.
+- **Turns of the bow are easier to ask for than to hear.** Vibrato and Movement hide them in the
+  level; `getPlayers()` says where every bow is.
+- **Load is a ratio.** A busy computer moves every figure by a fifth. Compare two things in the same
+  run, in turns, and read the last column of `cost.py`.
