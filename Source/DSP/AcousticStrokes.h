@@ -498,27 +498,6 @@ private:
     float  duller = 1.0f, lowCut = 0.0f, soft[2] = { 0.0f, 0.0f }, low[2] = { 0.0f, 0.0f };
 };
 
-//==============================================================================
-/** n samples into a line that goes round (its size a power of two, mask one less), and out of it (n is at most
-    a control block and kMore; x has room for that many, and may get more of them than n). */
-inline constexpr int kMore = 4;
-inline void intoRing (float* ring, size_t mask, size_t at, const float* x, int n) noexcept
-{
-    at &= mask;
-    if (n == kControlBlock && at + (size_t) n <= mask + 1) { std::copy (x, x + kControlBlock, ring + at); return; }      // (nearly always)
-    const int first = std::min (n, (int) (mask + 1 - at));
-    std::copy (x, x + first, ring + at);
-    std::copy (x + first, x + n, ring);
-}
-inline void outOfRing (const float* ring, size_t mask, size_t at, float* x, int n) noexcept
-{
-    at &= mask;
-    if (at + (size_t) (kControlBlock + kMore) <= mask + 1) { std::copy (ring + at, ring + at + kControlBlock + kMore, x); return; }
-    const int first = std::min (n, (int) (mask + 1 - at));
-    std::copy (ring + at, ring + at + first, x);
-    std::copy (ring, ring + (n - first), x + first);
-}
-
 /** One string that rings by itself, in its two directions of swing (see the top of the file). Each is a
     line as long as one wave: what is on it goes round, loses a little on every pass and more of its
     top, and is a little late or early by how stiff the string is.

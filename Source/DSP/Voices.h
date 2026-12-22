@@ -55,6 +55,13 @@ struct VoicesParams
     int   gender       = 0;       // VoiceGender: who sings
     float mouth        = 0.5f;    // 0 nearly closed, lips rounded .. 0.5 as the vowel has it .. 1 wide open
     float consonantStrength = 0.7f;
+
+    // The choir (VoicesChoir.h). At nothing the singers of this file sing alone, as they did before there was one.
+    bool  asChoir      = false;   // the singers of the choir take the notes
+    int   section      = 0;       // 0..16 more singers behind those of every note
+    float stage        = 0.0f;    // 0 close by .. 1 at their places on the stage
+    float nose         = 0.0f;    // 0..1: how much of the voice goes through the nose
+    int   notes        = 1;       // how many notes sound now: a choir has only so many people to share out
 };
 
 /** Who sings. byKey: men at the bottom of the keyboard, women higher up (as up to now). mixed: half

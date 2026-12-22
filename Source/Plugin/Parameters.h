@@ -170,6 +170,11 @@ namespace ParamIDs
     inline constexpr auto acKnock        = "acKnock";
     inline constexpr auto acSection      = "acSection";
     inline constexpr auto acStage        = "acStage";
+    // The choir of the Voices engine (0.7.0)
+    inline constexpr auto voiceSection   = "voiceSection";
+    inline constexpr auto voiceStage     = "voiceStage";
+    inline constexpr auto voiceNose      = "voiceNose";
+    inline constexpr auto voiceModel     = "voiceModel";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -202,7 +207,7 @@ private:
                        *choirEngine, *voiceSingers, *voiceEffort, *voiceBreath, *voiceHuman, *voiceSize, *voiceConsonant, *voiceConStrength, *voiceGender, *voiceMouth, *voiceVibVar, *voiceQuality,
                        *stringEngine, *acPlayers, *acBow, *acPosition, *acVibrato, *acHuman, *acSize, *acMute, *acRosin, *acMachine,
                        *acArticulation, *acFrill, *acFrillAmount, *acInstrument, *acQuality, *acMovement, *acTexture, *acStrings, *acViolin, *acSolo, *acLength, *acKnock,
-                       *acSection, *acStage;
+                       *acSection, *acStage, *voiceSection, *voiceStage, *voiceNose, *voiceModel;
     std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};
     std::array<std::atomic<float>*, 2> lfoShape {}, lfoRate {}, lfoSync {}, lfoDiv {};
     std::array<std::atomic<float>*, dsp::kNumModSlots> modSrc {}, modDst {}, modAmt {};

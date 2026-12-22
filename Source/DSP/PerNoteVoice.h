@@ -20,6 +20,7 @@
 #include "EngineA.h"
 #include "Modulation.h"
 #include "Voices.h"
+#include "VoicesChoir.h"
 
 namespace jousimies::dsp
 {
@@ -82,6 +83,8 @@ public:
         voiceIndex = index;
         engine.prepare (sr, index);
         singers.prepare (sr, index);
+        choir.prepare (sr, index);
+        choirSings = false;
         players.prepare (sr, index);
         playersEnv.prepare (sr);
         playersEnv.reset();
@@ -129,6 +132,8 @@ public:
         sinceUp    = 0.0f;
 
         singers.start (! engine.isActive());
+        choirFresh  = ! engine.isActive() || ! choirSings;
+        choirStarts = true;                          // (who sings is settled in the first block)
         players.start (! engine.isActive() && ! playersOut);
         if (! engine.isActive())
         {
@@ -189,7 +194,7 @@ public:
     void hardReset() noexcept
     {
         held = false; hasPending = false;
-        engine.hardReset(); singers.hardReset(); players.hardReset();
+        engine.hardReset(); singers.hardReset(); choir.hardReset(); players.hardReset();
         playersEnv.reset(); playersOut = false;
         key = kInvalidNoteKey;
     }
@@ -258,7 +263,8 @@ public:
     void render (const EngineAParams& p, const ExpressionParams& ep, const ModulationParams& mp,
                  const GlobalModState& g, float* outL, float* outR, float* choirL, float* choirR, int n,
                  const VoicesParams* vp = nullptr, int vowelEnvSource = 0, float vowelEnvAmount = 0.0f,
-                 const AcousticParams* ap = nullptr, AcousticBus* ab = nullptr, StrokeBus* sb = nullptr, SectionBus* db = nullptr, float acousticGain = 0.0f, float classicGain = 1.0f) noexcept
+                 const AcousticParams* ap = nullptr, AcousticBus* ab = nullptr, StrokeBus* sb = nullptr, SectionBus* db = nullptr, float acousticGain = 0.0f, float classicGain = 1.0f,
+                 ChoirBus* cb = nullptr) noexcept
     {
         if (ap == nullptr) playersOut = false;           // (the players have been sent home)
         if (hasPending && ! engine.isActive() && ! playersOut)
@@ -392,7 +398,7 @@ public:
             {
                 const float envNow = vowelEnvSource == 1 ? engine.getFilterEnvLevel() : vowelEnvSource == 2 ? engine.getLevel()
                                    : vowelEnvSource == 3 ? sources[(size_t) ModSource::modEnv] : 0.0f;
-                singers.render (*vp, m.pitchNote, engine.getLevel(), velocity, vowelEnvAmount * envNow, m.gainL, m.gainR, choirL, choirR, n);
+                sing (*vp, m, vowelEnvAmount * envNow, choirL, choirR, cb, n);
             }
             // Bow Pressure and Bow Position of the mod matrix move this note's own bow (an arm has
             // weight: a step in the matrix takes it a hundredth of a second).
@@ -443,7 +449,7 @@ public:
         engine.render (a, m, outL, outR, nullptr, nullptr, n);
         const float envNow = vowelEnvSource == 1 ? engine.getFilterEnvLevel() : vowelEnvSource == 2 ? engine.getLevel()
                            : vowelEnvSource == 3 ? sources[(size_t) ModSource::modEnv] : 0.0f;
-        singers.render (*vp, m.pitchNote, engine.getLevel(), velocity, vowelEnvAmount * envNow, m.gainL, m.gainR, choirL, choirR, n);
+        sing (*vp, m, vowelEnvAmount * envNow, choirL, choirR, cb, n);
     }
 
     /** This voice's mod source values from its last render (for global destinations). */
@@ -459,8 +465,23 @@ public:
     }
 
 private:
+    /** The Voices engine: the note's singers, or the choir's. Who takes a note is settled when it starts. */
+    void sing (const VoicesParams& vp, const VoiceModulation& m, float vowelEnv, float* outL, float* outR, ChoirBus* bus, int n) noexcept
+    {
+        if (choirStarts)
+        {
+            choirStarts = false;
+            choirSings  = bus != nullptr && vp.asChoir;
+            if (choirSings) choir.start (choirFresh);
+        }
+        if (choirSings && bus != nullptr) choir.render (vp, m.pitchNote, engine.getLevel(), velocity, vowelEnv, ! held, m.gainL, m.gainR, outL, outR, *bus, n);
+        else                              singers.render (vp, m.pitchNote, engine.getLevel(), velocity, vowelEnv, m.gainL, m.gainR, outL, outR, n);
+    }
+
     EngineAVoice engine;
     VoicesNote singers;
+    ChoirNote choir;
+    bool  choirSings = false, choirStarts = true, choirFresh = true;     // (see sing)
     AcousticNote players;
     AdsrEnvelope playersEnv;           // the volume of a note that starts itself (see render)
     int   articulation = 0, frill = 0; // AcousticArticulation and AcousticFrill of this note

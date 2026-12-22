@@ -51,6 +51,10 @@ struct Four
     friend Four whole (Four a) noexcept { return _mm_cvtepi32_ps (_mm_cvttps_epi32 (a.v)); }
     /** Nothing in the place of those that are smaller than that, whatever their sign. */
     friend Four unlessUnder (Four least, Four a) noexcept { return _mm_and_ps (a.v, _mm_cmpnlt_ps (abs (a).v, least.v)); }
+    friend Four lesser (Four a, Four b) noexcept  { return _mm_min_ps (a.v, b.v); }
+    friend Four greater (Four a, Four b) noexcept { return _mm_max_ps (a.v, b.v); }
+    /** x where a is under b, nothing elsewhere. */
+    friend Four whereUnder (Four a, Four b, Four x) noexcept { return _mm_and_ps (_mm_cmplt_ps (a.v, b.v), x.v); }
 
    #elif JOUSIMIES_FOUR_NEON
     float32x4_t v;
@@ -66,6 +70,9 @@ struct Four
     friend Four abs (Four a) noexcept   { return vabsq_f32 (a.v); }
     friend Four whole (Four a) noexcept { return vcvtq_f32_s32 (vcvtq_s32_f32 (a.v)); }
     friend Four unlessUnder (Four least, Four a) noexcept { return vbslq_f32 (vcltq_f32 (vabsq_f32 (a.v), least.v), vdupq_n_f32 (0.0f), a.v); }
+    friend Four lesser (Four a, Four b) noexcept  { return vminq_f32 (a.v, b.v); }
+    friend Four greater (Four a, Four b) noexcept { return vmaxq_f32 (a.v, b.v); }
+    friend Four whereUnder (Four a, Four b, Four x) noexcept { return vbslq_f32 (vcltq_f32 (a.v, b.v), x.v, vdupq_n_f32 (0.0f)); }
 
    #else
     float v[4];
@@ -85,6 +92,9 @@ struct Four
         for (int i = 0; i < 4; ++i) if (std::abs (a.v[i]) < least.v[i]) a.v[i] = 0.0f;
         return a;
     }
+    friend Four lesser (Four a, Four b) noexcept  { for (int i = 0; i < 4; ++i) if (b.v[i] < a.v[i]) a.v[i] = b.v[i]; return a; }
+    friend Four greater (Four a, Four b) noexcept { for (int i = 0; i < 4; ++i) if (b.v[i] > a.v[i]) a.v[i] = b.v[i]; return a; }
+    friend Four whereUnder (Four a, Four b, Four x) noexcept { for (int i = 0; i < 4; ++i) if (! (a.v[i] < b.v[i])) x.v[i] = 0.0f; return x; }
    #endif
 
     /** The four of them added up, from the first to the last. */

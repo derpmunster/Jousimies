@@ -86,6 +86,10 @@ struct LayerParams
     float voiceMouth       = 0.5f;    // 0 closed .. 1 wide open
     float voiceVibVariation = 0.5f;   // 0 one vibrato for all .. 1 every singer very much their own
     int   voiceQuality     = 1;       // 0 eco, 1 normal, 2 high: how many singers a note may have, and the air grains
+    int   voiceSection     = 0;       // 0..16: how many more singers stand behind those of a note (VoicesChoir.h)
+    float voiceStage       = 0.0f;    // 0 the singers are close .. 1 they are heard from their places on the stage
+    float voiceNose        = 0.0f;    // 0..1: how much of the voice goes through the nose
+    int   voiceModel       = 0;       // 0 the singers of Voices.h unless one of these three asks for the choir, 1 the choir
 
     // The Acoustic engine (Acoustic.h): takes the string machine's place when it is chosen
     int   stringEngine     = 0;       // 0 classic (the string machine), 1 acoustic (players on wooden instruments)
@@ -184,6 +188,7 @@ public:
         airGrains.prepare (sr, 0x6A0002u);
         formant.prepare (sr);
         voicesRoom.prepare (sr);
+        choirStage.prepare (sr);
         acousticBodies.prepare (sr);
         acousticStage.prepare (sr);
         strokeBodies.prepare (sr);
@@ -208,7 +213,7 @@ public:
         for (auto* s : { &sCutoff, &sRes, &sSaw, &sSub, &sDetune, &sDrift, &sFenv, &sOutGain,
                          &sStrings, &sChoir, &sGranSend, &sAir, &sMorph, &sChoirTone,
                          &sSection, &sBow, &sBody, &sSize, &sBright, &sStringVib,
-                         &sVoiceBreath, &sVoiceSize, &sVoiceEffort, &sVoiceMouth,
+                         &sVoiceBreath, &sVoiceSize, &sVoiceEffort, &sVoiceMouth, &sVoiceStage, &sVoiceNose,
                          &sAcBow, &sAcPosition, &sAcVibrato, &sAcHuman, &sAcSize, &sAcMute, &sAcRosin, &sAcMachine,
                          &sAcMovement, &sAcTexture, &sAcSolo, &sAcBright, &sAcWood, &sAcLength, &sAcKnock, &sAcStage })
             s->prepare (controlRate, 0.03f);
@@ -234,6 +239,7 @@ public:
         strokeStage.reset();
         sectionStage.reset();
         sectionChairs.reset();
+        choirStage.reset();
         saturation.reset();
         limiter.reset();
         fxExtras.reset();
@@ -406,6 +412,7 @@ public:
         strokeStage.reset();
         sectionStage.reset();
         sectionChairs.reset();
+        choirStage.reset();
         stringBody.reset();
         gate.reset();
     }
@@ -430,6 +437,7 @@ public:
         strokeStage.reset();
         sectionStage.reset();
         sectionChairs.reset();
+        choirStage.reset();
         stringBody.reset();
         gate.reset();
         saturation.reset();
@@ -574,6 +582,9 @@ public:
             vp.breath  = sVoiceBreath.next();     vp.size  = sVoiceSize.next();     vp.effort = sVoiceEffort.next();
             vp.consonant = L.voiceConsonant;      vp.consonantStrength = L.voiceConsonantStrength;   vp.gender = L.voiceGender;   vp.mouth = sVoiceMouth.next();   vp.vibVariation = L.voiceVibVariation;   vp.quality = L.voiceQuality;
             vp.vowelA  = L.vowelA;                vp.vowelB = L.vowelB;             vp.morph  = morphNow;
+            vp.section = L.voiceSection;          vp.stage = sVoiceStage.next();    vp.nose   = sVoiceNose.next();
+            vp.asChoir = sung && (L.voiceModel == 1 || vp.section > 0 || vp.stage > 0.0f || vp.nose > 0.0f);
+            if (vp.asChoir) vp.notes = getNumActiveVoices();
             vp.vibratoCents = expr.choirVibratoCents;   vp.vibratoRateHz = expr.choirVibratoRateHz;   vp.vibratoDelay = expr.choirVibratoDelay;
 
             // ---- The Acoustic engine: who plays the strings ---------------------------------
@@ -605,13 +616,14 @@ public:
             acousticBus.begin();
             strokeBus.begin();
             sectionBus.begin();
+            choirBus.begin();
 
             float cl[kControlBlock] = {}, cr[kControlBlock] = {};
             for (auto& v : voices)
                 v.render (a, expr, targets.modulation, g, l, r,
                           choirActive ? cl : nullptr, choirActive ? cr : nullptr, n,
                           sung ? &vp : nullptr, L.vowelEnvSource, L.vowelEnvAmount,
-                          bowed ? &acp : nullptr, &acousticBus, &strokeBus, &sectionBus, acoustic, classicGain);
+                          bowed ? &acp : nullptr, &acousticBus, &strokeBus, &sectionBus, acoustic, classicGain, &choirBus);
 
             for (int i = 0; i < n; ++i) { l[i] *= kVoiceMixGain; r[i] *= kVoiceMixGain; }
             if (faultForTest) { l[0] = r[0] = std::numeric_limits<float>::quiet_NaN(); faultForTest = false; }
@@ -690,6 +702,12 @@ public:
                     currentVowelMorph = clampf (morphNow, 0.0f, 1.0f);
                     if (! sungBefore) { choirEnsemble.reset(); formant.reset(); voicesRoom.reset(); }
                     voicesRoom.process (cl, cr, n);
+                    if (choirStage.sounds (choirBus))
+                    {
+                        float sl[kControlBlock] = {}, sr2[kControlBlock] = {};
+                        choirStage.process (choirBus, std::min (1.0f, expr.voiceSpread * 1.5f), sl, sr2, n);
+                        for (int i = 0; i < n; ++i) { cl[i] += sl[i] * kVoiceMixGain; cr[i] += sr2[i] * kVoiceMixGain; }
+                    }
                 }
                 else
                 {
@@ -893,6 +911,7 @@ private:
             { &sSection, a.section }, { &sBow, a.bow }, { &sBody, targets.strings.body }, { &sSize, targets.strings.size },
             { &sBright, targets.strings.brightness }, { &sStringVib, targets.expression.stringVibratoCents },
             { &sVoiceBreath, L.voiceBreath }, { &sVoiceSize, L.voiceSize }, { &sVoiceEffort, L.voiceEffort }, { &sVoiceMouth, L.voiceMouth },
+            { &sVoiceStage, L.voiceStage }, { &sVoiceNose, L.voiceNose },
             { &sAcoustic, L.stringEngine == 1 ? 1.0f : 0.0f }, { &sAcBow, L.acBow }, { &sAcPosition, L.acPosition },
             { &sAcVibrato, L.acVibrato }, { &sAcHuman, L.acHuman }, { &sAcSize, L.acSize }, { &sAcMute, L.acMute },
             { &sAcRosin, L.acRosin }, { &sAcMachine, L.acMachine }, { &sAcMovement, L.acMovement }, { &sAcTexture, L.acTexture },
@@ -933,6 +952,8 @@ private:
     GranularLayer granular, airGrains;
     FormantFilter formant;
     VoicesRoom voicesRoom;
+    ChoirStage choirStage;
+    ChoirBus choirBus;
     AcousticBodies acousticBodies;
     AcousticStage acousticStage;
     AcousticBus acousticBus;
@@ -974,7 +995,7 @@ private:
     LinearSmoother sCutoff, sRes, sSaw, sSub, sDetune, sDrift, sFenv, sOutGain,
                    sStrings, sChoir, sGranSend, sAir, sMorph, sChoirTone,
                    sSection, sBow, sBody, sSize, sBright, sStringVib,
-                   sVoiceBreath, sVoiceSize, sVoiceEffort, sVoiceMouth,
+                   sVoiceBreath, sVoiceSize, sVoiceEffort, sVoiceMouth, sVoiceStage, sVoiceNose,
                    sAcoustic, sAcBow, sAcPosition, sAcVibrato, sAcHuman, sAcSize, sAcMute, sAcRosin, sAcMachine,
                    sAcMovement, sAcTexture, sAcStrung, sAcCore, sAcSolo, sAcBright, sAcWood, sAcLength, sAcKnock, sAcStage;
 };

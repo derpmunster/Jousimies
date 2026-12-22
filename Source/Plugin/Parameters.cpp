@@ -404,10 +404,22 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     addFloat (acLength,   "Acoustic Length",   Range (0.0f, 1.0f), 0.5f, named ({ { 0.15f, "Clipped" }, { 0.4f, "Short" }, { 0.6f, "Natural" }, { 0.85f, "Long" }, { 1.0f, "Ringing" } }));
     addFloat (acKnock,    "Acoustic Knock",    Range (0.0f, 1.0f), 0.5f, named ({ { 0.03f, "None" }, { 0.35f, "Light" }, { 0.65f, "Natural" }, { 0.85f, "Strong" }, { 1.0f, "Heavy" } }));
     // (held notes only: how many more players sit behind those of Players, and how much of everybody is heard from the stage)
-    p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { acSection, 1 }, "Acoustic Section", 0, dsp::SectionPlayers::kMost, 0,
-                 juce::AudioParameterIntAttributes().withStringFromValueFunction ([] (int v, int) { return v == 0 ? juce::String ("Off") : "+" + juce::String (v); })
-                                                    .withValueFromStringFunction ([] (const juce::String& t) { return juce::roundToInt (typedNumber (t)); })));
+    auto addMore = [&p] (const juce::String& id, const juce::String& name, int most)
+    {
+        p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { id, 1 }, name, 0, most, 0,
+                     juce::AudioParameterIntAttributes().withStringFromValueFunction ([] (int v, int) { return v == 0 ? juce::String ("Off") : "+" + juce::String (v); })
+                                                        .withValueFromStringFunction ([] (const juce::String& t) { return juce::roundToInt (typedNumber (t)); })));
+    };
+    addMore (acSection, "Acoustic Section", dsp::SectionPlayers::kMost);
     addFloat (acStage,    "Acoustic Stage",    Range (0.0f, 1.0f), 0.0f, named ({ { 0.03f, "Close" }, { 0.45f, "Near" }, { 0.85f, "On stage" }, { 1.0f, "Far" } }));
+
+    // ==== Added in 0.7.0: the choir of the Voices engine (at nothing every older sound is as it was) ====
+    addMore (voiceSection, "Voices Section", dsp::ChoirNote::kMaxBehind);
+    addFloat (voiceStage, "Voices Stage", Range (0.0f, 1.0f), 0.0f, named ({ { 0.03f, "Close" }, { 0.45f, "Near" }, { 0.85f, "On stage" }, { 1.0f, "Far" } }));
+    addFloat (voiceNose,  "Voices Nose",  Range (0.0f, 1.0f), 0.0f, named ({ { 0.03f, "Shut" }, { 0.45f, "A little" }, { 0.85f, "Nasal" }, { 1.0f, "Through the nose" } }));
+    // (which singers take a note when all three are at nothing: those a song was made with. It has no control in the window)
+    static const char* const models[] = { "0.6", "0.7" };
+    addChoice (voiceModel, "Voices Model", models, 2, 0);
 
     return { p.begin(), p.end() };
 }
@@ -453,6 +465,8 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acViolin = get (s, ParamIDs::acViolin);             acSolo = get (s, ParamIDs::acSolo);
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
+    voiceSection = get (s, ParamIDs::voiceSection);     voiceStage = get (s, ParamIDs::voiceStage);
+    voiceNose = get (s, ParamIDs::voiceNose);           voiceModel = get (s, ParamIDs::voiceModel);
     for (int e = 0; e < 3; ++e)
         for (int g = 0; g < 3; ++g)
             envCurve[(size_t) e][(size_t) g] = get (s, ParamIDs::envCurve (e, g));
@@ -614,6 +628,10 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.acKnock         = acKnock->load();
     L.acSection       = juce::jlimit (0, dsp::SectionPlayers::kMost, choice (acSection));
     L.acStage         = acStage->load();
+    L.voiceSection    = juce::jlimit (0, dsp::ChoirNote::kMaxBehind, choice (voiceSection));
+    L.voiceStage      = voiceStage->load();
+    L.voiceNose       = voiceNose->load();
+    L.voiceModel      = juce::jlimit (0, 1, choice (voiceModel));
     L.xyX             = xyX->load();
     L.xyY             = xyY->load();
     e.choirVibratoCents = choirVibrato->load();

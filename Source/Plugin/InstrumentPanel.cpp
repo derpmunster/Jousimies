@@ -206,6 +206,9 @@ InstrumentPanel::InstrumentPanel (JousimiesProcessor& p) : state (p.getState())
     singers.knob (state, 400, 304, voiceVibVar,  "Variety", "How unlike each other the vibratos of the singers are. At zero they all share one");
     singers.knob (state,  80, 408, voiceSize,    "Size",    "The size of the singers: large and dark, men, mixed, women, children");
     singers.knob (state, 160, 408, voiceMouth,   "Mouth",   "How far the mouths are open: covered, natural, or wide open, louder and clearer");
+    singers.knob (state, 240, 408, voiceSection, "Section", "How many more singers stand behind the others. No two of them quite agree, and that is what makes a choir");
+    singers.knob (state, 320, 408, voiceStage,   "Stage",   "Where you hear the singers from. Close by, or at their places on a stage, wide and with the room around them");
+    singers.knob (state, 400, 408, voiceNose,    "Nose",    "How much of the voice comes through the nose. The vowel MM and a note that starts with M or N go there by themselves");
 
     sides = { &machine, acousticView, &singers };
     showSide (strings);
