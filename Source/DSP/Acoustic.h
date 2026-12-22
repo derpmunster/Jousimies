@@ -19,14 +19,13 @@
           and one of the instrument's four STRINGS under the finger: each has
           its own colour, and goes darker the higher up it is stopped (see
           AcousticStrings),
-          The same string can also be struck or PLUCKED: short bows have a
-          stroke of their own length (the bow stops the string, or leaves it
-          and lets it ring), a pluck sets a real string going, a line one
-          wave long that loses its overtones as it goes round, and the box
-          answers the finger with a thump. However long the key is held, the
-          note is over when the stroke or the string is. Velocity is force,
-          no stroke is quite like the last, and the players' waves are dealt
-          out so that no note of a fast run falls into a hole.
+          The same string can also be PLUCKED, struck, or bowed for a moment
+          only. Then nobody keeps the wave going: something is done to a
+          string, and it rings by itself in a wooden box of its own
+          (AcousticStrokes.h). However long the key is held, the note is over
+          when the string is still. Velocity is force, no stroke is quite like
+          the last, and the players' waves are dealt out so that no note of a
+          fast run falls into a hole.
           The bow can also shake (TREMOLO: a few centimetres to and fro, every
           player at their own speed), the finger can only touch the string
           (HARMONICS: a flute of a tone), or the wood of the bow strikes it
@@ -50,10 +49,13 @@
 */
 #pragma once
 
+#include "AcousticStrokes.h"
 #include "AnalogDrift.h"
 #include "Formant.h"
+#include <algorithm>
 #include <array>
 #include <complex>
+#include <numeric>
 #include <vector>
 
 namespace jousimies::dsp
@@ -94,6 +96,13 @@ inline constexpr bool isPlucked (int articulation) noexcept
 {
     return articulation == (int) AcousticArticulation::pizzicato || articulation == (int) AcousticArticulation::snapPizzicato
         || articulation == (int) AcousticArticulation::colLegno;
+}
+
+/** Strokes that are done to a string which then rings by itself (AcousticStrokes.h): all but the held
+    notes, their harmonics, and what a marcato goes on into. */
+inline constexpr bool hasItsString (int articulation) noexcept
+{
+    return isShortStroke (articulation) || isPlucked (articulation) || articulation == (int) AcousticArticulation::tremolo;
 }
 
 /** The ornament a note gets. New entries only ever go at the end. */
@@ -170,6 +179,8 @@ struct AcousticParams
     float mute        = 0.0f;   // the mute on the bridge (AcousticBodies): under it a plucked string rings shorter
     int   frill       = 0;      // AcousticFrill: the ornament of the note (settled when it starts)
     float frillAmount = 0.5f;   // how far it goes: 0 a hint of it .. 1 all of it (how deep, how long or how fast: see AcousticNote::ornament and growth)
+    float length      = 0.5f;   // short strokes: how long they sound, 0 a third as long .. 0.5 as players play them .. 1 three times as long
+    float knock       = 0.5f;   // short strokes: how much the wooden box is knocked, 0 not at all .. 0.5 as measured .. 1 twice that
     bool  crowded     = false;  // very many notes sound: one that has all but faded makes do with two players
     AcousticBowing* bowing = nullptr;        // what one short stroke hands on to the next
     int   parts       = AcousticPart::all;   // for the test bench only: which parts of the bow run
@@ -214,31 +225,9 @@ struct AcousticStrings
         return core < 1.0f ? gut + (synthetic - gut) * std::max (0.0f, core) : synthetic + (steel - synthetic) * std::min (1.0f, core - 1.0f);
     }
 
-    /** How an instrument answers a finger that plucks it. ringLow and ringHigh: seconds to 60 dB
-        down on its lowest and on its highest note (lowest and highest: those notes). fingerHz:
-        where the flesh of the finger rounds the pluck off, at a medium force. topShorter: how many
-        times faster the eighth overtone dies than the fundamental. thump: how much of the pull the
-        box hears as it is let go; airHz and woodHz: the two resonances it answers with, and
-        thumpSeconds: how long they take to 20 dB down. snap: the string that hits the fingerboard,
-        against the string that rings. */
-    struct Plucking { float lowest, highest, ringLow, ringHigh, fingerHz, topShorter, thump, airHz, woodHz, thumpSeconds, snap; };
-    static constexpr Plucking kPlucking[kFamilies] = {
-        { 28.0f,  60.0f, 3.0f, 1.5f,  650.0f, 5.0f, 0.32f,  61.0f, 113.0f, 0.040f, 2.25f },    // basses
-        { 36.0f,  76.0f, 1.8f, 0.8f, 1000.0f, 6.0f, 0.24f, 100.0f, 183.0f, 0.035f, 1.6f },    // cellos
-        { 48.0f,  84.0f, 0.8f, 0.4f, 1700.0f, 7.0f, 0.21f, 228.0f, 412.0f, 0.028f, 1.2f },    // violas
-        { 55.0f, 100.0f, 0.6f, 0.3f, 2300.0f, 8.0f, 0.21f, 278.0f, 503.0f, 0.025f, 1.0f },    // violins
-    };
-    /** Where the finger plucks: this far from the bridge (a quarter to a third of the string). */
-    static constexpr float kPluckPlace = 0.29f;
     /** How bright a harmonic is: the corner of its tone against its pitch, at a natural bow. */
     static constexpr float kTouchedCorner = 1.78f;
 
-    /** Seconds to 60 dB down for a plucked note (synthetic strings, no mute). */
-    static float pluckRing (int family, float pitch) noexcept
-    {
-        const auto& k = kPlucking[(size_t) std::clamp (family, 0, kFamilies - 1)];
-        return k.ringLow * std::pow (k.ringHigh / k.ringLow, clampf ((pitch - k.lowest) / (k.highest - k.lowest), -0.2f, 1.2f));
-    }
 };
 
 /** One stereo bus per instrument family for one control block: the players of a note write
@@ -484,30 +473,42 @@ public:
         return out;
     }
 
+    /** What one filter of a box does at one frequency. */
+    static std::complex<float> sectionGain (const Section& sec, float hz) noexcept
+    {
+        const float A = std::pow (10.0f, sec.gainDb / 40.0f), k = 1.0f / sec.q;
+        float w = hz / sec.hz;
+        if (sec.kind == Kind::highShelf) w /= std::sqrt (A);
+        const std::complex<float> s (0.0f, w);
+        const float kk = sec.kind == Kind::bell ? 1.0f / (sec.q * A) : k;
+        const std::complex<float> den = s * s + kk * s + 1.0f, bp = s / den, lp = 1.0f / den;
+        std::complex<float> h (1.0f, 0.0f);
+        switch (sec.kind)
+        {
+            case Kind::highpass:  h = s * s / den; break;
+            case Kind::lowpass:   h = lp; break;
+            case Kind::bell:      h = 1.0f + kk * (A * A - 1.0f) * bp; break;
+            case Kind::highShelf: h = A * A + k * (1.0f - A) * A * bp + (1.0f - A * A) * lp; break;
+        }
+        return h;
+    }
+
     /** What the big resonances and the cuts of a box do at one frequency, in dB: all of the box
         but its small resonances. */
     static float sectionsDb (int family, int side, float size, float mute, float hz, float bright = 0.0f) noexcept
     {
         float db = 0.0f;
         for (const auto& sec : design (family, side, size, mute, bright))
-        {
-            const float A = std::pow (10.0f, sec.gainDb / 40.0f), k = 1.0f / sec.q;
-            float w = hz / sec.hz;
-            if (sec.kind == Kind::highShelf) w /= std::sqrt (A);
-            const std::complex<float> s (0.0f, w);
-            const float kk = sec.kind == Kind::bell ? 1.0f / (sec.q * A) : k;
-            const std::complex<float> den = s * s + kk * s + 1.0f, bp = s / den, lp = 1.0f / den;
-            std::complex<float> h (1.0f, 0.0f);
-            switch (sec.kind)
-            {
-                case Kind::highpass:  h = s * s / den; break;
-                case Kind::lowpass:   h = lp; break;
-                case Kind::bell:      h = 1.0f + kk * (A * A - 1.0f) * bp; break;
-                case Kind::highShelf: h = A * A + k * (1.0f - A) * A * bp + (1.0f - A * A) * lp; break;
-            }
-            db += 20.0f * std::log10 (std::max (1.0e-6f, std::abs (h)));
-        }
+            db += 20.0f * std::log10 (std::max (1.0e-6f, std::abs (sectionGain (sec, hz))));
         return db;
+    }
+
+    /** What the usual box does to an overtone of a note, as a complex gain: the wave's height and its delay. */
+    static std::complex<float> boxGain (int family, int side, float hz, float overtone) noexcept
+    {
+        std::complex<float> h = woodGain (family, side, hz, overtone);
+        for (const auto& sec : design (family, side, 0.0f, 0.0f)) h *= sectionGain (sec, hz);
+        return h;
     }
 
     /** What a box does at one frequency, in dB, small resonances and all (for the tests).
@@ -528,17 +529,16 @@ public:
         static constexpr int kBright = kFamilies;      // (the violins' bright box comes after the four families)
 
         /** One way of playing: bowed, what the box does to the level of the note at that pitch (both
-            sides together); plucked, how loud the note comes out of the box in its first 50 ms (a
-            finger is as soft on a high note as on a low one, and a high one is over sooner); touched,
-            how loud a harmonic comes out of it (all but its fundamental, so it goes with the box more
-            than any other note). */
+            sides together); touched, how loud a harmonic comes out of it (all but its fundamental, so
+            it goes with the box more than any other note). (Short strokes have a box of their own, with
+            a table of its own: StrokeBodies.) */
         struct Table
         {
             float db[kFamilies + 1][kSize];
             float mean[kFamilies + 1];       // the average over the instrument's own notes
         };
-        Table bowed, plucked, touched;
-        enum class Played { bowed, plucked, touched };
+        Table bowed, touched;
+        enum class Played { bowed, touched };
 
         static float dbFor (const Table& t, int box, float pitch) noexcept
         {
@@ -552,7 +552,7 @@ public:
             bright: how far the violins' box is turned into the bright one. */
         float gainFor (int family, float pitch, float bright = 0.0f, Played how = Played::bowed) const noexcept
         {
-            const Table& t = how == Played::plucked ? plucked : how == Played::touched ? touched : bowed;
+            const Table& t = how == Played::touched ? touched : bowed;
             if (family != kViolins || bright <= 0.0f) return gainOf (t, family, pitch);
             if (bright >= 1.0f) return gainOf (t, kBright, pitch);
             const float full = gainOf (t, family, pitch);
@@ -762,12 +762,7 @@ private:
                 const float pitch  = (float) NoteLevels::kLowNote + (float) i / (float) NoteLevels::kPerSemitone;
                 const float f0     = midiNoteToHz (pitch);
                 const float corner = 12.5f * f0 * std::exp2 (0.025f * std::max (0.0f, 57.0f - pitch));
-                // (a plucked note: the overtones of a square wave as long high as the finger's place is far
-                // from the bridge, rounded off by its flesh, each as strong as it is on average while the
-                // first 50 ms go by; see PluckedString)
-                const auto& finger = AcousticStrings::kPlucking[f];
-                const float rings  = AcousticStrings::pluckRing (f, pitch);
-                double in = 0.0, out = 0.0, pluckedOut = 0.0, touchedOut = 0.0;
+                double in = 0.0, out = 0.0, touchedOut = 0.0;
                 for (int k = 1; k <= 80; ++k)
                 {
                     const float hz = f0 * (float) k;
@@ -787,18 +782,13 @@ private:
                     }
                     in  += (double) tone;
                     out += (double) (tone * gain);
-                    const float flesh = 1.0f / (1.0f + (hz / finger.fingerHz) * (hz / finger.fingerHz));
-                    const float swing = 0.45015816f * std::sin (kPi * AcousticStrings::kPluckPlace * (float) k) / (float) k;      // (a square wave of height one: sqrt (2) / pi of it)
-                    const float dies  = 13.815511f * 0.05f / rings * (1.0f + (finger.topShorter - 1.0f) * (float) (k * k - 1) / 63.0f);
-                    pluckedOut += (double) (swing * swing * flesh * flesh * gain * (1.0f - std::exp (-dies)) / dies);
                     const float flute = 1.0f / (1.0f + (float) (k * k) * (1.0f / (AcousticStrings::kTouchedCorner * AcousticStrings::kTouchedCorner)));
                     touchedOut += (double) (flute * flute * gain / (float) (k * k));
                 }
                 t.bowed.db[box][i]   = (float) (10.0 * std::log10 (std::max (1.0e-9, out / std::max (1.0e-12, in))));
-                t.plucked.db[box][i] = (float) (10.0 * std::log10 (std::max (1.0e-9, pluckedOut)));
                 t.touched.db[box][i] = (float) (10.0 * std::log10 (std::max (1.0e-9, touchedOut / std::max (1.0e-12, in))));
             }
-            for (auto* table : { &t.bowed, &t.plucked, &t.touched })
+            for (auto* table : { &t.bowed, &t.touched })
             {
                 double sum = 0.0;
                 int    notes = 0;
@@ -1111,6 +1101,7 @@ public:
     {
         bool  up = false;             // up-bow (from the tip toward the frog)
         float from[kChairs] = {};     // where each chair's bow begins on the hair, 0 frog .. 1 tip
+        float gap = 10.0f;            // seconds since the stroke before it began
     };
 
     void reset() noexcept { for (auto& a : arms) a = {}; }
@@ -1126,6 +1117,7 @@ public:
         if (a.since > kTogether)
         {
             const bool rested = a.since > kRest;
+            a.stroke.gap = a.since;
             a.stroke.up = ! rested && ! a.stroke.up;
             for (int i = 0; i < kChairs; ++i)
             {
@@ -1142,114 +1134,6 @@ private:
     static constexpr float kTogether = 0.025f, kRest = 0.9f;      // seconds
     struct Arm { Stroke stroke; float next[kChairs] = {}; float since = 10.0f; };
     Arm arms[kFamilies];
-};
-
-//==============================================================================
-/** One plucked string: a line as long as one wave of it. What is on it goes round, and loses a
-    little on every pass, the top more than the bottom, so the highs die first.
-
-    THE PLUCK. A finger pulls the string aside at one place, holds it there and lets it go. While
-    the string swings, the bridge feels a square wave: high for as long as the finger's place is
-    far from the bridge (a quarter to a third of the string). That is what gives the pluck its
-    overtones, and why the ones with a still point under the finger are missing. The flesh of the
-    finger rounds the corners. (The thump of the box, which had been holding the pull and is rid of
-    it all at once, belongs to the note: see AcousticNote::pluckAll.)
-
-    The memory belongs to the note (see AcousticNote::prepare). */
-class PluckedString
-{
-public:
-    /** A pluck: the length of the wave in samples, the finger's place on the string (0.5 the middle,
-        0.1 close to the bridge), how soft the finger is (the coefficient of two low-passes), and how
-        many samples from now it lets go. */
-    struct Pluck { float period, place, finger, wait; };
-
-    void attach (float* memory, size_t size) noexcept { line = memory; mask = size - 1; reset(); }      // size: a power of two
-
-    void reset() noexcept
-    {
-        low = 0.0f;
-        soft[0] = soft[1] = 0.0f;
-        pulling = sounding = false;
-    }
-
-    /** The finger lets go. (What still rang on the string is gone: the note fades it, see AcousticNote.) */
-    void pluck (const Pluck& p) noexcept
-    {
-        std::fill (line, line + mask + 1, 0.0f);
-        low = 0.0f;
-        soft[0] = soft[1] = 0.0f;
-        now = p;
-        corner = (1.0f - p.place) * p.period;
-        age  = -p.wait;
-        area = 0.0f;
-        end  = p.period + 16.0f / std::max (0.001f, p.finger);
-        pulling = sounding = true;
-    }
-
-    /** How the string rings: `seconds` to 60 dB down at its own pitch hz, and its eighth overtone
-        `topShorter` times as fast. */
-    void setRing (float hz, float seconds, float topShorter, float sr) noexcept
-    {
-        constexpr float kTop = 8.0f;
-        const float rounds = std::max (1.0f, hz * seconds);                                     // how often the wave goes round until then
-        const float pass   = std::pow (10.0f, -3.0f / rounds);
-        const float more   = std::min (0.6f * kTop * kTop, std::pow (10.0f, 6.0f * (topShorter - 1.0f) / rounds));   // (a pass at the top against one at the bottom, as power)
-        const float topHz  = std::min (hz * std::sqrt ((kTop * kTop - more) / std::max (1.0e-6f, more - 1.0f)), 0.45f * sr);
-        const float g = std::tan (kPi * topHz / sr), w = kTwoPi * std::min (hz, 0.45f * sr) / sr, t = std::tan (0.5f * w) / g;
-        damp = g / (1.0f + g);
-        keep = std::min (0.99999f, pass * std::sqrt (1.0f + t * t));
-        held = std::atan (t) / w;                                                               // what the low-pass holds the wave back, in samples
-    }
-
-    /** The length of one wave in samples: reached n samples from now (n = 0: at once). */
-    void setPeriod (float samples, int n) noexcept
-    {
-        const float to = clampf (samples - held, 2.0f, (float) (mask - 4));
-        if (n <= 0) { delay = to; delayStep = 0.0f; }
-        else        delayStep = (to - delay) / (float) n;
-    }
-
-    float next() noexcept
-    {
-        // once round the string (read between two samples, third order)
-        delay += delayStep;
-        const int    whole = (int) delay;
-        const float  f = delay - (float) whole, up = f + 1.0f, down = f - 1.0f, down2 = f - 2.0f;
-        const size_t from = at - (size_t) whole;
-        const float  back = -f * down * down2 * (1.0f / 6.0f) * line[(from + 1) & mask] + up * down * down2 * 0.5f * line[from & mask]
-                            - up * f * down2 * 0.5f * line[(from - 1) & mask] + up * f * down * (1.0f / 6.0f) * line[(from - 2) & mask];
-        const float  v = (back * keep - low) * damp;
-        float y = v + low;
-        low = y + v;
-
-        if (pulling)
-        {
-            // the first wave: low until the corner that ran away from the bridge is back, then high
-            // (each sample takes the mean of the square wave over its own time, so that a corner
-            // between two samples stays where it is)
-            age += 1.0f;
-            const float sum = age <= 0.0f ? 0.0f : age < corner ? -now.place * age : age < now.period ? (1.0f - now.place) * (age - now.period) : 0.0f;
-            soft[0] += now.finger * (sum - area - soft[0]);
-            soft[1] += now.finger * (soft[0] - soft[1]);
-            area = sum;
-            y += soft[1];
-            if (age > end) pulling = false;
-        }
-        line[at] = y;
-        at = (at + 1) & mask;
-        return y;
-    }
-
-    bool sounding = false;
-
-private:
-    float* line = nullptr;
-    size_t mask = 0, at = 0;
-    float  delay = 100.0f, delayStep = 0.0f, held = 0.0f, keep = 0.99f, damp = 1.0f, low = 0.0f;
-    Pluck  now { 100.0f, 0.3f, 0.2f, 0.0f };
-    float  age = 0.0f, area = 0.0f, corner = 70.0f, end = 0.0f, soft[2] = { 0.0f, 0.0f };
-    bool   pulling = false;
 };
 
 //==============================================================================
@@ -1278,17 +1162,22 @@ private:
     note is saved, and the turns are joined up. Two players have half of these habits, three a
     quarter, a desk of four none.
 
-    TREMOLO: the bow goes to and fro on a few centimetres of hair, some 10 to 13 times a second, with
-    a dip of 6 to 9 dB at every turn. Every player has a speed of their own and no two strokes are
-    alike, so the players of a note are never in step: one player shakes, a section shimmers.
+    THE SHORT STROKES (staccato, spiccato, plucks, tremolo, the wood of the bow, and the start of a
+    marcato) have strings, boxes and a stage of their own: see AcousticStrokes.h for what a hand does to a
+    string, and planFor and renderStrokes for who does it when. From four players on every player has
+    another one beside them who does the same a moment later: a desk of four sounds like eight.
+
+    TREMOLO: the bow goes to and fro on a few centimetres of hair, some 10 to 13 times a second, and dies
+    away into every turn. Every player has a speed of their own and no two strokes are alike, so the
+    players of a note are never in step: one player shakes, a section shimmers.
 
     HARMONICS: the finger touches the string where it would divide it, and does not press. What is
     left is a flute of a tone, two or three overtones deep, with the air of the bow around it; it
     takes 80 ms to speak and hardly has a vibrato. It sounds where the key is. As a player finds it
     an octave or more above the open string, a larger instrument takes the note than would stop it there.
 
-    COL LEGNO: the wood of the bow strikes the string. A tick, a short ring of the string under it,
-    and a section that never lands together.
+    COL LEGNO: the wood of the bow strikes the string and jumps off. What is heard is above all the string,
+    short and round; the tick of the wood comes with it, and a section never lands together.
 
     THE ORNAMENTS (AcousticFrill) are fingers or bows, and every player's own. A scoop, a slide, a grace
     note and a trill move the finger under a bow that goes on as if nothing were (see ornament): no new
@@ -1311,15 +1200,28 @@ public:
         rng4.setSeed (0x3C6EF3u * (uint32_t) (index + 9) ^ 0x9B05688Cu);
         rng5.setSeed (0xA54FF5u * (uint32_t) (index + 13) ^ 0x5BE0CD19u);
         rng6.setSeed (0x510E52u * (uint32_t) (index + 17) ^ 0xCBBB9D5Du);
-        // the lines of the plucked strings: each holds one wave of the lowest note there is (16 Hz)
-        size_t size = 64;
+        rng7.setSeed (0x428A2Fu * (uint32_t) (index + 19) ^ 0x71374491u);
+        // the strings of the short strokes: each way of each holds one wave of the lowest note there is (16 Hz);
+        // and what the player beside each player is still to play
+        size_t size = 64, besideSize = 64;
         while ((float) size < sr / 16.0f + 8.0f) size <<= 1;
-        lines.assign (size * (size_t) kMaxPlayers, 0.0f);
-        for (int i = 0; i < kMaxPlayers; ++i) players[(size_t) i].wire.attach (lines.data() + size * (size_t) i, size);
+        while ((float) besideSize < sr * 0.042f) besideSize <<= 1;
+        strings.assign (size * (size_t) (StrokeString::kWays * kMaxPlayers), 0.0f);
+        beside.assign (besideSize * (size_t) kMaxPlayers, 0.0f);
+        besideMask = besideSize - 1;
+        for (int i = 0; i < kMaxPlayers; ++i)
+        {
+            auto& s = players[(size_t) i];
+            s.wire.attach (strings.data() + size * (size_t) (StrokeString::kWays * i), size);
+            s.hand.prepare (sr);
+            s.beside = beside.data() + besideSize * (size_t) i;
+        }
         for (int i = 0; i < kMaxPlayers; ++i)
             players[(size_t) i].drift.prepare (controlRate, (0x9E3779B9u * (uint32_t) (index * kMaxPlayers + i + 11)) | 1u, 1.3f + 0.4f * (float) i);
         // (white noise is spread over everything up to half the sample rate: this keeps the hiss the same at any rate)
         rateTrim = std::sqrt (sr / 48000.0f);
+        loudFall = std::exp (-1.0f / (0.02f * controlRate));
+        (void) meeting();
         rates = {};
         hardReset();
     }
@@ -1335,20 +1237,18 @@ public:
             for (auto& w : s.grain)       w = 0.0f;
             s.surface = s.surfNow = s.surfHold = 0.0f; s.cycle = 1.0f; s.biteLeft = 0; s.tremble = 0.0f; s.leadHeld = 0.0f;
             s.vibLife[0] = s.vibLife[1] = 0.0f; s.easeHeld = 0.0f;
-            s.shape = 1.0f; s.snapIn = -1.0f; s.click = s.finger = 0.0f; s.wire.reset();
-            s.trill = 0.0f; s.shakeNow = 0.0f;
+            s.shape = 1.0f;
+            s.trill = 0.0f;
         }
         for (auto& b : noiseBand) b.reset();
         noiseNow[0] = noiseNow[1] = 0.0f;
         for (auto& z : overZ) z = 0.0f;
+        quietStrings();
         lastLevel = 0.0f;
         loud = contact = 0.0f;
         alone = 0.0f;
         ringNow = 1.0f;
-        for (auto& t : tone) t = 0.0f;
         lastOut[0] = lastOut[1] = fade[0] = fade[1] = 0.0f;
-        for (auto& t : thumps) t.l[0] = t.l[1] = t.r[0] = t.r[1] = 0.0f;
-        thumpLeft = 0;
         how = frill = 0;
         sinceUp = -1.0f;
         grown = 0.0f;
@@ -1437,7 +1337,7 @@ public:
         have the filter: here it is how bright the bow may get.
         released: the key is up, so the bow has left the string and the note rings out. */
     void render (const AcousticParams& p, float pitchIn, float level, float brightHz, float velocity01,
-                 float pressure, float timbre, bool released, float gainL, float gainR, AcousticBus& bus, int n) noexcept
+                 float pressure, float timbre, bool released, float gainL, float gainR, AcousticBus& bus, StrokeBus& strokes, int n) noexcept
     {
         const float dt = (float) n / sr;
         seconds += dt;
@@ -1456,10 +1356,11 @@ public:
             grown    = 0.0f;
             led      = {};
         }
-        const bool brief    = isShortStroke (how), plucked = isPlucked (how);
+        const bool brief    = isShortStroke (how);
         const bool byItself = startsItself (how, frill);
-        const bool marcato  = byItself && ! brief && ! plucked;                   // (or a fortepiano: that starts like one)
         const bool trembles = how == (int) AcousticArticulation::tremolo, touched = how == (int) AcousticArticulation::harmonics;
+        const bool bites    = how == (int) AcousticArticulation::marcato;          // (its start is a short stroke, see renderStrokes)
+        const bool startsHard = byItself && ! bites;                               // (of the held notes only a fortepiano)
         if (done) return;                              // (a short note is over, though its key may still be down)
         if (brief) released = false;                   // (a stroke that has begun is finished, whatever the key does)
         if (released && frill == (int) AcousticFrill::fall)
@@ -1706,13 +1607,18 @@ public:
             }
         }
 
+        // A short stroke has a string and a box of its own.
+        const Moment moment { first, released, dt, level, human, apart, tex, place, between, lower, count, pitchIn, f0Now, fretted, core, strung, coreTone, startNoise, wanders,
+                              vibHz, vibWidth, vibCents, velocity01, bowBase, posMid, brightCap * ringDark, gainL, gainR };
+        if (hasItsString (how)) { renderStrokes (p, moment, nullptr, bus, strokes, n); return; }
+
         float inc[kMaxPlayers], ampStep[kMaxPlayers], aStep[kMaxPlayers], betaStep[kMaxPlayers], comb[kMaxPlayers];
         float surfStep[kMaxPlayers];
         bool  soft[kMaxPlayers];
         float noiseTarget[2] = { 0.0f, 0.0f }, crowd = 0.0f;
         // (Very many notes at once, a chord whose predecessors still ring under it: a note that has faded by
         // 12 dB makes do with two players, who then carry it alone.)
-        const bool thinned = p.crowded && released && ! plucked && ! first && level < 0.25f * releaseLevel;
+        const bool thinned = p.crowded && released && ! first && level < 0.25f * releaseLevel;
         const int  playing = thinned ? std::min (count, 2) : count;
         const int  run     = first ? count : std::max (playing, live);   // (players who leave fade out, see present)
         int   stillHere = playing;
@@ -1721,12 +1627,9 @@ public:
         const float nearDb = tex <= 1.0f ? 6.0f * tex : 2.0f + 4.0f * tex;
         sinceTurn = std::min (10.0f, sinceTurn + dt);
 
-        if (first && byItself && ! plucked && ! isAgain && count > 1) strokeGain *= deal (count, false, f0Now, human, wanders, brief ? strokeLength : 0.15f);
-        if (plucked) stillHere = pluckAll (p, first, run, count, n, dt, human, apart, lower, between, pitchIn, f0Now, core, vibHz, vibWidth, vibCents, wanders, coreTone,
-                                           velocity01, bowBase, posMid, inc, ampStep, noiseTarget, crowd);
+        if (first && byItself && ! isAgain && count > 1) strokeGain *= deal (count, f0Now, human, wanders, 0.15f);
 
-        float loudest = 0.0f;                                          // (of the short strokes: when nothing is left of any of them the note is over)
-        for (int i = plucked ? run : 0; i < run; ++i)
+        for (int i = 0; i < run; ++i)
         {
             auto& s = players[(size_t) i];
             const float drift = s.drift.next();
@@ -1752,8 +1655,7 @@ public:
 
             // Nobody comes in together: one player is on time, the others up to 30 ms late (at
             // Human 50 %). Too short to hear as an echo, long enough that the start is a group's.
-            // (On a short stroke and a marcato 12 ms are enough to blur the start, and the whole desk is
-            // never twice equally early.)
+            // (On a marcato 12 ms are enough to blur the start, and the whole desk is never twice equally early.)
             const float entryAt = byItself ? strokeLate + (i == 0 ? 0.0f : kStrokeApart * s.entry * human) : i == 0 ? 0.0f : 0.03f * s.entry * human;
             const float since   = seconds - entryAt;
             if (since >= 0.0f) { s.starting *= startDecay; if (s.starting < 1.0e-4f) s.starting = 0.0f; }
@@ -1799,66 +1701,24 @@ public:
                 }
             }
 
-            // ---- A short stroke, a marcato ----------------------------------------------
-            // Staccato: the bow pulls for a tenth of a second, losing speed, and stops on the string,
-            // which stops with it. Spiccato: it bounces off after half of that, and the string rings
-            // free. Marcato: a bitten start, 4 dB over the note it then holds.
-            float stroke = 1.0f, darker = ringDark, onString = 1.0f, accent = 0.0f, biteNoise = 0.0f;
-            const float after = since - s.contact;                  // seconds since the bow has left (short strokes)
-            if (byItself && since >= 0.0f)
+            // ---- A hard start ------------------------------------------------------------
+            // A fortepiano begins 4 dB over the note that is then held. On a marcato the start is a stroke
+            // of its own (see renderStrokes), and the held note opens under it.
+            float accent = 0.0f, opens = 1.0f;
+            if (bites)
             {
-                if (marcato) accent = since < 0.05f ? 1.0f : std::exp ((0.05f - since) * (1.0f / 0.035f));
-                else if (after <= 0.0f) stroke = 1.0f - gesture.fade * since / s.contact;
-                else
-                {
-                    const float fall = std::exp (-6.9078f * after / s.rest);
-                    stroke   = (1.0f - gesture.fade) * fall;
-                    darker   = 0.3f + 0.7f * std::sqrt (fall);
-                    onString = std::exp (-after * (1.0f / 0.008f));
-                }
-                biteNoise = gesture.noise * (0.4f + 0.6f * velocity01) * (since < gesture.noiseSeconds ? 1.0f : std::exp ((gesture.noiseSeconds - since) * (1.0f / 0.012f)));
-                if (brief) loudest = std::max (loudest, stroke);
+                // (played again on a note that still sounds: what was there makes way in a hundredth of a second)
+                const float x = clampf ((since / s.contact - kOpensFrom) * (1.0f / (1.0f - kOpensFrom)), 0.0f, 1.0f);
+                opens = std::max (x * x * (3.0f - 2.0f * x), isAgain ? std::exp (-seconds * (1.0f / 0.012f)) : 0.0f);
             }
-            else if (brief) loudest = 1.0f;                         // (still to come)
-            float turn = 0.0f, lead = 0.0f, fresh = 0.0f, toTurn = 10.0f;     // toTurn: seconds until this player's next turn begins
+            else if (startsHard && since >= 0.0f) accent = since < 0.05f ? 1.0f : std::exp ((0.05f - since) * (1.0f / 0.035f));
+            float turn = 0.0f, lead = 0.0f, toTurn = 10.0f;     // toTurn: seconds until this player's next turn begins
             s.sinceStroke += dt;
-            if (trembles)
-            {
-                // Tremolo: nothing of all that. A few centimetres of the upper half of the bow, to and
-                // fro, as fast as the wrist goes: a dip at every turn, and no stroke quite as long or its
-                // turn quite as deep as the last. (Key up: the string rings on from where the bow left it.)
-                if (! released && since >= 0.0f)
-                {
-                    const float was = s.shakeAt;
-                    s.shakeAt += s.shakeHz * (1.0f + 0.05f * drift * apart) * dt;
-                    if (was < 0.5f && s.shakeAt >= 0.5f) s.changeDip = 1.0f - dbToGain (-(6.0f + 3.0f * rng6.nextUnipolar()) * (0.7f + 0.3f * move));
-                    if (s.shakeAt >= 1.0f)
-                    {
-                        // (the bow pulls the other way now, and the string has to find its stick and slip anew: the
-                        // wave does not go on where it was. So no player holds a wave for longer than one
-                        // stroke, and that is the sound of a tremolo in a section: without it the players'
-                        // dips hide each other, and a chord came out nearly as still as a held one)
-                        s.shakeAt = std::min (0.4f, s.shakeAt - 1.0f);
-                        s.bowDir  = -s.bowDir;
-                        s.shakeHz = s.shakeOwn * (1.0f + 0.12f * rng6.nextBipolar());
-                        s.phase  += 0.25f + 0.5f * rng6.nextUnipolar();
-                        if (s.phase >= 1.0f) s.phase -= 1.0f;
-                    }
-                    // (a stroke catches at once, loses a little on its way, and dies into the turn)
-                    const float x = s.shakeAt, in = clampf (1.0f - x * 5.0f, 0.0f, 1.0f), out = clampf (x * (1.0f / 0.3f) - (0.7f / 0.3f), 0.0f, 1.0f);
-                    s.shakeNow = std::max (in * in * (3.0f - 2.0f * in), 0.25f * clampf ((x - 0.2f) * 2.0f, 0.0f, 1.0f) + 0.75f * out * out * (3.0f - 2.0f * out));
-                    s.bowAt    = 0.7f + s.bowDir * 0.06f * (s.shakeAt - 0.5f);
-                    // (each stroke bites a little as it sets off: that is what makes it a stroke)
-                    fresh = std::max (0.0f, 1.0f - s.shakeAt * 2.5f);
-                }
-                turn = s.shakeNow;
-            }
-            else if (! released && s.struck && ! (brief && after > 0.0f))
+            if (! released && s.struck)
             {
                 float speed = perSecond * (1.0f + 0.1f * drift * apart) * (1.0f - 0.15f * s.pace * apart);
                 // (a soloist saves the first bow of a note: it lasts a fifth longer)
                 if (s.firstStroke) speed *= 1.0f - habit * (1.0f / 6.0f);
-                if (brief) speed *= gesture.speed;
                 s.bowAt = clampf (s.bowAt + s.bowDir * speed * dt, 0.0f, 1.0f);
                 if (s.turnAge < 0.0f)
                 {
@@ -1950,7 +1810,6 @@ public:
             // tone with few overtones, a heavy one a hard, bright one. (A light bow trembles more.)
             float bowOwn = clampf (bow + s.bowOff * 0.1f * human - 0.046f * lean, 0.0f, 1.0f);
             if (byItself) bowOwn = clampf (bowOwn + strokePress + 0.15f * accent, 0.0f, 1.0f);
-            if (trembles) bowOwn = clampf (bowOwn + kShakeBite * fresh, 0.0f, 1.0f);
             const float light = 1.5f - bowOwn;
             bowOwn = clampf (bowOwn + 0.011f * trem * light, 0.0f, 1.0f);
 
@@ -1974,11 +1833,11 @@ public:
             // (stopped high on a thick string a note gives twice as much: see s.high)
             if (flattened)      cents -= flatCents * move * clampf ((bowOwn - 0.6f) * 2.5f, 0.0f, 1.0f) * (1.0f + s.high);
             if (s.biteLeft > 0) cents -= s.biteCents * (float) s.biteLeft / (float) s.biteTotal;
-            // (a marcato presses so hard that it pulls the string sharp, and settles)
-            if (marcato && since >= 0.0f) cents += s.startCents * s.starting + 10.0f * std::exp (-since * (1.0f / 0.03f)) * moved;
+            // (a bow that presses so hard pulls the string sharp, and settles)
+            if (byItself && since >= 0.0f) cents += s.startCents * s.starting + 10.0f * std::exp (-since * (1.0f / 0.03f)) * moved;
             const float bent = cents * 5.7762265e-4f;                               // 2^(cents/1200), near enough for a semitone
             Ornament frilled;
-            if (frill != 0) frilled = ornament (s, since, dt, released, brief ? 0.45f * s.contact : 1.0f);
+            if (frill != 0) frilled = ornament (s, since, dt, released, 1.0f);
             if (i == 0) led = frilled;
             s.off = frilled.semis;
             inc[i] = std::min (0.45f, fingerAt (s, i, first, pitchIn, f0Now, frilled.semis, human, dt) * (1.0f + bent + 0.5f * bent * bent) / sr);
@@ -2007,7 +1866,7 @@ public:
             float corner = open
                          * (1.0f - 0.65f * s.starting)                           // a stroke opens from dark
                          * (1.0f - 0.3f * (1.0f + tipSide) * turn)
-                         * darker
+                         * ringDark
                          * (s.tone * coreTone);                                  // the string the note lies on, and what it is made of
             corner = corner * brightCap / std::sqrt (corner * corner + brightCap * brightCap);
             corner = std::min ({ corner, 12000.0f, sr * 0.45f });
@@ -2028,11 +1887,10 @@ public:
                                   * ((p.parts & AcousticPart::noiseOnly) != 0 ? 0.0f : 1.0f);
             if (byItself)
             {
-                s.shape = stroke * strokeGain * (1.0f + 0.585f * accent);
+                s.shape = opens * strokeGain * (1.0f + 0.585f * accent);
                 ampTarget *= s.shape;
             }
             if (frill != 0) ampTarget *= frilled.level;
-            if (trembles)   ampTarget *= kShakeLevel;
             if (touched)    ampTarget *= kTouchedLevel;
             ampStep[i] = (ampTarget - s.amp) / (float) n;
 
@@ -2070,22 +1928,19 @@ public:
                                          + nearDb * clampf ((bowOwn - 0.55f) * 2.2f, 0.0f, 1.0f) * clampf ((posOwn - 0.5f) * 2.0f, 0.0f, 1.0f));
                 fast = 1.0f + (hurry - 1.0f) * texed;
             }
-            // (the turns of a tremolo come so thick that they are a flutter: half the noise each)
-            const float turnNoise = trembles ? 0.7f : 1.5f;
-            float hiss = s.onset * s.present * (1.0f + 2.2f * startNoise * s.starting + turnNoise * (1.0f + tipSide) * turn) * (1.0f + s.surfNow) * fast * std::exp2 (colour);
-            if (byItself) hiss = s.onset * s.present * strokeGain * onString * (1.0f + startNoise * biteNoise + turnNoise * (1.0f + tipSide) * turn) * (1.0f + s.surfNow) * fast * std::exp2 (colour);
+            float hiss = s.onset * s.present * (1.0f + 2.2f * startNoise * s.starting + 1.5f * (1.0f + tipSide) * turn) * (1.0f + s.surfNow) * fast * std::exp2 (colour);
+            if (byItself) hiss = s.onset * s.present * strokeGain * opens * (1.0f + 1.5f * (1.0f + tipSide) * turn) * (1.0f + s.surfNow) * fast * std::exp2 (colour);
             if (frill != 0) hiss *= frilled.level;
             if (touched)    hiss *= kTouchedAir;
             noiseTarget[0] += hiss * s.panL;
             noiseTarget[1] += hiss * s.panR;
         }
         live = stillHere;
-        if (brief && loudest < 1.0e-4f) done = true;
+        if (bites && (first || strokesLeft)) renderStrokes (p, moment, inc, bus, strokes, n);
 
         // More players do not make the note louder; a firmer bow does, a little.
         const float crowdTrim  = 1.0f / std::sqrt (std::max (1.0f, crowd));
         float normTarget = kLevel * (0.75f + 0.5f * bowBase) * swell * crowdTrim;
-        if (byItself) normTarget *= gesture.level;
         if (first) normNow = normTarget;
         const float normStep = (normTarget - normNow) / (float) n;
         float lev = lastLevel;
@@ -2095,18 +1950,10 @@ public:
         // The rosin's hiss sits where the instrument sings (around 3 kHz on a violin), some 30 dB
         // under the tone at a natural bow (at Rosin 50 %; on a violin 27 to 33 dB, by the note),
         // 6 dB less on low notes, where there is nothing up there to cover it.
-        float hissLevel = kRosin * rosinTrim * rateTrim * clampf (p.rosin, 0.0f, 1.0f) * 2.0f * dbToGain (-6.0f * lowNote) * bowContact * crowdTrim;
-        // (a plucked string has no hair on it: what is heard is the skin of the finger, and the string
-        // that hits the fingerboard, see pluckAll)
-        if (plucked)
-        {
-            hissLevel = noiseTarget[0] != 0.0f || noiseTarget[1] != 0.0f ? rateTrim * crowdTrim : 0.0f;
-            if (hissLevel == 0.0f) for (auto& v : noiseNow) if (std::abs (v) < 1.0e-6f) v = 0.0f;
-        }
+        const float hissLevel = kRosin * rosinTrim * rateTrim * clampf (p.rosin, 0.0f, 1.0f) * 2.0f * dbToGain (-6.0f * lowNote) * bowContact * crowdTrim;
         float noiseStep[2];
         // (on the plain upper strings it sits a quarter higher than on the wound lower ones)
-        // (and the wood of the bow ticks lower than a string snaps)
-        const float hissHz = how == (int) AcousticArticulation::colLegno ? std::max (1300.0f, 0.65f * rosinHz) : plucked ? std::max (2000.0f, 1.1f * rosinHz) : rosinHz * (1.0f + 0.25f * plainNote);
+        const float hissHz = rosinHz * (1.0f + 0.25f * plainNote);
         if (std::abs (hissHz - noiseHz) > 1.0f) { noiseHz = hissHz; for (auto& b : noiseBand) b.set (sr, hissHz, 0.7f); }
         for (int c = 0; c < 2; ++c) noiseStep[c] = (noiseTarget[c] * hissLevel - noiseNow[c]) / (float) n;
         const bool hissing = hissLevel > 0.0f || noiseNow[0] != 0.0f || noiseNow[1] != 0.0f;
@@ -2120,11 +1967,11 @@ public:
         // (Where two instruments share a note, their boxes get the same players and mostly agree:
         // the two add up as one sound, so the shares add up to one. Measured: with shares of equal
         // power the notes at each hand-over came out 3 dB louder than their neighbours.)
-        // (A short stroke or a pluck is over before the two have found together, and came out up to 3 dB
+        // (A note with a hard start is over before the two have found together, and came out up to 3 dB
         // softer there: it gets half of that back.)
         const float meet = byItself ? 2.0f / (1.0f + std::sqrt (between * between + (1.0f - between) * (1.0f - between))) : 1.0f;
         using Played = AcousticBodies::NoteLevels::Played;
-        const auto manner = plucked ? Played::plucked : touched ? Played::touched : Played::bowed;
+        const auto manner = touched ? Played::touched : Played::bowed;
         const float waTarget = (1.0f - between) * levels.gainFor (lower, seenAs, p.bright, manner) * meet;
         const float wbTarget = between * levels.gainFor (lower + 1, seenAs, p.bright, manner) * meet;
         if (first) { waNow = waTarget; wbNow = wbTarget; glNow = gainL; grNow = gainR; }
@@ -2155,34 +2002,12 @@ public:
         float* aol = bus.overL[lower];     float* aor = bus.overR[lower];
         float* bol = bus.overL[lower + 1]; float* bor = bus.overR[lower + 1];
 
-        // (a plucked note is as bright as its finger made it; Cutoff and the FILTER envelope are heard as
-        // a hand that damps the top of what rings)
-        const float toneA = plucked ? 1.0f - std::exp (-kTwoPi * std::min ({ brightCap * ringDark, 14000.0f, sr * 0.45f }) / sr) : 1.0f;
         const bool  fading = fade[0] != 0.0f || fade[1] != 0.0f;
 
         for (int k = 0; k < n; ++k)
         {
             float left = 0.0f, right = 0.0f;
-            for (int i = 0; plucked && i < run; ++i)
-            {
-                auto& s = players[(size_t) i];
-                s.amp += ampStep[i];
-                if (! s.wire.sounding) continue;
-                const float v = s.wire.next() * s.amp;
-                left  += v * s.panL;
-                right += v * s.panR;
-            }
-            if (thumpLeft > 0)
-            {
-                --thumpLeft;
-                for (auto& t : thumps)
-                {
-                    const float xl = t.l[0] * t.cosine - t.l[1] * t.sine, xr = t.r[0] * t.cosine - t.r[1] * t.sine;
-                    t.l[1] = t.l[0] * t.sine + t.l[1] * t.cosine;  t.l[0] = xl;  left  += t.l[1];
-                    t.r[1] = t.r[0] * t.sine + t.r[1] * t.cosine;  t.r[0] = xr;  right += t.r[1];
-                }
-            }
-            for (int i = plucked ? run : 0; i < run; ++i)
+            for (int i = 0; i < run; ++i)
             {
                 auto& s = players[(size_t) i];
                 const float d = inc[i];
@@ -2229,12 +2054,6 @@ public:
                 right += nr * noiseNow[1];
             }
 
-            if (plucked)
-            {
-                tone[0] += toneA * (left  - tone[0]);  tone[1] += toneA * (tone[0] - tone[1]);  left  = tone[1];
-                tone[2] += toneA * (right - tone[2]);  tone[3] += toneA * (tone[2] - tone[3]);  right = tone[3];
-            }
-
             lev += levStep;  normNow += normStep;  glNow += glStep;  grNow += grStep;  waNow += waStep;  wbNow += wbStep;
             const float g = lev * normNow;
             float outL = left * g * glNow + 1.0e-18f, outR = right * g * grNow + 1.0e-18f;
@@ -2259,7 +2078,6 @@ public:
         }
         if (! hissing) { noiseNow[0] = noiseNow[1] = 0.0f; }
         if (fading) for (auto& f : fade) if (std::abs (f) < 1.0e-7f) f = 0.0f;
-        for (auto& t : tone) if (std::abs (t) < 1.0e-15f) t = 0.0f;
         for (auto& z : overZ) if (std::abs (z) < 1.0e-15f) z = 0.0f;      // (a note that fades must end at nothing)
     }
 
@@ -2343,44 +2161,92 @@ private:
         float bloomIn = 0.75f, bloomDb = 1.75f, vibLife[2] = { 0.0f, 0.0f }, sinceStroke = 0.0f, easeHeld = 0.0f, dipDb = 4.0f;
         int   biteLeft = 0, biteTotal = 1;
         bool  flipped = false, struck = false, firstStroke = true;
-        // a short stroke: how long the bow stays on the string and how long the string then takes to
-        // 60 dB down (seconds), and what the stroke does to the level now (see render)
-        float contact = 0.1f, rest = 0.04f, shape = 1.0f;
-        // a plucked string, the seconds until it hits the fingerboard (-1: it does not), two short
-        // noises: that click, and the skin of the finger, how long it rings, how late the pluck comes, and
-        // the finger: its place on the string and where its flesh rounds the pluck off (Hz; see pluckAll)
-        PluckedString wire;
-        float snapIn = -1.0f, click = 0.0f, finger = 0.0f, ringSeconds = 1.0f, lateBy = 0.0f, place = 0.29f, flesh = 2000.0f;
+        // a short stroke: how long the bow stays on the string (seconds), and what the stroke does to the
+        // level now (see render)
+        float contact = 0.1f, shape = 1.0f;
+        // The string of the short strokes and the hand that plays it (AcousticStrokes.h). A finger: how late it
+        // comes, its place on the string and where its flesh rounds the pluck off (Hz). How long the string
+        // rings against the book, and the pitch that was last worked out for. How loud it is now (loudness),
+        // and what that was multiplied by on its way out. sounds: there is something to hear, or still to come
+        // (yetToCome); stopped: the bow has come to rest on it.
+        StrokeString wire;
+        ShortStroke  hand;
+        float lateBy = 0.0f, place = 0.27f, flesh = 2000.0f, longer = 1.0f, ringAt = 0.0f, strokeAmp = 0.0f, loudness = 0.0f, wentOutBy = 0.0f;
+        bool  sounds = false, yetToCome = false, stopped = false;
+        // The player beside, at the same desk: the same stroke once more, some thousandths of a second later
+        // (now, and in the end: two bows drift apart), from the next chair.
+        float* beside = nullptr;
+        float  besideBy = 0.0f, besideTo = 0.0f, besideL = 1.0f, besideR = 1.0f;
         // where this player's finger is (see fingerAt), and how far off that the ornament has it now; this
         // player's own way with an ornament: how much slower than the book, how much further; a trill: where in
         // its round it is, and where the finger is on its way
         float at = 60.0f, off = 0.0f, slower = 1.0f, further = 1.0f, trillAt = 0.0f, trill = 0.0f;
-        // a tremolo: this player's strokes per second, those of this stroke, where in the stroke the bow is
-        // (0 and 1 are the turns), and how much of a turn there is now
-        float shakeOwn = 11.0f, shakeHz = 11.0f, shakeAt = 0.0f, shakeNow = 0.0f;
+        // a tremolo: this player's strokes per second, those of this stroke, where in a stroke the note sets in (0 and 1 are the turns), and how long this stroke lasts
+        float shakeOwn = 11.0f, shakeHz = 11.0f, shakeAt = 0.0f, strokeSeconds = 0.09f;
     };
 
     /** A stroke that starts itself. contact and contactRange: how long the bow stays on the string
-        (low instruments take the longer end). fade: how much of its level a stroke loses on its way.
-        quick: how fast it catches, against a sustained note. force: how much harder it starts than its
-        velocity says. noise and noiseSeconds: the hair at the start, against the hair of a held note.
-        speed: of the bow, against a sustained one. home: where on the hair it is played. level: against
-        a held note. */
-    struct Gesture { float contact, contactRange, fade, quick, force, noise, noiseSeconds, speed, home, level; };
-    static constexpr Gesture kSustained { 0.0f,  0.0f,  0.0f,  1.0f,  0.0f,  0.0f, 0.0f,   1.0f, 0.5f,  1.0f };
-    static constexpr Gesture kStaccato  { 0.09f, 0.04f, 0.3f,  0.5f,  0.2f,  3.5f, 0.012f, 1.6f, 0.55f, 1.2f };
-    static constexpr Gesture kSpiccato  { 0.05f, 0.02f, 0.1f,  0.6f,  0.05f, 2.2f, 0.006f, 1.4f, 0.38f, 1.13f };
-    static constexpr Gesture kMarcato   { 0.0f,  0.0f,  0.0f,  0.45f, 0.3f,  5.0f, 0.04f,  1.2f, 0.5f,  1.0f };
-    static constexpr Gesture kPlucked   { 0.0f,  0.0f,  0.0f,  1.0f,  0.0f,  0.0f, 0.0f,   1.0f, 0.5f,  1.0f };
+        (low instruments take the longer end); of a marcato, how long its start lasts. quick: how fast
+        the held note under a marcato catches, against another one. force: how much harder it starts than
+        its velocity says. speed: of the bow, against a sustained one. home: where on the hair it is
+        played. most: how much of the time from stroke to stroke the bow may stay on the string. (What
+        the strokes are made of besides stands in planFor.) */
+    struct Gesture { float contact, contactRange, quick, force, speed, home, most; };
+    static constexpr Gesture kSustained { 0.0f,   0.0f,  1.0f,  0.0f, 1.0f, 0.5f,  1.0f };
+    static constexpr Gesture kStaccato  { 0.105f, 0.05f, 1.0f,  0.0f, 1.6f, 0.55f, 0.65f };
+    static constexpr Gesture kSpiccato  { 0.08f,  0.08f, 1.0f,  0.0f, 1.4f, 0.38f, 0.55f };
+    static constexpr Gesture kMarcato   { 0.13f,  0.08f, 0.45f, 0.3f, 1.2f, 0.5f,  1.0f };
+    static constexpr Gesture kPlucked   { 0.0f,   0.0f,  1.0f,  0.0f, 1.0f, 0.5f,  1.0f };
 
-    // The level of a pluck (its loudest 50 ms as loud as a held note), of the snap and of the finger's skin.
-    static constexpr float kPluckApart = 0.018f, kStrokeApart = 0.012f;      // seconds between the first player's start and the last one's, at Human 50 %
-    static constexpr float kPluckLevel = 0.54f, kSnapLevel = 5.2f, kFingerLevel = 0.04f;
-    // Col legno: how far apart its players strike, how long the string then rings (seconds to 60 dB down), and its level
-    // and the tick's against a pluck.
-    static constexpr float kStickApart = 0.03f, kStickRing = 0.14f, kStickString = 0.55f, kStickLevel = 6.0f;
-    // A tremolo's dips take 1.7 dB off a note, which it gets back; each of its strokes starts a little firmer. A harmonic's level, and the air around it.
-    static constexpr float kShakeLevel = 1.22f, kShakeBite = 0.12f, kTouchedLevel = 1.08f, kTouchedAir = 2.8f;
+    // Seconds between the first player's start and the last one's, at Human 50 %: plucks, bows, the wood of the bow.
+    static constexpr float kPluckApart = 0.018f, kStrokeApart = 0.012f, kStickApart = 0.03f;
+    // How long a string rings that the wood of the bow has struck (seconds to 60 dB down): longer than under a real
+    // stick, which lies on it for a moment and leaves little but a tick. Here it is to be a note.
+    static constexpr float kStickRing = 0.7f;
+    // How far a string has faded (against the swing it had) when it is let go, and when half of the players are.
+    static constexpr float kIsOver = 4.0e-4f, kThinsAt = 6.0e-3f;
+    // How soon a staccato stops the string (the bow comes to rest on it; seconds to 60 dB down).
+    static constexpr float kStopsWithin = 0.055f;
+    // From which part of a marcato's start on the held note opens under it.
+    static constexpr float kOpensFrom = 0.25f;
+
+    /** Where the two of them meet. The stroke is heard through the boxes of the strokes, the held note
+        through its own, and each box holds a wave back by an amount of its own: on some notes the one came
+        out upside down against the other, and halfway from stroke to note there was a hole. So the stroke's
+        wave runs ahead of the held one by the part of a wave that brings the two together again at the
+        listener. Worked out once for every note of every instrument (prepare asks for it). */
+    struct Meeting
+    {
+        static constexpr int kSize = AcousticBodies::NoteLevels::kHighNote - AcousticBodies::NoteLevels::kLowNote + 1;
+        float ahead[kFamilies][kSize];
+        float at (int family, float pitch) const noexcept { return ahead[family][std::clamp ((int) std::lround (pitch) - AcousticBodies::NoteLevels::kLowNote, 0, kSize - 1)]; }
+    };
+    static const Meeting& meeting() noexcept { static const auto made = makeMeeting(); return made; }
+    static Meeting makeMeeting() noexcept
+    {
+        constexpr int kOvertones = 6, kSteps = 48;
+        Meeting t {};
+        for (int f = 0; f < kFamilies; ++f)
+            for (int i = 0; i < Meeting::kSize; ++i)
+            {
+                const float f0 = midiNoteToHz ((float) (AcousticBodies::NoteLevels::kLowNote + i));
+                std::complex<float> alike[kOvertones] = {};
+                for (int k = 1; k <= kOvertones; ++k)
+                    for (int side = 0; side < 2; ++side)
+                        alike[k - 1] += AcousticBodies::boxGain (f, side, f0 * (float) k, (float) k) * std::conj (StrokeBodies::boxGain (f, side, f0 * (float) k)) / (float) (k * k);
+                float best = -1.0e9f;
+                for (int step = 0; step < kSteps; ++step)
+                {
+                    const float ahead = (float) step / (float) kSteps;
+                    float sum = 0.0f;
+                    for (int k = 1; k <= kOvertones; ++k) sum += (alike[k - 1] * std::polar (1.0f, -kTwoPi * (float) k * ahead)).real();
+                    if (sum > best) { best = sum; t.ahead[f][i] = ahead; }
+                }
+            }
+        return t;
+    }
+    // A harmonic's level, and the air around it.
+    static constexpr float kTouchedLevel = 1.08f, kTouchedAir = 2.8f;
     // How far behind the first player the others are when a note slides, at Human 50 % (seconds).
     static constexpr float kBehind[kMaxPlayers] = { 0.0f, 0.009f, 0.017f, 0.005f, 0.013f, 0.003f };
 
@@ -2468,8 +2334,9 @@ private:
         gesture = how == (int) AcousticArticulation::staccato ? kStaccato : how == (int) AcousticArticulation::spiccato ? kSpiccato
                 : how == (int) AcousticArticulation::marcato  ? kMarcato  : plucked ? kPlucked : kSustained;
         upBow = false;
-        strokeLate = strokePress = 0.0f;
+        strokeLate = strokePress = strokeHurry = 0.0f;
         strokeGain = 1.0f;
+        strokesLeft = false;
         scatter = how == (int) AcousticArticulation::colLegno ? kStickApart : kPluckApart;
         if (frill != 0 || how == (int) AcousticArticulation::tremolo)
             for (auto& s : players)
@@ -2481,27 +2348,25 @@ private:
                 s.shakeOwn = 9.5f + 0.5f * place + 2.5f * rng6.nextUnipolar();    // (the smaller the bow the faster)
                 s.shakeHz  = s.shakeOwn;
                 s.shakeAt  = 0.3f + 0.4f * rng6.nextUnipolar();
-                s.shakeNow = 0.0f;
-                s.changeDip = 1.0f - dbToGain (-7.5f);
+                s.changeDip = 1.0f - dbToGain (-7.5f);                            // (the first turn of a note with an ornament goes deep)
             }
 
-        // The same string again. A finger or another way of bowing ends what was there: it fades within
-        // a thousandth of a second or two under the start of the new note. A bow on a string that was
-        // bowed goes on from where that one is.
+        // The same string again. A bow on a string that a held note was bowed on goes on from where that
+        // one is; and a short stroke has the string that the last one left (see renderStrokes). From
+        // the one kind to the other what was there fades within a thousandth of a second or two.
         fade[0] = fade[1] = 0.0f;
-        if (isAgain && (plucked || isPlucked (before)))
+        if (isAgain && (hasItsString (how) || hasItsString (before)))
         {
             fade[0] = lastOut[0]; fade[1] = lastOut[1];
             fadeFall = std::exp (-1.0f / (0.0015f * sr));
             for (auto& s : players) { s.amp = s.onset = 0.0f; s.lp1 = s.lp2 = 0.0f; }
-            for (auto& t : tone) t = 0.0f;
         }
         else if (isAgain && (byItself || startsItself (before)))
             for (auto& s : players) s.onset = clampf (s.onset * s.shape * lastLevel / std::max (0.01f, level), 0.0f, 1.0f);
         for (int i = 0; i < kMaxPlayers; ++i)
         {
             auto& s = players[(size_t) i];
-            s.shape  = 1.0f; s.snapIn = -1.0f; s.click = s.finger = 0.0f;
+            s.shape  = 1.0f;
             s.lateBy = i == 0 ? 0.0f : scatter * s.entry * apart;
         }
         if (! byItself) return;
@@ -2516,16 +2381,15 @@ private:
 
         const int   family  = std::clamp ((int) std::lround (place), 0, kFamilies - 1);
         const float low     = 1.0f - place * (1.0f / 3.0f);                        // 1 on basses .. 0 on violins
-        const float length  = gesture.contact + gesture.contactRange * clampf (0.15f + 0.5f * low + 0.35f * longer, 0.0f, 1.0f);
-        strokeLength = length;
-        const auto& t       = kTraits[(size_t) family];
-        const auto& range   = AcousticStrings::kPlucking[(size_t) family];
-        const float x       = clampf ((pitchSlow - range.lowest) / (range.highest - range.lowest), 0.0f, 1.0f);
+        float length = gesture.contact + gesture.contactRange * clampf (0.15f + 0.5f * low + 0.35f * longer, 0.0f, 1.0f);
         // Down and up in turn. An up-bow has less weight: 1.5 dB softer.
         if (p.bowing != nullptr)
         {
-            const auto& stroke = p.bowing->begin (family, gesture.home, gesture.speed * length / t.bowSeconds);
+            const auto& stroke = p.bowing->begin (family, gesture.home, gesture.speed * length / kTraits[(size_t) family].bowSeconds);
             upBow = stroke.up;
+            // (in a fast run the bow leaves the string sooner, and is lighter)
+            strokeHurry = clampf ((0.3f - stroke.gap) * 5.0f, 0.0f, 1.0f);
+            length      = std::min (length, std::max (0.035f, gesture.most * stroke.gap));
             for (int i = 0; i < kMaxPlayers; ++i)
             {
                 auto& s = players[(size_t) i];
@@ -2539,219 +2403,622 @@ private:
                 s.bowDir = dir;
             }
         }
-        strokeGain = dbToGain ((louder - (upBow ? 1.5f : 0.0f)) * apart);
-        for (auto& s : players)
-        {
-            s.contact = length * (1.0f + 0.08f * s.pace * apart);
-            // (staccato: the bow stops the string within 40 ms. Spiccato: it rings free for 0.15 to 0.3 s,
-            // the low notes of an instrument longest; what its strings are made of comes on top, see render)
-            s.rest    = how == (int) AcousticArticulation::staccato ? 0.04f : 0.3f * std::exp2 (-x);
-        }
+        if (how == (int) AcousticArticulation::staccato) length *= std::exp2 ((clampf (p.length, 0.0f, 1.0f) - 0.5f) * 3.0f);
+        if (how == (int) AcousticArticulation::marcato)  length *= std::exp2 ((clampf (p.length, 0.0f, 1.0f) - 0.5f) * 1.5f);
+        strokeLength = length;
+        strokeGain = dbToGain ((louder - (upBow ? 1.5f : 0.0f)) * apart - 1.5f * strokeHurry);
+        for (auto& s : players) s.contact = length * (1.0f + 0.08f * s.pace * apart);
     }
 
-    /** How the waves of the players meet in a short note. On a held note they drift through each
-        other and it evens out. A tenth of a second is one moment of that: by luck the players of one
-        note add up to twice their level and those of the next cancel out, and a run of short notes
-        came out up to 9 dB uneven. A section in a hall does not do that, as every player stands
-        somewhere else and is heard by many ways. So the waves are dealt out like this: with the
+    /** How the waves of the players meet in a note that starts by itself. On a held note they drift
+        through each other and it evens out. A tenth of a second is one moment of that: by luck the
+        players of one note add up to twice their level and those of the next cancel out, and a run of
+        short notes came out up to 9 dB uneven. A section in a hall does not do that, as every player
+        stands somewhere else and is heard by many ways. So the waves are dealt out like this: with the
         places of a perfect difference set (kDeal: every distance between two places on the circle
         comes once) every overtone of the note adds up to the same power, whichever overtone it is.
         Who gets which place, and which of the many turns of the set it is, is drawn for every note:
         no two are alike, and all are equally strong.
-        A bowed player's wave can start anywhere. A plucked one starts with the pluck, so there it is
-        the moments of the plucks that are dealt out: a part of one wave apart, and as many whole
-        waves more as fit into the time that Human leaves them.
         Returns what the note's level has to be multiplied by, so that it comes out as loud as the
         next: before and after its middle the players still stand differently, and on high notes that
         goes fast. (It is worked out from where every player's wave will be.) */
-    float deal (int count, bool plucked, float hz, float human, float wanders, float length) noexcept
+    float deal (int count, float hz, float human, float wanders, float length) noexcept
     {
         const float middle = 0.01f + 0.5f * length;                                    // (length: the seconds of the note that count)
-        const int   v     = count * (count - 1) + 1, *places = kDeal[count - 2];       // (v: 3, 7, 13, 21 or 31)
-        const float start = rng5.nextUnipolar();
-        int turn = 1 + std::min (v - 2, (int) (rng5.nextUnipolar() * (float) (v - 1)));
-        if (v == 21) turn += turn % 3 == 0 ? -1 : turn % 7 == 0 ? 1 : 0;               // (it must have no factor in common with v)
-        int seat[kMaxPlayers];
-        for (int i = 0; i < count; ++i) seat[i] = i;
-        for (int i = count - 1; i > 0; --i) std::swap (seat[i], seat[std::min (i, (int) (rng5.nextUnipolar() * (float) (i + 1)))]);
-
-        float first = 0.0f, stands[kMaxPlayers], drifts[kMaxPlayers], starts[kMaxPlayers];
+        const float start  = rng5.nextUnipolar();
+        Waves w;
+        w.count = count;
+        dealPlaces (w, rng5);
         for (int i = 0; i < count; ++i)
         {
             auto& s = players[(size_t) i];
             // They are to stand like that in the middle of the note, so what moves a player's wave until
-            // then is taken off: their own tuning, and of a pluck the finger's place and its flesh.
+            // then is taken off: their own tuning.
             const float off = (s.tuning * 10.0f + s.drift.current() * 3.0f * wanders) * human * 5.7762265e-4f;      // (this player's pitch against the note's)
-            float own = hz * off * middle;
-            if (plucked) own -= 0.5f * (1.0f - s.place) + std::atan (hz / std::max (1.0f, s.flesh)) * (1.0f / kPi);
-            stands[i] = (float) ((places[seat[i]] * turn) % v) / (float) v;
-            drifts[i] = hz * off;
-            starts[i] = i == 0 ? 0.0f : kStrokeApart * s.entry * human;
-            const float at = stands[i] - own;
-            if (! plucked) { s.phase = start + at - std::floor (start + at); continue; }
-            if (i == 0) { first = at; s.lateBy = 0.0f; continue; }
-            const float part  = first - at - std::floor (first - at);
-            const float waves = std::floor (std::max (0.0f, scatter * human * hz - part) * rng5.nextUnipolar() + 0.5f);
-            s.lateBy = starts[i] = (part + waves) / (hz * (1.0f + off));
+            const float at  = w.stands[i] - hz * off * middle;
+            w.drifts[i] = hz * off;
+            w.starts[i] = i == 0 ? 0.0f : kStrokeApart * s.entry * human;
+            w.levels[i] = 1.0f + 0.115f * players[(size_t) i].levelDb * human;
+            s.phase = start + at - std::floor (start + at);
         }
+        return evened (w, (float) (count - 1), middle, length);
+    }
 
-        // How loud that is: the first three overtones at a few moments of the note.
+    /** The waves of a note that is over soon: where each stands on the circle in the middle of the note
+        (0..1), how many rounds a second it drifts against the note's own pitch, when it begins (seconds)
+        and how loud it is. */
+    struct Waves
+    {
+        static constexpr int kMost = 2 * kMaxPlayers;
+        int   count = 1;
+        float stands[kMost] = {}, drifts[kMost] = {}, starts[kMost] = {}, levels[kMost] = {};
+    };
+
+    static void dealPlaces (Waves& w, Random& dice) noexcept
+    {
+        const int v = w.count * (w.count - 1) + 1, *places = kDeal[w.count <= kMaxPlayers ? w.count - 2 : kMaxPlayers - 1 + (w.count - 8) / 2];      // (v: 3, 7, 13, 21 or 31; 57, 91 or 133)
+        int turn = 1 + std::min (v - 2, (int) (dice.nextUnipolar() * (float) (v - 1)));
+        if (v == 21) turn += turn % 3 == 0 ? -1 : turn % 7 == 0 ? 1 : 0;               // (it must have no factor in common with v)
+        while (std::gcd (turn, v) != 1) --turn;
+        int seat[Waves::kMost];
+        for (int i = 0; i < w.count; ++i) seat[i] = i;
+        for (int i = w.count - 1; i > 0; --i) std::swap (seat[i], seat[std::min (i, (int) (dice.nextUnipolar() * (float) (i + 1)))]);
+        for (int i = 0; i < w.count; ++i) w.stands[i] = (float) ((places[seat[i]] * turn) % v) / (float) v;
+    }
+    static constexpr int kDeal[kMaxPlayers + 2][Waves::kMost] = {
+        { 0, 1 }, { 0, 1, 3 }, { 0, 1, 3, 9 }, { 0, 1, 4, 14, 16 }, { 0, 1, 3, 8, 12, 18 },
+        { 0, 1, 3, 13, 32, 36, 43, 52 }, { 0, 1, 3, 9, 27, 49, 56, 61, 77, 81 }, { 0, 1, 3, 12, 20, 34, 38, 81, 88, 94, 104, 109 } };
+
+    /** How loud that is against `usual` (the power of all waves together): the first three overtones at a
+        few moments of the note. */
+    static float evened (const Waves& w, float usual, float middle, float length) noexcept
+    {
         float heard = 0.0f, whole = 0.0f;
         for (int moment = 0; moment < 5; ++moment)
         {
             const float t = 0.01f + (0.2f * (float) moment + 0.1f) * length;
-            const float weighs = plucked ? 1.0f - 0.18f * (float) moment : 1.0f;
             float x[3] = {}, y[3] = {};
-            for (int i = 0; i < count; ++i)
+            for (int i = 0; i < w.count; ++i)
             {
-                const float level = (1.0f + 0.115f * players[(size_t) i].levelDb * human) * (plucked ? (t >= starts[i] ? 1.0f : 0.0f) : clampf ((t - starts[i]) * 80.0f, 0.0f, 1.0f));
-                const float phase = stands[i] + drifts[i] * (t - middle), re = std::cos (kTwoPi * phase), im = std::sin (kTwoPi * phase);
+                const float level = w.levels[i] * clampf ((t - w.starts[i]) * 80.0f, 0.0f, 1.0f);
+                const float phase = w.stands[i] + w.drifts[i] * (t - middle), re = std::cos (kTwoPi * phase), im = std::sin (kTwoPi * phase);
                 x[0] += level * re;                                 y[0] += level * im;
                 x[1] += level * (re * re - im * im);                y[1] += level * 2.0f * re * im;
                 x[2] += level * re * (4.0f * re * re - 3.0f);       y[2] += level * im * (3.0f - 4.0f * im * im);
             }
-            heard += weighs * (x[0] * x[0] + y[0] * y[0] + 0.25f * (x[1] * x[1] + y[1] * y[1]) + 0.111f * (x[2] * x[2] + y[2] * y[2]));
-            whole += weighs * (float) (count - 1) * 1.361f;
+            heard += x[0] * x[0] + y[0] * y[0] + 0.25f * (x[1] * x[1] + y[1] * y[1]) + 0.111f * (x[2] * x[2] + y[2] * y[2]);
+            whole += usual * 1.361f;
         }
         return clampf (std::sqrt (whole / std::max (1.0e-6f, heard)), 0.6f, 1.7f);
     }
-    static constexpr int kDeal[kMaxPlayers - 1][kMaxPlayers] = { { 0, 1, 0, 0, 0, 0 }, { 0, 1, 3, 0, 0, 0 }, { 0, 1, 3, 9, 0, 0 }, { 0, 1, 4, 14, 16, 0 }, { 0, 1, 3, 8, 12, 18 } };
 
-    /** The players of a plucked note, for one control block: their pitch, their level, their finger's
-        noise. Fills inc (the pitch, for the picture) and ampStep, adds to noise and crowd, and returns
-        how many of them still have something to do. */
-    int pluckAll (const AcousticParams& p, bool first, int run, int count, int n, float dt, float human, float apart, int lower, float between,
-                  float pitchIn, float f0Now, float core, float vibHz, float vibWidth, float vibCents, float wanders, float coreTone, float velocity01, float force, float posMid,
-                  float* inc, float* ampStep, float* noise, float& crowd) noexcept
+    //==============================================================================
+    // THE SHORT STROKES. Every player does something to a string of their own (AcousticStrokes.h), and is
+    // heard through the boxes and on the stage of the strokes.
+
+    /** What render has worked out for this control block, for the short strokes. */
+    struct Moment
     {
-        const auto& pa = AcousticStrings::kPlucking[(size_t) lower];
-        const auto& pb = AcousticStrings::kPlucking[(size_t) lower + 1];
-        const bool  snap = how == (int) AcousticArticulation::snapPizzicato, stick = how == (int) AcousticArticulation::colLegno;
-        int  stillHere = count;
-        bool anyLeft = false;
+        bool  first, released;
+        float dt, level, human, apart, tex, place, between;
+        int   lower, count;
+        float pitchIn, f0Now, fretted, core, strung, coreTone, startNoise, wanders;
+        float vibHz, vibWidth, vibCents, velocity01, bowBase, posMid, brightHz, gainL, gainR;
+    };
 
-        // How long the note rings: the lowest notes of an instrument longest. (On an Even set of strings
-        // that is all; with a core chosen the string it lies on and what that is made of come on top.)
-        const float ringBase = mix (AcousticStrings::pluckRing (lower, pitchSlow), AcousticStrings::pluckRing (lower + 1, pitchSlow), between)
-                             * AcousticStrings::byCore (core, 0.6f, 1.0f, 1.8f) * (1.0f - 0.4f * clampf (p.mute, 0.0f, 1.0f)) * (snap ? 0.85f : 1.0f);
-        const float longest    = stick ? kStickRing : 8.0f;            // (the wood lies on the string for a moment and stops it)
-        const float topShorter = mix (pa.topShorter, pb.topShorter, between);
-        const float thumpSecs  = mix (pa.thumpSeconds, pb.thumpSeconds, between);
-        // (the thump is the same knock on every note. The highest notes are quiet and are brought up, and it
-        // would come up with them: so over the middle of the instrument it goes down by 3 dB per octave)
-        const float thump      = mix (pa.thump, pb.thump, between) * std::exp2 (-0.0415f * std::max (0.0f, pitchSlow - mix (0.5f * (pa.lowest + pa.highest), 0.5f * (pb.lowest + pb.highest), between)));
-        if (first)
+    void quietStrings() noexcept
+    {
+        for (auto& s : players)
         {
-            // THE THUMP. The box had been holding the pull of the finger and is rid of it all at once: it
-            // answers with its two lowest resonances, the air in it and the wood of it, the same for every
-            // note and over in a few hundredths of a second. It is most of what tells the ear "wood" in a
-            // short high note.
-            const float fall  = std::exp (-2.3025851f / (thumpSecs * sr));
-            const float scale = std::exp2 (-clampf (p.size, -1.0f, 1.0f) * 0.263f) * kTwoPi / sr;              // (a larger box has lower resonances, see AcousticBodies)
-            const float turns[2] = { mix (pa.airHz, pb.airHz, between) * scale, mix (pa.woodHz, pb.woodHz, between) * scale };
-            for (int m = 0; m < 2; ++m)
-                thumps[m] = { { 0.0f, 0.0f }, { 0.0f, 0.0f }, fall * std::cos (turns[m]), fall * std::sin (turns[m]) };
-            thumpLeft = 0;
+            s.wire.clear();
+            s.hand.reset();
+            if (s.beside != nullptr) std::fill (s.beside, s.beside + besideMask + 1, 0.0f);
+            s.loudness = s.wentOutBy = s.strokeAmp = 0.0f;
+            s.sounds = s.yetToCome = s.stopped = false;
         }
-        const float slap       = (stick ? kStickLevel * std::sqrt (mix (pa.snap, pb.snap, between)) : kSnapLevel * mix (pa.snap, pb.snap, between)) * clampf (1.25f * velocity01, 0.2f, 1.0f);
-        const float fingerHz   = mix (pa.fingerHz, pb.fingerHz, between) * (snap ? 1.8f : stick ? 4.0f : 1.0f);      // (nothing on a finger is as hard as wood)
-        const float hard       = clampf ((velocity01 - 0.5f) * 2.0f, 0.0f, 1.0f);
-        const float clickFall  = std::exp (-dt * (1.0f / (stick ? 0.0022f : 0.0014f))), skinFall = std::exp (-dt * (1.0f / 0.004f));
+        for (auto& v : strokeTone) v = 0.0f;
+        besideAt = 0;
+        figuresAt = -1.0f;
+        thinning = 0.0f;
+        strokesLeft = false;
+    }
 
-        // The finger: a quarter to a third of the string from the bridge (Position moves it: the middle
-        // of the string over the fingerboard, a tenth at the bridge), its flesh harder the harder it
-        // pulls (and the more Bow asks for).
-        if (first)
+    /** From four players on every desk has two: each player has another one beside them. */
+    static bool hasDesks (const Moment& m) noexcept { return m.count >= 4; }
+
+    /** How the players' waves meet in a short stroke, those beside them among them (see deal: eight, ten or
+        twelve waves then). A bow's wave can start anywhere on the circle. A pluck starts when the finger lets
+        go, so there it is the moments that are dealt out: a part of one wave apart, and as many whole
+        waves more as fit into the time that Human leaves. And so it is with the players beside: they do
+        what their neighbour did, a moment later.
+        On the lowest notes one wave is longer than that time, and there the moments are drawn by chance.
+        A section speaks at once and is blurred at its end: most of them are early and one or two are late
+        (early), and of a few such draws the one is taken that is there soonest and comes out nearest
+        to the usual loudness. */
+    float dealStrokes (const Moment& m, bool plucks, float length) noexcept
+    {
+        const auto* shares = StrokeBodies::noteLevels().shares (m.between < 0.5f ? m.lower : m.lower + 1, pitchSlow);
+        const bool  desks  = hasDesks (m), low = m.f0Now < 110.0f;
+        const float soonest = 0.003f * m.apart, latest = 0.007f * (1.0f + m.apart) * m.apart * (low ? 0.75f : 1.0f);      // (the players beside: 3 to 14 ms later)
+        float best = 1.0e9f, gain = 1.0f;
+        for (int draw = low ? 12 : 6; draw > 0; --draw)
         {
-            for (auto& s : players)
+            Waves w;
+            float lateBy[kMaxPlayers], phases[kMaxPlayers], besideBy[kMaxPlayers] = {}, besideTo[kMaxPlayers] = {};
+            const float now = dealOnce (m, plucks, desks, low, soonest, latest, length, shares, w, lateBy, phases, besideBy, besideTo);
+            float score = std::abs (std::log (now));
+            for (int i = 0; i < w.count; ++i) score += w.starts[i] * 20.0f / (float) w.count;       // (5 ms count as 1 dB)
+            if (score >= best) continue;
+            best = score;
+            gain = now;
+            for (int i = 0; i < m.count; ++i)
             {
-                const float pos  = clampf (posMid + s.posOff * 0.1f * human, 0.0f, 1.0f);
-                const float firm = clampf (force + strokePress + s.bowOff * 0.08f * human, 0.0f, 1.0f);
-                s.place = clampf (AcousticStrings::kPluckPlace * std::exp2 (pos < 0.5f ? 0.786f * (1.0f - 2.0f * pos) : -1.536f * (2.0f * pos - 1.0f)) * (1.0f + 0.08f * s.bowOff * apart), 0.06f, 0.5f);
-                s.flesh = std::min (fingerHz * std::exp2 ((firm - 0.55f) * 3.0f) * s.tone * coreTone, 0.4f * sr);
+                auto& s = players[(size_t) i];
+                s.lateBy = lateBy[i];
+                s.besideBy = besideBy[i];
+                s.besideTo = besideTo[i];
+                if (! plucks) s.phase = phases[i];
             }
-            if (count > 1) strokeGain *= deal (count, true, f0Now, human, wanders, 0.08f);
+        }
+        return clampf (gain, 0.6f, 1.7f);
+    }
+
+    float dealOnce (const Moment& m, bool plucks, bool desks, bool low, float soonest, float latest, float length, const float* shares,
+                    Waves& w, float* lateBy, float* phases, float* besideBy, float* besideTo) noexcept
+    {
+        const float middle = 0.01f + 0.5f * length;                    // (they are to stand like that in the middle of what counts of the note)
+        float round = rng7.nextUnipolar(), hz[kMaxPlayers], usual = 0.0f;
+        auto part  = [] (float x) noexcept { return x - std::floor (x); };
+        auto early = [this] () noexcept { const float x = rng7.nextUnipolar(); return x * x; };
+        w.count = desks ? 2 * m.count : m.count;
+        dealPlaces (w, rng7);
+        if (plucks && ! low)
+        {
+            // (the places that come round first are the players', the later ones those of the players beside)
+            std::sort (w.stands + 1, w.stands + w.count, [&] (float a, float b) { return part (w.stands[0] - a) < part (w.stands[0] - b); });
+            for (int i = m.count - 1; i > 1; --i)
+            {
+                const int other = 1 + std::min (i - 1, (int) (rng7.nextUnipolar() * (float) i));
+                std::swap (w.stands[i], w.stands[other]);
+                if (desks) std::swap (w.stands[m.count + i], w.stands[m.count + other]);
+            }
+        }
+        for (int i = 0; i < m.count; ++i)
+        {
+            const auto& s = players[(size_t) i];
+            w.drifts[i] = m.f0Now * (s.tuning * 10.0f + s.drift.current() * 3.0f * m.wanders) * m.human * 5.7762265e-4f;
+            w.levels[i] = 1.0f + 0.115f * s.levelDb * m.human;
+            usual += w.levels[i] * w.levels[i];
+            hz[i]     = m.f0Now + w.drifts[i];
+            lateBy[i] = s.lateBy;
+            phases[i] = 0.0f;
+            if (plucks)
+            {
+                // (a plucked wave is at its height in the middle of its short side; soft flesh makes it late)
+                const float own = hz[i] * middle - 1.0f + 0.5f * s.place - std::atan (hz[i] / std::max (1.0f, s.flesh)) * (1.0f / kPi);
+                if (i == 0) { round = own - w.stands[0]; lateBy[0] = 0.0f; }                 // (the first player need not wait)
+                else if (low)
+                {
+                    lateBy[i]   = 0.7f * scatter * m.human * early();
+                    w.stands[i] = part (own - round - lateBy[i] * hz[i]);
+                }
+                else
+                {
+                    const float waits = part (own - w.stands[i] - round);
+                    lateBy[i] = (waits + std::floor (std::max (0.0f, scatter * m.human * hz[i] - waits) * early())) / hz[i];
+                }
+            }
+            else phases[i] = part (round + w.stands[i] - hz[i] * (middle - lateBy[i]));
+            w.starts[i] = lateBy[i];
+        }
+        for (int i = 0; desks && i < m.count; ++i)
+        {
+            // (they drift a little nearer or farther while the note sounds)
+            const int   b      = m.count + i;
+            const float drifts = 0.002f * rng7.nextBipolar(), later = drifts * (1.0f - std::exp (-middle * (1.0f / kBesideDrifts)));
+            float by;
+            if (low)
+            {
+                by = soonest + (latest - soonest) * early();
+                w.stands[b] = part (w.stands[i] - (by + later) * hz[i]);
+            }
+            else
+            {
+                by = part (w.stands[i] - w.stands[b]) / hz[i] - later;
+                if (by < soonest) by += std::ceil ((soonest - by) * hz[i]) / hz[i];
+                by += std::floor (std::max (0.0f, latest - by) * hz[i] * early()) / hz[i];
+            }
+            besideBy[i] = by;
+            besideTo[i] = by + drifts;
+            w.drifts[b] = w.drifts[i] - hz[i] * drifts * (1.0f / kBesideDrifts);
+            w.starts[b] = w.starts[i] + by;
+            w.levels[b] = w.levels[i] * kBeside;
+            usual += w.levels[b] * w.levels[b];
         }
 
-        for (int i = 0; i < run; ++i)
+        // How loud that is: every overtone with its share of the loudness (what the box makes of it), at a few
+        // moments of the note. (Plucks set in at once, and are softer from moment to moment.)
+        constexpr int kShares = StrokeBodies::NoteLevels::kShares;
+        float heard = 0.0f, whole = 0.0f;
+        for (int moment = 0; moment < 5; ++moment)
+        {
+            const float t = 0.01f + (0.2f * (float) moment + 0.1f) * length, weighs = plucks ? 1.0f - 0.18f * (float) moment : 1.0f;
+            float x[kShares] = {}, y[kShares] = {};
+            for (int i = 0; i < w.count; ++i)
+            {
+                const float level = w.levels[i] * (plucks ? (t >= w.starts[i] ? 1.0f : 0.0f) : clampf ((t - w.starts[i]) * 80.0f, 0.0f, 1.0f));
+                const float phase = kTwoPi * (w.stands[i] + w.drifts[i] * (t - middle)), c = std::cos (phase), s = std::sin (phase);
+                float re = level * c, im = level * s;
+                for (int k = 0; k < kShares; ++k)
+                {
+                    x[k] += re; y[k] += im;
+                    const float next = re * c - im * s;
+                    im = re * s + im * c;
+                    re = next;
+                }
+            }
+            for (int k = 0; k < kShares; ++k) heard += weighs * shares[k] * (x[k] * x[k] + y[k] * y[k]);
+            whole += weighs * usual * (low ? 1.0f : 1.0f - 1.0f / (float) w.count);
+        }
+        return std::sqrt (whole / std::max (1.0e-6f, heard));
+    }
+
+    /** How many semitones up its string a player has the note. (On an Even set all notes are alike: some
+        three semitones up, but for those over the top string.) */
+    static float upTheString (const Player& s, const Moment& m) noexcept
+    {
+        const int a = m.lower, b = m.lower + 1;
+        const float even = std::max (3.0f, m.fretted - mix (AcousticStrings::kOpen[a][3], AcousticStrings::kOpen[b][3], m.between));
+        if (m.strung <= 0.0f) return even;
+        const float own = mix (m.fretted - AcousticStrings::kOpen[a][s.string[a]], m.fretted - AcousticStrings::kOpen[b][s.string[b]], m.between);
+        return even + m.strung * (std::max (0.0f, own) - even);
+    }
+
+    /** How a player's string rings from now on. within: something lies on it that lets it be 60 dB down
+        after so many seconds (0: nothing does). */
+    void setRing (Player& s, const Moment& m, float hz, float within) noexcept
+    {
+        StrokeBook::ring (s.wire, figures, hz, upTheString (s, m), s.longer, AcousticStrings::byCore (m.core, 0.6f, 1.0f, 1.3f),
+                          within > 0.0f ? 60.0f / (hz * within) : 0.0f, sr);
+        s.ringAt = pitchSlow;
+    }
+
+    /** What this player is about to do (AcousticStrokes.h says what the figures mean). wait: in how many
+        seconds. goesOn: the bow of a tremolo has only turned. */
+    ShortStroke::Plan planFor (const AcousticParams& p, const Moment& m, const Player& s, float wait, bool goesOn) const noexcept
+    {
+        const auto& f = figures;
+        const float hard  = clampf ((m.velocity01 - 0.5f) * 2.0f + p.bow - 0.55f, 0.0f, 1.0f);
+        const float low   = f[StrokeBook::lands], rosin = 2.0f * clampf (p.rosin, 0.0f, 1.0f), knocks = 2.0f * clampf (p.knock, 0.0f, 1.0f);
+        // (a knock belongs to the box, and the higher the note the more it stands beside it: recorded plucks have as
+        // much knock as note up there. To the ear that is noise, so high notes get a third of it.)
+        const float x = StrokeBook::height (f, pitchSlow), less = 1.0f - 0.65f * x;
+        ShortStroke::Plan plan;
+        plan.wait = wait;
+        if (how == (int) AcousticArticulation::colLegno)
+        {
+            plan.by      = ShortStroke::By::wood;
+            plan.place   = s.place;
+            plan.softHz  = f[StrokeBook::stickHz] * std::exp2 ((m.velocity01 - 0.7f) * 1.5f);
+            plan.rubs    = 0.2f * rosin * less;
+            plan.rubTime = 0.0015f;
+            plan.hairHz  = 1300.0f;
+            plan.knock   = f[StrokeBook::stickKnock] * knocks * less;
+            return plan;
+        }
+        if (isPlucked (how))
+        {
+            plan.by      = ShortStroke::By::finger;
+            plan.place   = s.place;
+            plan.softHz  = s.flesh;
+            plan.rubs    = f[StrokeBook::skin] * (0.4f + 0.8f * m.velocity01) * rosin * less;
+            plan.rubTime = 0.002f;
+            plan.hairHz  = 1800.0f;
+            plan.knock   = f[StrokeBook::fingerKnock] * knocks * less;
+            plan.slap    = how == (int) AcousticArticulation::snapPizzicato ? less * clampf (3.0f * m.velocity01, 0.4f, 3.0f) : 0.0f;
+            return plan;
+        }
+        // The bow. How high on the instrument the note is decides how soon the string settles; an up-bow has
+        // less weight, and so has a bow that hurries from string to string.
+        const float light = 1.0f - (upBow ? 0.2f * m.apart : 0.0f) - 0.35f * strokeHurry;
+        plan.by         = ShortStroke::By::bow;
+        plan.settle     = f[StrokeBook::settles] * std::exp2 (-2.6f * clampf ((x - 0.35f) * 2.0f, 0.0f, 1.0f));
+        plan.scratch    = clampf ((0.3f + 0.25f * hard) * (1.0f - 0.55f * clampf ((x - 0.5f) * 2.5f, 0.0f, 1.0f)) * (0.5f + 0.5f * m.tex), 0.0f, 1.0f);
+        plan.grip       = 0.7f * (0.005f + 0.008f * low) * (1.3f - 0.5f * hard);
+        // (a large box takes its time to get going, so on low instruments the bow bites sooner and harder: their
+        // strokes are to be there with everybody else's)
+        plan.rise       = 0.6f * (0.0035f + 0.0025f * low) * (1.4f - 0.8f * hard);
+        plan.accent     = (1.1f + 0.5f * hard) * (1.0f + 0.9f * low) * light;
+        plan.accentTime = 0.0084f * (1.0f + 0.5f * low);
+        plan.hair       = 0.049f * rosin;
+        plan.rubs       = (0.31f + 0.35f * hard) * rosin * m.startNoise * light;
+        plan.rubTime    = 0.018f + 0.02f * low;
+        plan.hairHz     = f[StrokeBook::hairFromHz];
+        plan.knock      = (0.35f + 0.35f * hard) * knocks * light;
+        plan.contact    = s.contact;
+        plan.fade       = 0.25f;
+        plan.up         = s.bowDir < 0.0f;
+        if (how == (int) AcousticArticulation::spiccato)
+        {
+            plan.fade     = 0.4f;
+            plan.fadeFrom = 0.5f;
+        }
+        else if (how == (int) AcousticArticulation::marcato)
+        {
+            // (the bow stays on the string, and what it started goes over into the held note)
+            plan.fade     = 1.0f;
+            plan.fadeFrom = kOpensFrom;
+            plan.stays    = true;
+        }
+        else if (how == (int) AcousticArticulation::tremolo)
+        {
+            // (a few centimetres to and fro: the hair stays on the string, and dies away into every turn)
+            plan.contact  = s.strokeSeconds;
+            plan.fade     = 0.85f;
+            plan.fadeFrom = 0.45f;
+            plan.accent  *= 0.5f;
+            plan.scratch *= 0.7f;
+            plan.rubs    *= 0.5f;
+            plan.knock   *= goesOn ? 0.25f : 0.6f;
+        }
+        return plan;
+    }
+
+    /** This player's pitch in a short stroke: tuning, drift, vibrato and ornament as on a held note (on a pluck
+        the vibrato comes sooner: there is less time for it). A string that is pulled aside is stretched, and
+        starts sharp. since: seconds since the player came in. */
+    float strokePitch (Player& s, int i, const AcousticParams& p, const Moment& m, float since) noexcept
+    {
+        const bool  trembles = how == (int) AcousticArticulation::tremolo, brief = isShortStroke (how), finger = isPlucked (how) && how != (int) AcousticArticulation::colLegno;
+        const float drift = s.drift.next();
+        Ornament frilled;
+        if (frill != 0) frilled = ornament (s, since, m.dt, m.released && ! brief, brief ? 0.45f * s.contact : 1.0f);
+        if (i == 0) led = frilled;
+        s.off   = frilled.semis;
+        s.shape = frilled.level;
+        s.vibPhase += (m.vibHz + m.vibWidth * s.vibRate * m.human) * p.vibratoRate * (1.0f + 0.05f * drift * m.apart) * m.dt;
+        if (s.vibPhase >= 1.0f) s.vibPhase -= 1.0f;
+        float cents = (m.count > 1 ? s.tuning * m.human * 10.0f : 0.0f) + drift * m.human * 3.0f * m.wanders;
+        const float shaken = trembles ? clampf ((since - 0.3f) * 3.3f, 0.0f, 1.0f) : clampf ((since - 0.12f) * 5.0f, 0.0f, 1.0f) * 0.7746f;
+        if (shaken > 0.0f) cents += std::sin (kTwoPi * s.vibPhase) * shaken * shaken * m.vibCents * std::max (0.0f, 1.0f + 0.4667f * s.vibDepth * m.human) * (1.0f - 0.6667f * s.open);
+        if (finger && since > 0.0f && since < 0.2f) cents += 15.0f * clampf ((m.velocity01 - 0.5f) * 2.0f, 0.0f, 1.0f) * std::exp (-since * (1.0f / 0.02f));
+        const float bent = cents * 5.7762265e-4f;
+        return fingerAt (s, i, m.first, m.pitchIn, m.f0Now, frilled.semis, m.human, m.dt) * (1.0f + bent + 0.5f * bent * bent);
+    }
+
+    /** The wave of a player's bow now: its place on the string, and the corner of the wave (as on a held note,
+        more open). */
+    ShortStroke::Bowed bowNow (const Player& s, const Moment& m, float hz, float since) const noexcept
+    {
+        ShortStroke::Bowed b;
+        const float pos = clampf (m.posMid + s.posOff * 0.1f * m.human, 0.0f, 1.0f);
+        b.beta = (1.0f / 12.0f) * std::exp2 (pos < 0.5f ? 1.2630344f * (1.0f - 2.0f * pos) : -1.0588936f * (2.0f * pos - 1.0f));
+        b.comb = 0.5f - 0.2f * pos;
+        const float open = (6.6f + 4.0f * figures[StrokeBook::lands]) * std::exp2 (clampf (m.bowBase + strokePress + (m.velocity01 - 0.7f) * 0.55f, 0.1f, 1.0f) * 3.737f + 0.025f * std::max (0.0f, 57.0f - pitchSlow));
+        float corner = open * hz * std::exp2 ((pos - 0.5f) * 1.6f + s.bowOff * 0.3f * m.human) * (1.0f - 0.5f * std::exp (-std::max (0.0f, since) * (1.0f / 0.012f))) * s.tone * m.coreTone;
+        corner = corner * m.brightHz / std::sqrt (corner * corner + m.brightHz * m.brightHz);
+        b.corner = 1.0f - std::exp (-kTwoPi * std::min ({ corner, 12000.0f, sr * 0.45f }) / sr);
+        return b;
+    }
+
+    /** The short strokes, for one control block: a pluck, a bounced or a stopped bow, a tremolo, the wood of
+        the bow; and the start of a marcato (heldInc: the pitch the held note under it plays at, for every
+        player, in waves per sample; the stroke goes with it, wave for wave, until the held note has taken over). */
+    void renderStrokes (const AcousticParams& p, const Moment& m, const float* heldInc, AcousticBus& held, StrokeBus& bus, int n) noexcept
+    {
+        const bool  stick = how == (int) AcousticArticulation::colLegno, plucks = isPlucked (how), trembles = how == (int) AcousticArticulation::tremolo;
+        const bool  stops = how == (int) AcousticArticulation::staccato, startsHeld = heldInc != nullptr, desks = hasDesks (m);
+        const float lengthBy  = std::exp2 ((clampf (p.length, 0.0f, 1.0f) - 0.5f) * 3.0f);
+        const float stickRing = stick ? kStickRing * lengthBy : 0.0f;
+        if (m.first || std::abs (m.place - figuresAt) > 0.02f) { figures = StrokeBook::at (m.place); figuresAt = m.place; }
+
+        if (m.first)
+        {
+            // Who strikes when and where, and how well the players' waves meet.
+            const float ringBy = AcousticStrings::byCore (m.core, 0.65f, 1.0f, 1.6f) * (1.0f - 0.4f * clampf (p.mute, 0.0f, 1.0f))
+                               * (how == (int) AcousticArticulation::snapPizzicato ? 0.85f : 1.0f) * (plucks || how == (int) AcousticArticulation::spiccato ? lengthBy : 1.0f)
+                               * (plucks ? 1.0f + 1.4f * clampf ((pitchSlow - 72.0f) * (1.0f / 24.0f), 0.0f, 1.0f) : 1.0f);      // (recorded plucks are a tick up there, over after 13 ms: here they stay a note)
+            for (int i = 0; i < m.count; ++i)
+            {
+                auto& s = players[(size_t) i];
+                const float pos  = clampf (m.posMid + s.posOff * 0.1f * m.human, 0.0f, 1.0f), lucky = rng7.nextBipolar();
+                const float firm = clampf ((m.velocity01 - 0.7f) + (p.bow - 0.55f) + strokePress * 0.5f + s.bowOff * 0.08f * m.human, -1.0f, 1.0f);
+                s.place  = stick ? 0.21f + 0.05f * lucky : clampf (0.27f * std::exp2 (pos < 0.5f ? 0.786f * (1.0f - 2.0f * pos) : -1.536f * (2.0f * pos - 1.0f)) * (1.0f + 0.15f * lucky), 0.06f, 0.5f);
+                s.flesh  = std::min (figures[StrokeBook::fingerHz] * std::exp2 (firm * 2.5f) * s.tone * m.coreTone, 0.42f * sr);
+                s.longer = ringBy * (1.0f + 0.12f * s.pace * m.apart);
+                if (! plucks) s.lateBy = i == 0 ? 0.0f : (trembles ? 0.03f : kStrokeApart) * s.entry * s.entry * m.human;
+                s.present = 1.0f;
+                // (the next chair)
+                const float seat = clampf (0.5f + 0.25f * (s.panR * s.panR - s.panL * s.panL), 0.0f, 1.0f), next = clampf (seat + ((i & 1) != 0 ? -0.18f : 0.18f) * std::min (1.0f, p.spread * 3.0f), 0.0f, 1.0f);
+                s.besideL = kBeside * std::cos (next * kPi * 0.5f) * 1.41421356f;
+                s.besideR = kBeside * std::sin (next * kPi * 0.5f) * 1.41421356f;
+            }
+            const float dealt = m.count > 1 && ! (startsHeld && desks) ? dealStrokes (m, plucks, plucks ? 0.08f : strokeLength) : 1.0f;
+            const float was   = strokeNow.norm * strokeNow.note;
+            strokeNow.norm = kLevel * (0.75f + 0.5f * m.bowBase) * strokeGain * dealt * kStrokeLevel[how] / std::sqrt ((float) m.count * (desks ? 1.0f + kBeside * kBeside : 1.0f));
+            if (startsHeld && desks) strokeNow.norm *= 0.7f;      // (in the held note under it there is nobody beside anybody)
+            strokeNow.note = m.level;
+            // (what still rings on these strings goes on as loud as it was)
+            const float isNow = strokeNow.norm * strokeNow.note, goesOn = isNow > 0.0f ? std::min (8.0f, was / isNow) : 1.0f;
+            if (isAgain) for (auto& v : strokeTone) v *= goesOn;
+        }
+
+        float left[kControlBlock] = {}, right[kControlBlock] = {}, airL[kControlBlock] = {}, airR[kControlBlock] = {};
+        bool  anyLeft = false, hisses = false;
+        float loudest = 0.0f;
+        if (m.first) thinning = 0.0f;
+        const float thinBy = std::sqrt ((float) m.count / (float) ((m.count + 1) / 2)) - 1.0f;
+        for (int i = 0; i < kMaxPlayers; ++i)
         {
             auto& s = players[(size_t) i];
-            const float drift = s.drift.next();
-            const bool  plays = i < count;
-            if (first) s.present = plays ? 1.0f : 0.0f;
-            else       s.present += ((plays ? 1.0f : 0.0f) - s.present) * rates.presentA;
-            if (! plays && s.present < 1.0e-3f) s.present = 0.0f;
-            if (s.present > 0.0f) stillHere = std::max (stillHere, i + 1);
-            crowd += s.present;
-
-            // Nobody plucks together: up to 18 ms apart (at Human 50 %, see deal).
-            const float since  = seconds - (strokeLate + s.lateBy);
-            Ornament frilled;
-            if (frill != 0) frilled = ornament (s, since, dt, false, 1.0f);
-            if (i == 0) led = frilled;
-            s.off = frilled.semis;
-            const float target = s.present * strokeGain * (count > 1 ? 1.0f + 0.115f * s.levelDb * human : 1.0f) * kPluckLevel * frilled.level;
-
-            // Tuning, drift and vibrato as on a bowed note (the vibrato sooner: there is less time for it).
-            // A string that is pulled hard is stretched: it starts sharp and settles.
-            s.vibPhase += (vibHz + vibWidth * s.vibRate * human) * p.vibratoRate * (1.0f + 0.05f * drift * apart) * dt;
-            if (s.vibPhase >= 1.0f) s.vibPhase -= 1.0f;
-            const float shaken = clampf ((since - 0.12f) * 5.0f, 0.0f, 1.0f);
-            const float cents = (count > 1 ? s.tuning * human * 10.0f : 0.0f) + drift * human * 3.0f * wanders
-                              + std::sin (kTwoPi * s.vibPhase) * shaken * shaken * 0.6f * vibCents * std::max (0.0f, 1.0f + 0.4667f * s.vibDepth * human) * (1.0f - 0.6667f * s.open)
-                              + (since > 0.0f ? 15.0f * hard * std::exp (-since * (1.0f / 0.02f)) : 0.0f);
-            const float bent = cents * 5.7762265e-4f;
-            const float hz   = fingerAt (s, i, first, pitchIn, f0Now, frilled.semis, human, dt) * (1.0f + bent + 0.5f * bent * bent);
-            inc[i] = std::min (0.45f, hz / sr);
-
-            if (since >= 0.0f && ! s.struck)
+            if (m.first) s.yetToCome = i < m.count;
+            const bool begins = s.yetToCome && (! startsHeld || s.struck);
+            if (! begins && ! s.sounds) { anyLeft |= s.yetToCome; continue; }
+            const float waits = startsHeld ? 0.0f : 0.3f * strokeLate + s.lateBy, since = startsHeld ? s.hand.seconds() : seconds - waits;
+            const float hz = startsHeld ? std::max (1.0e-4f, heldInc[i]) * sr : strokePitch (s, i, p, m, since);
+            const bool  goes   = i % 2 == 1;      // (once the note has faded far enough every other player goes, and the rest play for both)
+            const float target = (m.count > 1 ? 1.0f + 0.115f * s.levelDb * m.human : 1.0f) * (startsHeld ? 1.0f : s.shape) * (goes ? 1.0f - thinning : 1.0f + thinning * thinBy);
+            if (begins)
             {
-                s.struck = true;
-                s.ringSeconds = std::min (ringBase * s.rings * (1.0f + 0.12f * s.pace * apart), longest);
-                s.wire.setRing (hz, s.ringSeconds, topShorter, sr);
-                s.wire.pluck ({ sr / hz, s.place, 1.0f - std::exp (-kTwoPi * s.flesh / sr), std::max (0.0f, (dt - since) * sr) });      // (to the sample: how the players' waves add up depends on it)
-                s.wire.setPeriod (sr / hz, 0);
-                for (auto& t : thumps)
+                const bool emptied = s.wire.makeRoom (sr / hz);
+                if (s.sounds && ! emptied)
                 {
-                    t.l[0] -= (1.0f - s.place) * thump * target * s.panL;
-                    t.r[0] -= (1.0f - s.place) * thump * target * s.panR;
+                    const float by = clampf (s.wentOutBy / std::max (1.0e-9f, strokeNow.norm * strokeNow.note * target), 0.0f, 8.0f);
+                    s.wire.scale (by);
+                    for (size_t j = 0; j <= besideMask; ++j) s.beside[j] *= by;
                 }
-                thumpLeft = (int) (4.0f * thumpSecs * sr);                    // (80 dB down)
-                s.amp    = 0.0f;
-                s.finger = stick ? 0.0f : 1.0f;
-                if (stick) s.click = 1.0f;                                    // (the wood ticks as it lands)
-                s.snapIn = snap ? std::min (0.5f / hz, 0.009f) : -1.0f;       // half a swing later the string is back, and hits the fingerboard
+                s.yetToCome = s.stopped = false;
+                s.sounds    = true;
+                s.loudness  = 1.0f;
+                s.strokeAmp = target;
+                if (trembles) s.strokeSeconds = (1.0f - 0.6f * s.shakeAt) / s.shakeHz;      // (the first stroke of a tremolo is a part of one: nobody is in step)
+                setRing (s, m, hz, stickRing);
+                s.wire.setPeriod (sr / hz, kWaysApart, 0);
+                float phase = s.phase;
+                if (startsHeld) { phase += meeting().at (m.between < 0.5f ? m.lower : m.lower + 1, pitchSlow); phase -= std::floor (phase); }
+                s.hand.begin (planFor (p, m, s, waits, false), hz, phase);
+                if (stick && rng7.nextUnipolar() < 0.35f)
+                {
+                    const float later = 0.03f + 0.03f * rng7.nextUnipolar();
+                    s.hand.again (later, 0.12f + 0.16f * rng7.nextUnipolar());
+                }
             }
-            else if (s.wire.sounding) s.wire.setPeriod (sr / hz, n);
-
-            // (a slide moves the finger: the string is shorter now, and rings shorter)
-            if (s.struck && ! first && std::abs (pitchSlow - ringPitch[i]) > 0.25f)
+            else
             {
-                s.ringSeconds = std::min (ringBase * s.rings * (1.0f + 0.12f * s.pace * apart), longest);
-                s.wire.setRing (hz, s.ringSeconds, topShorter, sr);
-                ringPitch[i] = pitchSlow;
+                if (trembles && ! m.released && s.hand.hasLeft())
+                {
+                    // the bow turns: the other way, no stroke as long as the last, and the string has to find its hold anew
+                    s.shakeHz = s.shakeOwn * (1.0f + 0.12f * rng6.nextBipolar());
+                    s.strokeSeconds = 1.0f / s.shakeHz;
+                    s.bowDir  = -s.bowDir;
+                    s.phase   = rng6.nextUnipolar();
+                    s.hand.begin (planFor (p, m, s, 0.0f, true), hz, s.phase);
+                }
+                if (trembles && m.released && ! s.stopped)
+                {
+                    s.stopped = true;                                          // (the key is up: the bow leaves the string to itself)
+                    s.longer *= lengthBy;
+                    s.hand.lift();
+                    setRing (s, m, hz, 0.0f);
+                }
+                else if (stops && ! s.stopped && s.hand.hasLeft())
+                {
+                    s.stopped = true;                                          // (the bow comes to rest on the string)
+                    setRing (s, m, hz, kStopsWithin * std::sqrt (lengthBy));
+                }
+                else if (std::abs (pitchSlow - s.ringAt) > 0.25f && ! (stops && s.stopped)) setRing (s, m, hz, stickRing);
+                s.wire.setPeriod (sr / hz, kWaysApart, n);
             }
-            if (first) ringPitch[i] = pitchSlow;
 
-            if (s.wire.sounding && since > 1.4f * s.ringSeconds) s.wire.sounding = false;     // (84 dB down)
-            anyLeft |= ! s.struck || s.wire.sounding;
-
-            const float strung = stick ? kStickString * target : target;       // (what of it is the string)
-            if (s.struck && s.amp == 0.0f) s.amp = strung;
-            ampStep[i] = (strung - s.amp) / (float) n;
-
-            // The skin of the finger on the string, for a few thousandths of a second (as much of it as
-            // Rosin says), and the snap.
-            if (s.snapIn >= 0.0f && s.struck) { s.snapIn -= dt; if (s.snapIn < 0.0f) s.click = 1.0f; }
-            const float hiss = target * (s.finger * kFingerLevel * 2.0f * clampf (p.rosin, 0.0f, 1.0f) + s.click * slap);
-            s.finger *= skinFall; s.click *= clickFall;
-            if (s.finger < 1.0e-4f) s.finger = 0.0f;
-            if (s.click  < 1.0e-4f) s.click  = 0.0f;
-            noise[0] += hiss * s.panL;
-            noise[1] += hiss * s.panR;
+            if (s.hand.isBowing() && ! startsHeld)
+                s.bowAt = trembles ? 0.7f + s.bowDir * 0.03f : clampf (s.bowAt + s.bowDir * gesture.speed * m.dt * (1.0f / 2.4f), 0.0f, 1.0f);
+            float out[kControlBlock], air[kControlBlock];
+            const bool noisy = s.hand.render (s.wire, s.hand.wantsBow() ? bowNow (s, m, hz, since) : ShortStroke::Bowed(), std::min (0.45f, hz / sr), rng7, out, air, n);
+            if (std::abs (target - s.strokeAmp) > 1.0e-5f)
+            {
+                const float step = (target - s.strokeAmp) / (float) n, from = s.strokeAmp + step;
+                for (int j = 0; j < n; ++j) out[j] *= from + step * (float) j;
+            }
+            else for (int j = 0; j < n; ++j) out[j] *= target;
+            for (int j = 0; j < n; ++j) left[j]  += out[j] * s.panL;
+            for (int j = 0; j < n; ++j) right[j] += out[j] * s.panR;
+            s.strokeAmp = target;
+            if (desks)
+            {
+                // the player beside
+                const float most = (float) (besideMask - 2 * kControlBlock), by = std::min (s.besideBy * sr, most);
+                s.besideBy += (s.besideTo - s.besideBy) * (m.dt * (1.0f / kBesideDrifts));
+                const float slip = (std::min (s.besideBy * sr, most) - by) / (float) n;
+                const int   whole = (int) by;
+                const float part  = by - (float) whole;
+                float then[kControlBlock + kMore], next[kControlBlock];
+                intoRing (s.beside, besideMask, besideAt, out, n);
+                outOfRing (s.beside, besideMask, besideAt - (size_t) whole - 1, then, n + 1);
+                for (int j = 0; j < n; ++j) next[j] = then[j + 1] + (then[j] - then[j + 1]) * (part + slip * (float) j);
+                for (int j = 0; j < n; ++j) left[j]  += next[j] * s.besideL;
+                for (int j = 0; j < n; ++j) right[j] += next[j] * s.besideR;
+            }
+            if (noisy)
+            {
+                hisses = true;
+                for (int j = 0; j < n; ++j) { airL[j] += air[j] * target * s.panL; airR[j] += air[j] * target * s.panR; }
+            }
+            s.loudness  = std::max (s.hand.loudness() * s.strokeAmp, s.loudness * loudFall);
+            s.wentOutBy = m.level * strokeNow.norm * s.strokeAmp;
+            // (what is left of it is nothing, and the player beside has had it too)
+            if (s.hand.hasBegun() && since > 0.06f && (s.loudness < kIsOver || (goes && thinning >= 1.0f)) && ! (trembles && ! m.released)) s.sounds = false;
+            anyLeft |= s.sounds;
+            if (s.sounds) loudest = std::max (loudest, s.loudness);
         }
-        if (! anyLeft) done = true;
-        return stillHere;
+        const bool thins = m.count > 1 && ! startsHeld && loudest < kThinsAt && ! (trembles && ! m.released);
+        thinning = thins ? std::min (1.0f, thinning + m.dt * (1.0f / 0.02f)) : 0.0f;
+        besideAt = (besideAt + (size_t) n) & besideMask;
+        strokesLeft = anyLeft;
+        if (! startsHeld)
+        {
+            live = m.count;
+            if (! anyLeft) done = true;
+        }
+
+        // ---- Cutoff and the FILTER envelope (a hand that damps the top of what rings), the levels, and the boxes
+        const float toneA = 1.0f - std::exp (-kTwoPi * std::min ({ m.brightHz, 14000.0f, sr * 0.45f }) / sr);
+        const auto& levels = StrokeBodies::noteLevels();
+        const float seenAs = pitchSlow + clampf (p.size, -1.0f, 1.0f) * 3.156f;      // (a larger box: as if the note were higher)
+        const int   kind   = stick ? 2 : plucks ? 1 : 0;
+        const float meet   = 2.0f / (1.0f + std::sqrt (m.between * m.between + (1.0f - m.between) * (1.0f - m.between)));      // (as in render)
+        const Levels to { (1.0f - m.between) * levels.gainFor (m.lower, seenAs, kind) * meet, m.between * levels.gainFor (m.lower + 1, seenAs, kind) * meet,
+                          m.gainL, m.gainR, m.level, strokeNow.norm };
+        if (m.first) strokeNow = to;
+        const float over = 1.0f / (float) n;
+        auto now = strokeNow;
+        const Levels step { (to.a - now.a) * over, (to.b - now.b) * over, (to.l - now.l) * over, (to.r - now.r) * over, (to.note - now.note) * over, 0.0f };
+        const bool toA = to.a > 1.0e-4f || now.a > 1.0e-4f, toB = to.b > 1.0e-4f || now.b > 1.0e-4f;
+        if (toA) bus.open (m.lower);
+        if (toB) bus.open (m.lower + 1);
+        auto& z = strokeTone;
+        for (int j = 0; j < n; ++j)
+        {
+            z[0] += toneA * (left[j]  - z[0]);  z[1] += toneA * (z[0] - z[1]);
+            z[2] += toneA * (right[j] - z[2]);  z[3] += toneA * (z[2] - z[3]);
+            now.a += step.a; now.b += step.b; now.l += step.l; now.r += step.r; now.note += step.note;
+            const float g = now.note * now.norm;
+            left[j]  = z[1] * g * now.l;
+            right[j] = z[3] * g * now.r;
+            if (toA) { bus.l[m.lower][j]     += left[j] * now.a; bus.r[m.lower][j]     += right[j] * now.a; }
+            if (toB) { bus.l[m.lower + 1][j] += left[j] * now.b; bus.r[m.lower + 1][j] += right[j] * now.b; }
+        }
+        if (hisses)
+        {
+            now = strokeNow;
+            for (int j = 0; j < n; ++j)
+            {
+                z[4] += toneA * (airL[j] - z[4]);
+                z[5] += toneA * (airR[j] - z[5]);
+                now.a += step.a; now.b += step.b; now.l += step.l; now.r += step.r; now.note += step.note;
+                const float g = now.note * now.norm, outL = z[4] * g * now.l, outR = z[5] * g * now.r;
+                if (toA) { bus.airL[m.lower][j]     += outL * now.a; bus.airR[m.lower][j]     += outR * now.a; }
+                if (toB) { bus.airL[m.lower + 1][j] += outL * now.b; bus.airR[m.lower + 1][j] += outR * now.b; }
+            }
+        }
+        for (auto& v : z) if (std::abs (v) < 1.0e-15f) v = 0.0f;
+        strokeNow = to;
+        if (startsHeld) return;
+
+        lastLevel  = m.level;
+        lastOut[0] = left[n - 1];
+        lastOut[1] = right[n - 1];
+        // (a held note that was here before on the same key: what is left of it fades in a thousandth of a second or two)
+        if (fade[0] != 0.0f || fade[1] != 0.0f)
+        {
+            held.open (m.lower);
+            for (int j = 0; j < n; ++j)
+            {
+                fade[0] *= fadeFall; fade[1] *= fadeFall;
+                held.l[m.lower][j] += fade[0] * to.a;
+                held.r[m.lower][j] += fade[1] * to.a;
+            }
+            for (auto& f : fade) if (std::abs (f) < 1.0e-7f) f = 0.0f;
+        }
     }
 
     /** Where this player's finger stops the string, as a frequency. The note's pitch may be moved from outside
@@ -2927,23 +3194,33 @@ private:
     int     how = 0;
     Gesture gesture = kSustained;
     bool    upBow = false, isAgain = false, done = false;
-    float   strokeLate = 0.0f, strokeGain = 1.0f, strokePress = 0.0f, strokeLength = 0.1f;
+    float   strokeLate = 0.0f, strokeGain = 1.0f, strokePress = 0.0f, strokeLength = 0.1f, strokeHurry = 0.0f;       // hurry: 1 in a fast run
     float   scatter = kPluckApart;     // seconds between the first and the last pluck (or tick) of the players
     // the ornament: which, how far it goes, how far a note that grows is under its full level (dB), the seconds
     // since the key of a note that falls was let go (-1: it is down) and the level it had, and what the first player does
     int      frill = 0;
     float    frillFar = 0.5f, grown = 0.0f, sinceUp = -1.0f, fallsFrom = 0.0f;
     Ornament led;
-    float   tone[4] = { 0.0f, 0.0f, 0.0f, 0.0f }, ringPitch[kMaxPlayers] = {};
     float   lastOut[2] = { 0.0f, 0.0f }, fade[2] = { 0.0f, 0.0f }, fadeFall = 0.98f;       // what was heard last, and what is left of it when the string is played again
-    std::vector<float> lines;          // the memory of the plucked strings
-    // the thump of the box under a pluck: two points that turn and fall in, left and right; their height is what is heard
-    struct Thump { float l[2] = { 0.0f, 0.0f }, r[2] = { 0.0f, 0.0f }, cosine = 0.0f, sine = 0.0f; };
-    Thump thumps[2];
-    int   thumpLeft = 0;               // samples until it is over
+    // The short strokes: the memory of their strings and of the players beside; the figures of the instrument, and
+    // the place among the instruments they were looked up for; the hand that damps the top (Cutoff); the levels
+    // the last block ended with; whether something of a stroke is still to be heard.
+    std::vector<float> strings, beside;
+    size_t besideMask = 0, besideAt = 0;
+    StrokeBook::Row figures {};
+    struct Levels { float a = 0.0f, b = 0.0f, l = 0.0f, r = 0.0f, note = 0.0f, norm = 0.0f; };
+    Levels strokeNow;
+    float  figuresAt = -1.0f, strokeTone[6] = {}, loudFall = 0.98f, thinning = 0.0f;
+    bool   strokesLeft = false;
+    // How loud the player beside is, how far apart the two directions of swing are in pitch, and the level of
+    // every way of playing, so that it is as loud as a held note (its loudest 50 ms).
+    static constexpr float kBeside = 0.8f, kWaysApart = -0.0004f;
+    // How long it takes the player beside to drift to where they are going (seconds).
+    static constexpr float kBesideDrifts = 0.4f;
+    static constexpr float kStrokeLevel[(int) AcousticArticulation::count] = { 1.0f, 1.17f, 1.15f, 2.0f, 1.46f, 1.59f, 1.28f, 1.0f, 1.39f };
     // rng2: everything the travelling bows draw; rng3: the grain of noise and tone; rng4: a soloist's habits;
-    // rng5: what differs from stroke to stroke; rng6: tremolo and ornaments
-    Random rng, rng2, rng3, rng4, rng5, rng6;
+    // rng5: what differs from stroke to stroke; rng6: tremolo and ornaments; rng7: what a hand does to a string
+    Random rng, rng2, rng3, rng4, rng5, rng6, rng7;
     Rates rates;
     std::array<Player, kMaxPlayers> players;
     SvfBandpass noiseBand[2];

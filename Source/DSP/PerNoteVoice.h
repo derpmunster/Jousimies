@@ -236,7 +236,7 @@ public:
     void render (const EngineAParams& p, const ExpressionParams& ep, const ModulationParams& mp,
                  const GlobalModState& g, float* outL, float* outR, float* choirL, float* choirR, int n,
                  const VoicesParams* vp = nullptr, int vowelEnvSource = 0, float vowelEnvAmount = 0.0f,
-                 const AcousticParams* ap = nullptr, AcousticBus* ab = nullptr, float acousticGain = 0.0f, float classicGain = 1.0f) noexcept
+                 const AcousticParams* ap = nullptr, AcousticBus* ab = nullptr, StrokeBus* sb = nullptr, float acousticGain = 0.0f, float classicGain = 1.0f) noexcept
     {
         if (ap == nullptr) playersOut = false;           // (the players have been sent home)
         if (hasPending && ! engine.isActive() && ! playersOut)
@@ -321,7 +321,7 @@ public:
         a.resonance   = clampf (p.resonance + mod[(size_t) ModDest::resonance], 0.0f, 0.95f);
         a.driftAmount = clampf (p.driftAmount + mod[(size_t) ModDest::drift], 0.0f, 1.0f);
 
-        if (ap != nullptr && ab != nullptr)
+        if (ap != nullptr && ab != nullptr && sb != nullptr)
         {
             // The Acoustic engine: the note's players take the string machine's place. The string
             // voice keeps the note's envelopes, and sounds only as far as Machine lets it (or where
@@ -391,7 +391,7 @@ public:
                 level = playersEnv.getLevel();
             }
             players.render (own, plainPitch, level, brightHz, velocity, pressure, timbre, ! held,
-                            m.gainL * acousticGain, m.gainR * acousticGain, *ab, n);
+                            m.gainL * acousticGain, m.gainR * acousticGain, *ab, *sb, n);
             playersOut = byItself && playersEnv.isActive() && ! players.isOver();
             // (nothing else plays in this note, and the players are done: it is over, key or no key)
             if ((byItself ? ! playersOut : players.isOver()) && ! machinePlays && ! sung) engine.hardReset();
