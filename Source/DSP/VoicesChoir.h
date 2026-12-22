@@ -41,6 +41,7 @@
 #pragma once
 
 #include "Four.h"
+#include "StagePlaces.h"
 #include "Voices.h"
 #include <array>
 #include <vector>
@@ -230,14 +231,16 @@ public:
         left = before.left;
         right = before.right;
         pitchSlow = before.pitchSlow;
+        letGo = before.letGo;
+        wasLevel = before.wasLevel;
         for (auto& q : rows) for (int i = 0; i < kFour; ++i) q.burst[i] = q.burstTo[i] = q.hissing[i] = 0.0f;
         glide = semitonesAway;
+        seconds = releasedAt = 0.0f;
+        block = 0;
         joined = true;
+        gone = talking = false;
         before.gone = true;
     }
-
-    /** True while the singers of this note have gone on to another one. */
-    bool hasGone() const noexcept { return gone; }
 
     /** Adds n (<= kControlBlock) samples: whoever is close by to outL / outR, everybody else to their place on the bus.
         pitchIn: fractional MIDI note with bend but without choir vibrato (each singer has their own).
@@ -264,14 +267,8 @@ public:
         // The folds follow the pitch at once; whatever is shaped from the pitch follows it slowly (see VoicesNote).
         if (first && ! joined) pitchSlow = pitchIn;
         pitchSlow += (pitchIn - pitchSlow) * slowly;
-        float away = 0.0f;                                                       // (from the last note to this one, on one breath)
-        if (joined && glide != 0.0f)
-        {
-            const float x = clampf (seconds * (1.0f / kGlideSeconds), 0.0f, 1.0f);
-            away = -glide * (1.0f - x * x * (3.0f - 2.0f * x));
-            if (x >= 1.0f) glide = 0.0f;
-        }
-        const float f0 = midiNoteToHz (pitchSlow), f0Now = midiNoteToHz (pitchIn + away);
+        if (joined && seconds > kGlideSeconds + 2.0f * kApartInLine) glide = 0.0f;
+        const float f0 = midiNoteToHz (pitchSlow), f0Now = midiNoteToHz (pitchIn);
 
         // ---- The consonant ---------------------------------------------------------------
         const auto& con      = kConsonants[(size_t) std::clamp (p.consonant, 0, kNumConsonants - 1)];
@@ -372,9 +369,18 @@ public:
             gather.to (q.gather); settle.to (q.settle); puffed.to (q.puffed); opening.to (q.opening); onset.to (q.onset);
             if (strength > 0.0f || joined) gather = 0.0f;
 
+            // ---- From the last note to this one, on one breath ------------------------------------
+            Four leaving = 0.0f, lighter = 1.0f;
+            if (glide != 0.0f)
+            {
+                const Four x = between (0.0f, (seconds - std::min (2.0f, loose) * kApartInLine * of (q.entry)) * (1.0f / kGlideSeconds), 1.0f);
+                leaving = (-100.0f * glide) * (1.0f - x * x * (3.0f - 2.0f * x));
+                lighter = 1.0f - x * (1.0f - x) * std::min (1.2f, 0.4f * std::abs (glide));
+            }
+
             // ---- Pitch ----------------------------------------------------------------------------
             const Four cents = (count > 1 ? of (q.tune) * (kApart * loose) : Four (0.0f)) + loose * (kSlowCents * slow + kQuickCents * quick)
-                             + wave * p.vibratoCents * deep - (joined ? Four (0.0f) : of (q.scoop) * settle * (kScoop * loose));
+                             + leaving + wave * p.vibratoCents * deep - (joined ? Four (0.0f) : of (q.scoop) * settle * (kScoop * loose));
             const Four inc = lesser (0.45f, f0Now / sr * exp2Of (cents * (1.0f / 1200.0f)));
 
             // ---- The consonant, each in their own time ----------------------------------------------
@@ -406,7 +412,7 @@ public:
             present.to (q.present);
             // (one after the other: some let go a little sooner, some later)
             const Four levelNow = falls < 0.0f ? releasedAt * exp2Of (falls * (1.0f + 0.35f * std::min (1.5f, loose) * of (q.lets))) : Four (level);
-            const Four base = levelNow * present * evenly * (m.norm * m.trimNow) * exp2Of (0.5f * of (q.own)) * (1.0f + 0.12f * mouthOpen);
+            const Four base = levelNow * lighter * present * evenly * m.norm * exp2Of (0.5f * of (q.own)) * (1.0f + 0.12f * mouthOpen);
             const Four voiced = base * onset * of (q.voice) * of (q.mouth) * (1.0f + 0.07f * moved) * (1.0f + 0.42f * loud);
             const Four air  = (0.75f + 0.6f * woman) * (1.0f + 1.5f * gather + (strength > 0.0f ? 0.3f : 1.2f) * letGo) * (1.0f + 0.35f * moved);
             const Four held = breathBase * (VoicesNote::kBreathHeld + (strength > 0.0f || joined ? Four (0.0f) : VoicesNote::kBreathStart * puffed)) * greater (0.1f, of (q.covered));
@@ -422,7 +428,7 @@ public:
 
             Four x[kControlBlock];
             sing (q, m, g, x, n);
-            if (m.throughNose || q.nasal) goThroughNose (q, x, n);
+            if (q.nasal) goThroughNose (q, x, n);
             if (q.bursting) speakNoise (q, m, base, x, n);
 
             // ---- Where they stand ------------------------------------------------------------------------
@@ -469,13 +475,14 @@ public:
     }
 
     // Where the four places of every row are, -1 left .. +1 right (basses, tenors, altos, sopranos; the row in front, the
-    // row behind), in the order in which they fill up. Never in pairs about the middle: two of those would cancel out in
-    // the same places, and left would be right upside down there.
+    // row behind), in the order in which they fill up: a soloist stands in the middle. Chosen so that one, two or four
+    // people have a little in common between left and right everywhere, and are nowhere each other's opposite: nothing
+    // goes missing on one speaker.
     static constexpr float kSide[ChoirBus::kParts][ChoirBus::kRisers][ChoirBus::kPlaces] = {
-        { {  0.42f, -0.10f,  0.72f,  0.12f }, {  0.22f,  0.60f, -0.02f,  0.86f } },
-        { { -0.40f,  0.14f, -0.74f, -0.12f }, { -0.24f, -0.62f,  0.04f, -0.88f } },
-        { {  0.55f,  0.88f,  0.24f,  0.70f }, {  0.40f,  0.80f,  1.00f,  0.10f } },
-        { { -0.52f, -0.86f, -0.22f, -0.71f }, { -0.38f, -0.78f, -1.00f, -0.08f } },
+        { {  0.02f,  0.52f, -0.18f,  0.72f }, {  0.02f,  0.60f, -0.10f,  0.72f } },
+        { { -0.02f, -0.52f,  0.16f, -0.78f }, { -0.02f, -0.60f,  0.14f, -0.72f } },
+        { {  0.02f,  0.54f,  0.98f,  0.32f }, {  0.02f,  0.50f,  0.90f,  0.28f } },
+        { { -0.02f, -0.54f, -0.88f, -0.32f }, { -0.02f, -0.46f, -0.86f, -0.28f } },
     };
 
     static constexpr float kBehind = 0.85f;              // how loud each of those behind is, against one in front
@@ -486,7 +493,7 @@ public:
     static constexpr float kSlowCents = 14.0f, kQuickCents = 22.0f;    // the unrest of a held pitch: about 5 cents below 1 Hz, 8 up to 3.5 Hz, 6 up to 8 Hz and 3 above (standard deviations, as recorded choristers have them)
     static constexpr float kScoop = 32.0f;                             // how far from the note a voice may begin, in cents: less than recorded singers do
     static constexpr float kLate = 0.15f, kLateTalking = 0.05f;        // the last one comes in at most this much after the first, in seconds: 45 ms apart (standard deviation), as four choristers are
-    static constexpr float kGlideSeconds = 0.09f;
+    static constexpr float kGlideSeconds = 0.11f, kApartInLine = 0.04f;    // a line on one breath: from note to note, and how much later the second singer may go
     static constexpr float kShine = 0.18f, kWomanShelf = 1.2f;          // the top of the voice: how much of it goes past the throat; women have more above 1 kHz
     static constexpr float kBreath = 0.9f, kAir = 1.3f;                // breath through the throat, and the band of it that nothing holds back
     static constexpr float kSoftHz = 1500.0f, kLouder = 3.0f;          // where the folds begin to round off, sung as softly as can be, and by how many octaves that rises to the loudest (choristers: 3,000 to 6,000 Hz)
@@ -528,8 +535,8 @@ private:
         float strength = 0.0f, dt = 0.0f, f0 = 220.0f, effort = 0.5f, loose = 1.0f, lowNote = 0.0f;
         float tiltHz = 2000.0f, roundHz = 4000.0f, shelf = 2.0f, tilt = 0.2f, round = 0.4f, shelfA = 0.1f;
         float vowel = 0.5f, nose = 0.0f, jitter = 0.0f, shimmer = 0.0f, shine = 0.0f, norm = 1.0f;
-        float gatherBy = 1.0f, openBy = 1.0f, onsetBy = 1.0f, trimNow = 1.0f;
-        bool  tongue = false, throughNose = false;
+        float gatherBy = 1.0f, openBy = 1.0f, onsetBy = 1.0f;
+        bool  tongue = false;
     };
     /** What moves within a block, for the folds and the lungs of four singers. */
     struct Folds { Four inc, inv, open, over, tilt, shelf, ampStep, airStep, bandStep, shine; };
@@ -717,7 +724,6 @@ private:
     /** Four throats: where the formants are now, and the numbers of their resonators. */
     void tune (Row& q, Moment& m, Four mouthOpen, Four slow, Four loud, Four moved) noexcept
     {
-        const auto& p = *m.p;
         const Four at = between (-0.12f, of (q.vowel), 1.12f);
         const Four hum = between (0.0f, mix (of (q.hum[0]), of (q.hum[1]), at), 1.0f);
         const Four closed = greater (hum, of (q.closed)), velum = greater (greater (hum, of (q.velum)), m.nose);
@@ -767,7 +773,6 @@ private:
             (-1.0f * rr * rr).to (q.c[f]);
         }
         nose (q, m, closed, velum, person);
-        (void) p;
     }
 
     /** The nose: a pole and a zero that lie on each other while it is shut off. */
@@ -940,34 +945,38 @@ public:
         size_t size = 64;
         while ((float) size < sr * 0.1f + (float) kControlBlock) size <<= 1;
         mask = size - 1;
-        for (auto& part : place) for (auto& riser : part) for (auto& p : riser)
-        {
-            p.near.assign (size, 0.0f);
-            p.far.assign (size, 0.0f);
-        }
+        for (auto& part : place) for (auto& row : part) for (auto& p : row) p.prepare (size);
         tailBlocks = (int) (0.12f * sr / (float) kControlBlock);
         duller = 1.0f - std::exp (-kTwoPi * 4200.0f / sr);
-        widthA = 1.0f - std::exp (-(float) kControlBlock / (0.02f * sr));
+        width.prepare (sr);
         build();
         reset();
     }
 
     void reset() noexcept
     {
-        for (int part = 0; part < kParts; ++part) for (int r = 0; r < kRisers; ++r) { clearRow (part, r); tail[part][r] = 0; }
+        for (int part = 0; part < kParts; ++part)
+            for (int row = 0; row < kRisers; ++row) { clearRow (part, row); tail[part][row] = 0; }
         at = 0;
-        width = -1.0f;
+        width.reset();
+    }
+
+    /** True while something of the choir is still to be heard. */
+    bool rings() const noexcept
+    {
+        for (auto& part : tail) for (int t : part) if (t > 0) return true;
+        return false;
     }
 
     /** True while there is somebody on the stage, or something of them still to be heard. */
     bool sounds (const ChoirBus& bus) const noexcept
     {
-        for (int part = 0; part < kParts; ++part) for (int r = 0; r < kRisers; ++r) if (bus.used[part][r] || tail[part][r] > 0) return true;
-        return false;
+        for (auto& part : bus.used) for (bool u : part) if (u) return true;
+        return rings();
     }
 
-    /** Adds what left and right hear of the choir into outL / outR. widthTo: 0 everybody in the middle .. 1 as they stand. */
-    void process (const ChoirBus& bus, float widthTo, float* outL, float* outR, int n) noexcept
+    /** Adds what left and right hear of the choir into outL / outR. wide: 0 everybody in the middle .. 1 as they stand. */
+    void process (const ChoirBus& bus, float wide, float* outL, float* outR, int n) noexcept
     {
         float l[kControlBlock] = {}, r[kControlBlock] = {};
         for (int part = 0; part < kParts; ++part)
@@ -978,125 +987,43 @@ public:
                 else if (--tail[part][row] == 0) { clearRow (part, row); continue; }
                 for (int d = 0; d < kPlaces; ++d)
                 {
-                    auto& p = place[part][row][d];
-                    float x[kControlBlock], dull[kControlBlock];
+                    float x[kControlBlock];
                     for (int j = 0; j < n; ++j) x[j] = bus.used[part][row] ? bus.x[part][row][j * kPlaces + d] : 0.0f;
-                    for (int j = 0; j < n; ++j) { p.soft += duller * (x[j] - p.soft); dull[j] = p.soft; }
-                    if (std::abs (p.soft) < 1.0e-15f) p.soft = 0.0f;
-                    intoRing (p.near.data(), mask, at, x, n);
-                    intoRing (p.far.data(),  mask, at, dull, n);
-                    hear (p, p.ear[0], l, n);
-                    hear (p, p.ear[1], r, n);
+                    place[part][row][d].process (x, duller, mask, at, l, r, n);
                 }
             }
         at += (size_t) n;
-        const float to = clampf (widthTo, 0.0f, 1.0f);
-        if (width < 0.0f) width = to;
-        const float next = width + (to - width) * widthA, step = (next - width) / (float) n;
-        for (int j = 0; j < n; ++j)
-        {
-            width += step;
-            const float mid = 0.5f * (l[j] + r[j]), side = 0.5f * (l[j] - r[j]) * width;
-            outL[j] += mid + side;
-            outR[j] += mid - side;
-        }
-        width = next;
+        width.add (l, r, wide, outL, outR, n);
     }
 
 private:
-    static constexpr int kPaths = 8;            // the way straight from the singer, and seven that the walls and the ceiling send back
-    struct Ear { size_t delay[kPaths] = {}; float gain[kPaths] = {}; };
-    struct Place { std::vector<float> near, far; float soft = 0.0f; Ear ear[2]; };
-
     // How far to either side a part stands, how far in front of the row its first riser is, how far apart the two microphones are (metres)
     static constexpr float kFar[kParts] = { 2.2f, 2.2f, 3.0f, 3.0f }, kDeep[kParts] = { 1.7f, 1.6f, 0.0f, 0.1f }, kMics[kParts] = { 0.45f, 0.45f, 0.6f, 0.6f };
 
-    /** Where everybody stands, and what the hall sends back (the microphones and the mirror images are those of SectionStage). */
+    /** Where everybody stands (see StagePlaces.h for what the two microphones hear of it). */
     void build()
     {
-        constexpr float kSound = 343.0f, kLookSide = 0.8660254f, kLookAhead = 0.5f;
-        constexpr float kLeft = -8.6f, kRight = 9.7f, kBack = 9.9f, kUp = 7.9f;
+        constexpr StagePlace::Hall kHall { -8.6f, 9.7f, 9.9f, 7.9f, { 1.0f, 0.7f, 0.7f, -0.55f, 0.6f, -0.45f, 0.45f, -0.4f } };
         for (int part = 0; part < kParts; ++part)
             for (int row = 0; row < kRisers; ++row)
             {
                 float heard[2] = { 0.0f, 0.0f };
                 for (int d = 0; d < kPlaces; ++d)
-                {
-                    const float x = ChoirNote::kSide[part][row][d] * kFar[part], y = 3.3f + kDeep[part] + 0.9f * (float) row + 0.11f * (float) d;
-                    struct Image { float x, y, z, keeps; };
-                    const Image from[kPaths] = {
-                        { x, y, 0.0f, 1.0f },
-                        { 2.0f * kLeft - x, y, 0.0f, 0.7f },  { 2.0f * kRight - x, y, 0.0f, 0.7f },
-                        { x, 2.0f * kBack - y, 0.0f, -0.55f }, { x, y, 2.0f * kUp, 0.6f },
-                        { 2.0f * kLeft - x, 2.0f * kBack - y, 0.0f, -0.45f }, { 2.0f * kRight - x, 2.0f * kBack - y, 0.0f, 0.45f },
-                        { x, 2.0f * kBack - y, 2.0f * kUp, -0.4f } };
-                    float power = 0.0f, soonest = 1.0e9f, away[2][kPaths];
-                    for (int side = 0; side < 2; ++side)
-                        for (int i = 0; i < kPaths; ++i)
-                        {
-                            const float to = side == 0 ? -1.0f : 1.0f, dx = from[i].x - to * kMics[part];
-                            const float dist = std::sqrt (dx * dx + from[i].y * from[i].y + from[i].z * from[i].z);
-                            const float g  = from[i].keeps / dist * (0.5f + 0.5f * (to * dx * kLookSide + from[i].y * kLookAhead) / dist);
-                            away[side][i]  = dist;
-                            place[part][row][d].ear[side].gain[i] = g;
-                            power  += 0.5f * g * g;
-                            soonest = std::min (soonest, dist);
-                        }
-                    for (int side = 0; side < 2; ++side)
-                        for (int i = 0; i < kPaths; ++i)
-                        {
-                            auto& ear = place[part][row][d].ear[side];
-                            ear.gain[i] *= 1.0f / std::sqrt (power);
-                            ear.delay[i] = (size_t) std::lround (sr * (away[side][i] - soonest) / kSound);
-                            heard[side] += ear.gain[i] * ear.gain[i] * (1.0f / (float) kPlaces);
-                        }
-                }
+                    place[part][row][d].stand (ChoirNote::kSide[part][row][d] * kFar[part], 3.3f + kDeep[part] + 0.9f * (float) row + 0.11f * (float) d,
+                                               kMics[part], kHall, sr, 1.0f / (float) kPlaces, heard);
                 // (sopranos are louder on the left, altos on the right, but not by all that the microphones make of it)
                 for (auto& p : place[part][row])
-                    for (int side = 0; side < 2; ++side)
-                        for (auto& g : p.ear[side].gain) g *= std::pow (heard[side], -0.3f);
+                    for (int side = 0; side < 2; ++side) p.louder (side, std::pow (heard[side], -0.3f));
             }
     }
 
-    /** Adds to out what one ear gets of the n samples somebody has just sung (as SectionStage does it). */
-    void hear (const Place& p, const Ear& ear, float* out, int n) const noexcept
-    {
-        const float* x[kPaths];
-        float seam[kPaths][kControlBlock];
-        for (int i = 0; i < kPaths; ++i)
-        {
-            const float* ring = i == 0 ? p.near.data() : p.far.data();
-            const size_t from = (at - ear.delay[i]) & mask;
-            x[i] = ring + from;
-            if (from + (size_t) kControlBlock <= mask + 1) continue;
-            for (int j = 0; j < n; ++j) seam[i][j] = ring[(from + (size_t) j) & mask];
-            x[i] = seam[i];
-        }
-        int j = 0;
-        for (; j + Four::kSize <= n; j += Four::kSize)
-        {
-            Four sum = Four::from (out + j);
-            for (int i = 0; i < kPaths; ++i) sum = sum + ear.gain[i] * Four::from (x[i] + j);
-            sum.to (out + j);
-        }
-        for (; j < n; ++j)
-            for (int i = 0; i < kPaths; ++i) out[j] += ear.gain[i] * x[i][j];
-    }
+    void clearRow (int part, int row) noexcept { for (auto& p : place[part][row]) p.clear(); }
 
-    void clearRow (int part, int row) noexcept
-    {
-        for (auto& p : place[part][row])
-        {
-            std::fill (p.near.begin(), p.near.end(), 0.0f);
-            std::fill (p.far.begin(), p.far.end(), 0.0f);
-            p.soft = 0.0f;
-        }
-    }
-
-    Place  place[kParts][kRisers][kPlaces];
+    StagePlace place[kParts][kRisers][kPlaces];
+    StageWidth width;
     int    tail[kParts][kRisers] = {}, tailBlocks = 360;
     size_t mask = 0, at = 0;
-    float  sr = 48000.0f, duller = 1.0f, width = -1.0f, widthA = 1.0f;
+    float  sr = 48000.0f, duller = 1.0f;
 };
 
 } // namespace jousimies::dsp

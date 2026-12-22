@@ -62,6 +62,9 @@ struct VoicesParams
     float stage        = 0.0f;    // 0 close by .. 1 at their places on the stage
     float nose         = 0.0f;    // 0..1: how much of the voice goes through the nose
     int   notes        = 1;       // how many notes sound now: a choir has only so many people to share out
+
+    /** One or two singers breathe like one: notes that follow one another are one line. */
+    bool sharesOneBreath() const noexcept { return singers <= 2 && section <= 0 && consonant == 0; }
 };
 
 /** Who sings. byKey: men at the bottom of the keyboard, women higher up (as up to now). mixed: half

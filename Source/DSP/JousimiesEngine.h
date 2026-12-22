@@ -90,6 +90,7 @@ struct LayerParams
     float voiceStage       = 0.0f;    // 0 the singers are close .. 1 they are heard from their places on the stage
     float voiceNose        = 0.0f;    // 0..1: how much of the voice goes through the nose
     int   voiceModel       = 0;       // 0 the singers of Voices.h unless one of these three asks for the choir, 1 the choir
+    bool  singsAsChoir() const noexcept { return voiceModel == 1 || voiceSection > 0 || voiceStage > 0.0f || voiceNose > 0.0f; }
 
     // The Acoustic engine (Acoustic.h): takes the string machine's place when it is chosen
     int   stringEngine     = 0;       // 0 classic (the string machine), 1 acoustic (players on wooden instruments)
@@ -335,7 +336,7 @@ private:
             if (! v.isActive())
             {
                 v.start (key, midiNote, velocity01, expr, ageCounter);
-                if (before != nullptr) v.goOnFrom (*before);
+                if (before != nullptr) { if (targets.layers.choirOn) v.singOnFrom (*before); else v.goOnFrom (*before); }
                 newestVoice = &v;
                 return;
             }
@@ -364,12 +365,15 @@ private:
     PerNoteVoice* noteBefore (int midiNote) noexcept
     {
         const auto& L = targets.layers;
-        if (L.stringEngine != 1 || L.acSolo <= 0.0f || L.acPlayers > 3 || L.acFrill != 0 || L.acArticulation != (int) AcousticArticulation::sustain || L.choirOn || L.choirEngine == 1) return nullptr;
+        // One or two singers of the choir breathe like one: so do theirs, unless they speak a consonant.
+        const bool singers = L.choirOn && L.choirEngine == 1 && L.singsAsChoir() && L.voiceSingers <= 2 && L.voiceSection <= 0 && L.voiceConsonant == 0 && (L.stringEngine != 1 || L.xyY >= 0.999f);
+        const bool players = L.stringEngine == 1 && L.acSolo > 0.0f && L.acPlayers <= 3 && L.acFrill == 0 && L.acArticulation == (int) AcousticArticulation::sustain && ! L.choirOn && L.choirEngine != 1;
+        if (! singers && ! players) return nullptr;
         PerNoteVoice* found = nullptr;
         for (auto& v : voices)
         {
             const int away = std::abs (v.getNote() - midiNote);
-            if (! v.canHandOn() || away > 12) continue;
+            if (! (singers ? v.canSingOn() : v.canHandOn()) || away > 12) continue;
             const int least = found != nullptr ? std::abs (found->getNote() - midiNote) : 100;
             if (away < least || (away == least && v.getAge() > found->getAge())) found = &v;
         }
@@ -583,7 +587,7 @@ public:
             vp.consonant = L.voiceConsonant;      vp.consonantStrength = L.voiceConsonantStrength;   vp.gender = L.voiceGender;   vp.mouth = sVoiceMouth.next();   vp.vibVariation = L.voiceVibVariation;   vp.quality = L.voiceQuality;
             vp.vowelA  = L.vowelA;                vp.vowelB = L.vowelB;             vp.morph  = morphNow;
             vp.section = L.voiceSection;          vp.stage = sVoiceStage.next();    vp.nose   = sVoiceNose.next();
-            vp.asChoir = sung && (L.voiceModel == 1 || vp.section > 0 || vp.stage > 0.0f || vp.nose > 0.0f);
+            vp.asChoir = sung && L.singsAsChoir();
             if (vp.asChoir) vp.notes = getNumActiveVoices();
             vp.vibratoCents = expr.choirVibratoCents;   vp.vibratoRateHz = expr.choirVibratoRateHz;   vp.vibratoDelay = expr.choirVibratoDelay;
 
@@ -692,6 +696,7 @@ public:
             // ---- Layer C: formant choir ------------------------------------------
             const float airAmount = sAir.next() * (sung && L.voiceQuality == 0 ? 0.0f : 1.0f);   // eco: no air grains
             const float toneHz    = sChoirTone.next();
+            if (! (choirActive && sung) && choirStage.rings()) choirStage.reset();           // (what rang when the choir fell silent is not there when it comes back)
             if (choirActive)
             {
                 for (int i = 0; i < n; ++i) { cl[i] *= kVoiceMixGain; cr[i] *= kVoiceMixGain; }

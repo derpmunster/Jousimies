@@ -128,6 +128,7 @@ public:
         held       = true;
         hasPending = false;
         handedOn   = false;
+        sungOn     = false;
         joining    = 1.0f;
         sinceUp    = 0.0f;
 
@@ -216,6 +217,23 @@ public:
         engine.goOnFrom (before.engine, how == AcousticNote::Joined::slurred ? 1.0f : 0.6f);
         joining = 0.0f;
         before.handedOn = true;
+    }
+
+    /** The one or two singers of this note can go on to another one now (see canHandOn). */
+    bool canSingOn() const noexcept
+    {
+        return engine.isActive() && ! hasPending && ! sungOn && choirSings && ! choirStarts && noteSeconds > 0.08f && (held || sinceUp < 0.06f);
+    }
+
+    /** This note has just started, and the singers of another one go on to it, on the same breath (see ChoirNote::goOnFrom). */
+    void singOnFrom (PerNoteVoice& before) noexcept
+    {
+        choirStarts = false;
+        choirSings  = true;
+        choir.goOnFrom (before.choir, (float) (note - before.note));
+        engine.goOnFrom (before.engine, 1.0f);
+        joining = 0.0f;
+        before.sungOn = true;
     }
 
     /** The same pitch is plucked, or struck with a short bow, again: a string cannot ring on from
@@ -347,7 +365,8 @@ public:
         // (Every voice has a place of its own between left and right. When the Acoustic engine holds a note, its desks on
         // the stage are that, and a soloist stands in one place, whichever note they play.)
         const int   how   = settled || ap == nullptr ? articulation : ap->articulation;
-        const float aside = ap != nullptr && ! hasItsString (how) ? (1.0f - ap->stage) * (1.0f - ap->alone()) : 1.0f;
+        float aside = ap != nullptr && ! hasItsString (how) ? (1.0f - ap->stage) * (1.0f - ap->alone()) : 1.0f;
+        if (vp != nullptr && vp->asChoir) aside *= vp->sharesOneBreath() ? 0.0f : 1.0f - vp->stage;      // (the same for singers)
         equalPowerPan (pan + spreadSide * ep.voiceSpread * 0.35f * aside + mod[(size_t) ModDest::pan], gl, gr);
         m.gainL = gl * velGain * volume * modVol;
         m.gainR = gr * velGain * volume * modVol;
@@ -446,7 +465,15 @@ public:
         // The Voices engine: the string voice plays as ever (and keeps the envelopes), the note's
         // singers take the choir's place. Every singer has their own vibrato, so the note's pitch
         // goes to them without the choir's.
-        engine.render (a, m, outL, outR, nullptr, nullptr, n);
+        if (sungOn && ! held) a.ampRelease = std::min (a.ampRelease, kHandedOn);        // (its singers have gone on to the next)
+        if (joining < 1.0f)
+        {
+            // (a note that goes on from another one starts at its full level: the strings that play along fade in)
+            float sl[kControlBlock] = {}, sr2[kControlBlock] = {};
+            engine.render (a, m, sl, sr2, nullptr, nullptr, n);
+            for (int i = 0; i < n; ++i) { joining = std::min (1.0f, joining + 1.0f / (0.01f * sr)); outL[i] += sl[i] * joining; outR[i] += sr2[i] * joining; }
+        }
+        else engine.render (a, m, outL, outR, nullptr, nullptr, n);
         const float envNow = vowelEnvSource == 1 ? engine.getFilterEnvLevel() : vowelEnvSource == 2 ? engine.getLevel()
                            : vowelEnvSource == 3 ? sources[(size_t) ModSource::modEnv] : 0.0f;
         sing (*vp, m, vowelEnvAmount * envNow, choirL, choirR, cb, n);
@@ -490,7 +517,7 @@ private:
     // One line of a soloist: how long a note whose players have gone on takes to end (seconds), whether they have,
     // how far the string machine under a note that goes on from another has faded in, and how long the key has been up
     static constexpr float kHandedOn = 0.045f;
-    bool  handedOn = false;
+    bool  handedOn = false, sungOn = false;
     float joining = 1.0f, sinceUp = 0.0f;
     float releaseScale = 1.0f;
     float sr = 48000.0f;

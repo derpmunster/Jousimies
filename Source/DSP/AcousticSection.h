@@ -50,6 +50,7 @@
 #include "AcousticStrokes.h"
 #include "DspUtils.h"
 #include "Four.h"
+#include "StagePlaces.h"
 #include <array>
 #include <complex>
 #include <vector>
@@ -401,14 +402,10 @@ public:
         size_t size = 64;
         while ((float) size < sr * 0.1f + (float) kControlBlock) size <<= 1;
         mask = size - 1;
-        for (auto& family : place) for (auto& p : family)
-        {
-            p.near.assign (size, 0.0f);
-            p.far.assign (size, 0.0f);
-        }
+        for (auto& family : place) for (auto& p : family) p.prepare (size);
         tailBlocks = (int) (0.8f * sr / (float) kControlBlock);
         duller = 1.0f - std::exp (-kTwoPi * 5200.0f / sr);
-        widthA = 1.0f - std::exp (-(float) kControlBlock / (0.02f * sr));
+        width.prepare (sr);
         buildStage();
         reset();
     }
@@ -416,15 +413,10 @@ public:
     void reset() noexcept
     {
         for (auto& family : bank) for (auto& b : family) b.clear();
-        for (auto& family : place) for (auto& p : family)
-        {
-            std::fill (p.near.begin(), p.near.end(), 0.0f);
-            std::fill (p.far.begin(), p.far.end(), 0.0f);
-            p.soft = 0.0f;
-        }
+        for (auto& family : place) for (auto& p : family) p.clear();
         for (auto& t : tail) t = 0;
         at = 0;
-        width = -1.0f;
+        width.reset();
     }
 
     /** True while there is something to put on the stage, or something on it still to be heard. */
@@ -451,36 +443,18 @@ public:
             if (dirty[f]) { tune (f); dirty[f] = false; }
             for (int d = 0; d < kDesks; ++d)
             {
-                auto& p = place[f][d];
-                float x[kControlBlock], y[kControlBlock], dull[kControlBlock];
+                float x[kControlBlock], y[kControlBlock];
                 for (int j = 0; j < n; ++j) x[j] = bus.used[f] ? bus.x[f][j][d] : 0.0f;
                 bank[f][d].process (x, y, n);
-                for (int j = 0; j < n; ++j) { p.soft += duller * (y[j] - p.soft); dull[j] = p.soft; }
-                if (std::abs (p.soft) < 1.0e-15f) p.soft = 0.0f;
-                intoRing (p.near.data(), mask, at, y, n);
-                intoRing (p.far.data(),  mask, at, dull, n);
-                hear (p, p.ear[0], l, n);
-                hear (p, p.ear[1], r, n);
+                place[f][d].process (y, duller, mask, at, l, r, n);
             }
         }
         at += (size_t) n;
-        // Spread brings everybody to the middle: what left and right have in common stays as it is.
-        const float to = clampf (set.width, 0.0f, 1.0f);
-        if (width < 0.0f) width = to;
-        const float next = width + (to - width) * widthA, step = (next - width) / (float) n;
-        for (int j = 0; j < n; ++j)
-        {
-            width += step;
-            const float mid = 0.5f * (l[j] + r[j]), side = 0.5f * (l[j] - r[j]) * width;
-            outL[j] += mid + side;
-            outR[j] += mid - side;
-        }
-        width = next;
+        width.add (l, r, set.width, outL, outR, n);               // (Spread brings everybody to the middle)
     }
 
 private:
     static constexpr float kSqrt2 = 1.41421356f;
-    static constexpr int   kPaths = 8;            // the way straight from the desk, and seven that the walls and the ceiling send back
 
     /** A family's boxes. first: the resonances that everyone knows (the air in the box, the first bendings of front
         and back): every maker puts them elsewhere by a few per cent. From there up to topHz the others follow,
@@ -676,84 +650,20 @@ private:
     }
 
     //==============================================================================
-    /** What one ear gets from a desk: straight from there, and by the walls. */
-    struct Ear { size_t delay[kPaths] = {}; float gain[kPaths] = {}; };
-    struct Place { std::vector<float> near, far; float soft = 0.0f; Ear ear[2]; };
-
-    /** Where everybody sits, and what the hall sends back. Two microphones stand in front, one looks 60 degrees to the
-        left, one to the right (each hears half as much from its side as from where it looks, and nothing from behind).
-        A sound that comes back from a wall comes as if from behind it: from the mirror image of the desk. */
+    /** Where everybody sits (see StagePlaces.h for what the two microphones hear of it). */
     void buildStage()
     {
-        constexpr float kSound = 343.0f, kLookSide = 0.8660254f, kLookAhead = 0.5f;  // m/s; where the microphones look
-        constexpr float kLeft = -8.2f, kRight = 9.1f, kBack = 9.6f, kUp = 7.3f;      // the walls and the ceiling, in metres
+        constexpr StagePlace::Hall kHall { -8.2f, 9.1f, 9.6f, 7.3f, { 1.0f, 0.8f, 0.8f, -0.75f, 0.7f, -0.6f, 0.6f, -0.55f } };
         for (int f = 0; f < kFamilies; ++f)
         {
             float heard[2] = { 0.0f, 0.0f };
             for (int d = 0; d < kDesks; ++d)
-            {
-                const float x = kSide[d] * kFar[f], y = 3.1f + 0.5f * (float) (kFamilies - 1 - f) + (d < 2 ? 0.0f : 0.45f) + 0.17f * (float) d;
-                struct Image { float x, y, z, keeps; };
-                const Image from[kPaths] = {
-                    { x, y, 0.0f, 1.0f },
-                    { 2.0f * kLeft - x, y, 0.0f, 0.8f },  { 2.0f * kRight - x, y, 0.0f, 0.8f },
-                    { x, 2.0f * kBack - y, 0.0f, -0.75f }, { x, y, 2.0f * kUp, 0.7f },
-                    { 2.0f * kLeft - x, 2.0f * kBack - y, 0.0f, -0.6f }, { 2.0f * kRight - x, 2.0f * kBack - y, 0.0f, 0.6f },
-                    { x, 2.0f * kBack - y, 2.0f * kUp, -0.55f } };
-                float power = 0.0f, soonest = 1.0e9f, away[2][kPaths];
-                for (int side = 0; side < 2; ++side)
-                    for (int i = 0; i < kPaths; ++i)
-                    {
-                        const float to = side == 0 ? -1.0f : 1.0f, dx = from[i].x - to * kMics[f];
-                        const float r  = std::sqrt (dx * dx + from[i].y * from[i].y + from[i].z * from[i].z);
-                        const float g  = from[i].keeps / r * (0.5f + 0.5f * (to * dx * kLookSide + from[i].y * kLookAhead) / r);
-                        away[side][i]  = r;
-                        place[f][d].ear[side].gain[i] = g;
-                        power  += 0.5f * g * g;
-                        soonest = std::min (soonest, r);
-                    }
-                // (Every desk is as loud as the next. And nobody has to wait for the sound to cross the hall: every
-                // desk is heard at once.)
-                for (int side = 0; side < 2; ++side)
-                    for (int i = 0; i < kPaths; ++i)
-                    {
-                        auto& ear = place[f][d].ear[side];
-                        ear.gain[i] *= 1.0f / std::sqrt (power);
-                        ear.delay[i] = (size_t) std::lround (sr * (away[side][i] - soonest) / kSound);
-                        heard[side] += ear.gain[i] * ear.gain[i] * (1.0f / (float) kDesks);
-                    }
-            }
+                place[f][d].stand (kSide[d] * kFar[f], 3.1f + 0.5f * (float) (kFamilies - 1 - f) + (d < 2 ? 0.0f : 0.45f) + 0.17f * (float) d,
+                                   kMics[f], kHall, sr, 1.0f / (float) kDesks, heard);
             // (and left hears as much of the whole family as right)
             for (auto& desk : place[f])
-                for (int side = 0; side < 2; ++side)
-                    for (auto& g : desk.ear[side].gain) g *= 1.0f / std::sqrt (heard[side]);
+                for (int side = 0; side < 2; ++side) desk.louder (side, 1.0f / std::sqrt (heard[side]));
         }
-    }
-
-    /** Adds to out what one ear gets of the n samples that a desk has just played: straight from there, and by every
-        wall. */
-    void hear (const Place& p, const Ear& ear, float* out, int n) const noexcept
-    {
-        const float* x[kPaths];
-        float seam[kPaths][kControlBlock];                      // (where a line comes round in the middle of a block)
-        for (int i = 0; i < kPaths; ++i)
-        {
-            const float* ring = i == 0 ? p.near.data() : p.far.data();
-            const size_t from = (at - ear.delay[i]) & mask;
-            x[i] = ring + from;
-            if (from + (size_t) kControlBlock <= mask + 1) continue;
-            for (int j = 0; j < n; ++j) seam[i][j] = ring[(from + (size_t) j) & mask];
-            x[i] = seam[i];
-        }
-        int j = 0;
-        for (; j + Four::kSize <= n; j += Four::kSize)
-        {
-            Four sum = Four::from (out + j);
-            for (int i = 0; i < kPaths; ++i) sum = sum + ear.gain[i] * Four::from (x[i] + j);
-            sum.to (out + j);
-        }
-        for (; j < n; ++j)
-            for (int i = 0; i < kPaths; ++i) out[j] += ear.gain[i] * x[i][j];
     }
 
     void clearFamily (int f) noexcept
@@ -761,18 +671,17 @@ private:
         for (int d = 0; d < kDesks; ++d)
         {
             bank[f][d].clear();
-            std::fill (place[f][d].near.begin(), place[f][d].near.end(), 0.0f);
-            std::fill (place[f][d].far.begin(), place[f][d].far.end(), 0.0f);
-            place[f][d].soft = 0.0f;
+            place[f][d].clear();
         }
     }
 
     Bank   bank[kFamilies][kDesks];
-    Place  place[kFamilies][kDesks];
+    StagePlace place[kFamilies][kDesks];
+    StageWidth width;
     int    tail[kFamilies] = { 0, 0, 0, 0 }, tailBlocks = 2400;
     bool   dirty[kFamilies] = { true, true, true, true };
     size_t mask = 0, at = 0;
-    float  sr = 48000.0f, duller = 1.0f, width = -1.0f, widthA = 1.0f, lastSize = 1.0e9f, lastMute = 1.0e9f;
+    float  sr = 48000.0f, duller = 1.0f, lastSize = 1.0e9f, lastMute = 1.0e9f;
 };
 
 } // namespace jousimies::dsp
