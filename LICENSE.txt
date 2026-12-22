@@ -36,6 +36,10 @@ Third-party components
     player (Source/DSP/Bowshots.h, Source/DSP/BowshotsMidi.h) and parts of the
     FL Studio wrapper (Source/FL/Jousimies_FL.cpp, Tests/FLHostTest.cpp)
     contain code from TapparSAW, used under the MIT license below.
+  * The Windows installer is made with Inno Setup (https://jrsoftware.org),
+    Copyright (C) 1997-2026 Jordan Russell, portions Copyright (C) 2000-2026
+    Martijn Laan. Its setup program is part of the installer, not of
+    Jousimies.
   * The font Barlow Semi Condensed, embedded in the plugin unchanged under the
     SIL Open Font License 1.1: Copyright 2017 The Barlow Project Authors
     (https://github.com/jpt/barlow). The licence text is in

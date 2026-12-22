@@ -1,10 +1,15 @@
-JOUSIMIES 0.7.0 - INSTALLING ON WINDOWS
+JOUSIMIES 0.7.1 - INSTALLING ON WINDOWS
 =======================================
 
-Jousimies is freeware. There is no installer, no activation and no account.
-It never goes online.
+Jousimies is freeware. There is no activation and no account, and it never
+goes online.
 
-This folder holds three versions. Use the one you need.
+The quick way is the installer, Jousimies-0.7.1-Windows-Installer.exe, a
+download of its own beside this one. It finds your FL Studio, puts every part
+in its place and can take all of it away again.
+
+This folder is for doing it by hand. It holds three versions of Jousimies:
+use the one you need. How to play it is in "Jousimies Users Guide.pdf".
 
 
 1) FL STUDIO NATIVE PLUGIN  (recommended in FL Studio)
@@ -73,6 +78,20 @@ PRESETS, PACKS AND YOUR OWN SOUNDS
   My presets as a pack writes all your presets into one .jbank file that
   someone else can add with Add a pack.
   Nothing is ever sent anywhere: these are plain files on your disk.
+
+
+WHAT IS NEW IN 0.7.1
+--------------------
+  - A Windows installer (see above).
+  - A user's guide with pictures: "Jousimies Users Guide.pdf", in this
+    folder. It goes through installing, all four pages and every control.
+  - An icon: the Sagittarius sign, white on navy.
+  - The About page (a click on the name Jousimies) says in short what you
+    may do with Jousimies, and links to the author's website, eetusalin.fi.
+  - 21 of the Rhythmic presets had a description that broke off. They say
+    now which kind of phrase a key plays.
+  - Lists that cut off their longest words are wide enough now.
+  No sound has changed.
 
 
 WHAT IS NEW IN 0.7.0
@@ -225,4 +244,5 @@ WHAT IS NEW IN 0.4.0
 
 
 Removing Jousimies: delete the files you copied. Nothing else is installed.
+(What the installer put in goes away under Settings > Apps in Windows.)
 See LICENSE.txt for the licence.

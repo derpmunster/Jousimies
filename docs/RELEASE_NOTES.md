@@ -1,12 +1,26 @@
-Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of the string machines of the 1970s and 80s, crossed with a granular layer and a formant choir. Bowed and plucked players and a choir of singers on a stage can take the place of the machine and its choir. Everything is synthesis, there are no samples. No installer, no activation, no account, and it never goes online.
+Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of the string machines of the 1970s and 80s, crossed with a granular layer and a formant choir. Bowed and plucked players and a choir of singers on a stage can take the place of the machine and its choir. Everything is synthesis, there are no samples. No activation, no account, and it never goes online.
 
 ## Download and install
 
-Download `Jousimies-0.7.0-Windows.zip` or `Jousimies-0.7.0-Mac.zip` below and unzip it. `INSTALL.txt` in the zip has the steps. On Windows, in short:
+- **Windows, the quick way:** `Jousimies-0.7.1-Windows-Installer.exe`. It finds your FL Studio and puts in the FL Studio plugin, the VST3 plugin and the standalone app, whichever you want. Close FL Studio first. Jousimies is not signed by a company, so Windows may show a blue box the first time: click More info, then Run anyway.
+- **Windows, by hand:** `Jousimies-0.7.1-Windows.zip`. Nothing has to be installed and the app runs from anywhere, also from a USB stick.
+- **Mac:** `Jousimies-0.7.1-Mac.zip`, for Intel and Apple Silicon: VST3, Audio Unit and the standalone app.
+
+The user's guide, `Jousimies Users Guide.pdf`, comes with all three, and `INSTALL.txt` in the zips has the steps. On Windows by hand, in short:
 
 - **FL Studio (recommended there):** copy the folder `FL Studio\Jousimies` into `...\Image-Line\FL Studio <version>\Plugins\Fruity\Generators\`, then scan for plugins. Only this native version gets FL Studio's slide notes and per-note pitch, pan, volume, Mod X and Mod Y.
 - **VST3:** copy `VST3\Jousimies.vst3` to `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** run `Standalone\Jousimies.exe`. It can be played from the computer keyboard.
+
+## New in 0.7.1
+
+- **A Windows installer.** It finds every FL Studio on the computer, asks which parts you want, waits while FL Studio has the plugin open, and can take all of it away again. Your own presets always stay.
+- **A user's guide** of all four pages and every control, with pictures: installing, FL Studio's slide notes and automation, other music programs, playing from the computer keyboard, and what to do when something is wrong.
+- **An icon:** the Sagittarius sign, white on navy, for the app and the installer.
+- **The About page** (a click on the name Jousimies) says in short what you may do with Jousimies and links to [eetusalin.fi](https://eetusalin.fi).
+- 21 of the Rhythmic presets had a description that broke off. They say now which kind of phrase a key plays.
+- Lists that cut off their longest words are wide enough now: Frill, the scale of Bowshots, and the step length of the trance gate.
+- No sound has changed, and projects open as before.
 
 ## New in 0.7.0
 

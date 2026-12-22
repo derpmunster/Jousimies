@@ -13,24 +13,25 @@ tag="$1"; commit="$2"; try="${3:-}"
 answer() { echo "built=$1"; if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "built=$1" >> "$GITHUB_OUTPUT"; fi; exit 0; }
 
 version=$(sed -n 's/^project (Jousimies VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
-windows="Jousimies-$version-Windows"; mac="Jousimies-$version-Mac"
+windows="Jousimies-$version-Windows"; installer="$windows-Installer"; mac="Jousimies-$version-Mac"
 
-# The newest finished build that has both packages, of this commit or of one that differs from it only in what does not
+# The newest finished build that has all three packages, of this commit or of one that differs from it only in what does not
 # go into them: the reel, the notes and the tools. So a commit that brings no more than a reel needs no build of its own.
 samePlugin() { [ "$1" = "$commit" ] || { git fetch -q --depth=1 origin "$1" < /dev/null && git diff --quiet "$1" "$commit" -- . ':!Reel' ':!tools' ':!*.md'; }; }
 run=""
 while read -r id sha; do
   names=$(gh api "repos/{owner}/{repo}/actions/runs/$id/artifacts" --jq '.artifacts[] | select(.expired | not) | .name')
-  if grep -qx "$windows" <<< "$names" && grep -qx "$mac" <<< "$names" && samePlugin "$sha"; then run="$id"; break; fi
+  if grep -qx "$windows" <<< "$names" && grep -qx "$installer" <<< "$names" && grep -qx "$mac" <<< "$names" && samePlugin "$sha"; then run="$id"; break; fi
 done < <(gh run list --workflow build.yml --status success --limit 20 --json databaseId,headSha --jq '.[] | "\(.databaseId) \(.headSha)"')
 if [ -z "$run" ]; then echo "No finished build has the packages of $commit."; answer false; fi
 echo "The packages of build $run (commit $sha)"
 
 work=$(mktemp -d)
-gh run download "$run" --name "$windows" --dir "$work/$windows" || answer false     # (they are kept for 90 days)
-gh run download "$run" --name "$mac"     --dir "$work"          || answer false     # (a zip already: it keeps the signatures)
+gh run download "$run" --name "$windows"   --dir "$work/$windows" || answer false     # (they are kept for 90 days)
+gh run download "$run" --name "$installer" --dir "$work"          || answer false
+gh run download "$run" --name "$mac"       --dir "$work"          || answer false     # (a zip already: it keeps the signatures)
 (cd "$work" && zip -qr "$windows.zip" "$windows")
-files=("$work/$windows.zip" "$work/$mac.zip")
+files=("$work/$installer.exe" "$work/$windows.zip" "$work/$mac.zip")
 # The demo reel and its timings (Reel/, the approved ones) go on every release, for the website.
 if [ -f Reel/Jousimies-demo-reel.mp3 ]; then files+=(Reel/Jousimies-demo-reel.mp3 Reel/Jousimies-demo-reel-timings.txt); fi
 ls -l "${files[@]}"

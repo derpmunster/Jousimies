@@ -1,4 +1,4 @@
-JOUSIMIES 0.7.0 - INSTALLING ON macOS
+JOUSIMIES 0.7.1 - INSTALLING ON macOS
 =====================================
 
 Jousimies is freeware: free for everyone, no activation, no account, and it never goes online.
@@ -13,6 +13,7 @@ WHAT IS IN THE ZIP
   VST3/Jousimies.vst3            for FL Studio, Ableton Live, Bitwig, Reaper, Cubase ...
   AU/Jousimies.component         Audio Unit, for Logic Pro, GarageBand, MainStage ...
   Standalone/Jousimies.app       plays on its own, from a MIDI keyboard or the computer keyboard
+  Jousimies Users Guide.pdf      how to play it: all four pages and every control, with pictures
   LICENSE.txt
 
 

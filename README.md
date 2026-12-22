@@ -6,7 +6,7 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 
 > *Jousi* is Finnish for "bow", and a *jousimies* is an archer.
 
-Status: **version 0.7.0**. All three engines, the trance gate, the FX suite and Bowshots
+Status: **version 0.7.1**. All three engines, the trance gate, the FX suite and Bowshots
 work, and two more engines can take the place of the first ones: **Acoustic** (bowed and plucked
 players on wooden instruments, for the string machine) and **Voices** (a choir on a stage, for the
 machine's choir). 1,120 factory presets with a browser, 1,200 Bowshots phrases, and a wide window
@@ -15,13 +15,14 @@ drawn like a printed front panel. See [docs/V07_CHOIR_NOTES.md](docs/V07_CHOIR_N
 [docs/V06_LOOK_NOTES.md](docs/V06_LOOK_NOTES.md) for the window,
 [docs/V04_NOTES.md](docs/V04_NOTES.md) for the first singers and everything else
 since 0.3.1, and [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
-[docs/STAGE1_NOTES.md](docs/STAGE1_NOTES.md) for the stages before it.
+[docs/STAGE1_NOTES.md](docs/STAGE1_NOTES.md) for the stages before it. How to play it is in the user's guide,
+[docs/Jousimies Users Guide.pdf](docs/Jousimies%20Users%20Guide.pdf).
 
 | Stage | Contents | Status |
 |---|---|---|
 | 1 | Engine A (VA strings), triple BBD ensemble, per-note voices / MPE, master bus | done |
 | 2 | Granular pad send, formant choir, LFOs, mod matrix, XY pad, trance gate, FX suite, Bowshots | done |
-| 3 | FL Studio native build (Windows: done, built on GitHub), macOS VST3 / AU / standalone (built on GitHub since 0.4.1), VST3 Note Expression, FL Studio native on macOS, installers, About page | in progress |
+| 3 | FL Studio native build (Windows: done, built on GitHub), macOS VST3 / AU / standalone (built on GitHub since 0.4.1), About page, Windows installer and user's guide (0.7.1); still to come: VST3 Note Expression, FL Studio native on macOS | in progress |
 
 ## Signal flow
 
@@ -84,6 +85,8 @@ Source/Plugin/     JUCE processor, parameters, presets, and the window:
                      and EnvelopeEditor; FxPage; BowshotsPage; PresetsPage
 Presets/           Factory.jbank: the 1,120 factory presets (XML, real units); docs/PRESETS.md describes them
 Resources/Fonts/   Barlow Semi Condensed (SIL OFL 1.1), embedded in the plugin
+Resources/Brand/   the icon, drawn by tools/make_brand.py
+installer/         the Windows installer (Inno Setup) and the test that tries it on GitHub's Windows machine
 Tests/             headless render + behaviour tests (no JUCE needed)
 tools/             make_presets.py (writes the factory bank) with preset_stats.cpp (levels it),
                    make_bowshots.py (the phrase library), make_reel.py + render_reel.cpp (the demo
@@ -93,8 +96,12 @@ tools/             make_presets.py (writes the factory bank) with preset_stats.c
 
 ## Download
 
-Every push is built and tested on GitHub: open the latest run under **Actions > build** and download
-`Jousimies-<version>-Windows` from its Artifacts. Install steps: [docs/INSTALL.txt](docs/INSTALL.txt).
+Finished versions are under [Releases](https://github.com/derpmunster/Jousimies/releases): a Windows installer, a
+Windows zip, a Mac zip, and the demo reel with its timings. Install steps: [docs/INSTALL.txt](docs/INSTALL.txt) and
+[docs/INSTALL-MAC.txt](docs/INSTALL-MAC.txt).
+
+Every push is built and tested on GitHub too: the latest run under **Actions > build** has the same packages under
+Artifacts.
 
 ## Building
 
@@ -116,6 +123,13 @@ In `build\Jousimies_artefacts\Release\`:
 
 - `Standalone\Jousimies.exe`: portable, no installer needed. The static MSVC runtime is linked, so no redistributable is required.
 - `VST3\Jousimies.vst3`: copy it to `C:\Program Files\Common Files\VST3\`.
+
+The installer takes these files from a folder `Jousimies-<version>-Windows` (the step "Package" of
+[build.yml](.github/workflows/build.yml) lays it out) and needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer:
+
+```bat
+iscc /DVersion=0.7.1 installer\Jousimies.iss
+```
 
 ### macOS (Xcode), Universal Binary (Apple Silicon + Intel)
 

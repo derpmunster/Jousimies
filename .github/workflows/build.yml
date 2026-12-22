@@ -1,9 +1,9 @@
 name: build
 # Builds and tests Jousimies on every push, and by hand (Actions > build > Run workflow):
-#   Windows: the native FL Studio plugin, the VST3 and the standalone app.
+#   Windows: the native FL Studio plugin, the VST3 and the standalone app, as a folder and as an installer.
 #   macOS (Intel and Apple Silicon in one): the VST3, the Audio Unit and the standalone app.
 # The repository is public, so GitHub's standard runners cost nothing.
-# Download the results from the run's page, under "Artifacts" (Jousimies-<version>-Windows, -Mac).
+# Download the results from the run's page, under "Artifacts" (Jousimies-<version>-Windows, -Windows-Installer, -Mac).
 # A tag that starts with "v" (v0.4.0) also publishes the zips as a GitHub Release, with
 # docs/RELEASE_NOTES.md as its text; a tag with a hyphen (v0.3.9-test) is marked as a pre-release.
 # A release drafted by hand on GitHub's Releases page (which makes the tag) gets the zips added to it.
@@ -58,13 +58,29 @@ jobs:
           New-Item -ItemType Directory -Force "$name/FL Studio/Jousimies", "$name/VST3", "$name/Standalone" | Out-Null
           Copy-Item "build/fl/Jousimies/Jousimies_x64.dll" "$name/FL Studio/Jousimies/"
           Copy-Item -Recurse "$a/VST3/Jousimies.vst3" "$name/VST3/"
+          # (what gives the folder an icon in Explorer: hidden files that only get in the way when it is copied by hand)
+          Remove-Item -Force -ErrorAction Ignore "$name/VST3/Jousimies.vst3/desktop.ini", "$name/VST3/Jousimies.vst3/Plugin.ico"
           Copy-Item "$a/Standalone/Jousimies.exe" "$name/Standalone/"
-          Copy-Item LICENSE.txt, docs/INSTALL.txt "$name/"
+          Copy-Item LICENSE.txt, docs/INSTALL.txt, "docs/Jousimies Users Guide.pdf" "$name/"
           "NAME=$name" >> $env:GITHUB_ENV
+          "VERSION=$v" >> $env:GITHUB_ENV
+      - name: Installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DVersion=$env:VERSION" installer\Jousimies.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Installer test (puts everything in, updates it, takes it away)
+        shell: pwsh
+        run: installer/test.ps1 -Version $env:VERSION
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.NAME }}
           path: ${{ env.NAME }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}-Installer
+          path: ${{ env.NAME }}-Installer.exe
+          compression-level: 0
       - name: Publish on GitHub (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
@@ -78,13 +94,13 @@ jobs:
           else                 { $title = "Jousimies $version";                               $kind = '--latest' }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
-            # The release was made by hand on GitHub's Releases page: add the zip, and the notes if it has none.
-            gh release upload $tag "$env:NAME.zip" --clobber
+            # The release was made by hand on GitHub's Releases page: add the files, and the notes if it has none.
+            gh release upload $tag "$env:NAME-Installer.exe" "$env:NAME.zip" --clobber
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             $body = gh release view $tag --json body --jq .body
             if ([string]::IsNullOrWhiteSpace($body)) { gh release edit $tag --notes-file docs/RELEASE_NOTES.md }
           } else {
-            gh release create $tag "$env:NAME.zip" --verify-tag --title $title --notes-file docs/RELEASE_NOTES.md $kind
+            gh release create $tag "$env:NAME-Installer.exe" "$env:NAME.zip" --verify-tag --title $title --notes-file docs/RELEASE_NOTES.md $kind
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
@@ -116,7 +132,7 @@ jobs:
           cp -R "$a/VST3/Jousimies.vst3" "$name/VST3/"
           cp -R "$a/AU/Jousimies.component" "$name/AU/"
           cp -R "$a/Standalone/Jousimies.app" "$name/Standalone/"
-          cp LICENSE.txt "$name/"
+          cp LICENSE.txt "docs/Jousimies Users Guide.pdf" "$name/"
           cp docs/INSTALL-MAC.txt "$name/INSTALL.txt"
           # Not from the App Store and not notarised: an ad-hoc signature is what lets them run on Apple Silicon.
           for b in "$name/VST3/Jousimies.vst3" "$name/AU/Jousimies.component" "$name/Standalone/Jousimies.app"; do

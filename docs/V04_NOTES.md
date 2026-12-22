@@ -200,3 +200,9 @@ The Acoustic engine and the new look have notes of their own:
 
 The singers of the Voices engine became a choir: [V07_CHOIR_NOTES.md](V07_CHOIR_NOTES.md). What is written
 above about `Voices.h` still holds for songs made before it.
+
+## 0.7.1
+
+No sound changed. New around the synth: the Windows installer (`installer/`), the user's guide
+(`docs/Jousimies Users Guide.pdf`), an icon (`tools/make_brand.py`), and an About page that says what one
+may do with Jousimies and links to the owner's website (`kWebsite` in `PluginProcessor.h`).
