@@ -300,7 +300,7 @@ int main (int argc, char** argv)
             { "Acoustic Violin", "Full" }, { "Acoustic Solo", "0 %" },
             { "Acoustic Length", "50 %" }, { "Acoustic Knock", "50 %" }, { "Acoustic Section", "Off" }, { "Acoustic Stage", "0 %" },
             { "Voices Section", "Off" }, { "Voices Stage", "0 %" }, { "Voices Nose", "0 %" }, { "Voices Model", "0.6" },
-            { "Voices Chant", "None" }, { "Voices Chant Pace", "Spoken" }, { "Voices Chant Length", "Short" }, { "Voices Each Key", "Whole chant" } };
+            { "Voices Chant", "None" }, { "Voices Chant Pace", "Spoken" }, { "Voices Chant Length", "35 %  Short" }, { "Voices Each Key", "Whole chant" } };
         bool right = true;
         for (int k = 0; k < (int) std::size (start); ++k)
         {
@@ -310,6 +310,16 @@ int main (int argc, char** argv)
             if (i != 255 + k || std::strncmp (text, start[k][1], std::strlen (start[k][1])) != 0) { right = false; std::printf ("      %s is number %d and reads \"%s\"\n", start[k][0], i, text); }
         }
         check (right, "the last thirty-two, the Acoustic engine's and the choir's, start where they should");
+        // FL shows these texts in its hint bar: a value names its unit once, whatever else it says.
+        int twice = 0;
+        for (int i = 0; i < plug->Info->NumParams; ++i)
+        {
+            char text[300] = {};
+            plug->GetName (FPN_ParamValue, i, plug->ProcessParam (i, 0, REC_GetValue), text);
+            const char* first = std::strchr (text, '%');
+            if (first != nullptr && std::strchr (first + 1, '%') != nullptr) { ++twice; std::printf ("      number %d reads \"%s\"\n", i, text); }
+        }
+        check (twice == 0, "no value says its unit twice");
     }
 
     plug->Dispatcher (FPD_SetSampleRate, 0, (intptr_t) kRate);

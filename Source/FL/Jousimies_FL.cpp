@@ -219,7 +219,8 @@ public:
         {
             auto* p = params[index];
             text = p->getText ((float) value / (float) kScale, 200);
-            if (p->getLabel().isNotEmpty() && ! text.endsWith (p->getLabel())) text << " " << p->getLabel();
+            // A bare number gets its unit ("55 %  Natural" and "4:1" have it).
+            if (p->getLabel().isNotEmpty() && ! text.endsWith (p->getLabel()) && juce::CharacterFunctions::isDigit (text.getLastCharacter())) text << " " << p->getLabel();
         }
         else if (section == FPN_VoiceLevel)
             text = index == 0 ? "Mod X (brightness)" : "Mod Y (pressure)";
