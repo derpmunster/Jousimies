@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pages and the choices of the Mac installer. installer/mac/build.sh puts the version in and hands it to productbuild. -->
+<installer-gui-script minSpecVersion="2">
+    <title>Jousimies @VERSION@</title>
+    <product id="fi.jousimies.synth" version="@VERSION@"/>
+    <!-- For everybody on this Mac (which asks for an administrator's password) or for one user (which does not). -->
+    <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="true"/>
+    <!-- No scripts: it only puts files where they belong. Both kinds of processor, or a new Mac would ask for Rosetta first. -->
+    <options customize="always" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <volume-check>
+        <allowed-os-versions><os-version min="10.15"/></allowed-os-versions>
+    </volume-check>
+    <background file="mac-light.png" mime-type="image/png" alignment="bottomleft" scaling="none"/>
+    <background-darkAqua file="mac-dark.png" mime-type="image/png" alignment="bottomleft" scaling="none"/>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+
+    <choices-outline>
+        <line choice="vst3"/>
+        <line choice="au"/>
+        <line choice="app"/>
+        <line choice="guide"/>
+    </choices-outline>
+    <choice id="vst3" title="VST3 plugin" description="For FL Studio, Ableton Live, Bitwig, Cubase, Reaper and most other music programs.">
+        <pkg-ref id="fi.jousimies.synth.vst3"/>
+    </choice>
+    <choice id="au" title="Audio Unit" description="For Logic Pro, GarageBand and MainStage.">
+        <pkg-ref id="fi.jousimies.synth.au"/>
+    </choice>
+    <choice id="app" title="Standalone app" description="Plays on its own, from a MIDI keyboard or the computer keyboard. It goes into Applications, in the folder Jousimies.">
+        <pkg-ref id="fi.jousimies.synth.app"/>
+    </choice>
+    <choice id="guide" title="User's guide and licence" enabled="false" description="Every page and every control, with pictures. In Applications, in the folder Jousimies.">
+        <pkg-ref id="fi.jousimies.synth.guide"/>
+    </choice>
+    <pkg-ref id="fi.jousimies.synth.vst3" version="@VERSION@" onConclusion="none">vst3.pkg</pkg-ref>
+    <pkg-ref id="fi.jousimies.synth.au" version="@VERSION@" onConclusion="none">au.pkg</pkg-ref>
+    <pkg-ref id="fi.jousimies.synth.app" version="@VERSION@" onConclusion="none">app.pkg</pkg-ref>
+    <pkg-ref id="fi.jousimies.synth.guide" version="@VERSION@" onConclusion="none">guide.pkg</pkg-ref>
+</installer-gui-script>

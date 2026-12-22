@@ -1,9 +1,9 @@
 name: build
 # Builds and tests Jousimies on every push, and by hand (Actions > build > Run workflow):
 #   Windows: the native FL Studio plugin, the VST3 and the standalone app, as a folder and as an installer.
-#   macOS (Intel and Apple Silicon in one): the VST3, the Audio Unit and the standalone app.
+#   macOS (Intel and Apple Silicon in one): the VST3, the Audio Unit and the standalone app, as a folder and as an installer.
 # The repository is public, so GitHub's standard runners cost nothing.
-# Download the results from the run's page, under "Artifacts" (Jousimies-<version>-Windows, -Windows-Installer, -Mac).
+# Download the results from the run's page, under "Artifacts" (Jousimies-<version>-Windows, -Windows-Installer, -Mac, -Mac-Installer).
 # A tag that starts with "v" (v0.4.0) also publishes the zips as a GitHub Release, with
 # docs/RELEASE_NOTES.md as its text; a tag with a hyphen (v0.3.9-test) is marked as a pre-release.
 # A release drafted by hand on GitHub's Releases page (which makes the tag) gets the zips added to it.
@@ -142,10 +142,20 @@ jobs:
           lipo -info "$name/VST3/Jousimies.vst3/Contents/MacOS/Jousimies" "$name/AU/Jousimies.component/Contents/MacOS/Jousimies" "$name/Standalone/Jousimies.app/Contents/MacOS/Jousimies"
           ditto -c -k --keepParent "$name" "$name.zip"
           echo "NAME=$name" >> "$GITHUB_ENV"
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: Installer
+        run: installer/mac/build.sh "$VERSION"
+      - name: Installer test (one user, an older version, everybody)
+        run: installer/mac/test.sh "$VERSION"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.NAME }}
           path: ${{ env.NAME }}.zip
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}-Installer
+          path: ${{ env.NAME }}-Installer.pkg
           compression-level: 0
       - name: Publish on GitHub (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -160,6 +170,6 @@ jobs:
             if [[ "$tag" == *-* ]]; then gh release create "$tag" --verify-tag --title "Jousimies ${version%%-*} (test build)" --notes-file docs/RELEASE_NOTES.md --prerelease || true
             else                         gh release create "$tag" --verify-tag --title "Jousimies $version" --notes-file docs/RELEASE_NOTES.md --latest || true; fi
           fi
-          gh release upload "$tag" "$NAME.zip" --clobber
+          gh release upload "$tag" "$NAME-Installer.pkg" "$NAME.zip" --clobber
           # The demo reel and its timings (Reel/, the approved ones) go on every release, for the website.
           if [ -f Reel/Jousimies-demo-reel.mp3 ]; then gh release upload "$tag" Reel/Jousimies-demo-reel.mp3 Reel/Jousimies-demo-reel-timings.txt --clobber; fi

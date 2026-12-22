@@ -1,4 +1,4 @@
-# Draws the Sagittarius sign as an icon and as the pictures of the Windows installer:
+# Draws the Sagittarius sign as an icon and as the pictures of the two installers, for Windows and for the Mac:
 #   python3 tools/make_brand.py            (needs numpy; writes Resources/Brand/ and installer/pictures/)
 # The sign has the shape and the colours it has in the window: drawSagittarius() and Colours in Source/Plugin/JousimiesLookAndFeel.h.
 import struct, zlib
@@ -53,13 +53,14 @@ def lay(picture, mask, colour):
     picture[..., 3] = alpha
     return picture
 
-def png(picture):
+def png(picture, dots=None):
+    """dots: how many of its pixels make a centimetre, where that matters."""
     bytes8 = np.dstack([picture[..., :3], picture[..., 3] * 255]).round().astype(np.uint8)
     if (bytes8[..., 3] == 255).all(): bytes8 = bytes8[..., :3]
     height, width, channels = bytes8.shape
     chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
     rows = np.hstack([np.zeros((height, 1), np.uint8), bytes8.reshape(height, -1)])
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6 if channels == 4 else 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows.tobytes(), 9)) + chunk(b"IEND", b"")
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6 if channels == 4 else 2, 0, 0, 0)) + (chunk(b"pHYs", struct.pack(">IIB", dots * 100, dots * 100, 1)) if dots else b"") + chunk(b"IDAT", zlib.compress(rows.tobytes(), 9)) + chunk(b"IEND", b"")
 
 def icon(size):
     """The sign in white on a navy square. Small ones get a larger sign, with a head that fills whole pixels."""
@@ -83,11 +84,15 @@ brand.mkdir(parents=True, exist_ok=True); pictures.mkdir(parents=True, exist_ok=
 mac = lay(flat(1024, 1024, PANEL, 0.0), coverage([rounded(100, 100, 824, 185)], 1024, 1024, 4), PANEL)
 (brand / "icon-mac.png").write_bytes(png(lay(mac, coverage(sign(240, 240, 544), 1024, 1024, 4), PRINT)))
 (brand / "Jousimies.ico").write_bytes(ico([16, 20, 24, 32, 40, 48, 64, 128, 256]))
-# The installer: a tall picture for its first and last page, and the sign in the corner of the others. One for every size of the letters.
+# The Windows installer: a tall picture for its first and last page, and the sign in the corner of the others. One for every size of the letters.
 for name, width, height in (("100", 202, 386), ("125", 269, 515), ("150", 336, 643), ("175", 403, 772), ("200", 430, 824), ("250", 534, 1022)):
     side = 0.60 * width
     (pictures / f"side-{name}.png").write_bytes(png(lay(flat(width, height, WELL), coverage(sign((width - side) / 2, 0.40 * height - side / 2, side), width, height), PRINT)))
 for name, size in (("100", 58), ("125", 77), ("150", 97), ("175", 116), ("200", 124), ("250", 159)):
     side = 0.62 * size
     (pictures / f"corner-{name}.png").write_bytes(png(lay(flat(size, size, PRINT, 0.0), coverage(sign((size - side) / 2, (size - side) / 2, side), size, size), PRINT)))
+# The Mac installer: the sign in the lower left corner of its window, under the list of its pages. In navy, and in white for a dark window. (144 dots
+# to the inch, or a Mac draws it twice as large.)
+for name, colour in (("light", PANEL), ("dark", PRINT)):
+    (pictures / f"mac-{name}.png").write_bytes(png(lay(flat(340, 260, colour, 0.0), coverage(sign(74, 28, 168), 340, 260), colour), 57))
 print("\n".join(f"{p.relative_to(repo)}  {p.stat().st_size}" for d in (brand, pictures) for p in sorted(d.iterdir())))
