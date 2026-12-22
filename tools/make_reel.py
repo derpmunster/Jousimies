@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The demo reel: 38 factory presets, eight seconds each, one at a time while its knobs move
-(filter, XY pad, vowels, the bows and hands of Acoustic, envelopes, effects, per-note slides and
-pressure), each ringing out under the next. Every sound is Jousimies itself; nothing is added but level.
+(filter, XY pad, the singers of Voices, the bows and hands of Acoustic, envelopes, effects, per-note
+slides), each ringing out under the next. Every sound is Jousimies itself; nothing is added but level.
 
     g++ -std=c++20 -O2 tools/render_reel.cpp -o /tmp/render_reel -lpthread
     python3 tools/make_reel.py /tmp/render_reel OUTFOLDER
@@ -22,21 +22,12 @@ FXDEF = {m.group(1): float(m.group(2)) for m in re.finditer(r'\{ "(fx\w+)",[^}]*
 
 SOUNDS = mp.build()
 SOUNDS += mp.build_acoustic({s.name for s in SOUNDS})
-
-def find(recipe, genre, character="Classic", name=None):
-    if name: return next(s for s in SOUNDS if s.name == name)
-    for want in ((genre, character), (None, character), (genre, None), (None, None)):
-        for s in SOUNDS:
-            if s.recipe == recipe and (want[0] is None or s.genre == want[0]) and (want[1] is None or s.character == want[1]) and s.name not in USED:
-                return s
-    raise SystemExit("no preset for " + recipe)
-
-USED = set()
+SOUNDS += mp.build_choirs({s.name for s in SOUNDS})
+NAMED = {s.name: s for s in SOUNDS}
 
 class Seg:
     def __init__(self, sound, start):
         self.s, self.start, self.lines, self.n, self.says = sound, start, [], 0, []
-        USED.add(sound.name)
     def val(self, id): return float(self.s.p.get(id, FXDEF.get(id, 0.0)))
     def set(self, id, v): self.lines.append(f"set {id} {v:g}"); self.s.p[id] = v
     def note(self, t, length, key, vel=.75):
@@ -156,8 +147,23 @@ def parts(g, voices, vel=.7, top=.1, over=.05):
         t = .004 * k
         for i, (key, beats) in enumerate(line):
             length = beats * BEAT
-            g.note(t, length + (over if i + 1 < len(line) else -.05), key, vel - .04 + .08 * math.sin(math.pi * t / whole) + (top if k + 1 == len(voices) else 0))
+            if key is not None: g.note(t, length + (over if i + 1 < len(line) else -.05), key, vel - .04 + .08 * math.sin(math.pi * t / whole) + (top if k + 1 == len(voices) else 0))
             t += length
+
+# For the choirs, from the lowest voice to the highest. "C4:2" is a middle C two beats long, "-:1" a beat of rest.
+def sung(*voices):
+    steps = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+    return [[(None if name == "-" else 12 * (int(name[-1]) + 1) + steps[name[0]] + name.count("#") - name.count("b"), float(beats)) for name, beats in (x.split(":") for x in v.split())] for v in voices]
+CHORALE = sung("C3:2 B2:2 A2:2 G2:2 F2:2 E2:2 F2:1 G2:1 C3:2", "C4:2 D4:2 A3:2 B3:2 C4:5 B3:1 C4:2", "G4:4 E4:4 F4:2 G4:2 A4:1 G4:3", "E5:2 D5:2 C5:2 B4:2 A4:1 B4:1 C5:2 D5:2 C5:2")
+CLOISTER = sung("A2:8 G2:8", "E3:8 D3:8", "C4:8 B3:8")                                                                                         # (these two take their time to come in)
+TREBLES = sung("A4:4 G4:4 F4:4 E4:4", "C5:4 B4:4 C5:8", "E5:4 G5:4 A5:4 G5:4")
+FRIENDS = sung("C3:4 A2:4 F2:4 G2:4", "G3:4 A3:8 B3:4", "E4:8 C4:4 D4:4", "G4:1.5 A4:.5 G4:1 E4:1 C5:3 B4:1 A4:1.5 G4:.5 F4:1 A4:1 G4:4")
+SOPRANO = sung("E5:3 D5:1 C5:2 G5:2 F5:1 E5:1 D5:1 E5:1 C5:4")[0]
+SUNDAY = sung("C3:3 -:.5 F3:2.5 C3:2 A2:2 D3:1 G2:1 C3:4", "G4:1.5 A4:.5 G4:.5 E4:.5 -:.5 F4:2 C4:.5 E4:2 A4:1.5 C5:.5 A4:1 G4:1 E4:4", "C5:2.5 G4:.5 -:.5 A4:2 F4:.5 G4:2 C5:1.5 E5:.5 D5:1 C5:.5 B4:.5 G4:4",
+              "E5:1.5 F5:.5 E5:.5 C5:.5 -:.5 C5:.5 D5:1 C5:.5 A4:.5 C5:2 E5:1.5 G5:.5 F5:1 E5:.5 D5:.5 C5:4")
+ANTHEM = sung("A2:4 F2:4 C3:4 G2:4", "E3:4 F3:4 G3:8", "C4:12 B3:4", "E4:4 F4:4 E4:4 D4:4", "A4:2 B4:1 C5:1 C5:2 A4:2 G4:2 C5:2 B4:2 D5:2")
+FOG = sung("A4:4 C5:4 F5:5 C5:3")[0]
+STORM = sung("A1:16", "A2:16", "E3:16", "A3:16", "C4:16", "E4:16", "A4:16")
 
 # ---- Moves: what the knobs do while it plays ------------------------------------------------
 def open_filter(g, lo=.45, hi=2.4, t0=0, t1=SEG * .85):
@@ -224,8 +230,16 @@ def finger_travels(g, a=.1, b=.8):
 def section_joins(g):
     for bar, players in enumerate((0, 4, 10, 16)): g.ramp("acSection", bar * BAR, bar * BAR, players, players)
     g.say("Section goes from none to sixteen, and a quartet becomes a string orchestra")
+def choir_joins(g):
+    for bar, singers in enumerate((0, 4, 10, 16)): g.ramp("voiceSection", bar * BAR, bar * BAR, singers, singers)
+    g.say("Section goes from none to sixteen, and four singers a part become a choir of eighty")
 def to_the_stage(g, a=.2, b=.8):
     g.ramp("acStage", SEG * .1, SEG * .85, a, b); g.say("Stage takes the player from close by into the hall")
+def she_walks_off(g, a=.0, b=.95):
+    g.ramp("voiceStage", SEG * .1, SEG * .85, a, b); g.say("Stage takes the singer from close by into the hall")
+def hums_open(g):
+    g.wheel(SEG * .3, SEG * .8, 0, 1); g.say("they hum, and the mod wheel opens their mouths")
+def by_itself(text): return lambda g: g.say(text)
 def rings_longer(g, a=.15, b=.95):
     g.ramp("acLength", 0, SEG * .85, a, b); g.say("Length goes from clipped to ringing")
 def another_way_each_bar(g):
@@ -245,55 +259,54 @@ def swell_up(g):
     g.ramp("bowSwell", 0, SEG * .8, .1, .95); g.say("Swell rises")
 
 # ---- The reel ------------------------------------------------------------------------------
-PLAN = [   # recipe (or None for a preset by name), genre, character, playing, moves, name
-    ("str_machine", "Pop", "Classic", lambda g, p: chords(g, p), [open_filter], "Solina Strings 77"),
-    (None, "", "", lambda g, p: parts(g, ORCHESTRA), [lambda g: bows_press(g, .5, .78)], "Full String Orchestra"),
-    (None, "", "", lambda g, p: parts(g, VIOLINS), [lambda g: bows_travel(g, .3, .55)], "Violin Section"),
-    (None, "", "", lambda g, p: melody(g, VIOLIN), [to_the_stage], "Solo Violin"),
-    (None, "", "", lambda g, p: melody(g, CELLO), [lambda g: bows_press(g, .38, .75)], "Solo Cello"),
-    (None, "", "", lambda g, p: parts(g, QUARTET), [section_joins], "Loft Quartet"),
-    (None, "", "", one_bow, [reverb_grows], "Orchestra Pad"),
-    (None, "", "", drive, [rings_longer], "Orchestral Staccato"),
-    (None, "", "", ways, [another_way_each_bar], "Pop Staccato"),
-    (None, "", "", lambda g, p: arp(g, p), [bows_travel, echo_throw], "Spiccato Arp Strings"),
-    (None, "", "", lambda g, p: arp(g, p, step=.5), [finger_travels], "Orchestral Pizzicato"),
-    (None, "", "", one_key(57), [rings_longer], "Wood-Block Strings"),
-    (None, "", "", tutti, [open_filter, bows_travel], "Orchestral Tremolo"),
-    (None, "", "", falls, [falls_deeper], "Disco Falls"),
-    (None, "", "", lambda g, p: hold(g, p, octave=24), [grains_in, reverb_grows], "Airy Harmonics"),
-    (None, "", "", lambda g, p: melody(g, RIFF), [drive_up, echo_throw], "Electric Violin"),
-    (None, "", "", lambda g, p: chords(g, p), [machine_in, open_filter], "Violins over Machine"),
-    ("choir_aah", "Cinematic", "Classic", lambda g, p: chords(g, p), [vowel_walk, effort_up]),
-    ("choir_ooh", "Pop", "Classic", lambda g, p: chords(g, p), [mouth_opens, reverb_grows]),
-    ("choir_boys", "Ambient", "Classic", lambda g, p: chords(g, p, octave=24, wide=False), [human_up, reverb_grows]),
-    ("choir_monks", "Cinematic", "Classic", lambda g, p: hold(g, p, octave=0), [vowel_walk, effort_up]),
-    ("choir_stab", "House", "Classic", lambda g, p: stabs(g, p, hits=(0, 1.5, 2.25, 3), length=.3), [another_word_each_bar, echo_throw]),
-    ("choir_talk", "Trance", "Classic", lambda g, p: chords(g, p), [mouth_opens, echo_throw]),
-    ("pad_warm", "Pop", "Classic", lambda g, p: chords(g, p), [close_open, detune_spreads]),
-    ("pad_sweep", "Trance", "Unique", lambda g, p: chords(g, p), [resonance_up, deeper_envelope]),
-    ("pad_glass", "Ambient", "Classic", lambda g, p: hold(g, p, octave=12), [to_grains], "Glass Pad"),
-    ("pad_vox", "Ambient", "Classic", lambda g, p: chords(g, p), [to_choir, vowel_walk]),
-    ("pad_pump", "House", "Classic", lambda g, p: chords(g, p), [pump_in, open_filter]),
-    ("brass_swell", "Cinematic", "Classic", lambda g, p: chords(g, p, octave=12), [deeper_envelope, drive_up]),
-    ("brass_stab", "House", "Classic", lambda g, p: stabs(g, p, hits=(0, 1.5, 2.25, 3)), [open_filter, echo_throw]),
-    ("lead_sing", "Trance", "Classic", lambda g, p: melody(g, LEAD), [open_filter, echo_throw]),
-    ("pluck_synth", "Trance", "Classic", lambda g, p: arp(g, p), [longer, open_filter]),
-    ("pluck_bell", "Ambient", "Classic", lambda g, p: arp(g, p, step=.5), [grains_in, reverb_grows]),
-    ("bass_growl", "Trance", "Classic", lambda g, p: bassline(g, p), [open_filter, resonance_up]),
-    ("tex_cloud", "Ambient", "Experimental", lambda g, p: hold(g, p), [to_grains, reverb_grows]),
-    ("rhy_gate", "Trance", "Classic", lambda g, p: chords(g, p), [gate_opens, open_filter]),
-    ("rhy_bowshots", "Cinematic", "Classic", one_key(57), [swell_up, reverb_grows]),
-    (None, "", "", tutti, [effort_up, reverb_grows], "Strings and Full Choir"),
+PLAN = [   # preset, which of the progressions (where the playing asks for one), playing, moves
+    ("Solina Strings 77", 0, lambda g, p: chords(g, p), [open_filter]),
+    ("Full Oratorio", 0, lambda g, p: parts(g, CHORALE), [choir_joins]),
+    ("Winter Cloister", 0, lambda g, p: parts(g, CLOISTER, top=.04), [vowel_walk, effort_up]),
+    ("Willow Boys Choir", 0, lambda g, p: parts(g, TREBLES), [human_up, reverb_grows]),
+    ("Hum Along", 0, lambda g, p: parts(g, FRIENDS), [hums_open]),
+    ("Lone Soprano", 0, lambda g, p: melody(g, SOPRANO), [she_walks_off]),
+    ("Gospel Choir", 0, lambda g, p: parts(g, SUNDAY, vel=.8, top=.08, over=.03), [mouth_opens]),
+    ("Lightyear Bah Chop", 2, lambda g, p: stabs(g, p, hits=(0, 1.5, 2.25, 3), length=.3), [another_word_each_bar, echo_throw]),
+    ("Anthem Choir", 0, lambda g, p: parts(g, ANTHEM, vel=.76), [effort_up, echo_throw]),
+    ("Voice in the Fog", 0, lambda g, p: melody(g, FOG, vel=.68), [grains_in, reverb_grows]),
+    ("Full String Orchestra", 0, lambda g, p: parts(g, ORCHESTRA), [lambda g: bows_press(g, .5, .78)]),
+    ("Violin Section", 0, lambda g, p: parts(g, VIOLINS), [lambda g: bows_travel(g, .3, .55)]),
+    ("Solo Violin", 0, lambda g, p: melody(g, VIOLIN), [to_the_stage]),
+    ("Solo Cello", 0, lambda g, p: melody(g, CELLO), [lambda g: bows_press(g, .38, .75)]),
+    ("Loft Quartet", 0, lambda g, p: parts(g, QUARTET), [section_joins]),
+    ("Orchestra Pad", 0, one_bow, [reverb_grows]),
+    ("Orchestral Staccato", 1, drive, [rings_longer]),
+    ("Pop Staccato", 2, ways, [another_way_each_bar]),
+    ("Spiccato Arp Strings", 3, lambda g, p: arp(g, p), [bows_travel, echo_throw]),
+    ("Orchestral Pizzicato", 4, lambda g, p: arp(g, p, step=.5), [finger_travels]),
+    ("Disco Falls", 1, falls, [falls_deeper]),
+    ("Airy Harmonics", 2, lambda g, p: hold(g, p, octave=24), [grains_in, reverb_grows]),
+    ("Violins over Machine", 4, lambda g, p: chords(g, p), [machine_in, open_filter]),
+    ("Chorus Mellow Pad", 5, lambda g, p: chords(g, p), [close_open, detune_spreads]),
+    ("Glass Pad", 1, lambda g, p: hold(g, p, octave=12), [to_grains]),
+    ("Old-School Angel Pad", 2, lambda g, p: chords(g, p), [to_choir, vowel_walk]),
+    ("Marble Pump Pad", 3, lambda g, p: chords(g, p), [pump_in, open_filter]),
+    ("Titan Slow Brass", 4, lambda g, p: chords(g, p, octave=12), [deeper_envelope, drive_up]),
+    ("Grand Riff Brass", 5, lambda g, p: stabs(g, p, hits=(0, 1.5, 2.25, 3)), [open_filter, echo_throw]),
+    ("Epic Saw Lead", 0, lambda g, p: melody(g, LEAD), [open_filter, echo_throw]),
+    ("Velocity Pluck", 1, lambda g, p: arp(g, p), [longer, open_filter]),
+    ("Silver Music Box", 2, lambda g, p: arp(g, p, step=.5), [grains_in, reverb_grows]),
+    ("Classic Dirty Bass", 3, lambda g, p: bassline(g, p), [open_filter, resonance_up]),
+    ("Melted Cloud", 4, lambda g, p: hold(g, p), [to_grains, reverb_grows]),
+    ("Mellow Trance Gate", 5, lambda g, p: chords(g, p), [gate_opens, open_filter]),
+    ("Ruin Progression", 0, one_key(57), [swell_up, reverb_grows]),
+    ("Before the Storm", 0, lambda g, p: parts(g, STORM, top=0), [by_itself("one chord, held: from a murmur to the top of their voices")]),
+    ("Strings and Full Choir", 1, tutti, [effort_up, reverb_grows]),
 ]
 
 def clock(t): return f"{int(t // 60)}:{int(t % 60):02d}"
 
 script, timings = [], []
-for i, row in enumerate(PLAN):
-    recipe, genre, character, play, moves = row[:5]
-    sound = find(recipe, genre, character, row[5] if len(row) > 5 else None)
+for i, (name, progression, play, moves) in enumerate(PLAN):
+    sound = NAMED[name]
     g = Seg(sound, i * SEG)
-    play(g, PROGS[i % len(PROGS)])
+    play(g, PROGS[progression])
     for move in moves: move(g)
     if g.val("bowOn") > .5: g.says.insert(0, "one held key, Bowshots plays the phrase")
     ring = RING if i + 1 < len(PLAN) else 7.0
