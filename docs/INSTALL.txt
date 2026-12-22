@@ -1,4 +1,4 @@
-JOUSIMIES 0.5.0 - INSTALLING ON WINDOWS
+JOUSIMIES 0.6.0 - INSTALLING ON WINDOWS
 =======================================
 
 Jousimies is freeware. There is no installer, no activation and no account.
@@ -75,7 +75,7 @@ PRESETS, PACKS AND YOUR OWN SOUNDS
   Nothing is ever sent anywhere: these are plain files on your disk.
 
 
-WHAT IS NEW IN 0.5.0
+WHAT IS NEW IN 0.6.0
 --------------------
   A new look
     - The whole window is drawn anew, like a printed front panel: flat navy,
@@ -125,6 +125,12 @@ WHAT IS NEW IN 0.5.0
       and blends with the string machine and the voices. 18 of them play a
       phrase while you hold one key.
 
+  Projects made with 0.4 and 0.5 open as before: the new engine is off
+  until you turn it on or load a preset that uses it.
+
+
+WHAT IS NEW IN 0.5.0
+--------------------
   Voices: sung voices
     - A second choir engine that sings: one to six singers on every note,
       each with their own tuning, vibrato, timing and throat. It is all
@@ -139,9 +145,6 @@ WHAT IS NEW IN 0.5.0
       choirs, treble and men's choirs, whispers, syllables, sung stabs
       and ensembles of strings with voices. The classic choir is still in
       the synth (lamp off) and in presets of other categories.
-
-  Projects made with 0.4 open as before: both engines are off until you
-  turn them on or load a preset that uses them.
 
 
 WHAT IS NEW IN 0.4.0

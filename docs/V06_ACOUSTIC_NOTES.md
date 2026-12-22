@@ -1,4 +1,4 @@
-# The Acoustic engine (0.5.0)
+# The Acoustic engine (0.6.0)
 
 A second engine for the strings: bowed and plucked players on wooden instruments. It takes the
 place of the string machine when a preset asks for it (`stringEngine` 1, the lamp of Acoustic on

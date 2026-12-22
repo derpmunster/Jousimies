@@ -1,11 +1,11 @@
-JOUSIMIES 0.5.0 - INSTALLING ON macOS
+JOUSIMIES 0.6.0 - INSTALLING ON macOS
 =====================================
 
 Jousimies is freeware: free for everyone, no activation, no account, and it never goes online.
 One download works on both Intel and Apple Silicon Macs (macOS 10.15 or newer).
 
-This is the first macOS build. It is built and tested automatically (the sound tests pass on
-macOS), but it has not yet been tried by hand in a host on a Mac. Please report what you find.
+The Mac version is built and tested automatically (the sound tests pass on macOS), but it has not
+yet been tried by hand in a host on a Mac. Please report what you find.
 
 
 WHAT IS IN THE ZIP

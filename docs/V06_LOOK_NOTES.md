@@ -1,4 +1,4 @@
-# The look of the window (0.5.0)
+# The look of the window (0.6.0)
 
 The owner's wish: a window that looks as if a graphic designer and an interface designer had made it,
 without the habits that give generated designs away. The owner saw the Synth page first ("Very much
@@ -89,6 +89,8 @@ colour out of it. The preset, the instrument and the main knobs must still be th
 - Every parameter the old pages showed is on the new ones, and the plugin still has its 277 in their old
   places (the FL host test).
 - All four pages with everything switched off and everything on, at 60, 90 and 150 %, small and grey.
+- Thousands of random clicks, drags, keys and moves by the host, with the compiler's checks of memory
+  and undefined behaviour on: no error (`tools/bench/random_user.py`).
 - Drawing costs less than before, or about the same (`load` of `window.cpp`, one core of a slow server):
 
   | Three notes held | Before | Now |

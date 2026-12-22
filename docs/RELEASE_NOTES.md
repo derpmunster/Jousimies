@@ -1,14 +1,14 @@
-Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of the string machines of the 1970s and 80s, crossed with a granular layer and a formant choir. Since 0.5.0 bowed and plucked players and a choir that sings can take the place of the machine and its choir. Everything is synthesis, there are no samples. No installer, no activation, no account, and it never goes online.
+Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of the string machines of the 1970s and 80s, crossed with a granular layer and a formant choir. Bowed and plucked players and a choir that sings can take the place of the machine and its choir. Everything is synthesis, there are no samples. No installer, no activation, no account, and it never goes online.
 
 ## Download and install
 
-Download `Jousimies-0.5.0-Windows.zip` or `Jousimies-0.5.0-Mac.zip` below and unzip it. `INSTALL.txt` in the zip has the steps. On Windows, in short:
+Download `Jousimies-0.6.0-Windows.zip` or `Jousimies-0.6.0-Mac.zip` below and unzip it. `INSTALL.txt` in the zip has the steps. On Windows, in short:
 
 - **FL Studio (recommended there):** copy the folder `FL Studio\Jousimies` into `...\Image-Line\FL Studio <version>\Plugins\Fruity\Generators\`, then scan for plugins. Only this native version gets FL Studio's slide notes and per-note pitch, pan, volume, Mod X and Mod Y.
 - **VST3:** copy `VST3\Jousimies.vst3` to `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** run `Standalone\Jousimies.exe`. It can be played from the computer keyboard.
 
-## New in 0.5.0
+## New in 0.6.0
 
 **Acoustic: strings with players, bows and wooden bodies**
 - A second engine for the strings. Every note has one to six players, each with their own bow, tuning, vibrato and timing, on basses, cellos, violas and violins whose bodies answer every note differently. It does not try to be a copy of an orchestra: it goes from sections and soloists to sounds no orchestra can play.
@@ -20,13 +20,6 @@ Download `Jousimies-0.5.0-Windows.zip` or `Jousimies-0.5.0-Mac.zip` below and un
 - 180 new presets in a category of their own, Acoustic Strings, which makes 1,080: sections, pads, solo instruments, short bows, pizzicato, ornaments, and blends with the string machine and the voices. 18 of them play a phrase while you hold one key.
 - Acoustic needs about twice the computing power of the string machine. Quality on Eco makes it a little lighter.
 
-**Voices: a choir engine that sings**
-- A second choir engine built like a voice instead of a string machine: every note has one to six singers, and each singer has their own vocal folds, throat, tuning, vibrato and timing. It is synthesis like everything else in Jousimies, with no samples.
-- Switch on the lamp of Voices and the singers take the place of the classic choir; the pad then blends strings at the bottom with voices at the top.
-- Controls: Singers, Effort (whisper to shout), Breath, Human (how loose the group is), Variety (how different the singers' vibratos are), Size (giants to children), Mouth (closed to wide), Voices (men, women, mixed, or by key) and Quality (Eco, Normal, High) for lighter or fuller use of the computer.
-- Consonants: "Starts with" puts D, B, G, T, K, P, H, S, Sh, M, N, L, W or Y in front of every note, with a Strength control. That makes sung stabs such as "Doh", "Hey" and "Wow", and syllables such as "La".
-- All 140 presets in the Choirs category are now sung by the Voices engine: full, soft, treble and men's choirs, whispers, talking choirs, syllables, 16 sung stabs and 16 ensembles of strings with voices. The other 760 of the older presets are unchanged. The classic string-machine choir is still in the synth (lamp off) and in presets of other categories.
-
 **A new look**
 - The whole window is drawn anew, like a printed front panel: flat navy, white print, whole words and one typeface. Gold means on, or sounding at this moment; red means careful; what is not heard at the moment is grey.
 - The preset stands in the largest letters at the top, beside the pages and the level that leaves the synth, which says "Too loud" when the limiter has to hold it back.
@@ -34,8 +27,18 @@ Download `Jousimies-0.5.0-Windows.zip` or `Jousimies-0.5.0-Mac.zip` below and un
 - The FX page has the way of the sound along the top, the numbers of the EQ point you have chosen, and the compressor as one table with the level of each band. The Bowshots page shows what sounds at the playhead, and the Presets page finds a sound by four short lists and a search.
 - No control has gone, and names, automation and sounds stay as they are.
 
-**Projects made with 0.4**
-- They load and sound as before: the new parameters are added at the end, and both engines are off by default.
+**Projects made with 0.4 and 0.5**
+- They load and sound as before: the new parameters are added at the end, and Acoustic is off by default.
+
+## New in 0.5.0
+
+**Voices: a choir engine that sings**
+- A second choir engine built like a voice instead of a string machine: every note has one to six singers, and each singer has their own vocal folds, throat, tuning, vibrato and timing. It is synthesis like everything else in Jousimies, with no samples.
+- Switch on the lamp of Voices and the singers take the place of the classic choir; the pad then blends strings at the bottom with voices at the top.
+- Controls: Singers, Effort (whisper to shout), Breath, Human (how loose the group is), Variety (how different the singers' vibratos are), Size (giants to children), Mouth (closed to wide), Voices (men, women, mixed, or by key) and Quality (Eco, Normal, High) for lighter or fuller use of the computer.
+- Consonants: "Starts with" puts D, B, G, T, K, P, H, S, Sh, M, N, L, W or Y in front of every note, with a Strength control. That makes sung stabs such as "Doh", "Hey" and "Wow", and syllables such as "La".
+- All 140 presets in the Choirs category are now sung by the Voices engine: full, soft, treble and men's choirs, whispers, talking choirs, syllables, 16 sung stabs and 16 ensembles of strings with voices. The other 760 of the older presets are unchanged. The classic string-machine choir is still in the synth (lamp off) and in presets of other categories.
+- Projects saved with 0.4 load and sound as before: the new parameters are added at the end and are off by default.
 
 ## New in 0.4.1
 

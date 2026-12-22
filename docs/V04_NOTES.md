@@ -112,7 +112,7 @@ is kept value for value.
 - Envelope editor (Amp / Filter / Vowel / Mod): points to drag, segments to bend, a value read-out
   while dragging, double-click to reset.
 - Strings panel with the six macros and a picture of the body's tone.
-- Lato for text and Michroma for the name and tabs (both SIL Open Font License). Since 0.5.0 the whole window is drawn anew, in Barlow.
+- Lato for text and Michroma for the name and tabs (both SIL Open Font License). Since 0.6.0 the whole window is drawn anew, in Barlow.
 - Values can be typed.
 - FX and BOWSHOTS pages use the extra width: the FX page was laid out again, BOWSHOTS has the phrase browser and a taller piano roll.
 
@@ -191,5 +191,7 @@ classic choir and add a separate engine "that sounds more like authentic human v
 - CPU (one core of a 2.1 GHz server, bench build): 8 notes with 4 singers about 10 % including the
   string engine underneath.
 
-The other engine of 0.5.0, the players of the Acoustic engine, has notes of its own:
-[V05_ACOUSTIC_NOTES.md](V05_ACOUSTIC_NOTES.md).
+## 0.6.0
+
+The Acoustic engine and the new look have notes of their own:
+[V06_ACOUSTIC_NOTES.md](V06_ACOUSTIC_NOTES.md) and [V06_LOOK_NOTES.md](V06_LOOK_NOTES.md).

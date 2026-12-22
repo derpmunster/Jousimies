@@ -1136,7 +1136,7 @@ def build():
     return presets
 
 # ==============================================================================================
-# Acoustic Strings (0.5.0): bowed players on wooden instruments, the Acoustic engine
+# Acoustic Strings (0.6.0): bowed players on wooden instruments, the Acoustic engine
 # ==============================================================================================
 # A category of its own beside the 900. These presets are not drawn from seeds but written out one by
 # one: each starts from one of the eight sounds that the owner heard and approved (STARTS) and moves a

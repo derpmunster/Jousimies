@@ -28,6 +28,7 @@
      19. Strings panel: Body / Size / Brightness filter, Section, Vibrato, Bow.
       0.5.0:
      20. The Voices engine: vowels, no noise between overtones, singers apart, consonants.
+      0.6.0:
      21. The Acoustic engine: fixed bodies, a clean tone, the section, even keys, engine
          changes without clicks, every sample rate, cost.
      22. The travelling bow (strokes, turns, the lean of a stroke, swells, starts), the grain of
@@ -1591,7 +1592,7 @@ int main (int argc, char** argv)
     }
 
     // =========================================================================
-    // 21 to 23. The Acoustic engine (0.5.0): players on wooden instruments in place of the string
+    // 21 to 23. The Acoustic engine (0.6.0): players on wooden instruments in place of the string
     // machine. First the patches these sections play and the tools they measure with.
     // =========================================================================
     // A plain patch with the Acoustic engine on: nothing after the string layer, the filter out of the way.

@@ -6,12 +6,12 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 
 > *Jousi* is Finnish for "bow", and a *jousimies* is an archer.
 
-Status: **version 0.5.0**. All three engines, the trance gate, the FX suite and Bowshots
+Status: **version 0.6.0**. All three engines, the trance gate, the FX suite and Bowshots
 work, and two more engines can take the place of the first ones: **Acoustic** (bowed and plucked
 players on wooden instruments, for the string machine) and **Voices** (singers, for the choir).
 1,080 factory presets with a browser, 1,200 Bowshots phrases, and a wide window drawn like a printed
-front panel. See [docs/V05_ACOUSTIC_NOTES.md](docs/V05_ACOUSTIC_NOTES.md) for the
-Acoustic engine, [docs/V05_LOOK_NOTES.md](docs/V05_LOOK_NOTES.md) for the window,
+front panel. See [docs/V06_ACOUSTIC_NOTES.md](docs/V06_ACOUSTIC_NOTES.md) for the
+Acoustic engine, [docs/V06_LOOK_NOTES.md](docs/V06_LOOK_NOTES.md) for the window,
 [docs/V04_NOTES.md](docs/V04_NOTES.md) for the Voices engine and everything else
 since 0.3.1, and [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
 [docs/STAGE1_NOTES.md](docs/STAGE1_NOTES.md) for the stages before it.

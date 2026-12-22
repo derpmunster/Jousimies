@@ -116,7 +116,7 @@ public:
     std::function<std::vector<HostMenuItem> (int parameterIndex)> hostParameterMenu;
     std::function<void (int parameterIndex, int item)> hostParameterMenuChosen;
 
-    static constexpr const char* kVersionString = "0.5.0";
+    static constexpr const char* kVersionString = "0.6.0";
     static constexpr const char* kFxOrderProperty = "fxOrder";
 
 private:

@@ -1,4 +1,4 @@
-# Jousimies presets (0.5.0)
+# Jousimies presets (0.6.0)
 
 1,080 factory presets, all made with the synth alone (no samples): 900 for the string machine,
 the choir and the singers, and 180 for the Acoustic engine. They are one bank,
@@ -38,9 +38,9 @@ the song. The same seed always gives the same preset, so the bank can be rebuilt
 Strings, pads and choirs leave room for a bass and a kick: a low cut, and for most strings a
 shelf down around 200 Hz. Low strings, basses and drones keep their weight.
 
-## Acoustic Strings (0.5.0)
+## Acoustic Strings (0.6.0)
 
-180 presets of bowed and plucked players (the engine: [V05_ACOUSTIC_NOTES.md](V05_ACOUSTIC_NOTES.md)).
+180 presets of bowed and plucked players (the engine: [V06_ACOUSTIC_NOTES.md](V06_ACOUSTIC_NOTES.md)).
 They follow the 900, which stay value for value what they were.
 
 | Kind | | |
