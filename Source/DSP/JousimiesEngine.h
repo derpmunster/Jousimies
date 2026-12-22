@@ -145,17 +145,15 @@ public:
         rest = held ? 0.0f : rest + dt;
     }
 
-    /** A key goes down. True when it is the first one of a chord. */
-    bool keyDown() noexcept
+    /** A key goes down: the first one of a chord has the next turn. */
+    void keyDown() noexcept
     {
-        const bool begins = sinceChord > kChord;
-        if (begins)
+        if (sinceChord > kChord)
         {
             turn = rest > kRest ? 0 : turn + 1;
             sinceChord = 0.0f;
         }
         rest = 0.0f;
-        return begins;
     }
     int   syllable (int of) const noexcept { return turn % std::max (1, of); }
     float ahead() const noexcept           { return sinceChord; }
@@ -370,7 +368,8 @@ private:
         float ahead = 0.0f;
         if (targets.layers.chants())
         {
-            if (chantTurns.keyDown()) for (auto& v : voices) v.chantedAgain (midiNote);
+            chantTurns.keyDown();
+            for (auto& v : voices) v.chantedAgain (midiNote);
             if (targets.layers.voiceChantKeys == 1 || targets.bowshots.on)
                 syllable = chantTurns.syllable (kChantWords[(size_t) std::clamp (targets.layers.voiceChant - 1, 0, kNumChants - 1)].syllables);
             ahead = chantTurns.ahead();
@@ -907,6 +906,9 @@ public:
                 playersView.bow[(size_t) i].store (desk->bowPlace (i), std::memory_order_relaxed);
         }
 
+        // The syllable it sings, for the chant in the window.
+        syllableNow.store (sounding && targets.layers.chants() ? newestVoice->getSyllable() : -1, std::memory_order_relaxed);
+
         // What modulation adds to the knobs, for the arcs around them.
         ModDestValues added = addedToAll;
         if (sounding)
@@ -924,6 +926,9 @@ public:
 
     /** The newest note's players and their bows (any thread may read it). */
     const PlayersView& getPlayersView() const noexcept { return playersView; }
+
+    /** The syllable of its chant that the newest note sings now, 0 or 1, or -1 (any thread may read it). */
+    int getSyllableNow() const noexcept { return syllableNow.load (std::memory_order_relaxed); }
 
     /** What modulation adds to the knobs now (any thread may read it). */
     const ModView& getModView() const noexcept { return modView; }
@@ -1063,6 +1068,7 @@ private:
     StringBody stringBody;
     std::array<EnvelopeView, 3> envelopeViews;
     PlayersView playersView;
+    std::atomic<int> syllableNow { -1 };
     ModView modView;
     float choirTone[2] = { 0.0f, 0.0f };
     TapeSaturation saturation;

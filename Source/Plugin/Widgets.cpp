@@ -758,10 +758,14 @@ void Page::setDimmed (bool shouldBeDimmed)
     if (dimmed == shouldBeDimmed) return;
     dimmed = shouldBeDimmed;
     for (auto& w : words) repaint (w.area);
-    for (auto& c : owned)
-        if (auto* value = dynamic_cast<ValueControl*> (c.get()))  value->setDimmed (dimmed);
-        else if (auto* page = dynamic_cast<Page*> (c.get()))      page->setDimmed (dimmed);
-        else                                                       c->setAlpha (dimmed ? kDimmed : 1.0f);
+    for (auto& c : owned) grey (*c, dimmed);
+}
+
+void grey (juce::Component& c, bool shouldBeGrey)
+{
+    if (auto* value = dynamic_cast<ValueControl*> (&c))  value->setDimmed (shouldBeGrey);
+    else if (auto* page = dynamic_cast<Page*> (&c))      page->setDimmed (shouldBeGrey);
+    else                                                  c.setAlpha (shouldBeGrey ? kDimmed : 1.0f);
 }
 
 Knob& Page::knob (APVTS& state, int x, int y, const juce::String& paramID, const juce::String& name, const juce::String& tip, Knob::Rank rank)

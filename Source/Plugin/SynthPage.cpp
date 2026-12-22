@@ -204,13 +204,14 @@ SynthPage::SynthPage (JousimiesProcessor& p) : processor (p), state (p.getState(
     // ---- What shapes the tone -------------------------------------------------------------
     section (40, 496, 640, "Vowels");
     vowels = &add<Page> (kWindow);
-    vowels->choice (state, 40, 532, 72, vowelA, "Vowel A", "The vowel at the left end of Vowel morph");
-    vowels->choice (state, 120, 532, 72, vowelB, "Vowel B", "The vowel at the right end of Vowel morph");
-    vowels->choice (state, 40, 584, 152, vowelEnvSrc, {}, "An envelope that moves the vowel from A towards B on every note. Envelope sets how far",
-                    { "No envelope", "Filter envelope", "Volume envelope", "Mod envelope" });
-    vowels->knob (state, 240, 564, vowelEnvAmt, "Envelope", "How far the envelope moves the vowel. Left of the middle it goes from B back towards A");
-    vowels->knob (state, 320, 564, vowelLfoRate, "LFO speed", "The speed of a slow drift between the two vowels");
-    vowels->knob (state, 400, 564, vowelLfoDepth, "LFO depth", "How far that drift goes");
+    chosenVowels = { &vowels->choice (state, 40, 532, 72, vowelA, "Vowel A", "The vowel at the left end of Vowel morph"),
+                     &vowels->choice (state, 120, 532, 72, vowelB, "Vowel B", "The vowel at the right end of Vowel morph"),
+                     &vowels->choice (state, 40, 584, 152, vowelEnvSrc, {}, "An envelope that moves the vowel from A towards B on every note. Envelope sets how far",
+                                      { "No envelope", "Filter envelope", "Volume envelope", "Mod envelope" }),
+                     &vowels->knob (state, 240, 564, vowelEnvAmt, "Envelope", "How far the envelope moves the vowel. Left of the middle it goes from B back towards A"),
+                     &vowels->knob (state, 320, 564, vowelLfoRate, "LFO speed", "The speed of a slow drift between the two vowels"),
+                     &vowels->knob (state, 400, 564, vowelLfoDepth, "LFO depth", "How far that drift goes"),
+                     vowelMorph };
     vowels->knob (state, 480, 564, choirVibrato, "Vibrato", "How deep the vibrato of the voices is");
     vowels->knob (state, 560, 564, choirAir, "Air", "Breathy air above the voices");
     vowels->knob (state, 640, 564, choirTone, "Tone", "How bright the voices are");
@@ -330,8 +331,9 @@ void SynthPage::timerCallback()
 
     const auto on = [this] (const char* id) { return state.getRawParameterValue (id)->load() > 0.5f; };
     const bool voices = on (ParamIDs::choirOn) || on (ParamIDs::choirEngine);
+    const bool chant = on (ParamIDs::choirEngine) && on (ParamIDs::voiceChant);       // (it brings its own vowels)
     vowels->setDimmed (! voices);
-    vowelMorph->setDimmed (! voices);
+    for (auto* c : chosenVowels) grey (*c, ! voices || chant);
     gate->setDimmed (! on (ParamIDs::gateOn));
     bowshots->setDimmed (! on (ParamIDs::bowOn));
     for (int i = 0; i < 2; ++i)

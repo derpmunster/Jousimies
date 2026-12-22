@@ -30,7 +30,7 @@ ACOUSTIC = dict(DRY, stringEngine=1, acPlayers=4, acBow=.55, acPosition=.5, acVi
 CHOIR = dict(DRY, choirEngine=1, choirOn=1, xyY=1, voiceModel=1, voiceQuality=2, voiceSingers=4, voiceSection=0, voiceStage=0, voiceNose=0, voiceBreath=.2, voiceHuman=.5, voiceSize=0, voiceEffort=.55, voiceMouth=.5,
              voiceVibVar=.5, voiceGender=0, voiceConsonant=0, voiceChant=0, choirAir=0, choirTone=16000, choirVibrato=0, vowelLfoDepth=0, vowelEnvSrc=0, stringEngine=0, cutoff=16000, filterEnvAmt=0, keyTrack=0, velSens=.4,
              spread=.6, vibratoRate=5, ampAttack=.005, ampDecay=.3, ampSustain=1, ampRelease=.12, ampCurveA=0, ampCurveD=0, ampCurveR=0, atCutoff=0, atVibrato=0, timbreCutoff=0)
-CHANTS = [(m[1], m[2]) for m in re.finditer(r'\{ "(\w+)",\s*"([\w-]+)"\s*\}', (REPO / "Source" / "DSP" / "Chants.h").read_text(encoding="utf-8"))]      # (name, sounds)
+CHANTS = [(m[1], m[2]) for m in re.finditer(r'\{ "(\w+)", "([\w-]+)", \d, "\w+" \}', (REPO / "Source" / "DSP" / "Chants.h").read_text(encoding="utf-8"))]      # (name, sounds)
 
 def play(notes, seconds, over=None, preset=BASE, sr=48000, moves=None, press=None, bow=False, bpm=120, bench=None, bank=None):
     """Plays (start, length, note, velocity) rows and returns the sound, one row per sample, left and right.

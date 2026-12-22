@@ -94,6 +94,7 @@ private:
     std::array<Choice*, 2> lfoDivision {};
     std::array<FineSetting*, dsp::kNumModSlots> modAmount {};
     Page *vowels = nullptr, *gate = nullptr, *bowshots = nullptr;      // greyed while they are not heard
+    std::array<juce::Component*, 7> chosenVowels {};                    // what chooses the vowel: a chant does without them
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynthPage)
 };

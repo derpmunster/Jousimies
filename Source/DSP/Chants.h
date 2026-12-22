@@ -80,22 +80,28 @@ constexpr const SoundShape& shapeOf (Sound s) noexcept { return kSounds[(size_t)
 
 //==============================================================================
 /** The chants. sounds: one letter each (N is the "ng" of sanctus, J the "ny" of magnificat, C the "ch" of pace), a
-    hyphen between two syllables. New ones only ever go at the end: presets and automation store the index. */
-struct Chant { const char* name; const char* sounds; };
+    hyphen between two syllables. split: how many letters of the name are the first syllable (0: it has only one). word: the
+    Latin word it is, or the beginning of. New ones only ever go at the end: presets and automation store the index. */
+struct Chant { const char* name; const char* sounds; int split; const char* word; };
 inline constexpr Chant kChants[] = {
-    { "Resu",   "re-su"   }, { "Domi",   "do-mi"  }, { "Incar",  "iN-kar" }, { "Lumi",   "lu-mi"  },
-    { "Glori",  "glo-ri"  }, { "Victo",  "vik-to" }, { "Magni",  "ma-Ji"  }, { "Regna",  "re-Ja"  }, { "Omni",  "om-ni"  }, { "Fortu", "for-tu" }, { "Exul",  "ek-sul" }, { "Credo", "kre-do" },
-    { "Sanctu", "saNk-tu" }, { "Hosa",   "o-sa"   }, { "Lauda",  "law-da" }, { "Stella", "ste-la" }, { "Caeli", "Ce-li"  }, { "Alle",  "a-le"   }, { "Bene",  "be-ne"  }, { "Salve", "sal-ve" },
-    { "Mise",   "mi-se"   }, { "Dies",   "di-yes" }, { "Irae",   "i-re"   }, { "Lacri",  "la-kri" }, { "Morti", "mor-ti" }, { "Tene",  "te-ne"  }, { "Noctu", "nok-tu" }, { "Libe",  "li-be"  },
-    { "Kyri",   "ki-ri"   }, { "Agnu",   "a-Ju"   }, { "Pace",   "pa-Ce"  }, { "Aeter",  "e-ter"  }, { "Requi", "re-kwi" }, { "Dona",  "do-na"  }, { "Ave",   "a-ve"   }, { "Amen",  "a-men"  },
-    { "Rex",    "reks"    }, { "Lux",    "luks"   }, { "Pax",    "paks"   }, { "Nox",    "noks"   }, { "Vox",   "voks"   }, { "Crux",  "kruks"  },
-    { "Sol",    "sol"     }, { "Mors",   "mors"   }, { "Cor",    "kor"    }, { "Sanc",   "saNk"   }, { "Glo",   "glo"    }, { "Dom",   "dom"    },
+    { "Resu", "re-su", 2, "resurrexit" }, { "Domi", "do-mi", 2, "Domine" }, { "Incar", "iN-kar", 2, "incarnatus" }, { "Lumi", "lu-mi", 2, "lumine" },
+    { "Glori", "glo-ri", 3, "gloria" }, { "Victo", "vik-to", 3, "victoria" }, { "Magni", "ma-Ji", 3, "magnificat" }, { "Regna", "re-Ja", 3, "regnavit" },
+    { "Omni", "om-ni", 2, "omnipotens" }, { "Fortu", "for-tu", 3, "fortuna" }, { "Exul", "ek-sul", 2, "exultate" }, { "Credo", "kre-do", 3, "credo" },
+    { "Sanctu", "saNk-tu", 4, "sanctus" }, { "Hosa", "o-sa", 2, "hosanna" }, { "Lauda", "law-da", 3, "laudate" }, { "Stella", "ste-la", 4, "stella" },
+    { "Caeli", "Ce-li", 3, "caeli" }, { "Alle", "a-le", 2, "alleluia" }, { "Bene", "be-ne", 2, "benedictus" }, { "Salve", "sal-ve", 3, "salve" },
+    { "Mise", "mi-se", 2, "miserere" }, { "Dies", "di-yes", 2, "dies" }, { "Irae", "i-re", 1, "irae" }, { "Lacri", "la-kri", 2, "lacrimosa" },
+    { "Morti", "mor-ti", 3, "mortis" }, { "Tene", "te-ne", 2, "tenebrae" }, { "Noctu", "nok-tu", 3, "noctu" }, { "Libe", "li-be", 2, "libera" },
+    { "Kyri", "ki-ri", 2, "kyrie" }, { "Agnu", "a-Ju", 2, "agnus" }, { "Pace", "pa-Ce", 2, "pace" }, { "Aeter", "e-ter", 2, "aeternam" },
+    { "Requi", "re-kwi", 2, "requiem" }, { "Dona", "do-na", 2, "dona" }, { "Ave", "a-ve", 1, "ave" }, { "Amen", "a-men", 1, "amen" },
+    { "Rex", "reks", 0, "rex" }, { "Lux", "luks", 0, "lux" }, { "Pax", "paks", 0, "pax" }, { "Nox", "noks", 0, "nox" },
+    { "Vox", "voks", 0, "vox" }, { "Crux", "kruks", 0, "crux" }, { "Sol", "sol", 0, "sol" }, { "Mors", "mors", 0, "mors" },
+    { "Cor", "kor", 0, "cor" }, { "Sanc", "saNk", 0, "sanctus" }, { "Glo", "glo", 0, "gloria" }, { "Dom", "dom", 0, "Dominus" },
 };
 constexpr int kNumChants = (int) (sizeof (kChants) / sizeof (kChants[0]));
 
 /** When the second syllable comes: as the word is spoken, or on a beat (its vowel, with the consonants just before it). New
     ones only ever go at the end. */
-inline constexpr const char* kChantPaceNames[] = { "As spoken", "1/32", "1/16 T", "1/16", "1/8 T", "1/16 D", "1/8" };
+inline constexpr const char* kChantPaceNames[] = { "Spoken", "1/32", "1/16 T", "1/16", "1/8 T", "1/16 D", "1/8" };
 constexpr int kNumChantPaces = (int) (sizeof (kChantPaceNames) / sizeof (kChantPaceNames[0]));
 /** That time in quarter notes, 0 as it is spoken. */
 constexpr float chantBeats (int pace) noexcept

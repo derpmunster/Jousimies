@@ -382,6 +382,9 @@ private:
     bool dimmed = false;
 };
 
+/** Greys a control, a list or a page while what it sets is not heard. It can still be used. */
+void grey (juce::Component&, bool shouldBeGrey);
+
 /** The whole window below the header and above it: where every page lies. */
 inline const juce::Rectangle<int> kWindow { 0, 0, 1840, 880 };
 

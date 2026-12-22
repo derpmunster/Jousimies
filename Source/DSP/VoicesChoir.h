@@ -542,24 +542,6 @@ public:
     static constexpr float kBreath = 0.9f, kAir = 1.3f;                // breath through the throat, and the band of it that nothing holds back
     static constexpr float kWhisper = 3.0f;                            // how much more of both there is when Breath is all the way up
     static constexpr float kBrighter = 0.2f;                           // how much effort an octave of brightness is
-    /** For the window's picture: what the throat and the nose of these singers do to the voice at one frequency, in dB.
-        kind: 0 basses, 1 tenors, 2 altos, 3 sopranos, and anything between; scale: the size of the singers (1 as it is). */
-    static float throatDb (Vowel vowelA, Vowel vowelB, float morph, float kind, float scale, float throughNose, float hz) noexcept
-    {
-        const auto resonance = [hz] (float at, float wide) { const float x = hz / at, y = x * wide / at, z = 1.0f - x * x; return -10.0f * std::log10 (z * z + y * y); };
-        const int   a = std::clamp ((int) vowelA, 0, kNumVowels - 1), b = std::clamp ((int) vowelB, 0, kNumVowels - 1);
-        const float v = clampf (kind, 0.0f, (float) ChoirBus::kParts - 1.001f), t = v - std::floor (v), at = clampf (morph, 0.0f, 1.0f);
-        const int   k = (int) v;
-        const auto  tuned = [&] (auto what) { return mix (mix (what (kChoirThroats[k][a]), what (kChoirThroats[k + 1][a]), t), mix (what (kChoirThroats[k][b]), what (kChoirThroats[k + 1][b]), t), at); };
-        const float shut = mix (a == (int) Vowel::MM ? 1.0f : 0.0f, b == (int) Vowel::MM ? 1.0f : 0.0f, at), velum = std::max (shut, throughNose), own = scale * mix (kNoseSize[k], kNoseSize[k + 1], t);
-        float db = 0.0f;
-        for (int f = 0; f < kFormants; ++f)
-            db += resonance (mix (scale * tuned ([f] (const ChoirThroat& x) { return x.hz[f]; }), kNoseHz[f] * own, shut), mix (tuned ([f] (const ChoirThroat& x) { return x.bw[f]; }), kNoseBw[f], shut));
-        if (velum > 0.0f)
-            db += resonance (mix (270.0f, kShutPole, shut) * own, mix (100.0f, 350.0f, shut)) - resonance (mix (mix (270.0f, 450.0f, velum), kGapLips, shut) * own, mix (100.0f, 150.0f, shut));
-        return db;
-    }
-
     static constexpr float kSoftHz = 1500.0f, kLouder = 3.0f;          // where the folds begin to round off, sung as softly as can be, and by how many octaves that rises to the loudest (choristers: 3,000 to 6,000 Hz)
 
 private:
@@ -899,7 +881,7 @@ private:
     /** One of them does the next thing. */
     void take (Row& q, int i, const Gesture& g, float dt) const noexcept
     {
-        const auto by = [dt] (float seconds) { return 1.0f - std::exp (-dt / seconds); };
+        const auto by = [dt] (float time) { return 1.0f - std::exp (-dt / time); };
         q.voiceTo[i] = g.voice;     q.voiceBy[i] = by (g.speaks);
         q.mouthTo[i] = g.mouth;     q.mouthBy[i] = by (g.shuts);
         q.pullTo[i]  = g.pull;      q.pullBy[i]  = by (g.moves);

@@ -145,25 +145,6 @@ private:
     float a = 1.0f, b = 0.0f, c = 0.0f, y1 = 0.0f, y2 = 0.0f;
 };
 
-/** For the window's picture: what a throat does to the voice at one frequency, in dB (the five
-    formants in series, as the engine tunes them for a note in the given register). */
-inline float throatResponseDb (Vowel vowelA, Vowel vowelB, float morph, float registerNow, float scale, float hz) noexcept
-{
-    const int a = std::clamp ((int) vowelA, 0, kNumVowels - 1), b = std::clamp ((int) vowelB, 0, kNumVowels - 1);
-    const float t = clampf (morph, 0.0f, 1.0f), r = clampf (registerNow, 0.0f, 1.0f);
-    auto mixed = [&] (const float* ta, const float* tb, const float* aa, const float* ab, int f)
-    { return (ta[f] + (tb[f] - ta[f]) * t) * (1.0f - r) + (aa[f] + (ab[f] - aa[f]) * t) * r; };
-    float db = 0.0f;
-    for (int f = 0; f < 5; ++f)
-    {
-        const float fc = scale * mixed (FormantTables::tenor[a].freq, FormantTables::tenor[b].freq, FormantTables::alto[a].freq, FormantTables::alto[b].freq, f);
-        const float bw = (f == 0 ? 1.6f : 1.15f) * mixed (FormantTables::tenor[a].bw, FormantTables::tenor[b].bw, FormantTables::alto[a].bw, FormantTables::alto[b].bw, f);
-        const float x = hz / fc, q = fc / bw;
-        db -= 10.0f * std::log10 ((1.0f - x * x) * (1.0f - x * x) + (x / q) * (x / q));
-    }
-    return db;
-}
-
 /** The floor and the walls nearest the singers: three single echoes within 41 ms, far too
     quiet and too early to be heard as echoes or as reverb. They are why a dry recording of
     people still sounds like people standing somewhere. One for the whole choir. */

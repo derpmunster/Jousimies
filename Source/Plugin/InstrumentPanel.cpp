@@ -56,67 +56,23 @@ std::unique_ptr<juce::AccessibilityHandler> InstrumentTab::createAccessibilityHa
 }
 
 //==============================================================================
-namespace
-{
-    /** A curve over frequency on a dark field: what the pictures of the instruments share. */
-    class FrequencyPicture : public juce::Component, public juce::SettableTooltipClient
-    {
-    public:
-        FrequencyPicture (APVTS& s, std::initializer_list<const char*> ids) : state (s)
-        {
-            for (auto* id : ids) watched.push_back (state.getParameter (id));
-        }
-
-        void tick()
-        {
-            float sum = 0.0f;
-            for (auto* p : watched) sum = sum * 1.618f + p->getValue();
-            if (std::abs (sum - lastSum) > 1.0e-7f) { lastSum = sum; repaint(); }
-        }
-
-    protected:
-        /** words: what it shows, at the top right, where every one of these curves has come down. */
-        void paintCurve (juce::Graphics& g, float lowHz, float highHz, float topDb, float bottomDb, std::initializer_list<float> marks, const juce::String& words, const std::function<float (float)>& db)
-        {
-            const auto all = getLocalBounds().toFloat();
-            const auto plot = all.withTrimmedTop (14.0f).withTrimmedBottom (22.0f);
-            const auto xOf = [&] (float hz) { return plot.getX() + plot.getWidth() * std::log (hz / lowHz) / std::log (highHz / lowHz); };
-            g.fillAll (Colours::well);
-            for (float hz : marks)
-            {
-                g.setColour (Colours::grid);
-                g.fillRect (xOf (hz) - 0.5f, 0.0f, 1.0f, all.getHeight() - 20.0f);
-                print (g, hz < 1000.0f ? juce::String ((int) hz) : juce::String ((int) (hz / 1000.0f)) + " k", xOf (hz), all.getHeight() - 5.0f, letters (Size::small), Colours::soft, Align::centre);
-            }
-            juce::Path curve;
-            const int steps = (int) plot.getWidth() / 2;
-            for (int i = 0; i <= steps; ++i)
-            {
-                const float hz = lowHz * std::pow (highHz / lowHz, (float) i / (float) steps);
-                const float y = plot.getY() + (topDb - juce::jlimit (bottomDb, topDb, db (hz))) / (topDb - bottomDb) * plot.getHeight();
-                if (i == 0) curve.startNewSubPath (xOf (hz), y); else curve.lineTo (xOf (hz), y);
-            }
-            g.setColour (Colours::print);
-            g.strokePath (curve, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved));
-            print (g, words, all.getRight() - 10.0f, 19.0f, letters (Size::small), Colours::soft, Align::right);
-        }
-
-        APVTS& state;
-
-    private:
-        std::vector<juce::RangedAudioParameter*> watched;
-        float lastSum = -1.0f;
-    };
-}
-
 /** What the controls of the string machine do to the tone: its body from 50 Hz to 12 kHz. */
-class InstrumentPanel::BodyPicture : public FrequencyPicture
+class InstrumentPanel::BodyPicture : public juce::Component, public juce::SettableTooltipClient
 {
 public:
-    explicit BodyPicture (APVTS& s) : FrequencyPicture (s, { ParamIDs::strBody, ParamIDs::strSize, ParamIDs::strBright, ParamIDs::strSection })
+    explicit BodyPicture (APVTS& s) : state (s)
     {
+        for (auto* id : { ParamIDs::strBody, ParamIDs::strSize, ParamIDs::strBright, ParamIDs::strSection }) watched.push_back (state.getParameter (id));
         setTooltip ("The body of the instrument as Body, Size and Brightness shape it: the humps are its resonances, the left edge is its lowest note");
     }
+
+    void tick()
+    {
+        float sum = 0.0f;
+        for (auto* p : watched) sum = sum * 1.618f + p->getValue();
+        if (std::abs (sum - lastSum) > 1.0e-7f) { lastSum = sum; repaint(); }
+    }
+
     void paint (juce::Graphics& g) override
     {
         dsp::StringBodyParams p;
@@ -125,47 +81,155 @@ public:
         p.brightness = valueOf (state, ParamIDs::strBright);
         const float section = valueOf (state, ParamIDs::strSection);
         const int players = section < 0.08f ? 1 : section <= 0.5f ? 2 : 4;
-        paintCurve (g, 50.0f, 12000.0f, 12.0f, -12.0f, { 100.0f, 300.0f, 1000.0f, 3000.0f }, juce::String (players) + (players == 1 ? " player" : " players"),
-                    [&] (float hz) { return dsp::StringBody::responseDb (p, hz); });
+
+        constexpr float lowHz = 50.0f, highHz = 12000.0f, mostDb = 12.0f;
+        const auto all = getLocalBounds().toFloat();
+        const auto plot = all.withTrimmedTop (14.0f).withTrimmedBottom (22.0f);
+        const auto xOf = [&] (float hz) { return plot.getX() + plot.getWidth() * std::log (hz / lowHz) / std::log (highHz / lowHz); };
+        g.fillAll (Colours::well);
+        for (const float hz : { 100.0f, 300.0f, 1000.0f, 3000.0f })
+        {
+            g.setColour (Colours::grid);
+            g.fillRect (xOf (hz) - 0.5f, 0.0f, 1.0f, all.getHeight() - 20.0f);
+            print (g, hz < 1000.0f ? juce::String ((int) hz) : juce::String ((int) (hz / 1000.0f)) + " k", xOf (hz), all.getHeight() - 5.0f, letters (Size::small), Colours::soft, Align::centre);
+        }
+        juce::Path curve;
+        const int steps = (int) plot.getWidth() / 2;
+        for (int i = 0; i <= steps; ++i)
+        {
+            const float hz = lowHz * std::pow (highHz / lowHz, (float) i / (float) steps);
+            const float y = plot.getY() + (mostDb - juce::jlimit (-mostDb, mostDb, dsp::StringBody::responseDb (p, hz))) / (2.0f * mostDb) * plot.getHeight();
+            if (i == 0) curve.startNewSubPath (xOf (hz), y); else curve.lineTo (xOf (hz), y);
+        }
+        g.setColour (Colours::print);
+        g.strokePath (curve, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved));
+        print (g, juce::String (players) + (players == 1 ? " player" : " players"), all.getRight() - 10.0f, 19.0f, letters (Size::small), Colours::soft, Align::right);      // (where every one of these curves has come down)
     }
+
+private:
+    APVTS& state;
+    std::vector<juce::RangedAudioParameter*> watched;
+    float lastSum = -1.0f;
 };
 
-/** The vowel as the singers' throats shape it: its formants from 100 Hz to 6 kHz. */
-class InstrumentPanel::ThroatPicture : public FrequencyPicture
+/** The chant in large letters: what every note sings, and the syllable that sounds now in gold. Arrows lead to the one before
+    and after it, a click on the word opens the list. */
+class InstrumentPanel::ChantPicker : public juce::Component, public juce::SettableTooltipClient
 {
 public:
-    explicit ThroatPicture (APVTS& s) : FrequencyPicture (s, { ParamIDs::vowelA, ParamIDs::vowelB, ParamIDs::vowelMorph, ParamIDs::voiceSize, ParamIDs::voiceSingers,
-                                                               ParamIDs::voiceConsonant, ParamIDs::voiceGender, ParamIDs::voiceQuality,
-                                                               ParamIDs::voiceSection, ParamIDs::voiceStage, ParamIDs::voiceNose, ParamIDs::voiceModel })
+    explicit ChantPicker (APVTS& s) : state (s), param (*s.getParameter (ParamIDs::voiceChant)),
+        attachment (param, [this] (float v) { current = juce::jlimit (0, dsp::kNumChants, juce::roundToInt (v)); repaint(); })
     {
-        setTooltip ("The vowel as the throats of the singers shape it. The humps are its formants: Vowel A, Vowel B and Vowel morph choose them, Size moves them all");
+        attachment.sendInitialUpdate();
+        setTitle ("Chant");
+        setTooltip ("A short Latin chant in place of the vowels. Every note sings it and is over at once, however long the key is held");
     }
+
+    /** The syllable that sounds now (0 or 1), or -1. */
+    void setSung (int syllable)
+    {
+        if (syllable == sung) return;
+        sung = syllable;
+        repaint();
+    }
+
     void paint (juce::Graphics& g) override
     {
-        const auto a = (dsp::Vowel) choiceOf (state, ParamIDs::vowelA), b = (dsp::Vowel) choiceOf (state, ParamIDs::vowelB);
-        const float morph = valueOf (state, ParamIDs::vowelMorph), size = valueOf (state, ParamIDs::voiceSize);
-        const int who = choiceOf (state, ParamIDs::voiceGender);           // 1 male, 2 female; by key and mixed: in between
-        const float womanly = who == 1 ? 0.0f : who == 2 ? 1.0f : 0.5f;
-
-        const int quality = choiceOf (state, ParamIDs::voiceQuality), con = choiceOf (state, ParamIDs::voiceConsonant);
-        dsp::LayerParams choir;                                             // (which singers it is has one answer, the engine's)
-        choir.voiceSection = choiceOf (state, ParamIDs::voiceSection);     choir.voiceStage = valueOf (state, ParamIDs::voiceStage);
-        choir.voiceNose    = valueOf (state, ParamIDs::voiceNose);         choir.voiceModel = choiceOf (state, ParamIDs::voiceModel);
-        const int behind  = juce::jmin (choir.voiceSection, quality <= 0 ? dsp::ChoirNote::kMaxBehind / 2 : dsp::ChoirNote::kMaxBehind);
-        const int singers = juce::jmin (choiceOf (state, ParamIDs::voiceSingers), quality <= 0 ? 3 : quality == 1 ? 4 : 6) + behind;   // what the quality lets through
-        juce::String sung = con > 0 ? juce::String (dsp::kConsonantNames[juce::jlimit (0, dsp::kNumConsonants - 1, con)]) + " " : juce::String();
-        sung << dsp::kVowelNames[juce::jlimit (0, dsp::kNumVowels - 1, (int) a)];
-        if (a != b) sung << " to " << dsp::kVowelNames[juce::jlimit (0, dsp::kNumVowels - 1, (int) b)];
-        paintCurve (g, 100.0f, 6000.0f, 24.0f, -48.0f, { 200.0f, 500.0f, 1000.0f, 2000.0f, 4000.0f }, sung + ", " + juce::String (singers) + (singers == 1 ? " singer" : " singers"), [&] (float hz)
+        print (g, "Chant", 0.0f, 13.0f, letters (Size::small), Colours::soft);
+        const auto r = field();
+        g.setColour (Colours::well);
+        g.fillRect (r);
+        if (isMouseOver() && getMouseXYRelative().y >= r.getY())           // the part a click would use
         {
-            if (choir.singsAsChoir()) return dsp::ChoirNote::throatDb (a, b, morph, 0.5f + 2.0f * womanly + 0.7f * size, std::exp2 (size * 0.2f), choir.voiceNose, hz);
-            return dsp::throatResponseDb (a, b, morph, womanly + 0.5f * size, std::exp2 (size * 0.2f + (womanly - 0.5f) * 0.16f), hz);
-        });
+            const int x = getMouseXYRelative().x;
+            g.setColour (Colours::raised);
+            g.fillRect (x < arrow ? r.withWidth (arrow) : x >= r.getRight() - arrow ? r.withLeft (r.getRight() - arrow) : r.reduced (arrow, 0));
+        }
+        const auto middle = r.toFloat().getCentre();
+        chevron (g, { (float) arrow * 0.5f, middle.y }, 6.0f, Towards::left, Colours::print, 2.0f);
+        chevron (g, { (float) r.getRight() - (float) arrow * 0.5f, middle.y }, 6.0f, Towards::right, Colours::print, 2.0f);
+        if (current == 0)
+        {
+            print (g, "No chant", middle.x, middle.y + 7.7f, letters (Size::title), Colours::soft, Align::centre);
+            return;
+        }
+        const auto& chant = dsp::kChants[current - 1];
+        const juce::String name (chant.name), first = chant.split > 0 ? name.substring (0, chant.split) : name, second = name.substring (first.length());
+        const auto font = letters (Size::name, Weight::semibold);
+        const float x = middle.x - 0.5f * (widthOf (first, font) + widthOf (second, font));
+        print (g, first, x, middle.y + 14.0f, font, sung == 0 ? Colours::gold : Colours::print);
+        print (g, second, x + widthOf (first, font), middle.y + 14.0f, font, sung == 1 ? Colours::gold : Colours::print);
     }
+
+    void mouseEnter (const juce::MouseEvent&) override  { repaint(); }
+    void mouseMove (const juce::MouseEvent&) override   { repaint(); }
+    void mouseExit (const juce::MouseEvent&) override   { repaint(); }
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        if (e.mods.isPopupMenu())                  showParameterMenu (*this, param);
+        else if (e.y < field().getY())             return;
+        else if (e.x < arrow)                      step (-1);
+        else if (e.x >= getWidth() - arrow)        step (1);
+        else                                       showMenu();
+    }
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) override
+    {
+        if (std::abs (wheel.deltaY) > 0.0f) step (wheel.deltaY > 0.0f ? -1 : 1);
+    }
+
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+    {
+        struct Value : public juce::AccessibilityTextValueInterface
+        {
+            explicit Value (ChantPicker& p) : picker (p) {}
+            bool isReadOnly() const override                             { return true; }
+            juce::String getCurrentValueAsString() const override        { return picker.param.getCurrentValueAsText(); }
+            void setValueAsString (const juce::String&) override         {}
+            ChantPicker& picker;
+        };
+        return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::comboBox,
+            juce::AccessibilityActions().addAction (juce::AccessibilityActionType::press,    [this] { showMenu(); })
+                                        .addAction (juce::AccessibilityActionType::showMenu, [this] { showMenu(); }),
+            juce::AccessibilityHandler::Interfaces { std::make_unique<Value> (*this) });
+    }
+
+private:
+    static constexpr int arrow = 28;
+    juce::Rectangle<int> field() const                  { return getLocalBounds().withTrimmedTop (Grid::named - Grid::field); }
+    void step (int delta)                               { setParameterValue (state, ParamIDs::voiceChant, (float) ((current + delta + dsp::kNumChants + 1) % (dsp::kNumChants + 1))); }
+
+    /** The list, kind by kind. At the right of each chant stands the Latin word it is taken from. */
+    void showMenu()
+    {
+        juce::PopupMenu menu;
+        menu.addItem (1, "No chant", true, current == 0);
+        menu.addSeparator();
+        constexpr int kinds = (int) (sizeof (dsp::kChantKinds) / sizeof (dsp::kChantKinds[0]));
+        for (int k = 0; k < kinds; ++k)
+        {
+            juce::PopupMenu list;
+            const int from = dsp::kChantKinds[k].from, to = k + 1 < kinds ? dsp::kChantKinds[k + 1].from : dsp::kNumChants;
+            for (int i = from; i < to; ++i)
+            {
+                juce::PopupMenu::Item item (dsp::kChants[i].name);
+                item.setID (i + 2).setTicked (i + 1 == current);
+                item.shortcutKeyDescription = dsp::kChants[i].word;
+                list.addItem (std::move (item));
+            }
+            menu.addSubMenu (dsp::kChantKinds[k].name, list, true, nullptr, current > from && current <= to);
+        }
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withTargetScreenArea (localAreaToGlobal (field())),
+                            [safe = juce::Component::SafePointer<ChantPicker> (this)] (int id) { if (safe != nullptr && id > 0) setParameterValue (safe->state, ParamIDs::voiceChant, (float) (id - 1)); });
+    }
+
+    APVTS& state;
+    juce::RangedAudioParameter& param;
+    juce::ParameterAttachment attachment;
+    int current = 0, sung = -1;
 };
 
 //==============================================================================
-InstrumentPanel::InstrumentPanel (JousimiesProcessor& p) : state (p.getState())
+InstrumentPanel::InstrumentPanel (JousimiesProcessor& p) : processor (p), state (p.getState())
 {
     using namespace ParamIDs;
     const std::pair<const char*, const char*> words[] = {
@@ -200,11 +264,17 @@ InstrumentPanel::InstrumentPanel (JousimiesProcessor& p) : state (p.getState())
 
     // ---- Voices ----------------------------------------------------------------------------
     auto& singers = add<Page> (kWindow);
-    singers.choice (state,  40, 136, 96, voiceConsonant, "Starts with", "A consonant at the start of every note: D and a short O make \"Doh\", H and E to I \"Hey\"");
-    singers.fine (state,  { 144, 136, 88, Grid::named }, voiceConStrength, "Strength", "How hard that consonant is spoken");
+    startsWith[0] = &singers.choice (state,  40, 136, 96, voiceConsonant, "Starts with", "A consonant at the start of every note: D and a short O make \"Doh\", H and E to I \"Hey\". A chant has its own");
+    startsWith[1] = &singers.fine (state,  { 144, 136, 88, Grid::named }, voiceConStrength, "Strength", "How hard that consonant is spoken");
     singers.choice (state, 240, 136, 96, voiceGender, "Voices", "Who sings: men, women, both on every note, or men at the bottom of the keyboard and women higher up");
     singers.choice (state, 344, 136, 96, voiceQuality, "Quality", "How much of the computer the singers may use: up to three on a note, up to four, or up to six with denser air");
-    throats = &singers.add<ThroatPicture> ({ 40, 192, 400, 72 }, state);
+    chant = &singers.add<ChantPicker> ({ 40, 192, 192, 74 }, state);
+    chantPace   = &singers.choice (state, 240, 192, 96, voiceChantPace, "Pace", "When the second syllable comes: as fast as the word is spoken, or on the beat, in time with the song");
+    chantLength = &singers.fine (state, { 344, 192, 96, Grid::named }, voiceChantLength, "Length", "How long a syllable lasts. At the top the last one lasts as long as the key");
+    auto& keys = singers.add<Page> (kWindow);
+    keys.word (240, 257, "Each key");
+    keys.choice (state, 304, 240, 136, voiceChantKeys, {}, "What a key sings: the whole chant, or one syllable, and the next key the next one. After a second of rest the chant starts again");
+    chantKeys = &keys;
     singers.knob (state,  80, 304, voiceSingers, "Singers", "How many sing a note, from one to six. Each has a tuning, a vibrato and a timing of their own");
     singers.knob (state, 160, 304, voiceEffort,  "Effort",  "How hard they sing: from a breathy whisper to a bright shout. Playing harder adds to it");
     singers.knob (state, 240, 304, voiceBreath,  "Breath",  "The air in the voices, a little more of it at the start of every note");
@@ -291,8 +361,21 @@ void InstrumentPanel::tick()
     sides[strings]->setDimmed (! machineHeard);
     sides[voices]->setDimmed (choir == 0);
     body->tick();
-    throats->tick();
+    showChant (choir == 1);
     acousticView->tick();
+}
+
+/** The syllable that sounds, and which of the settings beside the chant are heard. */
+void InstrumentPanel::showChant (bool singersPlay)
+{
+    chant->setSung (processor.getNumActiveVoices() > 0 ? processor.getEngine().getSyllableNow() : -1);
+    const int  which   = choiceOf (state, ParamIDs::voiceChant);
+    const bool chants  = singersPlay && which > 0, takesTurns = choiceOf (state, ParamIDs::bowOn) == 1;      // (the notes of a phrase sing one syllable each)
+    const bool two     = chants && dsp::kChants[juce::jlimit (1, dsp::kNumChants, which) - 1].split > 0;
+    grey (*chantLength, ! chants);
+    grey (*chantKeys,   ! two || takesTurns);
+    grey (*chantPace,   ! two || takesTurns || choiceOf (state, ParamIDs::voiceChantKeys) == 1);
+    for (auto* c : startsWith) grey (*c, chants || ! singersPlay);
 }
 
 } // namespace jousimies

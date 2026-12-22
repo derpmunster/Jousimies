@@ -421,6 +421,18 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     static const char* const models[] = { "0.6", "0.7" };
     addChoice (voiceModel, "Voices Model", models, 2, 0);
 
+    // ==== Added in 0.8.0: the short Latin chants of that choir (at None every older sound is as it was) ====
+    static const std::array<const char*, (size_t) dsp::kNumChants + 1> chants = []
+    {
+        std::array<const char*, (size_t) dsp::kNumChants + 1> names { "None" };
+        for (int i = 0; i < dsp::kNumChants; ++i) names[(size_t) i + 1] = dsp::kChants[i].name;
+        return names;
+    }();
+    addChoice (voiceChant,     "Voices Chant",      chants.data(), dsp::kNumChants + 1, 0);
+    addChoice (voiceChantPace, "Voices Chant Pace", dsp::kChantPaceNames, dsp::kNumChantPaces, 0);
+    addFloat (voiceChantLength, "Voices Chant Length", Range (0.0f, 1.0f), 0.35f, named ({ { 0.15f, "Clipped" }, { 0.5f, "Short" }, { 0.75f, "Full" }, { 0.994f, "Long" }, { 1.0f, "With the key" } }));
+    addChoice (voiceChantKeys, "Voices Each Key",   dsp::kChantKeyNames, 2, 0);
+
     return { p.begin(), p.end() };
 }
 
@@ -467,6 +479,8 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
     voiceSection = get (s, ParamIDs::voiceSection);     voiceStage = get (s, ParamIDs::voiceStage);
     voiceNose = get (s, ParamIDs::voiceNose);           voiceModel = get (s, ParamIDs::voiceModel);
+    voiceChant = get (s, ParamIDs::voiceChant);         voiceChantPace = get (s, ParamIDs::voiceChantPace);
+    voiceChantLength = get (s, ParamIDs::voiceChantLength);   voiceChantKeys = get (s, ParamIDs::voiceChantKeys);
     for (int e = 0; e < 3; ++e)
         for (int g = 0; g < 3; ++g)
             envCurve[(size_t) e][(size_t) g] = get (s, ParamIDs::envCurve (e, g));
@@ -632,6 +646,10 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.voiceStage      = voiceStage->load();
     L.voiceNose       = voiceNose->load();
     L.voiceModel      = juce::jlimit (0, 1, choice (voiceModel));
+    L.voiceChant      = juce::jlimit (0, dsp::kNumChants, choice (voiceChant));
+    L.voiceChantPace  = juce::jlimit (0, dsp::kNumChantPaces - 1, choice (voiceChantPace));
+    L.voiceChantLength = voiceChantLength->load();
+    L.voiceChantKeys  = juce::jlimit (0, 1, choice (voiceChantKeys));
     L.xyX             = xyX->load();
     L.xyY             = xyY->load();
     e.choirVibratoCents = choirVibrato->load();
