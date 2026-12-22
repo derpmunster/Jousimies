@@ -134,7 +134,8 @@ private:
         area = area.withTrimmedTop (15.0f).withTrimmedBottom (1.0f);
         const bool sounds = on && playersNow > 0;
         const float string = area.getCentreX(), length = area.getWidth() * 0.5f - 1.0f, gap = area.getHeight() / (float) players;
-        const bool plucked = dsp::isPlucked (choiceOf (state, ParamIDs::acArticulation));
+        const int  how     = choiceOf (state, ParamIDs::acArticulation);
+        const bool plucked = dsp::isPlucked (how) && how != (int) dsp::AcousticArticulation::colLegno;      // (the wood of a bow is still a bow)
         g.setColour (Colours::dimText.withAlpha (0.55f));
         g.drawLine (string, area.getY(), string, area.getBottom(), 1.2f);
         for (int i = 0; i < players; ++i)
@@ -172,9 +173,18 @@ AcousticView::AcousticView (JousimiesProcessor& p) : state (p.getState())
     addAndMakeVisible (engineButton);
 
     articulation = std::make_unique<ChoiceBox> (state, ParamIDs::acArticulation, "Articulation");
-    articulation->setTooltip ("How the players play a note. Sustain and Marcato last as long as the key. Staccato, Spiccato and the plucked notes have a length of their own, however long the key is down; "
-                              "there Bow is the force of the hand, and Position where it plucks the string");
+    articulation->setTooltip ("How the players play a note. Sustain, Marcato, Tremolo and Harmonics last as long as the key. Staccato, Spiccato, the plucked notes and Col legno (the wood of the bow) "
+                              "have a length of their own, however long the key is down; there Bow is the force of the hand, and Position where it meets the string");
     addAndMakeVisible (*articulation);
+
+    frill = std::make_unique<ChoiceBox> (state, ParamIDs::acFrill, "Frill");
+    frill->setTooltip ("What decorates every note: a scoop or a slide into it, a grace note, a trill, a swell, a fortepiano, or a fall when the key is let go. Each player does it a little differently. "
+                       "Short strokes and plucks leave out what they are too short for");
+    addAndMakeVisible (*frill);
+
+    frillAmount = std::make_unique<NumberField> (state, ParamIDs::acFrillAmount, "Amount");
+    frillAmount->setTooltip ("How far the frill goes: how deep the scoop, how wide the slide or the fall, how fast the trill, how long the grace note or the swell (drag, or double-click to type)");
+    addAndMakeVisible (*frillAmount);
 
     picture = std::make_unique<Picture> (p);
     addAndMakeVisible (*picture);
@@ -257,8 +267,12 @@ void AcousticView::resized()
     auto r = getLocalBounds();
     {
         auto row = r.removeFromTop (38);
-        engineButton.setBounds (row.removeFromLeft (118).withSizeKeepingCentre (118, 26));
-        articulation->setBounds (row.withTrimmedLeft (8).removeFromLeft (140));
+        engineButton.setBounds (row.removeFromLeft (100).withSizeKeepingCentre (100, 26));
+        row.removeFromLeft (8);
+        frillAmount->setBounds (row.removeFromRight (54));
+        row.removeFromRight (4);
+        articulation->setBounds (row.removeFromLeft (row.getWidth() / 2 - 2));
+        frill->setBounds (row.withTrimmedLeft (4));
         r.removeFromTop (4);
     }
     constexpr int rowH = 94;

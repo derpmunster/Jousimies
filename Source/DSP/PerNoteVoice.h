@@ -340,11 +340,18 @@ public:
             // else sounds with the note ends with it.
             const float rings = players.ringTime();
             a.ampRelease = rings <= 1.0f ? a.ampRelease * rings : std::max (a.ampRelease, std::min (a.ampRelease * rings, 4.0f));
+            a.ampRelease = std::max (a.ampRelease, players.fallTime());      // (a note that falls off takes the time it takes)
             const bool machinePlays = classicGain > 1.0e-4f || (choirL != nullptr && ! sung);
             if (machinePlays && engine.isActive())
             {
+                // (the string machine under the players goes along with their ornament)
+                const auto frilled = players.ornamentNow();
+                VoiceModulation under = m;
+                under.pitchNote += frilled.semis;
+                under.gainL *= frilled.level;
+                under.gainR *= frilled.level;
                 float sl[kControlBlock] = {}, sr2[kControlBlock] = {};
-                engine.render (a, m, sl, sr2, sung ? nullptr : choirL, sung ? nullptr : choirR, n);
+                engine.render (a, under, sl, sr2, sung ? nullptr : choirL, sung ? nullptr : choirR, n);
                 for (int i = 0; i < n; ++i) { outL[i] += sl[i] * classicGain; outR[i] += sr2[i] * classicGain; }
             }
             else engine.idle (a, n);
@@ -364,16 +371,17 @@ public:
             own.position = clampf (own.position + bowPlaceSmoother.process (placeBy), 0.0f, 1.0f);
 
             // How the note is played is settled when it starts. A note that starts itself (a short
-            // stroke, a marcato, a pluck) has a volume envelope of its own, the same one without its
+            // stroke, a marcato, a fortepiano, a pluck) has a volume envelope of its own, the same one without its
             // attack: the bow or the finger is the attack. Decay, sustain and release shape it as they
             // shape the string machine beneath it, but for a short stroke, which is finished once it
             // has begun: letting go of the key does not cut it. The players may so be heard after the
             // string voice has ended, or be done while the key is still down.
             const bool isNew = ! settled;
-            if (isNew) { articulation = ap->articulation; settled = true; }
+            if (isNew) { articulation = ap->articulation; frill = frillFor (articulation, ap->frill); settled = true; }
             own.articulation = articulation;
+            own.frill        = frill;
             float level = engine.getLevel();
-            const bool byItself = startsItself (articulation);
+            const bool byItself = startsItself (articulation, frill);
             if (byItself)
             {
                 playersEnv.setParameters (a.ampAttack, a.ampDecay, a.ampSustain, a.ampRelease, a.ampCurveA, a.ampCurveD, a.ampCurveR);
@@ -386,7 +394,7 @@ public:
                             m.gainL * acousticGain, m.gainR * acousticGain, *ab, n);
             playersOut = byItself && playersEnv.isActive() && ! players.isOver();
             // (nothing else plays in this note, and the players are done: it is over, key or no key)
-            if (byItself && ! playersOut && ! machinePlays && ! sung) engine.hardReset();
+            if ((byItself ? ! playersOut : players.isOver()) && ! machinePlays && ! sung) engine.hardReset();
             return;
         }
 
@@ -413,7 +421,7 @@ private:
     VoicesNote singers;
     AcousticNote players;
     AdsrEnvelope playersEnv;           // the volume of a note that starts itself (see render)
-    int   articulation = 0;            // AcousticArticulation of this note
+    int   articulation = 0, frill = 0; // AcousticArticulation and AcousticFrill of this note
     bool  settled = true;              // false until the first block of a note has settled how it is played
     bool  playersOut = false;          // such a note is still sounding, whatever the string voice does
     float releaseScale = 1.0f;

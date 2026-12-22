@@ -4,8 +4,9 @@
 
     The ACOUSTIC side of the Instrument panel: the switch of the Acoustic engine
     (players on wooden instruments, in place of the string machine), how they play
-    a note (Articulation), a picture of the instrument that plays with its players'
-    bows, and the engine's controls on two pages:
+    a note (Articulation) and what decorates it (Frill and its Amount), a picture of
+    the instrument that plays with its players' bows, and the engine's controls on
+    two pages:
 
       PLAYING      what the hands do: players, bow, position, vibrato,
                    movement, texture, rosin, human
@@ -40,7 +41,8 @@ private:
 
     APVTS& state;
     juce::TextButton engineButton;      // plays the Acoustic engine in place of the string machine
-    std::unique_ptr<ChoiceBox> articulation;
+    std::unique_ptr<ChoiceBox> articulation, frill;
+    std::unique_ptr<NumberField> frillAmount;
     std::unique_ptr<Picture> picture;
     std::array<juce::TextButton, 2> pages;
     std::vector<std::unique_ptr<Knob>> playing, instrument;

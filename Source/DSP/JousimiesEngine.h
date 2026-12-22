@@ -538,6 +538,8 @@ public:
             acp.spread      = expr.voiceSpread;
             const float acousticMute = sAcMute.next();
             acp.articulation = L.acArticulation;  acp.mute = acousticMute;          acp.bowing = &acousticBowing;
+            acp.frill        = L.acFrill;         acp.frillAmount = L.acFrillAmount;
+            if (acoustic > 0.0f) acp.crowded = getNumActiveVoices() > kCrowd;
             acousticBowing.advance (dt);
             const float classicGain  = 1.0f - acoustic * (1.0f - clampf (sAcMachine.next(), 0.0f, 1.0f));
             const bool  bowed        = acoustic > 0.0f;
@@ -829,6 +831,7 @@ private:
     }
 
     static constexpr float kVoiceMixGain = 0.3f;
+    static constexpr int   kCrowd        = 12;     // with more notes than this, the Acoustic engine's faded ones make do with two players
     static constexpr float kGranularGain = 1.6f;   // grains lose level to windowing and the 4 kHz LP
 
     float sr = 48000.0f;
