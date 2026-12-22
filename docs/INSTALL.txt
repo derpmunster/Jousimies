@@ -31,7 +31,7 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
       vibrato, like aftertouch.
     - Note pan, velocity and release velocity work per note. A slower
       release velocity gives a longer release.
-  Bowshots: the "TO PIANO ROLL" button puts the phrase into this channel's
+  Bowshots: the button "To piano roll" puts the phrase into this channel's
   piano roll, at the start of the pattern.
   Right-click any knob, box or switch for FL Studio's own menu: Edit events,
   Create automation clip, Link to controller and so on.
@@ -59,42 +59,62 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
 
 PRESETS, PACKS AND YOUR OWN SOUNDS
 ----------------------------------
-  The PRESETS page lists the 1,080 factory presets by category, genre and
-  character. Click one to load it; the star marks a favourite; < and > in
-  the header walk the list as it is filtered.
+  The Presets page lists the 1,080 factory presets by category, genre and
+  character. Click one to load it; the star marks a favourite; the arrows
+  beside the name of the preset walk the list as it is filtered.
 
   Your own files live in  Documents\Jousimies :
-      Presets\        your presets, one .preset file each (SAVE)
-      Packs\          expansion packs, one .jbank file each (ADD A PACK...)
+      Presets\        your presets, one .preset file each (Save)
+      Packs\          expansion packs, one .jbank file each (Add a pack)
       Favourites.txt  your stars
   When you save, pick a category, genre and character from the menus or type
   new ones of your own: they appear in the lists at once.
-  SAVE TO FILE... and LOAD FILE... write and read a preset anywhere.
-  MY PRESETS AS A PACK... writes all your presets into one .jbank file that
-  someone else can add with ADD A PACK...
+  Save to a file and Load a file write and read a preset anywhere.
+  My presets as a pack writes all your presets into one .jbank file that
+  someone else can add with Add a pack.
   Nothing is ever sent anywhere: these are plain files on your disk.
 
 
 WHAT IS NEW IN 0.5.0
 --------------------
+  A new look
+    - The whole window is drawn anew, like a printed front panel: flat navy,
+      white print, whole words, one typeface. Gold means on, or sounding
+      now. Red means careful. What is not heard at the moment is grey.
+    - The preset stands in the largest letters at the top, beside the pages
+      and the level that leaves the synth. "Too loud" there means that the
+      limiter is holding the sound back.
+    - Drag any value up or down (with Shift eight times finer), turn the
+      mouse wheel, double-click for the default, click a number to type
+      one. While you hold a control its value stands large over it.
+    - The gold arc round a knob shows where modulation has it now.
+    - FX page: the way of the sound along the top (a click switches an effect
+      on or off, dragging one changes the order), the numbers of the EQ
+      point you have chosen, and the compressor as one table with the level
+      of each band.
+    - A click on the name Jousimies shows the version, how the controls
+      work, and whose work is in it.
+    - No control and no sound has gone, and projects and automation stay as
+      they are.
+
   Acoustic: bowed and plucked strings
     - A second engine for the strings: one to six players on every note,
       each with a bow of their own, on violins, violas, cellos and basses
       with wooden bodies. It is all synthesis, like the rest.
-    - The Instrument panel on the SYNTH page has three sides now: STRINGS,
-      ACOUSTIC and VOICES. ENGINE: ON on the Acoustic side puts the
-      players in place of the string machine. Machine lets it play on
-      under them.
+    - At the top left of the Synth page stand three instruments now:
+      Strings, Acoustic and Voices, each with a lamp. The lamp of Acoustic
+      puts the players in place of the string machine. Machine lets it play
+      on under them.
     - Articulation: held notes, staccato, spiccato, marcato, pizzicato,
       snap pizzicato, tremolo, harmonics, col legno.
     - Frill and its Amount: scoop, slide up, fall, grace notes, trills,
       swell, fortepiano.
-    - PLAYING: Players, Bow (airy to hard), Position (fingerboard to
+    - Playing: Players, Bow (airy to hard), Position (fingerboard to
       bridge), Vibrato, Movement (how much of the bow's travel you hear),
       Texture and Rosin (the hiss of the bow), Human (all as one, or a
       loose crowd). For short strokes also Length (how long they ring) and
       Knock (how much of the wooden box you hear).
-    - INSTRUMENT: which instruments (by key: basses at the bottom, violins
+    - Instrument: which instruments (by key: basses at the bottom, violins
       at the top), Strings (even, gut, synthetic, steel), three violins,
       Size, Mute, Machine, Solo (the habits of a soloist), Quality.
     - Velocity and Mod Y press the bow, Mod X moves it to the bridge, and a
@@ -109,17 +129,16 @@ WHAT IS NEW IN 0.5.0
     - A second choir engine that sings: one to six singers on every note,
       each with their own tuning, vibrato, timing and throat. It is all
       synthesis, like the rest.
-    - ENGINE: ON on the Voices side of the Instrument panel puts the
-      singers in place of the classic choir; the XY pad then blends
-      strings (bottom) and voices (top).
+    - The lamp of Voices puts the singers in place of the classic choir;
+      the pad then blends strings (bottom) and voices (top).
     - Controls: Singers, Effort (whisper to shout), Breath, Human (how
-      loose the group is), Vib Vary, Size (giants to children), Mouth,
+      loose the group is), Variety, Size (giants to children), Mouth,
       Voices (men, women, mixed, by key), Starts with (a consonant, for
       "Doh", "Hey", "La") and its Strength, Quality (Eco, Normal, High).
     - All 140 presets of the Choirs category are sung by the new engine:
       choirs, treble and men's choirs, whispers, syllables, sung stabs
       and ensembles of strings with voices. The classic choir is still in
-      the synth (ENGINE: OFF) and in presets of other categories.
+      the synth (lamp off) and in presets of other categories.
 
   Projects made with 0.4 open as before: both engines are off until you
   turn them on or load a preset that uses them.

@@ -150,6 +150,15 @@ struct PlayersView
     std::array<std::atomic<float>, (size_t) AcousticNote::kMaxPlayers> bow {};   // where each bow stands: 0 at the frog .. 1 at the tip
 };
 
+/** What modulation adds to the knobs at this moment, for the arcs in the window (written by the audio thread). */
+struct ModView
+{
+    /** One for every ModDest, in the units of modDestScale: those of a note are the newest note's. For the cutoff it
+        is the whole way from the knob, with the filter envelope, key follow, velocity, pressure and slide. */
+    std::array<std::atomic<float>, (size_t) kNumModDests> added {};
+    std::atomic<float> limiter { 1.0f };      // how far the limiter holds the output back: 1 is not at all
+};
+
 /** How often any engine in this process had to start itself clean (see JousimiesEngine::recover).
     0 in a healthy run: the tests read it after long runs. */
 inline std::atomic<int>& engineRecoveryTotal() noexcept { static std::atomic<int> total { 0 }; return total; }
@@ -405,6 +414,7 @@ public:
         std::fill (right, right + numSamples, 0.0f);
 
         const auto& L = targets.layers;
+        ModDestValues addedToAll {};
 
         for (int pos = 0; pos < numSamples; pos += kControlBlock)
         {
@@ -481,6 +491,8 @@ public:
                     globalMod[(size_t) slot.dest] += src * slot.amount * modDestScale (slot.dest);
                 }
             }
+
+            addedToAll = globalMod;
 
             // ---- Layer levels from the XY pad -------------------------------------
             const float x = clampf (L.xyX + globalMod[(size_t) ModDest::xyX], 0.0f, 1.0f);
@@ -742,6 +754,17 @@ public:
             for (int i = 0; i < AcousticNote::kMaxPlayers; ++i)
                 playersView.bow[(size_t) i].store (desk->bowPlace (i), std::memory_order_relaxed);
         }
+
+        // What modulation adds to the knobs, for the arcs around them.
+        ModDestValues added = addedToAll;
+        if (sounding)
+        {
+            const auto& own = newestVoice->getAddedModulation();
+            for (size_t d = 0; d < added.size(); ++d) added[d] += own[d];      // (a destination is either a note's or everyone's)
+            added[(size_t) ModDest::cutoff] = newestVoice->getCutoffOctaves (targets.engineA);
+        }
+        for (size_t d = 0; d < added.size(); ++d) modView.added[d].store (added[d], std::memory_order_relaxed);
+        modView.limiter.store (limiter.getGain(), std::memory_order_relaxed);
     }
 
     /** 0 amp, 1 filter, 2 mod envelope of the newest note (any thread may read it). */
@@ -749,6 +772,9 @@ public:
 
     /** The newest note's players and their bows (any thread may read it). */
     const PlayersView& getPlayersView() const noexcept { return playersView; }
+
+    /** What modulation adds to the knobs now (any thread may read it). */
+    const ModView& getModView() const noexcept { return modView; }
 
     /** How often the safety net had to start the engine clean (0 in a healthy run; tests check it). */
     int getRecoveryCount() const noexcept { return recoveries; }
@@ -877,6 +903,7 @@ private:
     StringBody stringBody;
     std::array<EnvelopeView, 3> envelopeViews;
     PlayersView playersView;
+    ModView modView;
     float choirTone[2] = { 0.0f, 0.0f };
     TapeSaturation saturation;
     SoftLimiter limiter;

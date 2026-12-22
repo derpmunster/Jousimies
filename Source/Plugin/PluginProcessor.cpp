@@ -107,12 +107,15 @@ void JousimiesProcessor::finishBlock (const float* left, const float* right, int
 
     // Feed the EQ's live spectrum (mono sum of the output).
     int w = scopeWrite.load (std::memory_order_relaxed);
+    float peak = 0.0f;
     for (int i = 0; i < numSamples; ++i)
     {
         scope[(size_t) w] = right != nullptr ? 0.5f * (left[i] + right[i]) : left[i];
         w = (w + 1) % kScopeSize;
+        peak = juce::jmax (peak, std::abs (left[i]), right != nullptr ? std::abs (right[i]) : 0.0f);
     }
     scopeWrite.store (w, std::memory_order_release);
+    if (peak > outputPeak.load()) outputPeak.store (peak);
 }
 
 void JousimiesProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)

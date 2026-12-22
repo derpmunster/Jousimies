@@ -54,16 +54,16 @@ FL STUDIO ON A MAC
 ------------------
 Use the VST3 (or the Audio Unit). The native FL Studio version of Jousimies, the one that gets
 FL Studio's slide notes and per-note pitch, pan, Mod X and Mod Y, exists for Windows only so far.
-In the VST3, per-note expression works with MPE (the MPE switch at the top of the window).
+In the VST3, per-note expression works with MPE (the lamp under Touch on the Synth page).
 
 
 YOUR PRESETS AND PACKS
 ----------------------
   ~/Documents/Jousimies/Presets     the presets you save
   ~/Documents/Jousimies/Packs       expansion packs (*.jbank): drop a pack here, or use
-                                    "ADD A PACK" on the PRESETS page
+                                    "Add a pack" on the Presets page
 
-The 1,080 factory presets are inside the plugin. Everything else is on the PRESETS page.
+The 1,080 factory presets are inside the plugin. Everything else is on the Presets page.
 
 
 REMOVING

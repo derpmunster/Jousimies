@@ -1,8 +1,8 @@
 # The Acoustic engine (0.5.0)
 
 A second engine for the strings: bowed and plucked players on wooden instruments. It takes the
-place of the string machine when a preset asks for it (`stringEngine` 1, ENGINE: ON on the
-ACOUSTIC tab), the way the Voices engine takes the place of the classic choir. The string machine
+place of the string machine when a preset asks for it (`stringEngine` 1, the lamp of Acoustic on
+the Synth page), the way the Voices engine takes the place of the classic choir. The string machine
 is untouched: with Acoustic off, all 900 older presets render as before, sample for sample.
 
 The owner's wish: not a one-to-one copy of real strings, but a wide range of string sounds that
@@ -139,14 +139,14 @@ ring after the key; notes that start themselves (short strokes, marcato, plucks,
 no Attack. Cutoff, the FILTER envelope and everything routed to the cutoff say how bright the bow
 may get. Velocity and pressure (Mod Y) press the bow, slide (Mod X) moves it toward the bridge,
 Spread seats the players. The mod matrix has two new destinations, Bow Pressure and Bow Position,
-and both work note by note. The oscillators, Reso, Drift, the ensemble and the STRINGS tab shape the
+and both work note by note. The oscillators, Reso, Drift, the ensemble and the controls under Strings shape the
 string machine only, so with Acoustic on they are heard through Machine. The grains, the gate and
 the effects take the players as they take the string machine, and the choir or the singers sound
 beside them.
 
-The ACOUSTIC tab (`Source/Plugin/AcousticView`) has these on two pages, PLAYING and INSTRUMENT,
-under a picture of the instrument's box and of the players' bows as they move. Length and Knock are
-on PLAYING while a stroke is chosen that has them.
+Behind the word Acoustic (`Source/Plugin/AcousticView`) these stand in two halves, each under a
+picture that opens it: Playing, with the players' bows as they move, and Instrument, with the tone of
+the wooden box. Length and Knock are grey while a held note is chosen.
 
 ## How it got its sound
 

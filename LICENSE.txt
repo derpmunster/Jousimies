@@ -36,13 +36,10 @@ Third-party components
     player (Source/DSP/Bowshots.h, Source/DSP/BowshotsMidi.h) and parts of the
     FL Studio wrapper (Source/FL/Jousimies_FL.cpp, Tests/FLHostTest.cpp)
     contain code from TapparSAW, used under the MIT license below.
-  * Fonts, embedded in the plugin unchanged under the SIL Open Font License
-    1.1: Lato, Copyright (c) 2010-2014 by tyPoland Lukasz Dziedzic
-    (team@latofonts.com) with Reserved Font Name "Lato"; and Michroma,
-    Copyright 2011 The Michroma Project Authors
-    (https://github.com/googlefonts/Michroma-font). The licence text is in
-    Resources/Fonts/OFL-Lato.txt and OFL-Michroma.txt and is reproduced at the
-    end of this file.
+  * The font Barlow Semi Condensed, embedded in the plugin unchanged under the
+    SIL Open Font License 1.1: Copyright 2017 The Barlow Project Authors
+    (https://github.com/jpt/barlow). The licence text is in
+    Resources/Fonts/OFL-Barlow.txt and is reproduced at the end of this file.
   * The colours are inspired by those of the Finnish ice hockey team Jukurit.
     No team name, logo or artwork is used; Jousimies is not affiliated with
     or endorsed by the team.
@@ -69,12 +66,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Lato and Michroma fonts - SIL Open Font License 1.1
----------------------------------------------------
-Lato: Copyright (c) 2010-2014 by tyPoland Lukasz Dziedzic (team@latofonts.com)
-with Reserved Font Name "Lato"
-Michroma: Copyright 2011 The Michroma Project Authors
-(https://github.com/googlefonts/Michroma-font)
+Barlow font - SIL Open Font License 1.1
+---------------------------------------
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

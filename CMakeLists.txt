@@ -76,12 +76,11 @@ if (JOUSIMIES_BUILD_PLUGIN)
 
     # The factory presets: one bank, written by tools/make_presets.py
     set (JOUSIMIES_PRESET_FILES "${CMAKE_CURRENT_SOURCE_DIR}/Presets/Factory.jbank")
-    # Fonts: Lato and Michroma (SIL Open Font License 1.1, Resources/Fonts/OFL-*.txt)
+    # Fonts: Barlow Semi Condensed (SIL Open Font License 1.1, Resources/Fonts/OFL-Barlow.txt)
     set (JOUSIMIES_FONT_FILES
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/Lato-Regular.ttf"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/Lato-Bold.ttf"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/Lato-Black.ttf"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/Michroma-Regular.ttf")
+        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/BarlowSemiCondensed-Regular.ttf"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/BarlowSemiCondensed-Medium.ttf"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/BarlowSemiCondensed-SemiBold.ttf")
     juce_add_binary_data (JousimiesData SOURCES ${JOUSIMIES_PRESET_FILES} ${JOUSIMIES_FONT_FILES})
 
     target_sources (Jousimies PRIVATE
@@ -89,11 +88,14 @@ if (JOUSIMIES_BUILD_PLUGIN)
         Source/Plugin/PluginEditor.cpp
         Source/Plugin/Parameters.cpp
         Source/Plugin/PresetManager.cpp
-        Source/Plugin/PresetsPage.cpp
-        Source/Plugin/FxPage.cpp
-        Source/Plugin/EnvelopeEditor.cpp
+        Source/Plugin/Widgets.cpp
+        Source/Plugin/SynthPage.cpp
+        Source/Plugin/InstrumentPanel.cpp
         Source/Plugin/AcousticView.cpp
-        Source/Plugin/BowshotsPage.cpp)
+        Source/Plugin/EnvelopeEditor.cpp
+        Source/Plugin/FxPage.cpp
+        Source/Plugin/BowshotsPage.cpp
+        Source/Plugin/PresetsPage.cpp)
 
     target_include_directories (Jousimies PRIVATE Source)
 

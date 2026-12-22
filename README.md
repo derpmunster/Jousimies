@@ -9,9 +9,10 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 Status: **version 0.5.0**. All three engines, the trance gate, the FX suite and Bowshots
 work, and two more engines can take the place of the first ones: **Acoustic** (bowed and plucked
 players on wooden instruments, for the string machine) and **Voices** (singers, for the choir).
-1,080 factory presets with a browser, 1,200 Bowshots phrases, a wide window with drawn envelopes
-and an Instrument panel. See [docs/V05_ACOUSTIC_NOTES.md](docs/V05_ACOUSTIC_NOTES.md) for the
-Acoustic engine, [docs/V04_NOTES.md](docs/V04_NOTES.md) for the Voices engine and everything else
+1,080 factory presets with a browser, 1,200 Bowshots phrases, and a wide window drawn like a printed
+front panel. See [docs/V05_ACOUSTIC_NOTES.md](docs/V05_ACOUSTIC_NOTES.md) for the
+Acoustic engine, [docs/V05_LOOK_NOTES.md](docs/V05_LOOK_NOTES.md) for the window,
+[docs/V04_NOTES.md](docs/V04_NOTES.md) for the Voices engine and everything else
 since 0.3.1, and [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
 [docs/STAGE1_NOTES.md](docs/STAGE1_NOTES.md) for the stages before it.
 
@@ -71,9 +72,13 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
   JousimiesEngine.h  voice allocation, signal chain, NoteKey API
 Source/Midi/       MidiExpressionRouter: MIDI / MPE -> per-note engine calls
 Source/FL/         native FL Studio plugin (FL SDK voices -> engine NoteKeys), hosts the JUCE processor + window
-Source/Plugin/     JUCE processor, parameters, presets, UI (look: JousimiesLookAndFeel.h)
+Source/Plugin/     JUCE processor, parameters, presets, and the window:
+  JousimiesLookAndFeel.h  the sheet of rules it is drawn by: colours, letters, distances, the drawn name
+  Widgets            the controls every page is made of
+  PluginEditor       header, About, computer keyboard; SynthPage with InstrumentPanel, AcousticView
+                     and EnvelopeEditor; FxPage; BowshotsPage; PresetsPage
 Presets/           Factory.jbank: the 1,080 factory presets (XML, real units); docs/PRESETS.md describes them
-Resources/Fonts/   Lato and Michroma (SIL OFL 1.1), embedded in the plugin
+Resources/Fonts/   Barlow Semi Condensed (SIL OFL 1.1), embedded in the plugin
 Tests/             headless render + behaviour tests (no JUCE needed)
 tools/             make_presets.py (writes the factory bank) with preset_stats.cpp (levels it),
                    make_bowshots.py (the phrase library), make_reel.py + render_reel.cpp (the demo

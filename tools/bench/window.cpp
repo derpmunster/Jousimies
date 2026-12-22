@@ -2,35 +2,54 @@
   ==============================================================================
     Jousimies - tools/bench/window.cpp
 
-    Pictures of the plugin's window without a screen to look at: the window lives
-    in memory and the engine runs beside it in real time.
+    Uses the plugin's window without anybody at the screen, and takes pictures of
+    it. The engine runs beside it in real time.
 
       python3 tools/bench/build_window.py build/window       (needs a finished build of the plugin on Linux)
-      build/window <commands ...>                            (needs an X server: Xvfb will do)
+      build/window <commands ...>                            (needs an X server: Xvfb with a screen of 2000 x 1100 will do)
 
-    Commands, one after the other:
-      set <id> <value>                  a parameter, in its own unit
+    Commands, one after the other. Places are those of the 1840 x 880 design:
       preset <name>                     a factory preset
-      click <x> <y>                     the button at this place of the 1840 x 880 design
-      on <note> <velocity>, off <note>  a key
+      set <id> <value>                  a parameter, in its own unit
+      on <note> <velocity>, off <note>  a key of the MIDI keyboard
+      size <width>                      the window, in pixels (1840 unless this is given)
+      move <x> <y>                      the mouse, buttons as they are
+      press, release                    its left button
+      click|double|right <x> <y>        moved there first
+      wheel <notches>                   up is above zero
+      shift <0|1>                       the Shift key
+      tip                               the tool tip of what the mouse is on
+      type <text>, key <name>           the computer keyboard ("return", "escape", "page up" ...)
       wait <ms>
-      shot <file.png> <scale> [x y w h] a picture of the window, or of a part of it
+      load <ms>                         what drawing costs over that time, in per cent of a core
+      shot <file.png> <scale> [x y w h] a picture of the window or of a part of it, with open menus and tool tips
   ==============================================================================
 */
 #include "Plugin/PluginProcessor.h"
 #include "Plugin/PluginEditor.h"
+#include <ctime>
+#include <dlfcn.h>
 
 using namespace juce;
 
+static double threadSeconds()
+{
+    timespec t {};
+    clock_gettime (CLOCK_THREAD_CPUTIME_ID, &t);
+    return (double) t.tv_sec + 1.0e-9 * (double) t.tv_nsec;
+}
+
 struct Runner final : Timer
 {
-    Runner (StringArray a) : args (std::move (a))
+    explicit Runner (StringArray a) : args (std::move (a))
     {
         proc.setPlayConfigDetails (0, 2, 48000.0, 480);
         proc.prepareToPlay (48000.0, 480);
         editor.reset (proc.createEditor());
-        editor->setSize (1840, 880);
+        editor->setBounds (0, 0, 1840, 880);
         editor->setVisible (true);
+        editor->addToDesktop (0);
+        Desktop::setMousePosition ({ 1990, 1090 });            // out of the way
         startTimer (10);
     }
 
@@ -38,37 +57,117 @@ struct Runner final : Timer
     {
         const double now = Time::getMillisecondCounterHiRes();
         if (last < 0) last = now;
+        const double before = threadSeconds();
         while (last < now) { render(); last += 10.0; }
-        if (waiting > 0) { waiting -= (int) (now - before); before = now; if (waiting > 0) return; }
-        before = now;
+        engineSeconds += threadSeconds() - before;
+        if (now < until) return;
+        if (loadStart >= 0.0)
+        {
+            std::printf ("drawing: %.1f %% of a core\n", 100.0 * (threadSeconds() - loadStart - engineSeconds + engineStart) / (loadMs * 0.001));
+            loadStart = -1.0;
+        }
+        if (! pending.empty()) { const auto next = pending.front(); pending.erase (pending.begin()); next(); until = now + 30.0; return; }
         if (at >= args.size()) { stopTimer(); editor.reset(); MessageManager::getInstance()->stopDispatchLoop(); return; }
-        const auto c = args[at++];
-        auto next = [this] { return args[at++]; };
+        command (args[at++], now);
+    }
+
+    void command (const String& c, double now)
+    {
+        const auto next = [this] { return args[at++]; };
+        const auto number = [&] { return next().getFloatValue(); };
         if (c == "set")
         {
-            const auto id = next(); const float v = next().getFloatValue();
+            const auto id = next(); const float v = number();
             if (auto* p = proc.getState().getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v)); else std::printf ("no parameter %s\n", id.toRawUTF8());
         }
-        else if (c == "preset") { const auto n = next(); if (! loadPreset (n)) std::printf ("no preset %s\n", n.toRawUTF8()); }
-        else if (c == "click")
+        else if (c == "preset")  { const auto n = next(); if (! loadPreset (n)) std::printf ("no preset %s\n", n.toRawUTF8()); }
+        else if (c == "size")    { const int w = next().getIntValue(); editor->setSize (w, w * 880 / 1840); }
+        else if (c == "move")    { const float x = number(), y = number(); moveTo (x, y); }
+        else if (c == "press")   button (ModifierKeys::leftButtonModifier);
+        else if (c == "release") button (0);
+        else if (c == "click" || c == "double" || c == "right")
         {
-            const int x = next().getIntValue(), y = next().getIntValue();
-            for (auto* comp = editor->getComponentAt (x, y); comp != nullptr; comp = comp->getParentComponent())
-                if (auto* b = dynamic_cast<Button*> (comp)) { b->triggerClick(); std::printf ("click: %s\n", b->getButtonText().toRawUTF8()); break; }
+            const float x = number(), y = number();
+            const int which = c == "right" ? ModifierKeys::rightButtonModifier : ModifierKeys::leftButtonModifier;
+            moveTo (x, y);
+            for (int i = 0; i < (c == "double" ? 2 : 1); ++i) { pending.push_back ([=, this] { button (which); }); pending.push_back ([=, this] { button (0); }); }
         }
-        else if (c == "on")  { const int n = next().getIntValue(); midi.addEvent (MidiMessage::noteOn (1, n, next().getFloatValue()), 0); }
-        else if (c == "off") { midi.addEvent (MidiMessage::noteOff (1, next().getIntValue()), 0); }
-        else if (c == "wait") waiting = next().getIntValue();
+        else if (c == "wheel")   { const float n = number(); if (auto* peer = peerUnderMouse()) peer->handleMouseWheel (MouseInputSource::InputSourceType::mouse, peer->globalToLocal (Desktop::getMousePosition().toFloat()), Time::currentTimeMillis(), { 0.0f, n * 0.25f, false, false, false }); }
+        else if (c == "shift")   ModifierKeys::currentModifiers = next().getIntValue() != 0 ? ModifierKeys::currentModifiers.withFlags (ModifierKeys::shiftModifier) : ModifierKeys::currentModifiers.withoutFlags (ModifierKeys::shiftModifier);
+        else if (c == "tip")     showTip();
+        else if (c == "type")    { for (auto ch : next()) editor->getPeer()->handleKeyPress (KeyPress ((int) ch, {}, ch)); }
+        else if (c == "key")     editor->getPeer()->handleKeyPress (KeyPress::createFromDescription (next()));
+        else if (c == "on")      { const int n = next().getIntValue(); midi.addEvent (MidiMessage::noteOn (1, n, number()), 0); }
+        else if (c == "off")     midi.addEvent (MidiMessage::noteOff (1, next().getIntValue()), 0);
+        else if (c == "wait")    until = now + number();
+        else if (c == "load")    { loadMs = number(); until = now + loadMs; loadStart = threadSeconds(); engineStart = engineSeconds; }
         else if (c == "shot")
         {
-            const File f (next()); const float scale = next().getFloatValue();
-            Rectangle<int> area (0, 0, 1840, 880);
-            if (at < args.size() && args[at].containsOnly ("0123456789")) { const int x = next().getIntValue(), y = next().getIntValue(), w = next().getIntValue(); area = { x, y, w, next().getIntValue() }; }
-            auto image = editor->createComponentSnapshot (area, true, scale);
-            f.deleteFile(); FileOutputStream out (f); PNGImageFormat().writeImageToStream (image, out);
-            std::printf ("%s %d x %d\n", f.getFullPathName().toRawUTF8(), image.getWidth(), image.getHeight());
+            const File f (next()); const float scale = number();
+            Rectangle<float> area (0, 0, 1840, 880);
+            if (at < args.size() && args[at].containsOnly ("0123456789")) { const float x = number(), y = number(), w = number(); area = { x, y, w, number() }; }
+            picture (f, area * ((float) editor->getWidth() / 1840.0f), scale);
         }
         else std::printf ("? %s\n", c.toRawUTF8());
+    }
+
+    // ---- The mouse: the X server moves it, the buttons are given to the window under it ------------------
+    void moveTo (float x, float y)
+    {
+        const float s = (float) editor->getWidth() / 1840.0f;
+        Desktop::setMousePosition (Point<float> (x * s, y * s).roundToInt());
+    }
+    ComponentPeer* peerUnderMouse() const
+    {
+        const auto p = Desktop::getMousePosition();
+        for (int i = Desktop::getInstance().getNumComponents(); --i >= 0;)
+            if (auto* c = Desktop::getInstance().getComponent (i))
+                if (c->isVisible() && c->getScreenBounds().contains (p)) return c->getPeer();
+        return nullptr;
+    }
+    void button (int flags)
+    {
+        if (flags != 0) heldBy = peerUnderMouse();
+        if (heldBy == nullptr || ! ComponentPeer::isValidPeer (heldBy)) return;
+        ModifierKeys::currentModifiers = ModifierKeys::currentModifiers.withoutMouseButtons().withFlags (flags);
+        heldBy->handleMouseEvent (MouseInputSource::InputSourceType::mouse, heldBy->globalToLocal (Desktop::getMousePosition().toFloat()), ModifierKeys::currentModifiers,
+                                  MouseInputSource::defaultPressure, MouseInputSource::defaultOrientation, Time::currentTimeMillis());
+    }
+
+    /** (By itself a tool tip waits for a program in the foreground, which needs a window manager.) */
+    void showTip()
+    {
+        std::function<TooltipWindow* (Component&)> find = [&] (Component& c) -> TooltipWindow*
+        {
+            if (auto* w = dynamic_cast<TooltipWindow*> (&c)) return w;
+            for (auto* child : c.getChildren()) if (auto* w = find (*child)) return w;
+            return nullptr;
+        };
+        auto* window = tips != nullptr ? tips : tips = find (*editor);
+        for (auto* c = Desktop::getInstance().getMainMouseSource().getComponentUnderMouse(); c != nullptr && window != nullptr; c = c->getParentComponent())
+            if (auto* client = dynamic_cast<TooltipClient*> (c))
+                if (client->getTooltip().isNotEmpty()) { window->displayTip (Desktop::getMousePosition(), client->getTooltip()); return; }
+        std::printf ("no tool tip\n");
+    }
+
+    // ---- Pictures ----------------------------------------------------------------------------------------
+    void picture (const File& f, Rectangle<float> area, float scale)
+    {
+        Image image (Image::RGB, roundToInt (area.getWidth() * scale), roundToInt (area.getHeight() * scale), true);
+        {
+            Graphics g (image);
+            for (int i = 0; i < Desktop::getInstance().getNumComponents(); ++i)
+            {
+                auto* c = Desktop::getInstance().getComponent (i);
+                if (c == nullptr || ! c->isVisible()) continue;
+                const auto place = c->getScreenBounds().toFloat();
+                g.drawImage (c->createComponentSnapshot (c->getLocalBounds(), true, scale * place.getWidth() / (float) c->getWidth()), (place - area.getPosition()) * scale);
+            }
+        }
+        f.deleteFile();
+        FileOutputStream out (f);
+        PNGImageFormat().writeImageToStream (image, out);
+        std::printf ("%s %d x %d\n", f.getFullPathName().toRawUTF8(), image.getWidth(), image.getHeight());
     }
 
     bool loadPreset (const String& name)
@@ -81,7 +180,12 @@ struct Runner final : Timer
 
     void render() { AudioBuffer<float> b (2, 480); b.clear(); proc.processBlock (b, midi); midi.clear(); }
 
-    StringArray args; int at = 0, waiting = 0; double last = -1, before = 0;
+    StringArray args;
+    int at = 0;
+    double last = -1.0, until = 0.0, engineSeconds = 0.0, engineStart = 0.0, loadStart = -1.0, loadMs = 0.0;
+    std::vector<std::function<void()>> pending;                // the rest of a click, one step at a time
+    ComponentPeer* heldBy = nullptr;
+    TooltipWindow* tips = nullptr;                             // (it is off the window while it shows nothing)
     MidiBuffer midi;
     jousimies::JousimiesProcessor proc;
     std::unique_ptr<AudioProcessorEditor> editor;
@@ -90,7 +194,12 @@ struct Runner final : Timer
 int main (int argc, char** argv)
 {
     ScopedJuceInitialiser_GUI gui;
-    StringArray a; for (int i = 1; i < argc; ++i) a.add (argv[i]);
+    // Without a window manager some requests of JUCE's fail; Xlib would end the program for that.
+    if (auto* xlib = dlopen ("libX11.so.6", RTLD_NOW))
+        if (auto* set = (void* (*) (void*)) dlsym (xlib, "XSetErrorHandler"))
+            set ((void*) +[] (void*, void*) { return 0; });
+    StringArray a;
+    for (int i = 1; i < argc; ++i) a.add (String::fromUTF8 (argv[i]));
     { Runner r (a); MessageManager::getInstance()->runDispatchLoop(); }
     return 0;
 }

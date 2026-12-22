@@ -112,7 +112,7 @@ is kept value for value.
 - Envelope editor (Amp / Filter / Vowel / Mod): points to drag, segments to bend, a value read-out
   while dragging, double-click to reset.
 - Strings panel with the six macros and a picture of the body's tone.
-- Lato for text and Michroma for the name and tabs (both SIL Open Font License).
+- Lato for text and Michroma for the name and tabs (both SIL Open Font License). Since 0.5.0 the whole window is drawn anew, in Barlow.
 - Values can be typed.
 - FX and BOWSHOTS pages use the extra width: the FX page was laid out again, BOWSHOTS has the phrase browser and a taller piano roll.
 

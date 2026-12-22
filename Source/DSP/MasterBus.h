@@ -123,6 +123,8 @@ public:
     }
 
     int getLatencySamples() const noexcept { return lookahead; }
+    /** How far it holds the level back now: 1 is not at all. */
+    float getGain() const noexcept { return gain; }
 
     void process (float* left, float* right, int n, float ceilingDb) noexcept
     {

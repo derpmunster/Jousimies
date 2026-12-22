@@ -309,6 +309,8 @@ public:
         m.cutoffOctaves = pressure * ep.pressureToCutoffOct
                         + (timbre - 0.5f) * 2.0f * ep.timbreToCutoffOct
                         + mod[(size_t) ModDest::cutoff];
+        added = mod;
+        addedOctaves = m.cutoffOctaves;
 
         const float velGain = dbToGain (-24.0f * p.velocitySens * (1.0f - velocity));
         const float modVol  = clampf (1.0f + mod[(size_t) ModDest::volume], 0.0f, 2.0f);
@@ -416,6 +418,15 @@ public:
     /** This voice's mod source values from its last render (for global destinations). */
     const ModSourceValues& getSourceValues() const noexcept { return sources; }
 
+    /** What the mod matrix added to this voice in its last render, and how many octaves its cutoff stands from the
+        knob (matrix, pressure, slide, envelope, key follow and velocity). For the window. */
+    const ModDestValues& getAddedModulation() const noexcept { return added; }
+    float getCutoffOctaves (const EngineAParams& p) const noexcept
+    {
+        return addedOctaves + p.keyTrack * ((float) note - 60.0f) * (1.0f / 12.0f)
+             + engine.getFilterEnvLevel() * p.filterEnvOctaves + velocity * p.velocityToCutoff * p.velocitySens;
+    }
+
 private:
     EngineAVoice engine;
     VoicesNote singers;
@@ -450,6 +461,8 @@ private:
     AdsrEnvelope modEnv;
     Random randomSeed;
     ModSourceValues sources {};
+    ModDestValues added {};            // see getAddedModulation()
+    float addedOctaves = 0.0f;
 };
 
 } // namespace jousimies::dsp

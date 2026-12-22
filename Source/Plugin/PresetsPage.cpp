@@ -8,132 +8,62 @@
 namespace jousimies
 {
 
-namespace
-{
-    void styleEditor (juce::TextEditor& e, const juce::String& hint)
-    {
-        e.setFont (Fonts::text (17.0f));
-        e.setTextToShowWhenEmpty (hint, Colours::dimText);
-        e.setColour (juce::TextEditor::backgroundColourId, Colours::background);
-        e.setColour (juce::TextEditor::outlineColourId, Colours::panelEdge);
-        e.setColour (juce::TextEditor::focusedOutlineColourId, Colours::gold);
-        e.setColour (juce::TextEditor::textColourId, Colours::text);
-    }
-
-    juce::Path starPath (juce::Rectangle<float> r)
-    {
-        juce::Path p;
-        p.addStar (r.getCentre(), 5, r.getWidth() * 0.22f, r.getWidth() * 0.5f, 0.0f);
-        return p;
-    }
-
-    juce::String tagLine (const PresetManager::Preset& p)
-    {
-        juce::StringArray parts;
-        for (auto* s : { &p.category, &p.genre, &p.character })
-            if (s->isNotEmpty()) parts.add (*s);
-        return parts.joinIntoString ("  /  ").toUpperCase();
-    }
-}
+static juce::String inQuotes (const juce::String& name) { return juce::String::charToString (0x201c) + name + juce::String::charToString (0x201d); }
 
 //==============================================================================
-// One list of tags (categories, genres ...) with the number of presets in each. The first row
-// shows all; clicking a row shows only that tag, clicking it again shows all.
-class PresetsPage::TagList : public juce::Component, private juce::ListBoxModel
+/** The categories, genres, characters or packs in use, with the number of presets in each. The first row shows all of
+    them. A click on a row shows only that one, and another click all of them again. */
+class PresetsPage::TagList : public RowList
 {
 public:
-    static constexpr int kRow = 24;
-    /** The height that shows "All" and this many tags without scrolling. */
-    static constexpr int heightFor (int numTags) { return 21 + (1 + numTags) * kRow + 2; }
-
-    explicit TagList (const juce::String& titleText) : title (titleText)
-    {
-        box.setModel (this);
-        box.setRowHeight (kRow);
-        box.setColour (juce::ListBox::backgroundColourId, Colours::background);
-        box.setColour (juce::ListBox::outlineColourId, Colours::panelEdge);
-        box.setOutlineThickness (1);
-        addAndMakeVisible (box);
-    }
+    TagList() : RowList (28, true) {}
 
     void setItems (const juce::StringArray& names, const std::vector<int>& numbers, int total)
     {
         items = names;
+        items.insert (0, "All");
         counts = numbers;
-        all = total;
-        if (! items.contains (chosen)) chosen.clear();
-        box.updateContent();
-        box.repaint();
+        counts.insert (counts.begin(), total);
+        if (! items.contains (chosen)) chosen = "All";
+        std::vector<int> all ((size_t) items.size());
+        std::iota (all.begin(), all.end(), 0);
+        setShown (std::move (all));
     }
 
-    const juce::String& getChosen() const noexcept { return chosen; }
-    void clear() { chosen.clear(); box.repaint(); }
-
-    void paint (juce::Graphics& g) override
-    {
-        g.setColour (Colours::gold);
-        g.setFont (captionFont (12.5f, true));
-        g.drawText (title.toUpperCase(), 2, 0, getWidth() - 4, 18, juce::Justification::centredLeft);
-    }
-
-    void resized() override { box.setBounds (getLocalBounds().withTrimmedTop (21)); }
+    /** The chosen one, or nothing when all are shown. */
+    juce::String getChosen() const     { return current() > 0 ? chosen : juce::String(); }
+    void clear()                       { chosen = "All"; refresh(); }
 
     std::function<void()> onChange;
 
 private:
-    int getNumRows() override { return items.size() + 1; }
-
-    void paintListBoxItem (int row, juce::Graphics& g, int w, int h, bool) override
+    int  current() const override      { return items.indexOf (chosen); }
+    void choose (int item) override    { chosen = items[item]; if (onChange) onChange(); }
+    bool clickedInside (int item, juce::Point<int>) override
     {
-        if (row < 0 || row > items.size()) return;
-        const bool isAll = row == 0;
-        const bool on = isAll ? chosen.isEmpty() : items[row - 1] == chosen;
-        if (on)
-        {
-            g.setColour (Colours::navy);
-            g.fillRect (0, 0, w, h);
-            g.setColour (Colours::gold);
-            g.fillRect (0, 0, 3, h);
-        }
-        g.setColour (on ? Colours::text : Colours::text.withAlpha (0.8f));
-        g.setFont (captionFont (16.0f, on));
-        g.drawText (isAll ? juce::String ("All") : items[row - 1], 10, 0, w - 60, h, juce::Justification::centredLeft);
-        g.setColour (on ? Colours::gold : Colours::dimText);
-        g.setFont (Fonts::text (15.0f));
-        g.drawText (juce::String (isAll ? all : counts[(size_t) (row - 1)]), w - 52, 0, 44, h, juce::Justification::centredRight);
+        if (item != current() || item == 0) return false;
+        choose (0);
+        return true;
     }
 
-    void listBoxItemClicked (int row, const juce::MouseEvent&) override
+    void paintItem (juce::Graphics& g, int item, float width, float height, bool isCurrent, bool) override
     {
-        if (row < 0 || row > items.size()) return;
-        const auto wanted = row == 0 ? juce::String() : items[row - 1];
-        chosen = wanted == chosen ? juce::String() : wanted;
-        box.repaint();
-        if (onChange) onChange();
+        const float y = height * 0.5f + 6.0f;
+        print (g, items[item], 8.0f, y, letters (Size::body, isCurrent ? Weight::semibold : Weight::regular), Colours::print, Align::left, width - 60.0f);
+        print (g, counted (counts[(size_t) item]), width - 8.0f, y, letters (Size::small), isCurrent ? Colours::print : Colours::soft, Align::right);
     }
 
-    juce::String title, chosen;
+    juce::String chosen { "All" };
     juce::StringArray items;
     std::vector<int> counts;
-    int all = 0;
-    juce::ListBox box;
 };
 
 //==============================================================================
-// The presets that pass the filters. Clicking a row loads the preset; clicking its star marks it.
-class PresetsPage::PresetList : public juce::Component, private juce::ListBoxModel
+/** The presets that pass: name, category, genre and character, and under them the description. */
+class PresetsPage::PresetList : public RowList
 {
 public:
-    explicit PresetList (PresetManager& m) : presets (m)
-    {
-        box.setModel (this);
-        box.setRowHeight (58);
-        box.setColour (juce::ListBox::backgroundColourId, Colours::background);
-        box.setColour (juce::ListBox::outlineColourId, Colours::panelEdge);
-        box.setOutlineThickness (1);
-        box.setWantsKeyboardFocus (true);
-        addAndMakeVisible (box);
-    }
+    explicit PresetList (PresetManager& m) : RowList (54), presets (m) { box.setTitle ("Presets"); }
 
     struct Filter
     {
@@ -146,7 +76,7 @@ public:
         juce::StringArray words;
         words.addTokens (f.search.toLowerCase(), " ,", "");
         words.removeEmptyStrings();
-        shown.clear();
+        std::vector<int> found;
         const auto& all = presets.getPresets();
         for (int i = 0; i < all.size(); ++i)
         {
@@ -162,317 +92,186 @@ public:
                 for (auto& w : words) every = every && text.contains (w);
                 if (! every) continue;
             }
-            shown.push_back (i);
+            found.push_back (i);
         }
-        box.updateContent();
-        lastSeen = -2;
-        refresh();
-        if (rowOf (presets.getCurrentIndex()) < 0) box.setVerticalPosition (0.0);   // the loaded preset is not in this list: start at its top
-        box.repaint();
+        setShown (std::move (found));
     }
 
-    int numShown() const { return (int) shown.size(); }
-
-    void step (int delta)
-    {
-        if (shown.empty()) return;
-        const int n = (int) shown.size();
-        int row = rowOf (presets.getCurrentIndex());
-        if (delta == 0)    row = juce::Random::getSystemRandom().nextInt (n);
-        else if (row < 0)  row = delta > 0 ? 0 : n - 1;
-        else               row = (row + delta + n) % n;
-        presets.loadPreset (shown[(size_t) row]);
-        refresh();
-    }
-
-    /** Follows the preset that is loaded, also when it was chosen elsewhere (the header, the host). */
-    void refresh()
-    {
-        const int current = presets.getCurrentIndex();
-        if (current == lastSeen) return;
-        lastSeen = current;
-        const int row = rowOf (current);
-        if (row >= 0)
-        {
-            box.selectRow (row, false, true);
-            box.scrollToEnsureRowIsOnscreen (row);
-        }
-        else box.deselectAllRows();
-        box.repaint();
-    }
-
-    void repaintRows() { box.repaint(); }
-    void resized() override { box.setBounds (getLocalBounds()); }
-
-    std::function<void()> onFavouriteChanged;
+    std::function<void (int)> onStar;                          // a click on the star of a preset
 
 private:
-    int getNumRows() override { return (int) shown.size(); }
+    static constexpr int left = 44;                            // where the words start; the star stands before them
 
-    int rowOf (int index) const
-    {
-        const auto it = std::find (shown.begin(), shown.end(), index);
-        return it != shown.end() ? (int) (it - shown.begin()) : -1;
-    }
+    int  current() const override                                 { return presets.getCurrentIndex(); }
+    void choose (int item) override                               { presets.loadPreset (item); }
+    bool clickedInside (int item, juce::Point<int> at) override   { if (at.x < left) onStar (item); return at.x < left; }
 
-    void paintListBoxItem (int row, juce::Graphics& g, int w, int h, bool) override
+    void paintItem (juce::Graphics& g, int item, float width, float height, bool isCurrent, bool isPointedAt) override
     {
         const auto& all = presets.getPresets();
-        if (row < 0 || row >= (int) shown.size() || shown[(size_t) row] >= all.size()) return;
-        const int index = shown[(size_t) row];
-        const auto& p = all.getReference (index);
-        const bool current = index == presets.getCurrentIndex();
-        if (current)
+        if (item >= all.size()) return;
+        const auto& p = all.getReference (item);
+        if (const bool isFavourite = presets.isFavourite (p); isFavourite || isPointedAt)
         {
-            g.setColour (Colours::navy);
-            g.fillRect (0, 0, w, h);
-            g.setColour (Colours::gold);
-            g.fillRect (0, 0, 3, h);
+            juce::Path star;
+            star.addStar ({ 22.0f, height * 0.5f }, 5, 4.0f, 9.5f);
+            g.setColour (isFavourite ? Colours::gold : Colours::soft);
+            if (isFavourite) g.fillPath (star); else g.strokePath (star, juce::PathStrokeType (1.4f));
         }
-        else if (row % 2 == 1)
-        {
-            g.setColour (Colours::panel.withAlpha (0.45f));
-            g.fillRect (0, 0, w, h);
-        }
-
-        const auto star = starPath (juce::Rectangle<float> (10.0f, (float) h * 0.5f - 9.0f, 18.0f, 18.0f));
-        if (presets.isFavourite (p)) { g.setColour (Colours::gold); g.fillPath (star); }
-        else                         { g.setColour (Colours::dimText.withAlpha (0.45f)); g.strokePath (star, juce::PathStrokeType (1.0f)); }
-
-        // Two lines to a row: the name with its tags, and under them the description in full width.
-        const int left = 42, tagsW = juce::jmin (380, (w - left) / 2), lineOne = 30;
-        g.setColour (current ? Colours::text : Colours::text.withAlpha (0.9f));
-        g.setFont (captionFont (20.0f, true));
-        g.drawText (p.name, left, 4, w - left - tagsW - 16, lineOne, juce::Justification::centredLeft);
-        g.setColour (current ? Colours::gold : Colours::dimText);
-        g.setFont (captionFont (14.0f));
-        g.drawText (tagLine (p), w - tagsW - 10, 4, tagsW, lineOne, juce::Justification::centredRight);
-        g.setColour (current ? Colours::text.withAlpha (0.85f) : Colours::text.withAlpha (0.6f));
-        g.setFont (Fonts::text (17.5f));
-        g.drawText (p.description, left, lineOne + 2, w - left - 10, h - lineOne - 7, juce::Justification::centredLeft);
-    }
-
-    void listBoxItemClicked (int row, const juce::MouseEvent& e) override
-    {
-        if (row < 0 || row >= (int) shown.size()) return;
-        if (e.x < 36)
-        {
-            const auto& p = presets.getPresets().getReference (shown[(size_t) row]);
-            presets.setFavourite (p, ! presets.isFavourite (p));
-            box.repaint();
-            if (onFavouriteChanged) onFavouriteChanged();
-            return;
-        }
-        choose (row);
-    }
-
-    void selectedRowsChanged (int row) override
-    {
-        // A click on a star selects the row too, but must not load the preset.
-        if (juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown() && box.getMouseXYRelative().x < 36 && box.isMouseOver (true))
-        {
-            lastSeen = -2;
-            juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<PresetList> (this)] { if (safe != nullptr) safe->refresh(); });
-            return;
-        }
-        choose (row);
-    }
-
-    void choose (int row)
-    {
-        if (row < 0 || row >= (int) shown.size() || shown[(size_t) row] == presets.getCurrentIndex()) return;
-        presets.loadPreset (shown[(size_t) row]);
-        lastSeen = shown[(size_t) row];
-        box.repaint();
+        const auto small = letters (Size::small);
+        const auto second = isCurrent ? Colours::print : Colours::soft;
+        const float character = width - 92.0f, genre = character - 80.0f, category = genre - 118.0f, room = (float) left;
+        print (g, p.name, room, 22.0f, letters (Size::body, Weight::semibold), Colours::print, Align::left, category - room - 12.0f);
+        print (g, p.category, category, 22.0f, small, second, Align::left, 112.0f);
+        print (g, p.genre, genre, 22.0f, small, second, Align::left, 74.0f);
+        print (g, p.character, character, 22.0f, small, second, Align::left, 88.0f);
+        print (g, p.description, room, 43.0f, letters (Size::body), second, Align::left, width - room - 12.0f);
     }
 
     PresetManager& presets;
-    juce::ListBox box;
-    std::vector<int> shown;
-    int lastSeen = -2;
 };
 
 //==============================================================================
-// The preset that is loaded: its name, what it is filed under and its description.
-class PresetsPage::InfoView : public juce::Component
+/** A few words of text, over as many lines as they need. A red lamp stands before what has gone wrong. */
+class PresetsPage::Paragraph : public juce::Component
 {
 public:
-    void set (const juce::String& n, const juce::String& t, const juce::String& w, const juce::String& d, bool fav)
+    Paragraph() { setInterceptsMouseClicks (false, false); }
+
+    void setText (const juce::String& t, bool isProblem = false)
     {
-        name = n; tagText = t; where = w; description = d; favourite = fav;
+        if (t == text && isProblem == problem) return;
+        text = t;
+        problem = isProblem;
         repaint();
     }
 
     void paint (juce::Graphics& g) override
     {
-        auto r = getLocalBounds();
-        auto top = r.removeFromTop (34);
-        if (favourite)
-        {
-            g.setColour (Colours::gold);
-            g.fillPath (starPath (top.removeFromRight (24).toFloat().withSizeKeepingCentre (18.0f, 18.0f)));
-        }
-        g.setColour (Colours::text);
-        g.setFont (Fonts::display (22.0f));
-        g.drawFittedText (name.toUpperCase(), top, juce::Justification::centredLeft, 1, 0.7f);
-        r.removeFromTop (4);
-        g.setColour (Colours::gold);
-        g.setFont (captionFont (13.5f, true));
-        g.drawText (tagText, r.removeFromTop (20), juce::Justification::centredLeft);
-        g.setColour (Colours::dimText);
-        g.setFont (captionFont (12.5f));
-        g.drawText (where, r.removeFromTop (19), juce::Justification::centredLeft);
-        r.removeFromTop (8);
-        g.setColour (Colours::text.withAlpha (0.9f));
-        g.setFont (Fonts::text (17.5f));
-        g.drawFittedText (description, r, juce::Justification::topLeft, 6, 0.85f);
+        if (problem) { g.setColour (Colours::red); g.fillEllipse (0.0f, 4.0f, 14.0f, 14.0f); }
+        juce::AttributedString s;
+        s.append (text, letters (Size::body), Colours::print);
+        juce::TextLayout layout;
+        auto area = getLocalBounds().toFloat().withTrimmedLeft (problem ? 22.0f : 0.0f);
+        layout.createLayout (s, area.getWidth(), area.getHeight());
+        layout.draw (g, area);
     }
 
 private:
-    juce::String name, tagText, where, description;
-    bool favourite = false;
+    juce::String text;
+    bool problem = false;
 };
 
 //==============================================================================
-PresetsPage::PresetsPage (JousimiesProcessor& p) : processor (p), presets (p.getPresetManager())
+PresetsPage::PresetsPage (JousimiesProcessor& p) : presets (p.getPresetManager())
 {
-    setInterceptsMouseClicks (false, true);
-
-    // ---- Filters ---------------------------------------------------------------------------
-    filterPanel = &makePanel ("Show");
-    favouritesOnly.setClickingTogglesState (true);
-    favouritesOnly.setTooltip ("Only the presets you gave a star");
-    favouritesOnly.onClick = [this] { refilter(); };
-    clearFilters.setTooltip ("Every preset: clears the lists below, the search and Favourites only");
-    clearFilters.onClick = [this]
+    const auto button = [this] (int x, int y, int width, const juce::String& word, const juce::String& tip, std::function<void()> onClick,
+                                WordButton::Kind kind = WordButton::Kind::field) -> WordButton*
     {
-        for (auto& t : tags) t->clear();
-        favouritesOnly.setToggleState (false, juce::dontSendNotification);
-        search.clear();
-        refilter();
+        auto& b = add<WordButton> ({ x, y, width, 28 }, word, kind);
+        b.setTooltip (tip);
+        b.onClick = std::move (onClick);
+        return &b;
     };
-    filterPanel->addAndMakeVisible (favouritesOnly);
-    filterPanel->addAndMakeVisible (clearFilters);
-    const char* titles[] = { "Category", "Genre", "Character", "Pack" };
+    const auto softLabel = [this] (juce::Rectangle<int> place) -> juce::Label*      // a small word that changes, at the right edge
+    {
+        auto& l = add<juce::Label> (place);
+        l.setFont (letters (Size::small));
+        l.setColour (juce::Label::textColourId, Colours::soft);
+        l.setBorderSize ({});
+        l.setJustificationType (juce::Justification::centredRight);
+        return &l;
+    };
+
+    // ---- What to show -------------------------------------------------------------------------
+    const std::tuple<const char*, juce::Rectangle<int>> parts[] = { { "Category", { 40, 124, 184, 684 } }, { "Genre", { 256, 124, 184, 168 } },
+                                                                    { "Character", { 256, 352, 184, 140 } }, { "Pack", { 256, 552, 184, 256 } } };
     for (size_t i = 0; i < tags.size(); ++i)
     {
-        tags[i] = std::make_unique<TagList> (titles[i]);
+        const auto& [name, place] = parts[i];
+        section (place.getX(), place.getY() - 36, place.getWidth(), name);
+        tags[i] = &add<TagList> (place);
         tags[i]->onChange = [this] { refilter(); };
-        filterPanel->addAndMakeVisible (*tags[i]);
     }
+    favouritesOnly = &add<Lamp> ({ 40, 824, 10, 28 }, "Favourites only");
+    favouritesOnly->setSize (favouritesOnly->bestWidth(), 28);
+    favouritesOnly->setTooltip ("Only the presets you gave a star");
+    favouritesOnly->onClick = [this] { refilter(); };
+    button (256, 824, 96, "Show all", "Every preset: clears the lists, the search and Favourites only", [this] { showAll(); });
 
-    // ---- The list ----------------------------------------------------------------------------
-    listPanel = &makePanel ("Presets");
-    styleEditor (search, "Search: a name, a word from the description, a category ...");
-    search.setSelectAllWhenFocused (true);
-    search.onTextChange = [this] { refilter(); };
-    search.onEscapeKey = [this] { search.clear(); search.giveAwayKeyboardFocus(); };
-    listPanel->addAndMakeVisible (search);
-    shownCount.setFont (captionFont (13.0f));
-    shownCount.setColour (juce::Label::textColourId, Colours::dimText);
-    shownCount.setJustificationType (juce::Justification::centredRight);
-    listPanel->addAndMakeVisible (shownCount);
-    list = std::make_unique<PresetList> (presets);
-    list->onFavouriteChanged = [this] { lastIndex = -2; if (favouritesOnly.getToggleState()) refilter(); };
-    listPanel->addAndMakeVisible (*list);
-    for (auto* b : { &previousButton, &nextButton, &randomButton })
-        listPanel->addAndMakeVisible (*b);
-    previousButton.onClick = [this] { step (-1); };
-    nextButton.onClick     = [this] { step (+1); };
-    randomButton.onClick   = [this] { step (0); };
-    randomButton.setTooltip ("Any one of the presets in the list");
-
-    // ---- The loaded preset --------------------------------------------------------------------
-    infoPanel = &makePanel ("Loaded");
-    info = std::make_unique<InfoView>();
-    infoPanel->addAndMakeVisible (*info);
-    infoPanel->addAndMakeVisible (favouriteButton);
-    infoPanel->addAndMakeVisible (deleteButton);
-    favouriteButton.setTooltip ("Gives the loaded preset a star, or takes it away");
-    favouriteButton.onClick = [this]
+    // ---- The list -------------------------------------------------------------------------------
+    section (480, 88, 840, "Presets");
+    shownCount = softLabel ({ 1120, 94, 200, 28 });
+    search = &add<TextField> ({ 480, 128, 840, 28 }, "Search a name, a word from the description, a category", true);
+    search->onTextChange = [this] { refilter(); };
+    list = &add<PresetList> ({ 480, 164, 840, 648 }, presets);
+    list->onShowAll = [this] { showAll(); };
+    list->onStar = [this] (int item)
     {
-        const int i = presets.getCurrentIndex();
-        if (! juce::isPositiveAndBelow (i, presets.getPresets().size())) { say ("Save the sound as a preset first, then it can have a star.", true); return; }
-        const auto& pr = presets.getPresets().getReference (i);
-        presets.setFavourite (pr, ! presets.isFavourite (pr));
+        const auto& preset = presets.getPresets().getReference (item);
+        presets.setFavourite (preset, ! presets.isFavourite (preset));
         lastIndex = -2;
-        list->repaintRows();
-        if (favouritesOnly.getToggleState()) refilter();
+        if (favouritesOnly->getToggleState()) refilter();
     };
-    deleteButton.setTooltip ("Moves one of your own presets to the recycle bin. Factory and pack presets cannot be deleted here");
-    deleteButton.onClick = [this] { deleteCurrent(); };
+    button (480, 824, 96, "Previous", "The preset before this one in the list. The arrow keys work in the list too", [this] { step (-1); });
+    button (584, 824, 96, "Next",     "The next preset in the list",                                                [this] { step (1); });
+    button (688, 824, 96, "Random",   "Any one of the presets in the list",                                         [this] { step (0); });
 
-    // ---- Saving -------------------------------------------------------------------------------
-    savePanel = &makePanel ("Save the sound as");
-    const char* labels[] = { "NAME", "CATEGORY", "GENRE", "CHARACTER", "DESCRIPTION" };
-    for (size_t i = 0; i < saveLabels.size(); ++i)
-    {
-        saveLabels[i].setText (labels[i], juce::dontSendNotification);
-        saveLabels[i].setFont (captionFont (13.5f));
-        saveLabels[i].setColour (juce::Label::textColourId, Colours::dimText);
-        savePanel->addAndMakeVisible (saveLabels[i]);
-    }
-    styleEditor (nameBox, "The name of your preset");
-    nameBox.onReturnKey = [this] { save(); };
-    styleEditor (descriptionBox, "A line about the sound and how to play it (optional)");
-    descriptionBox.setMultiLine (true, true);
-    descriptionBox.setReturnKeyStartsNewLine (false);
-    savePanel->addAndMakeVisible (nameBox);
-    savePanel->addAndMakeVisible (descriptionBox);
-    for (auto* b : { &categoryBox, &genreBox, &characterBox })
-    {
-        b->setColour (juce::ComboBox::backgroundColourId, Colours::background);
-        b->setEditableText (true);
-        b->setTooltip ("Pick one from the menu, or type a new one of your own");
-        savePanel->addAndMakeVisible (*b);
-    }
-    saveButton.setTooltip ("Saves the sound as it is now into your own presets (Documents / Jousimies / Presets). A preset of yours with the same name is replaced");
-    saveButton.setColour (juce::TextButton::buttonColourId, Colours::navy);
-    saveButton.onClick = [this] { save(); };
-    saveFileButton.setTooltip ("Saves the sound as a .preset file anywhere, to keep or to give to someone");
-    saveFileButton.onClick = [this] { saveToFile(); };
-    savePanel->addAndMakeVisible (saveButton);
-    savePanel->addAndMakeVisible (saveFileButton);
+    // ---- The preset that is loaded ----------------------------------------------------------------
+    section (1360, 88, 440, "This preset");
+    description = &add<Paragraph> ({ 1360, 128, 440, 66 });
+    favourite = &add<Lamp> ({ 1360, 204, 10, 28 }, "Favourite");
+    favourite->setSize (favourite->bestWidth(), 28);
+    favourite->setTooltip ("Gives this preset a star, or takes it away");
+    favourite->onClick = [this] { toggleFavourite(); };
+    origin = softLabel ({ 1480, 204, 320, 28 });
+    deleteButton = button (1640, 204, 170, "Delete", "Moves this preset of yours to the recycle bin", [this] { deleteCurrent(); }, WordButton::Kind::careful);
+    deleteButton->setAlign (Align::right);
 
-    // ---- Files and packs ------------------------------------------------------------------------
-    filePanel = &makePanel ("Files and packs");
-    for (auto* b : { &loadFileButton, &importButton, &exportButton, &folderButton })
-        filePanel->addAndMakeVisible (*b);
-    loadFileButton.setTooltip ("Loads a .preset file from anywhere, without adding it to your presets");
-    importButton.setTooltip ("Adds an expansion pack (a .jbank file) to Documents / Jousimies / Packs. Its presets show up here under the pack's name");
-    exportButton.setTooltip ("Writes all your own presets into one pack file (.jbank) that others can add");
-    folderButton.setTooltip ("Opens Documents / Jousimies, where your presets, packs and favourites are kept");
-    loadFileButton.onClick = [this] { loadFromFile(); };
-    importButton.onClick   = [this] { importPack(); };
-    exportButton.onClick   = [this] { exportPack(); };
-    folderButton.onClick   = [this]
+    // ---- Saving -------------------------------------------------------------------------------------
+    section (1360, 256, 440, "Save the sound");
+    const char* const labels[] = { "Name", "Category", "Genre", "Character", "Description" };
+    for (int i = 0; i < 5; ++i) word (1360, 315 + 36 * i, labels[i]);
+    nameBox = &add<TextField> ({ 1456, 296, 344, 28 }, "The name of your preset");
+    nameBox->onReturnKey = [this] { save(); };
+    for (int i = 0; i < 3; ++i)
     {
-        auto folder = PresetManager::getUserFolder();
+        auto& c = add<Choice> ({ 1456, 332 + 36 * i, 344, 28 }, "", juce::StringArray());
+        c.setTooltip ("Pick one from the list, or type a new one of your own");
+        tagBoxes[(size_t) i] = &c.getBox();
+        tagBoxes[(size_t) i]->setTitle (labels[i + 1]);
+        tagBoxes[(size_t) i]->setEditableText (true);
+    }
+    descriptionBox = &add<TextField> ({ 1456, 440, 344, 72 }, "How it sounds and how to play it");
+    descriptionBox->setMultiLine (true, true);
+    descriptionBox->setReturnKeyStartsNewLine (false);
+    button (1456, 524, 96, "Save", "Keeps the sound as it is now among your own presets (Documents / Jousimies / Presets). One of yours with the same name is replaced", [this] { save(); });
+    button (1560, 524, 112, "Save to a file", "Writes the sound to a .preset file anywhere, to keep or to give to someone", [this] { saveToFile(); });
+    messages[(size_t) About::saving] = &add<Paragraph> ({ 1360, 562, 440, 44 });
+
+    // ---- Files and packs ------------------------------------------------------------------------------
+    section (1360, 616, 440, "Files and packs");
+    button (1360, 656, 212, "Load a file",     "Loads a .preset file from anywhere, without adding it to your presets", [this] { loadFromFile(); });
+    button (1588, 656, 212, "Open the folder", "Opens Documents / Jousimies, where your presets, packs and favourites are kept", []
+    {
         PresetManager::getUserPresetFolder().createDirectory();
         PresetManager::getPackFolder().createDirectory();
-        folder.revealToUser();
-    };
-    status.setFont (Fonts::text (16.0f));
-    status.setJustificationType (juce::Justification::topLeft);
-    status.setMinimumHorizontalScale (1.0f);
-    filePanel->addAndMakeVisible (status);
+        PresetManager::getUserFolder().revealToUser();
+    });
+    button (1360, 692, 212, "Add a pack",           "Adds an expansion pack (a .jbank file). Its presets stand in the list under the pack's name", [this] { importPack(); });
+    button (1588, 692, 212, "My presets as a pack", "Writes all your own presets into one pack file (.jbank) that others can add", [this] { exportPack(); });
+    messages[(size_t) About::files] = &add<Paragraph> ({ 1360, 730, 440, 88 });
 
     rebuild();
 }
 
 PresetsPage::~PresetsPage() = default;
 
-Panel& PresetsPage::makePanel (const juce::String& title)
+void PresetsPage::say (About about, const juce::String& message, bool isProblem)
 {
-    panels.push_back (std::make_unique<Panel> (title));
-    addAndMakeVisible (*panels.back());
-    return *panels.back();
-}
-
-void PresetsPage::say (const juce::String& message, bool problem)
-{
-    status.setColour (juce::Label::textColourId, problem ? Colours::red.brighter (0.5f) : Colours::gold);
-    status.setText (message, juce::dontSendNotification);
+    for (auto* m : messages) m->setText ({});
+    messages[(size_t) about]->setText (message, isProblem);
+    messageTime = 120;                                         // twelve seconds
 }
 
 void PresetsPage::rebuild()
@@ -490,16 +289,13 @@ void PresetsPage::rebuild()
         }
         tags[t]->setItems (names[t], counts, all.size());
     }
-
-    juce::ComboBox* boxes[] = { &categoryBox, &genreBox, &characterBox };
-    for (int b = 0; b < 3; ++b)
+    for (size_t b = 0; b < tagBoxes.size(); ++b)
     {
-        const auto typed = boxes[b]->getText();
-        boxes[b]->clear (juce::dontSendNotification);
-        boxes[b]->addItemList (names[b], 1);
-        boxes[b]->setText (typed, juce::dontSendNotification);
+        const auto typed = tagBoxes[b]->getText();
+        tagBoxes[b]->clear (juce::dontSendNotification);
+        tagBoxes[b]->addItemList (names[b], 1);
+        tagBoxes[b]->setText (typed, juce::dontSendNotification);
     }
-
     refilter();
     lastIndex = -2;
     showCurrent();
@@ -507,18 +303,17 @@ void PresetsPage::rebuild()
 
 void PresetsPage::refilter()
 {
-    PresetList::Filter f;
-    f.category   = tags[0]->getChosen();
-    f.genre      = tags[1]->getChosen();
-    f.character  = tags[2]->getChosen();
-    f.pack       = tags[3]->getChosen();
-    f.search     = search.getText();
-    f.favourites = favouritesOnly.getToggleState();
-    list->setFilter (f);
-
+    list->setFilter ({ tags[0]->getChosen(), tags[1]->getChosen(), tags[2]->getChosen(), tags[3]->getChosen(), search->getText(), favouritesOnly->getToggleState() });
     const int total = presets.getPresets().size();
-    shownCount.setText (list->numShown() == total ? juce::String (total) + " presets" : juce::String (list->numShown()) + " of " + juce::String (total),
-                        juce::dontSendNotification);
+    shownCount->setText (list->numShown() == total ? counted (total) : counted (list->numShown()) + " of " + counted (total), juce::dontSendNotification);
+}
+
+void PresetsPage::showAll()
+{
+    for (auto* t : tags) t->clear();
+    favouritesOnly->setToggleState (false, juce::dontSendNotification);
+    search->clear();
+    refilter();
 }
 
 void PresetsPage::showCurrent()
@@ -526,36 +321,32 @@ void PresetsPage::showCurrent()
     const int index = presets.getCurrentIndex();
     const auto name = presets.getCurrentName();
     if (index == lastIndex && name == lastName) return;
-    const bool newPreset = index != boxIndex || name != boxName;
+    const bool isNew = index != boxIndex || name != boxName;
     lastIndex = boxIndex = index;
     lastName = boxName = name;
 
     const auto& all = presets.getPresets();
-    if (juce::isPositiveAndBelow (index, all.size()))
-    {
-        const auto& p = all.getReference (index);
-        info->set (p.name, tagLine (p), p.isFactory ? (p.pack == "Factory" ? juce::String ("FACTORY PRESET") : "FROM THE PACK " + p.pack.toUpperCase()) : juce::String ("ONE OF YOUR PRESETS"),
-                   p.description, presets.isFavourite (p));
-        deleteButton.setEnabled (! p.isFactory);
-        favouriteButton.setButtonText (presets.isFavourite (p) ? "REMOVE THE STAR" : "FAVOURITE");
-    }
-    else
-    {
-        info->set (name, {}, "NOT ONE OF THE PRESETS IN THE LIST", {}, false);
-        deleteButton.setEnabled (false);
-        favouriteButton.setButtonText ("FAVOURITE");
-    }
-    deleteButton.setButtonText ("DELETE");
+    const bool inList = juce::isPositiveAndBelow (index, all.size());
+    const auto* p = inList ? &all.getReference (index) : nullptr;
+    description->setText (p != nullptr ? p->description : juce::String());
+    const bool isOwn = p != nullptr && ! p->isFactory;         // only those can be deleted; the others say where they come from
+    origin->setText (p == nullptr ? juce::String ("Not in the list") : p->pack == "Factory" ? juce::String ("Factory preset") : "From the pack " + p->pack, juce::dontSendNotification);
+    origin->setVisible (! isOwn);
+    favourite->setToggleState (p != nullptr && presets.isFavourite (*p), juce::dontSendNotification);
+    favourite->setEnabled (p != nullptr);
+    favourite->setAlpha (p != nullptr ? 1.0f : kDimmed);
+    deleteButton->setVisible (isOwn);
+    deleteButton->setButtonText ("Delete");
+    deleteButton->setToggleState (false, juce::dontSendNotification);
     deleteArmed = 0;
 
-    if (newPreset && ! nameBox.hasKeyboardFocus (true) && ! descriptionBox.hasKeyboardFocus (true))
+    if (isNew && ! nameBox->hasKeyboardFocus (true) && ! descriptionBox->hasKeyboardFocus (true))
     {
         const auto i = presets.getCurrentInfo();
-        nameBox.setText (i.name, false);
-        categoryBox.setText (i.category, juce::dontSendNotification);
-        genreBox.setText (i.genre, juce::dontSendNotification);
-        characterBox.setText (i.character, juce::dontSendNotification);
-        descriptionBox.setText (i.description, false);
+        nameBox->setText (i.name, false);
+        const juce::String words[] = { i.category, i.genre, i.character };
+        for (size_t b = 0; b < tagBoxes.size(); ++b) tagBoxes[b]->setText (words[b], juce::dontSendNotification);
+        descriptionBox->setText (i.description, false);
     }
     list->refresh();
 }
@@ -568,34 +359,44 @@ void PresetsPage::step (int delta)
 
 void PresetsPage::startSaving()
 {
-    nameBox.grabKeyboardFocus();
-    nameBox.selectAll();
+    nameBox->grabKeyboardFocus();
+    nameBox->selectAll();
 }
 
 PresetManager::Info PresetsPage::infoFromBoxes() const
 {
-    return { nameBox.getText().trim(), categoryBox.getText().trim(), genreBox.getText().trim(), characterBox.getText().trim(),
-             descriptionBox.getText().replaceCharacters ("\r\n", "  ").trim() };
+    return { nameBox->getText().trim(), tagBoxes[0]->getText().trim(), tagBoxes[1]->getText().trim(), tagBoxes[2]->getText().trim(),
+             descriptionBox->getText().replaceCharacters ("\r\n", "  ").trim() };
+}
+
+void PresetsPage::toggleFavourite()
+{
+    const int index = presets.getCurrentIndex();
+    if (! juce::isPositiveAndBelow (index, presets.getPresets().size())) return;
+    const auto& p = presets.getPresets().getReference (index);
+    presets.setFavourite (p, favourite->getToggleState());
+    list->repaintRows();
+    if (favouritesOnly->getToggleState()) refilter();
 }
 
 void PresetsPage::save()
 {
     const auto i = infoFromBoxes();
-    if (i.name.isEmpty()) { say ("Give the preset a name first.", true); return; }
+    if (i.name.isEmpty()) { say (About::saving, "Give the preset a name first.", true); return; }
     if (presets.saveUserPreset (i))
     {
-        nameBox.giveAwayKeyboardFocus();
+        nameBox->giveAwayKeyboardFocus();
         rebuild();
-        say ("Saved \"" + i.name + "\" in your presets.");
+        say (About::saving, "Saved " + inQuotes (i.name) + " among your presets.");
     }
-    else say ("Could not save \"" + i.name + "\". Is the Documents folder writable?", true);
+    else say (About::saving, "Could not save " + inQuotes (i.name) + ". Is the Documents folder writable?", true);
 }
 
 void PresetsPage::saveToFile()
 {
     const auto i = infoFromBoxes();
-    if (i.name.isEmpty()) { say ("Give the preset a name first.", true); return; }
-    chooser = std::make_unique<juce::FileChooser> ("Save the sound as a preset file",
+    if (i.name.isEmpty()) { say (About::saving, "Give the preset a name first.", true); return; }
+    chooser = std::make_unique<juce::FileChooser> ("Save the sound to a preset file",
                                                    juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile (juce::File::createLegalFileName (i.name) + ".preset"),
                                                    "*.preset");
     chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting,
@@ -603,8 +404,8 @@ void PresetsPage::saveToFile()
                           {
                               const auto f = fc.getResult();
                               if (f == juce::File()) return;
-                              if (presets.savePresetFile (f, i)) say ("Saved " + f.withFileExtension ("preset").getFullPathName());
-                              else                               say ("Could not write " + f.getFullPathName(), true);
+                              if (presets.savePresetFile (f, i)) say (About::saving, "Saved " + f.withFileExtension ("preset").getFullPathName());
+                              else                               say (About::saving, "Could not write " + f.getFullPathName(), true);
                           });
 }
 
@@ -616,28 +417,22 @@ void PresetsPage::loadFromFile()
                           {
                               const auto f = fc.getResult();
                               if (f == juce::File()) return;
-                              if (presets.loadPresetFile (f))
+                              if (! presets.loadPresetFile (f)) { say (About::files, f.getFileName() + " is not a Jousimies preset.", true); return; }
+                              showCurrent();
+                              if (const auto xml = juce::parseXML (f))    // what the file says it is filed under goes into the boxes, ready to keep it
                               {
-                                  // What the file says it is filed under goes into the save boxes, ready to keep it.
-                                  if (const auto xml = juce::parseXML (f))
-                                  {
-                                      nameBox.setText (xml->getStringAttribute ("name", f.getFileNameWithoutExtension()), false);
-                                      categoryBox.setText (xml->getStringAttribute ("category"), juce::dontSendNotification);
-                                      genreBox.setText (xml->getStringAttribute ("genre"), juce::dontSendNotification);
-                                      characterBox.setText (xml->getStringAttribute ("character"), juce::dontSendNotification);
-                                      descriptionBox.setText (xml->getStringAttribute ("description"), false);
-                                  }
-                                  lastIndex = boxIndex = presets.getCurrentIndex();
-                                  lastName = boxName = presets.getCurrentName();
-                                  info->set (lastName, {}, "LOADED FROM A FILE - SAVE KEEPS IT IN YOUR PRESETS", descriptionBox.getText(), false);
-                                  deleteButton.setEnabled (false);
-                                  list->refresh();
-                                  say ("Loaded " + f.getFileName() + ".");
+                                  nameBox->setText (xml->getStringAttribute ("name", f.getFileNameWithoutExtension()), false);
+                                  const char* const attributes[] = { "category", "genre", "character" };
+                                  for (size_t b = 0; b < tagBoxes.size(); ++b) tagBoxes[b]->setText (xml->getStringAttribute (attributes[b]), juce::dontSendNotification);
+                                  descriptionBox->setText (xml->getStringAttribute ("description"), false);
                               }
-                              else say (f.getFileName() + " is not a Jousimies preset.", true);
+                              description->setText (descriptionBox->getText());
+                              origin->setText ("From a file. Save keeps it among your presets", juce::dontSendNotification);
+                              say (About::files, "Loaded " + f.getFileName() + ".");
                           });
 }
 
+/** The first click asks, the second one within four seconds deletes. */
 void PresetsPage::deleteCurrent()
 {
     const int index = presets.getCurrentIndex();
@@ -645,13 +440,16 @@ void PresetsPage::deleteCurrent()
     if (! juce::isPositiveAndBelow (index, all.size()) || all.getReference (index).isFactory) return;
     if (deleteArmed <= 0)
     {
-        deleteArmed = 40;                      // four seconds
-        deleteButton.setButtonText ("CLICK AGAIN TO DELETE");
+        deleteArmed = 40;
+        deleteButton->setButtonText ("Click again to delete");
+        deleteButton->setToggleState (true, juce::dontSendNotification);
         return;
     }
     const auto name = all.getReference (index).name;
-    if (presets.deleteUserPreset (index)) { rebuild(); say ("Moved \"" + name + "\" to the recycle bin. The sound itself is still loaded."); }
-    else                                  { rebuild(); say ("Could not delete \"" + name + "\".", true); }
+    const bool gone = presets.deleteUserPreset (index);
+    rebuild();
+    if (gone) say (About::saving, "Moved " + inQuotes (name) + " to the recycle bin. The sound itself is still loaded.");
+    else      say (About::saving, "Could not delete " + inQuotes (name) + ".", true);
 }
 
 void PresetsPage::importPack()
@@ -663,8 +461,8 @@ void PresetsPage::importPack()
                               const auto f = fc.getResult();
                               if (f == juce::File()) return;
                               const int count = presets.importPack (f);
-                              if (count > 0) { rebuild(); say ("Added the pack " + f.getFileNameWithoutExtension() + ": " + juce::String (count) + " presets."); }
-                              else           say (f.getFileName() + " is not a Jousimies pack, or it could not be copied.", true);
+                              if (count > 0) { rebuild(); say (About::files, "Added the pack " + f.getFileNameWithoutExtension() + ": " + juce::String (count) + " presets."); }
+                              else           say (About::files, f.getFileName() + " is not a Jousimies pack, or it could not be copied.", true);
                           });
 }
 
@@ -672,7 +470,7 @@ void PresetsPage::exportPack()
 {
     int own = 0;
     for (const auto& p : presets.getPresets()) own += p.isFactory ? 0 : 1;
-    if (own == 0) { say ("You have no presets of your own yet. Save some first, then they can go into a pack.", true); return; }
+    if (own == 0) { say (About::files, "You have no presets of your own yet. Save some first, then they can go into a pack.", true); return; }
 
     chooser = std::make_unique<juce::FileChooser> ("Save your presets as a pack",
                                                    juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("My Jousimies Pack.jbank"), "*.jbank");
@@ -682,9 +480,9 @@ void PresetsPage::exportPack()
                               const auto f = fc.getResult();
                               if (f == juce::File()) return;
                               if (presets.exportUserPack (f, f.getFileNameWithoutExtension()))
-                                  say ("Wrote " + juce::String (own) + " presets to " + f.withFileExtension ("jbank").getFullPathName());
+                                  say (About::files, "Wrote " + juce::String (own) + " presets to " + f.withFileExtension ("jbank").getFullPathName());
                               else
-                                  say ("Could not write " + f.getFullPathName(), true);
+                                  say (About::files, "Could not write " + f.getFullPathName(), true);
                           });
 }
 
@@ -692,7 +490,7 @@ void PresetsPage::visibilityChanged()
 {
     if (isVisible())
     {
-        presets.refresh();          // files may have been added to the folders by hand
+        presets.refresh();                                     // files may have been added to the folders by hand
         rebuild();
         startTimerHz (10);
     }
@@ -703,102 +501,12 @@ void PresetsPage::timerCallback()
 {
     showCurrent();
     list->refresh();
+    if (messageTime > 0 && --messageTime == 0)
+        for (auto* m : messages) m->setText ({});
     if (deleteArmed > 0 && --deleteArmed == 0)
-        deleteButton.setButtonText ("DELETE");
-}
-
-void PresetsPage::resized()
-{
-    const int margin = 20, gap = 10, W = getWidth(), top = 92, bottom = 880 - 16;
-
-    // ---- Left: what to show ---------------------------------------------------------------
-    const int filterW = 300;
-    filterPanel->setBounds (margin, top, filterW, bottom - top);
     {
-        auto c = filterPanel->content();
-        auto row = c.removeFromTop (28);
-        favouritesOnly.setBounds (row.removeFromLeft ((row.getWidth() - 6) * 3 / 5));
-        row.removeFromLeft (6);
-        clearFilters.setBounds (row);
-        c.removeFromTop (8);
-        const int heights[] = { TagList::heightFor (10), TagList::heightFor (5), TagList::heightFor (4), 0 };   // the factory's categories, genres, characters; packs take the rest
-        for (size_t i = 0; i < tags.size(); ++i)
-        {
-            tags[i]->setBounds (i + 1 < tags.size() ? c.removeFromTop (heights[i]) : c);
-            c.removeFromTop (8);
-        }
-    }
-
-    // ---- Right: the loaded preset, saving, files ----------------------------------------------
-    const int rightW = 520, rightX = W - margin - rightW;
-    infoPanel->setBounds (rightX, top, rightW, 230);
-    {
-        auto c = infoPanel->content();
-        auto buttons = c.removeFromBottom (30);
-        favouriteButton.setBounds (buttons.removeFromLeft (200));
-        deleteButton.setBounds (buttons.removeFromRight (220));
-        c.removeFromBottom (8);
-        info->setBounds (c.reduced (4, 2));
-    }
-    savePanel->setBounds (rightX, top + 230 + gap, rightW, 292);
-    {
-        auto c = savePanel->content().withTrimmedTop (2);
-        const int labelW = 124;
-        auto line = [&] (juce::Label& l, juce::Component& box, int h)
-        {
-            auto r = c.removeFromTop (h);
-            l.setBounds (r.removeFromLeft (labelW).withHeight (30));
-            box.setBounds (r);
-            c.removeFromTop (6);
-        };
-        line (saveLabels[0], nameBox, 30);
-        line (saveLabels[1], categoryBox, 30);
-        line (saveLabels[2], genreBox, 30);
-        line (saveLabels[3], characterBox, 30);
-        auto buttons = c.removeFromBottom (30);
-        buttons.removeFromLeft (labelW);
-        saveButton.setBounds (buttons.removeFromLeft (150));
-        buttons.removeFromLeft (6);
-        saveFileButton.setBounds (buttons);
-        c.removeFromBottom (8);
-        line (saveLabels[4], descriptionBox, c.getHeight());
-    }
-    const int fileY = top + 230 + gap + 292 + gap;
-    filePanel->setBounds (rightX, fileY, rightW, bottom - fileY);
-    {
-        auto c = filePanel->content().withTrimmedTop (2);
-        auto row = c.removeFromTop (30);
-        const int half = (row.getWidth() - 6) / 2;
-        loadFileButton.setBounds (row.removeFromLeft (half));
-        row.removeFromLeft (6);
-        folderButton.setBounds (row);
-        c.removeFromTop (6);
-        row = c.removeFromTop (30);
-        importButton.setBounds (row.removeFromLeft (half));
-        row.removeFromLeft (6);
-        exportButton.setBounds (row);
-        c.removeFromTop (8);
-        status.setBounds (c);
-    }
-
-    // ---- Middle: the list -----------------------------------------------------------------------
-    const int listX = margin + filterW + gap;
-    listPanel->setBounds (listX, top, rightX - gap - listX, bottom - top);
-    {
-        auto c = listPanel->content();
-        auto row = c.removeFromTop (32);
-        shownCount.setBounds (row.removeFromRight (150));
-        search.setBounds (row);
-        c.removeFromTop (8);
-        auto buttons = c.removeFromBottom (30);
-        const int bw = (buttons.getWidth() - 12) / 3;
-        previousButton.setBounds (buttons.removeFromLeft (bw));
-        buttons.removeFromLeft (6);
-        nextButton.setBounds (buttons.removeFromLeft (bw));
-        buttons.removeFromLeft (6);
-        randomButton.setBounds (buttons);
-        c.removeFromBottom (8);
-        list->setBounds (c);
+        deleteButton->setButtonText ("Delete");
+        deleteButton->setToggleState (false, juce::dontSendNotification);
     }
 }
 

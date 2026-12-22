@@ -22,7 +22,7 @@ g++ -std=c++20 -O2 -I. tools/bench/hash_presets.cpp -o build/hash_presets -lpthr
 | `cost.py` | What eight notes cost next to the string machine. |
 | `likeness.py` | The pairs of Acoustic Strings presets that sound most alike. `--short` for short bows and plucks. |
 | `as_played.py` | Every Acoustic Strings preset in the kind of phrase it is made for: loudness, peaks, brightness, tail. |
-| `window.cpp`, `build_window.py` | Pictures of the plugin's window, with any preset, page and notes, without a screen. |
+| `window.cpp`, `build_window.py` | Uses the plugin's window without a screen: any preset and notes, real clicks, drags and typing; takes pictures of it, menus and tool tips included, and says what drawing it costs. |
 
 `JOUSIMIES_BENCH` names the bench the scripts use, if it is not `build/bench`.
 
