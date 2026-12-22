@@ -135,7 +135,8 @@ class InstrumentPanel::ThroatPicture : public FrequencyPicture
 {
 public:
     explicit ThroatPicture (APVTS& s) : FrequencyPicture (s, { ParamIDs::vowelA, ParamIDs::vowelB, ParamIDs::vowelMorph, ParamIDs::voiceSize, ParamIDs::voiceSingers,
-                                                               ParamIDs::voiceConsonant, ParamIDs::voiceGender, ParamIDs::voiceQuality })
+                                                               ParamIDs::voiceConsonant, ParamIDs::voiceGender, ParamIDs::voiceQuality,
+                                                               ParamIDs::voiceSection, ParamIDs::voiceStage, ParamIDs::voiceNose, ParamIDs::voiceModel })
     {
         setTooltip ("The vowel as the throats of the singers shape it. The humps are its formants: Vowel A, Vowel B and Vowel morph choose them, Size moves them all");
     }
@@ -147,12 +148,17 @@ public:
         const float womanly = who == 1 ? 0.0f : who == 2 ? 1.0f : 0.5f;
 
         const int quality = choiceOf (state, ParamIDs::voiceQuality), con = choiceOf (state, ParamIDs::voiceConsonant);
-        const int singers = juce::jmin (choiceOf (state, ParamIDs::voiceSingers), quality <= 0 ? 3 : quality == 1 ? 4 : 6);   // what the quality lets through
+        dsp::LayerParams choir;                                             // (which singers it is has one answer, the engine's)
+        choir.voiceSection = choiceOf (state, ParamIDs::voiceSection);     choir.voiceStage = valueOf (state, ParamIDs::voiceStage);
+        choir.voiceNose    = valueOf (state, ParamIDs::voiceNose);         choir.voiceModel = choiceOf (state, ParamIDs::voiceModel);
+        const int behind  = juce::jmin (choir.voiceSection, quality <= 0 ? dsp::ChoirNote::kMaxBehind / 2 : dsp::ChoirNote::kMaxBehind);
+        const int singers = juce::jmin (choiceOf (state, ParamIDs::voiceSingers), quality <= 0 ? 3 : quality == 1 ? 4 : 6) + behind;   // what the quality lets through
         juce::String sung = con > 0 ? juce::String (dsp::kConsonantNames[juce::jlimit (0, dsp::kNumConsonants - 1, con)]) + " " : juce::String();
         sung << dsp::kVowelNames[juce::jlimit (0, dsp::kNumVowels - 1, (int) a)];
         if (a != b) sung << " to " << dsp::kVowelNames[juce::jlimit (0, dsp::kNumVowels - 1, (int) b)];
         paintCurve (g, 100.0f, 6000.0f, 24.0f, -48.0f, { 200.0f, 500.0f, 1000.0f, 2000.0f, 4000.0f }, sung + ", " + juce::String (singers) + (singers == 1 ? " singer" : " singers"), [&] (float hz)
         {
+            if (choir.singsAsChoir()) return dsp::ChoirNote::throatDb (a, b, morph, 0.5f + 2.0f * womanly + 0.7f * size, std::exp2 (size * 0.2f), choir.voiceNose, hz);
             return dsp::throatResponseDb (a, b, morph, womanly + 0.5f * size, std::exp2 (size * 0.2f + (womanly - 0.5f) * 0.16f), hz);
         });
     }

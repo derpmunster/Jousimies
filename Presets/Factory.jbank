@@ -114038,7 +114038,7 @@
     <Param id="mod3Amt" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Siren Pair" category="Choirs" genre="Trance" character="Experimental" version="1"
-                   description="Two women whose pitch bends like light in water.">
+                   description="Two women far out, turning from 'ooh' to 'ee' and back with every bar.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -114068,7 +114068,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-4.79"/>
+    <Param id="outputGain" value="-3.51"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -114113,11 +114113,11 @@
     <Param id="lfo1Sync" value="1"/>
     <Param id="lfo1Div" value="3"/>
     <Param id="mod1Src" value="1"/>
-    <Param id="mod1Dst" value="3"/>
-    <Param id="mod1Amt" value="0.02"/>
+    <Param id="mod1Dst" value="4"/>
+    <Param id="mod1Amt" value="0.35"/>
     <Param id="mod2Src" value="1"/>
     <Param id="mod2Dst" value="7"/>
-    <Param id="mod2Amt" value="0.4"/>
+    <Param id="mod2Amt" value="0.45"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.34"/>
     <Param id="fxRvDecay" value="7.0"/>

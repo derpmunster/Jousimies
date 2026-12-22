@@ -2003,9 +2003,9 @@ CHOIRS = [
      dict(HUM, voiceGender=FEMALE, voiceSection=4), amp(.12, .9), in_time(TRI, BARS2, (VOLUME, -.22), (VOWEL, .12)), hall(.26, 4.0, .9), echo(DL8D, .4, .16), low(150, 1)),
     ("Lone Soprano", "Trance", "Classic", "Solo", "One woman, one breath: play a line and she joins the notes.",
      dict(ALONE, voiceGender=FEMALE, voiceEffort=.58, vowelB=O_, vowelMorph=.2), amp(.05, .5), hall(.26, 4.8, .95), echo(DL8D, .35, .16), low(180)),
-    ("Siren Pair", "Trance", "Experimental", "Solo", "Two women whose pitch bends like light in water.",
+    ("Siren Pair", "Trance", "Experimental", "Solo", "Two women far out, turning from 'ooh' to 'ee' and back with every bar.",
      dict(ALONE, voiceSingers=2, voiceGender=FEMALE, vowelA=U_, vowelB=I_, vowelMorph=.4, voiceStage=.8, choirVibrato=12.0),
-     amp(.15, 1.6), in_time(SINE, BAR1, (PITCH, .02), (VOWEL, .4)), hall(.34, 7.0, 1.0), echo(DL8D, .55, .25), low(200)),
+     amp(.15, 1.6), in_time(SINE, BAR1, (PAN, .35), (VOWEL, .45)), hall(.34, 7.0, 1.0), echo(DL8D, .55, .25), low(200)),
 
     ("Gospel Choir", "House", "Classic", "Large", "Men and women at full voice, close to the microphones.",
      dict(voiceSection=12, voiceStage=.75, voiceGender=MIXED, voiceEffort=.76, voiceMouth=.62, vowelB=AE_, vowelMorph=.2, choirVibrato=10.0), amp(.03, .45), hall(.14, 1.8, .6), low(110, 2)),
