@@ -39,9 +39,9 @@ $w = Await 'Setup - Jousimies'
 Shot 'welcome' $w
 Press $w '{ENTER}'; Shot 'parts' $w
 # tick the plugin for an FL Studio in another folder to see its page
-Press $w '{DOWN}{DOWN}{DOWN} '; Shot 'parts-other' $w
+Press $w '{DOWN}{DOWN}{DOWN}{DOWN} '; Shot 'parts-other' $w
 Press $w '{ENTER}'; Shot 'other' $w
-Press $w '%b'; Start-Sleep -Milliseconds 300; Press $w '{DOWN}{DOWN}{DOWN} '; Press $w '{ENTER}'; Shot 'ready' $w
+Press $w '%b'; Start-Sleep -Milliseconds 300; Press $w ' '; Press $w '{ENTER}'; Shot 'ready' $w
 Add-Type -Namespace Win -Name Kernel -MemberDefinition '[DllImport("kernel32", CharSet = CharSet.Unicode)] public static extern IntPtr LoadLibraryEx(string name, IntPtr file, uint flags); [DllImport("kernel32")] public static extern bool FreeLibrary(IntPtr module);'
 $dll = "$env:ProgramFiles\Image-Line\FL Studio 2026\Plugins\Fruity\Generators\Jousimies\Jousimies_x64.dll"
 New-Item -ItemType Directory -Force (Split-Path $dll) | Out-Null; Copy-Item "Jousimies-$Version-Windows\FL Studio\Jousimies\Jousimies_x64.dll" $dll
@@ -49,7 +49,7 @@ $held = [Win.Kernel]::LoadLibraryEx($dll, [IntPtr]::Zero, 1)
 Press $w '%i'; Start-Sleep -Milliseconds 700
 $front = [W]::GetForegroundWindow(); Shot 'in-use' $front
 [Win.Kernel]::FreeLibrary($held) | Out-Null
-Press $front '%r'
+Press $front '%t'
 Start-Sleep -Seconds 6; Shot 'finished' $w
 Press $w '%f'; $p.WaitForExit(20000) | Out-Null
 $u = Start-Process "$env:ProgramFiles\Jousimies\unins000.exe" -PassThru

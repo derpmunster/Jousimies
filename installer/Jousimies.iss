@@ -42,10 +42,11 @@ WizardStyle=modern dark hidebevels
 WizardBackColor=#003471
 WizardImageFile=pictures\side-*.png
 WizardSmallImageFile=pictures\corner-*.png
+WizardSmallImageBackColor=none
 
 [Messages]
 WelcomeLabel1=Jousimies {#Version}
-WelcomeLabel2=Strings, pads and choirs: for FL Studio, for every music program that takes VST3 plugins, and as an app of its own.%n%nJousimies is freeware. Use it for anything, also for music you sell, and give it to anyone. Only do not sell it.%n%nIf FL Studio or another music program is open, save your work and close it before you go on.
+WelcomeLabel2=Strings, pads and choirs: for FL Studio, for every music program that takes VST3 plugins, and as a standalone app.%n%nJousimies is freeware. Use it for anything, also for music you sell, and give it to anyone. Only do not sell it.%n%nIf FL Studio or another music program is open, save your work and close it before you go on.
 WizardSelectComponents=What do you want to install?
 SelectComponentsDesc=Whatever suits this computer is ticked already.
 SelectComponentsLabel2=In FL Studio, use the plugin that is made for it. Only there does every note keep its own slides, pitch, pan and volume. The VST3 plugin is for all other music programs.
@@ -54,7 +55,7 @@ WizardReady=Ready to install
 ReadyLabel1=Jousimies goes into the folders below.
 ReadyLabel2a=Click Install to begin, or Back to change something.
 FinishedHeadingLabel=Jousimies is installed
-FinishedLabel=In FL Studio, open Options > Manage plugins and click Find installed plugins. Jousimies is then among the generators.%n%nOther music programs find it when they look for new VST3 plugins.%n%nThe app and the user's guide are in the Start menu.
+FinishedLabel=In FL Studio, open Options > Manage plugins and click Find installed plugins. Jousimies is then among the generators.%n%nOther music programs find it when they look for new VST3 plugins.%n%nThe standalone app and the user's guide are in the Start menu.
 FinishedLabelNoIcons=In FL Studio, open Options > Manage plugins and click Find installed plugins. Jousimies is then among the generators.%n%nOther music programs find it when they look for new VST3 plugins.
 ClickFinish=Click Finish to close this window.
 ConfirmUninstall=Remove %1 from this computer?%n%nYour own presets, packs and favourites stay in Documents\Jousimies.
@@ -72,7 +73,7 @@ Name: "fl{#i}"; Description: "Plugin for {code:FLName|{#i}}"; Types: all; Check:
 #for {i = 1; i <= Slots; i++} FLComponent
 Name: "flother"; Description: "Plugin for an FL Studio in another folder"
 Name: "vst3"; Description: "VST3 plugin for other music programs"; Types: all
-Name: "app"; Description: "App of its own, which needs no other program"; Types: all
+Name: "app"; Description: "Standalone app, which needs no other program"; Types: all
 
 [Files]
 #sub FLFile
@@ -90,7 +91,7 @@ Name: "{group}\Jousimies user's guide"; Filename: "{app}\Jousimies Users Guide.p
 
 [Run]
 Filename: "{app}\Jousimies Users Guide.pdf"; Description: "Open the user's guide"; Flags: postinstall shellexec nowait skipifsilent unchecked
-Filename: "{app}\Jousimies.exe"; Description: "Start the app"; Components: app; Flags: postinstall nowait skipifsilent unchecked
+Filename: "{app}\Jousimies.exe"; Description: "Start the standalone app"; Components: app; Flags: postinstall nowait skipifsilent unchecked
 
 [UninstallDelete]
 ; Folders that were there before, because somebody had put an older version in by hand
@@ -250,7 +251,7 @@ var
 begin
   for I := 0 to {#Slots} do if FLChosen(I) then Result := Result + 'For FL Studio' + NewLine + Space + FLFolder(IntToStr(I)) + NewLine + NewLine;
   if WizardIsComponentSelected('vst3') then Result := Result + 'For other music programs' + NewLine + Space + ExpandConstant('{commoncf64}\VST3\Jousimies.vst3') + NewLine + NewLine;
-  if WizardIsComponentSelected('app') then Result := Result + 'The app, the user''s guide and the licence' else Result := Result + 'The user''s guide and the licence';
+  if WizardIsComponentSelected('app') then Result := Result + 'The standalone app, the user''s guide and the licence' else Result := Result + 'The user''s guide and the licence';
   Result := Result + NewLine + Space + ExpandConstant('{app}');
 end;
 
@@ -283,8 +284,8 @@ begin
     while Result and InUse(Files[I]) do
     begin
       Log('In use: ' + Files[I]);
-      Result := SuppressibleMsgBox('Jousimies is open at the moment, in FL Studio, in another music program or as its own app. It cannot be ' + Done + ' until that is closed.'#13#10#13#10
-                                   'Save your work, close the program and click Retry.', mbError, MB_RETRYCANCEL, IDCANCEL) = IDRETRY;
+      Result := SuppressibleMsgBox('Jousimies is open at the moment, in FL Studio, in another music program or as the standalone app. It cannot be ' + Done + ' until that is closed.'#13#10#13#10
+                                   'Save your work, close that program and try again.', mbError, MB_RETRYCANCEL, IDCANCEL) = IDRETRY;
     end;
 end;
 
@@ -305,6 +306,18 @@ begin
   OtherPage := CreateInputDirPage(wpSelectComponents, 'FL Studio in another folder', 'Where is it?', 'Choose the folder that FL Studio itself is in, the one with FL64.exe.', False, '');
   OtherPage.Add('');
   OtherPage.Values[0] := ExpandConstant('{param:FLStudio|' + GetPreviousData('OtherFLStudio', '') + '}');
+
+  if not IsDarkInstallMode then Exit;                                      // (Windows' high-contrast colours stay as they are)
+  // Lists and fields have the darker blue that they have in the synth.
+  WizardForm.ComponentsList.StyleElements := [seBorder];
+  WizardForm.ComponentsList.Color := StrToColor('#002453');
+  WizardForm.ComponentsList.Font.Color := clWhite;
+  WizardForm.ReadyMemo.StyleElements := [seBorder];
+  WizardForm.ReadyMemo.Color := StrToColor('#002453');
+  WizardForm.ReadyMemo.Font.Color := clWhite;
+  OtherPage.Edits[0].StyleElements := [seBorder];
+  OtherPage.Edits[0].Color := StrToColor('#002453');
+  OtherPage.Edits[0].Font.Color := clWhite;
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
