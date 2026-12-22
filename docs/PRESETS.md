@@ -1,7 +1,7 @@
-# Jousimies presets (0.6.0)
+# Jousimies presets (0.7.0)
 
-1,080 factory presets, all made with the synth alone (no samples): 900 for the string machine,
-the choir and the singers, and 180 for the Acoustic engine. They are one bank,
+1,120 factory presets, all made with the synth alone (no samples): 900 for the string machine, its
+choir and the singers, 180 for the Acoustic engine, and 40 more choirs. They are one bank,
 `Presets/Factory.jbank`, compiled into the plug-in and written by `tools/make_presets.py`.
 Change a sound there, never in the bank.
 
@@ -9,9 +9,9 @@ Change a sound there, never in the bank.
 
 | | |
 |---|---|
-| Genre (216 each) | Trance, House, Ambient, Cinematic, Pop |
-| Category (per genre) | Strings 40, Pads 36, Choirs 28, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10, Acoustic Strings 36 |
-| Character | Classic 360, Morphing 360, Unique 180, Experimental 180 |
+| Genre (224 each) | Trance, House, Ambient, Cinematic, Pop |
+| Category (per genre) | Strings 40, Pads 36, Choirs 36, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10, Acoustic Strings 36 |
+| Character | Classic 373, Morphing 373, Unique 187, Experimental 187 |
 
 - **Classic**: the sound itself, with the mod wheel, velocity and pressure doing what you expect.
 - **Morphing**: a classic sound that moves by itself: a slow LFO on the XY pad (strings to choir,
@@ -41,7 +41,7 @@ shelf down around 200 Hz. Low strings, basses and drones keep their weight.
 ## Acoustic Strings (0.6.0)
 
 180 presets of bowed and plucked players (the engine: [V06_ACOUSTIC_NOTES.md](V06_ACOUSTIC_NOTES.md)).
-They follow the 900, which stay value for value what they were.
+They follow the 900.
 
 | Kind | | |
 |---|---|---|
@@ -72,6 +72,41 @@ Solo Violin, Bright Solo Violin, Plain Solo Violin, Violin Section, Orchestra Pa
 - A preset of violins alone wants the upper half of the keyboard, one of basses alone the lowest
   octaves. The levelling plays them there.
 
+## The choirs (0.7.0)
+
+Every preset of the Choirs category is sung by the Voices engine (`choirEngine` 1), and all but eleven of them by its
+choir (`voiceModel` 1, the engine: [V07_CHOIR_NOTES.md](V07_CHOIR_NOTES.md)). The classic choir of the string machine
+stays in the presets of other categories that use it (vox pads, vox leads, vox keys).
+
+**140 come from recipes**, as the rest of the 900 do. Their kinds: full choirs, soft "ooh" choirs, treble choirs, men's
+voices, whispers, talking choirs, syllables (a consonant on every note), 16 sung stabs (`choir_stab`: Doh, Dah, Bah, Hey,
+Ha, Yeah, Hoo, Wow, Tah, Nah, Boh, Gah, each at least once) and 16 ensembles (`choir_ensemble`: the string engine and a
+choir behind it). `to_voices()` hands them to the singers and `to_choir()` makes a choir of these. Both draw from
+random streams of their own, so every other preset comes out value for value as it was.
+
+- Mostly four singers a note in front, and up to 16 more behind them, by kind and genre. Ambient and Cinematic choirs
+  stand far back on the stage, those of House and Pop nearer. Three of the stabs are one voice.
+- Nothing sounds below them: outside the ensembles there is no string machine and no sub, and nowhere are there grains
+  an octave under the notes. What used to move the XY pad or the chorus makes them sing softer and louder now.
+- A choir agrees on its vowel unless an LFO or an envelope moves it, and nobody swings into a note. A "Doh" still falls,
+  and its mod envelope has a long release, so that pitch and vowel do not swing back while the note dies.
+- Eleven stay as they were in 0.6.0, because they are not meant to sound like people: the five vocoder choirs, the two
+  robot choirs, Chart, Drifting and Moving Talking (or Speaking) Choir, and Stratos Mouth Choir.
+
+The eight presets of Acoustic Strings that have singers in them were voiced again for the choir as well.
+
+**Forty are rows of code** at the end of the bank (`CHOIRS` in the script), eight for each genre: name, genre, character,
+kind, description, what differs from a plain choir (`CHOIR`), and the rest of the patch.
+
+| Kind | | |
+|---|---|---|
+| Large | 12 | Anthem Choir, Choir of Dawn, Chorale in Sixteenths, Gospel Choir, Church Lift, Far Cathedral Choir, Tide of Voices, Frozen Breath, Full Oratorio, Before the Storm, Stadium Choir, Chorus Lift |
+| Small | 9 | Sunrise Chamber Choir, Backing Trio, Call and Answer, Six at Dusk, Glass Treble, Chamber Requiem, Basso Profondo, Aah Stack, Barbershop Four |
+| Humming | 10 | Humming Horizon, Hum in the Break, Basement Hum, Hum and Open, Village Hum, Lullaby Hum, Sealed Lips, Hum to Thunder, Hum Along, Hummed Doorbell |
+| Solo | 9 | Lone Soprano, Siren Pair, Soul Soloist, Sliced Soloist, Voice in the Fog, Tenor Alone, Last Soprano, Bedroom Singer, Tuned Duet |
+
+The mod wheel opens the mouth. The solo singers join the notes of a line, so play them one note at a time.
+
 ## Levels
 
 `tools/preset_stats.cpp` plays a C minor chord through every preset and measures it;
@@ -87,9 +122,10 @@ col legno therefore go through one gentle compressor, and its Output takes the t
 Render test 16 checks on every build that every preset has a name of its own, that the first 900 are
 180 per genre with a third Classic, a third Morphing, a sixth Unique and a sixth Experimental, that
 each plays a chord clean and in level, and plays every 30th through a four-chord phrase (the WAVs
-are in the `test-renders` artifact). Test 25 checks that those 900 are the old ones, value for
-value, and that the 180 of Acoustic Strings are spread evenly, sound, keep clear of clipping and sit
-at -20 dB within 1 dB.
+are in the `test-renders` artifact). Test 25 checks that the 943 presets of 0.6.0 that do not sing with
+the new choir are the old ones, value for value, and that the 180 of Acoustic Strings are spread evenly,
+sound, keep clear of clipping and sit at -20 dB within 1 dB. Test 30 does the same for every preset with
+the choir.
 
 ## Your own presets and packs
 
@@ -100,15 +136,3 @@ at -20 dB within 1 dB.
 - A pack (`.jbank`) is a `<JousimiesBank name="...">` with presets inside. Packs in
   `Documents/Jousimies/Packs` show up on the PRESETS page under the pack's name. The page can add
   a pack and write all your presets as one.
-
-## 0.5.0: the Choirs are sung
-
-Every preset of the Choirs category uses the Voices engine (`choirEngine` 1). A choir recipe is
-made as before and then handed to the singers in `to_voices()`, which draws from a random stream
-of its own, so the other 760 presets come out value for value as they were. Kinds per 140: full
-choirs, soft "ooh" choirs, treble choirs, men's voices, whispers, talking choirs, syllables
-(a consonant on every note), 16 sung stabs (`choir_stab`: Doh, Dah, Bah, Hey, Ha, Yeah, Hoo, Wow,
-Tah, Nah, Boh, Gah, each at least once) and 16 ensembles (`choir_ensemble`: the string engine
-under the voices, the XY pad in the middle). A stab's mod envelope has a long release, so its
-pitch fall and vowel do not swing back while the note dies. The classic choir stays in the
-presets of other categories that use it (vox pads, vox leads, vox keys).

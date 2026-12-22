@@ -1,12 +1,27 @@
-Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of the string machines of the 1970s and 80s, crossed with a granular layer and a formant choir. Bowed and plucked players and a choir that sings can take the place of the machine and its choir. Everything is synthesis, there are no samples. No installer, no activation, no account, and it never goes online.
+Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of the string machines of the 1970s and 80s, crossed with a granular layer and a formant choir. Bowed and plucked players and a choir of singers on a stage can take the place of the machine and its choir. Everything is synthesis, there are no samples. No installer, no activation, no account, and it never goes online.
 
 ## Download and install
 
-Download `Jousimies-0.6.0-Windows.zip` or `Jousimies-0.6.0-Mac.zip` below and unzip it. `INSTALL.txt` in the zip has the steps. On Windows, in short:
+Download `Jousimies-0.7.0-Windows.zip` or `Jousimies-0.7.0-Mac.zip` below and unzip it. `INSTALL.txt` in the zip has the steps. On Windows, in short:
 
 - **FL Studio (recommended there):** copy the folder `FL Studio\Jousimies` into `...\Image-Line\FL Studio <version>\Plugins\Fruity\Generators\`, then scan for plugins. Only this native version gets FL Studio's slide notes and per-note pitch, pan, volume, Mod X and Mod Y.
 - **VST3:** copy `VST3\Jousimies.vst3` to `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** run `Standalone\Jousimies.exe`. It can be played from the computer keyboard.
+
+## New in 0.7.0
+
+**A choir of people who stand next to each other**
+- The singers of the Voices engine have become a choir. Basses, tenors, altos and sopranos have throats of their own, set against recordings of real singers (they were only measured; nothing of them is in the synth). Nobody holds a pitch quite still and no two singers agree, so a chord sounds like many people and not like one voice copied.
+- **Section** puts up to 16 more singers behind the ones you shape. **Stage** takes all of them from close by to their places on a stage: wide between the speakers, low voices nearer the middle, with the walls around them.
+- **Nose** lets part of the voice out through the nose. The vowel MM and words that start with M or N go there by themselves, so a hum is a hum now, and it opens into a vowel without a seam.
+- Nothing hums under the voices any more. Many choirs had a tone an octave below their notes. It is gone, and low notes are sung by basses.
+- One or two singers join the notes of a line on one breath. Play a melody and they sing it.
+- Notes begin on their pitch, with the small unrest of real singers. A "Doh" is spoken by a group.
+- 137 choir presets are voiced again under their old names, and 40 new ones make it 1,120: large choirs, chamber choirs, humming choirs and solo singers, eight for every genre. The vocoder, robot and talking choirs sound as they did.
+- Four singers a note need about half the computing power they did. The largest choir on its stage needs about three times as much as the string machine.
+
+**Projects made with 0.6 and earlier**
+- They load and sound as before: the new parameters are added at the end, and a project keeps the singers it was made with until you turn up Section, Stage or Nose or load a preset.
 
 ## New in 0.6.0
 

@@ -6,13 +6,14 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 
 > *Jousi* is Finnish for "bow", and a *jousimies* is an archer.
 
-Status: **version 0.6.0**. All three engines, the trance gate, the FX suite and Bowshots
+Status: **version 0.7.0**. All three engines, the trance gate, the FX suite and Bowshots
 work, and two more engines can take the place of the first ones: **Acoustic** (bowed and plucked
-players on wooden instruments, for the string machine) and **Voices** (singers, for the choir).
-1,080 factory presets with a browser, 1,200 Bowshots phrases, and a wide window drawn like a printed
-front panel. See [docs/V06_ACOUSTIC_NOTES.md](docs/V06_ACOUSTIC_NOTES.md) for the
-Acoustic engine, [docs/V06_LOOK_NOTES.md](docs/V06_LOOK_NOTES.md) for the window,
-[docs/V04_NOTES.md](docs/V04_NOTES.md) for the Voices engine and everything else
+players on wooden instruments, for the string machine) and **Voices** (a choir on a stage, for the
+machine's choir). 1,120 factory presets with a browser, 1,200 Bowshots phrases, and a wide window
+drawn like a printed front panel. See [docs/V07_CHOIR_NOTES.md](docs/V07_CHOIR_NOTES.md) for the choir,
+[docs/V06_ACOUSTIC_NOTES.md](docs/V06_ACOUSTIC_NOTES.md) for the Acoustic engine,
+[docs/V06_LOOK_NOTES.md](docs/V06_LOOK_NOTES.md) for the window,
+[docs/V04_NOTES.md](docs/V04_NOTES.md) for the first singers and everything else
 since 0.3.1, and [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
 [docs/STAGE1_NOTES.md](docs/STAGE1_NOTES.md) for the stages before it.
 
@@ -34,7 +35,7 @@ Bowshots (optional): held keys (the chord) -> phrase player -> notes for the voi
    |                                                       (-12 st, 200-500 ms, 4 kHz LP, 0-40 %)
    '-- bright choir bus --> BBD Ensemble --> Formant filter (Engine C: ten vowels, morph,
                                              vowel LFO and envelope, delayed vibrato) + air grains --> Layer C: choir
-(or: Voices, one to six singers a note, in the place of Layer C's choir)
+(or: Voices, one to 22 singers a note -> their places on a stage, in the place of Layer C's choir)
 Layers A + B + C --> Trance gate (16 patterns) --> FX suite (7 effects, user order)
                  --> Tape saturation --> Output --> Soft limiter (-0.1 dBFS)
 
@@ -57,6 +58,8 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
   MasterBus.h        tape saturation + look-ahead soft limiter
   Formant.h          formant choir layer
   Voices.h           the Voices engine: sung voices (vocal-fold pulse, five formants per singer)
+  VoicesChoir.h      its choir: four kinds of voices, up to 16 more singers behind a note, a stage, a nose
+  StagePlaces.h      a place on a stage as two microphones hear it, for the choir and for the strings
   Acoustic.h         the Acoustic engine: players with bows and fingers, four strings, wooden bodies
   AcousticSection.h  more players behind the ones you shape, and the stage all of them sit on
   AcousticStrokes.h  its short strokes: a string, a hand and a box for bounced bows and plucks
@@ -79,7 +82,7 @@ Source/Plugin/     JUCE processor, parameters, presets, and the window:
   Widgets            the controls every page is made of
   PluginEditor       header, About, computer keyboard; SynthPage with InstrumentPanel, AcousticView
                      and EnvelopeEditor; FxPage; BowshotsPage; PresetsPage
-Presets/           Factory.jbank: the 1,080 factory presets (XML, real units); docs/PRESETS.md describes them
+Presets/           Factory.jbank: the 1,120 factory presets (XML, real units); docs/PRESETS.md describes them
 Resources/Fonts/   Barlow Semi Condensed (SIL OFL 1.1), embedded in the plugin
 Tests/             headless render + behaviour tests (no JUCE needed)
 tools/             make_presets.py (writes the factory bank) with preset_stats.cpp (levels it),

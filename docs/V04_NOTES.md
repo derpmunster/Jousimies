@@ -195,3 +195,8 @@ classic choir and add a separate engine "that sounds more like authentic human v
 
 The Acoustic engine and the new look have notes of their own:
 [V06_ACOUSTIC_NOTES.md](V06_ACOUSTIC_NOTES.md) and [V06_LOOK_NOTES.md](V06_LOOK_NOTES.md).
+
+## 0.7.0
+
+The singers of the Voices engine became a choir: [V07_CHOIR_NOTES.md](V07_CHOIR_NOTES.md). What is written
+above about `Voices.h` still holds for songs made before it.

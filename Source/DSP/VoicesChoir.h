@@ -147,7 +147,7 @@ public:
             for (int i = 0; i < kFour; ++i)
             {
                 // The person in this place: no two throats have the same shape.
-                auto& q = rows[r];
+                auto& q = rows[(size_t) r];
                 Random person ((0x9E3779B9u * (uint32_t) (index * kRows * kFour + r * kFour + i + 1) ^ 0xB5297A4Du) | 1u);
                 q.throat[i] = person.nextBipolar();
                 q.kind[i]   = person.nextBipolar();
@@ -176,7 +176,7 @@ public:
         if (fresh) hardReset();
         for (int r = 0; r < kRows; ++r)
         {
-            auto& q = rows[r];
+            auto& q = rows[(size_t) r];
             // Four people who are never on the same pitch: they stand apart by steps, and who has which is drawn.
             constexpr float kSteps[kFour] = { -1.2f, 0.4f, 1.2f, -0.4f };
             const int from = (int) (dice.nextU32() >> 30);
@@ -333,7 +333,7 @@ public:
 
         for (int r = 0; r < rowsNow; ++r)
         {
-            auto& q = rows[r];
+            auto& q = rows[(size_t) r];
             float wanted[kFour], hereTo[kFour], thereTo[kFour];
             for (int i = 0; i < kFour; ++i)
             {
@@ -475,7 +475,7 @@ public:
                 if (q.present[i] > 0.0f) last = r * kFour + i + 1;
             }
         }
-        for (int r = rowsNow; r < kRows; ++r) rows[r].idle = true;
+        for (int r = rowsNow; r < kRows; ++r) rows[(size_t) r].idle = true;
         if (near)
             for (int j = 0; j < n; ++j) { outL[j] += nearL[j].sum(); outR[j] += nearR[j].sum(); }
         live = last;
@@ -842,7 +842,7 @@ private:
             const Four x = widths[f] * inv[f];
             broad[f] = x * x;
         }
-        const Four bright = 1.0f + m.shelf + kWomanShelf * of (q.woman), lifted = bright * bright;
+        const Four top = 1.0f + m.shelf + kWomanShelf * of (q.woman), lifted = top * top;
         for (int h = 1; h <= 12; ++h)
         {
             const float hz = m.f0 * (float) h, t1 = hz / m.tiltHz, t2 = hz / m.roundHz, t3 = hz * 0.001f;

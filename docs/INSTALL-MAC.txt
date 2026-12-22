@@ -1,4 +1,4 @@
-JOUSIMIES 0.6.0 - INSTALLING ON macOS
+JOUSIMIES 0.7.0 - INSTALLING ON macOS
 =====================================
 
 Jousimies is freeware: free for everyone, no activation, no account, and it never goes online.
@@ -63,7 +63,7 @@ YOUR PRESETS AND PACKS
   ~/Documents/Jousimies/Packs       expansion packs (*.jbank): drop a pack here, or use
                                     "Add a pack" on the Presets page
 
-The 1,080 factory presets are inside the plugin. Everything else is on the Presets page.
+The 1,120 factory presets are inside the plugin. Everything else is on the Presets page.
 
 
 REMOVING
