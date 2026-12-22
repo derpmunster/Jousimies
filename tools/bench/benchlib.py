@@ -26,6 +26,12 @@ ACOUSTIC = dict(DRY, stringEngine=1, acPlayers=4, acBow=.55, acPosition=.5, acVi
                 cutoff=16000, filterEnvAmt=0, keyTrack=0, velSens=.4, spread=.3, vibratoRate=5, ampAttack=.08, ampDecay=.3, ampSustain=.9, ampRelease=.3,
                 ampCurveA=0, ampCurveD=0, ampCurveR=0, atCutoff=0, atVibrato=0, timbreCutoff=0)
 
+# The choir of the Voices engine, close and dry, everything in the middle. CHANTS: the names of its short Latin chants, in order.
+CHOIR = dict(DRY, choirEngine=1, choirOn=1, xyY=1, voiceModel=1, voiceQuality=2, voiceSingers=4, voiceSection=0, voiceStage=0, voiceNose=0, voiceBreath=.2, voiceHuman=.5, voiceSize=0, voiceEffort=.55, voiceMouth=.5,
+             voiceVibVar=.5, voiceGender=0, voiceConsonant=0, voiceChant=0, choirAir=0, choirTone=16000, choirVibrato=0, vowelLfoDepth=0, vowelEnvSrc=0, stringEngine=0, cutoff=16000, filterEnvAmt=0, keyTrack=0, velSens=.4,
+             spread=.6, vibratoRate=5, ampAttack=.005, ampDecay=.3, ampSustain=1, ampRelease=.12, ampCurveA=0, ampCurveD=0, ampCurveR=0, atCutoff=0, atVibrato=0, timbreCutoff=0)
+CHANTS = [(m[1], m[2]) for m in re.finditer(r'\{ "(\w+)",\s*"([\w-]+)"\s*\}', (REPO / "Source" / "DSP" / "Chants.h").read_text(encoding="utf-8"))]      # (name, sounds)
+
 def play(notes, seconds, over=None, preset=BASE, sr=48000, moves=None, press=None, bow=False, bpm=120, bench=None, bank=None):
     """Plays (start, length, note, velocity) rows and returns the sound, one row per sample, left and right.
     over: controls set before it starts; moves: (seconds, id, value) while it plays; press: (seconds, pressure) points."""
@@ -65,6 +71,13 @@ def hz(note): return 440.0 * 2 ** ((note - 69) / 12)
 def spectrum(x, sr=48000):
     """The power spectrum of one channel (Hann window): frequencies, power."""
     return np.fft.rfftfreq(len(x), 1 / sr), np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
+
+def as_heard(x, sr=48000):
+    """The sound with the weighting of the ear for loudness (ITU-R BS.1770): a shelf over 1.5 kHz, less below 100 Hz."""
+    f = np.fft.rfftfreq(len(x), 1 / sr); z = np.exp(-2j * np.pi * f / sr)
+    if sr != 48000: raise ValueError("as_heard: 48 kHz only")
+    h = (1.53512485958697 - 2.69169618940638 * z + 1.19839281085285 * z * z) / (1 - 1.69065929318241 * z + .73248077421585 * z * z) * (1 - 2 * z + z * z) / (1 - 1.99004745483398 * z + .99007225036621 * z * z)
+    return np.fft.irfft(np.fft.rfft(x, axis=0) * (h[:, None] if x.ndim > 1 else h), len(x), axis=0)
 
 def centre(x, sr=48000):
     """Where the weight of the spectrum sits, in Hz."""

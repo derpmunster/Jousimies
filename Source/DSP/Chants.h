@@ -60,20 +60,20 @@ inline constexpr SoundShape kSounds[(size_t) Sound::count - 5] = {
     { 0.030f, 0.040f, 0.050f,   0.70f, 0.30f,  0.0f,  1000.0f, 1.0f,  0.12f, 3600.0f, 0.9f,  0.0f,   { 200, 1800, 2750 },  0.90f, 0.028f, 0.0f },      // D
     { 0.030f, 0.046f, 0.050f,   0.80f, 0.40f,  0.0f,  1000.0f, 1.0f,  0.06f,  900.0f, 0.8f,  0.0f,   { 200,  850, 2200 },  0.85f, 0.020f, 0.0f },      // B
     { 0.030f, 0.040f, 0.050f,   0.70f, 0.30f,  0.0f,  1000.0f, 1.0f,  0.12f, 1900.0f, 1.4f,  0.0f,   { 200, 2000, 2350 },  0.80f, 0.030f, 0.0f },      // G
-    { 0.004f, 0.046f, 0.050f,   0.0f,  0.0f,   0.0f,  1000.0f, 1.0f,  0.50f, 4000.0f, 0.9f,  0.017f, { 250, 1800, 2750 },  0.80f, 0.026f, 0.0f },      // T
-    { 0.004f, 0.044f, 0.060f,   0.0f,  0.0f,   0.0f,  1000.0f, 1.0f,  0.75f, 1900.0f, 1.5f,  0.024f, { 250, 2000, 2350 },  0.75f, 0.030f, 0.0f },      // K (its puff has the colour of the vowel that follows, see ChantPlan::puffColour)
-    { 0.004f, 0.050f, 0.050f,   0.0f,  0.0f,   0.0f,  1000.0f, 1.0f,  0.60f, 1000.0f, 0.7f,  0.012f, { 250,  850, 2200 },  0.65f, 0.016f, 0.0f },      // P
+    { 0.004f, 0.046f, 0.050f,   0.0f,  0.0f,   0.0f,  1000.0f, 1.0f,  0.45f, 4000.0f, 0.9f,  0.030f, { 250, 1800, 2750 },  0.80f, 0.026f, 0.0f },      // T
+    { 0.004f, 0.044f, 0.060f,   0.0f,  0.0f,   0.0f,  1000.0f, 1.0f,  0.75f, 1900.0f, 1.8f,  0.036f, { 250, 2000, 2350 },  0.75f, 0.030f, 0.0f },      // K (its puff has the colour of the vowel that follows, see ChantPlan::puffColour)
+    { 0.004f, 0.050f, 0.050f,   0.0f,  0.0f,   0.0f,  1000.0f, 1.0f,  0.60f, 1000.0f, 0.7f,  0.024f, { 250,  850, 2200 },  0.65f, 0.016f, 0.0f },      // P
     { 0.052f, 0.068f, 0.085f,   0.0f,  0.0f,   0.85f, 6800.0f, 1.5f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 250, 1700, 2700 },  0.55f, 0.022f, 0.0f },      // S
-    { 0.044f, 0.056f, 0.085f,   1.0f,  0.62f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 230,  950, 2200 },  0.90f, 0.016f,  910.0f },   // M
-    { 0.042f, 0.050f, 0.080f,   1.0f,  0.75f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 230, 1700, 2600 },  0.90f, 0.016f, 1650.0f },   // N
-    { 0.042f, 0.048f, 0.080f,   1.0f,  0.75f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 345, 1550, 2750 },  0.78f, 0.014f, 0.0f },      // L
+    { 0.050f, 0.056f, 0.085f,   1.0f,  0.62f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 230,  950, 2200 },  0.90f, 0.016f,  910.0f },   // M
+    { 0.050f, 0.052f, 0.080f,   1.0f,  0.75f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 230, 1700, 2600 },  0.90f, 0.016f, 1650.0f },   // N
+    { 0.050f, 0.050f, 0.080f,   1.0f,  0.65f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 340, 1450, 2800 },  0.88f, 0.014f, 0.0f },      // L
     { 0.036f, 0.045f, 0.060f,   1.0f,  0.75f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 300,  700, 2300 },  1.00f, 0.026f, 0.0f },      // W
     { 0.030f, 0.034f, 0.060f,   0.9f,  0.70f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 270, 2250, 3050 },  0.90f, 0.030f, 0.0f },      // Y
     { 0.048f, 0.022f, 0.054f,   0.90f, 0.22f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 300, 1500, 2250 },  0.75f, 0.010f, 0.0f },      // R (once between two sounds, twice at either end)
     { 0.036f, 0.046f, 0.070f,   0.9f,  0.42f,  0.14f, 6500.0f, 0.6f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 240,  950, 2250 },  0.80f, 0.016f, 0.0f },      // V
     { 0.052f, 0.062f, 0.080f,   0.0f,  0.0f,   0.36f, 7700.0f, 0.5f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 240,  950, 2250 },  0.70f, 0.018f, 0.0f },      // F
     { 0.040f, 0.046f, 0.070f,   1.0f,  0.70f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 240, 2100, 2400 },  0.80f, 0.020f, 3000.0f },   // Ng, the N before a K
-    { 0.044f, 0.062f, 0.080f,   1.0f,  0.72f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 240, 2250, 3000 },  0.95f, 0.034f, 2300.0f },   // Ny
+    { 0.044f, 0.062f, 0.080f,   1.0f,  0.72f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 240, 2250, 3000 },  0.95f, 0.024f, 2300.0f },   // Ny
     { 0.046f, 0.082f, 0.100f,   0.0f,  0.0f,   0.75f, 3300.0f, 1.6f,  0.5f,  3600.0f, 1.2f,  0.0f,   { 260, 2050, 2700 },  0.65f, 0.024f, 0.0f },      // Ch: a T that opens into a hiss
 };
 constexpr const SoundShape& shapeOf (Sound s) noexcept { return kSounds[(size_t) s - 5]; }
@@ -171,7 +171,7 @@ public:
     /** What the singers of a group do not do in the same moment. */
     enum Apart : unsigned char { opening = 0, firstVowel, middle, secondVowel, ending, numApart };
 
-    static constexpr float kFirstVowel = 0.052f;            // so long the consonants before the first vowel take at most
+    static constexpr float kFirstVowel = 0.050f;            // so long the consonants before the first vowel take at most
     static constexpr float kSpoken = 0.176f, kSpokenMore = 0.014f;      // from vowel to vowel as it is spoken, and for each consonant more than one
     static constexpr float kQuickest = 0.120f;              // nobody speaks two syllables faster than that
     static constexpr float kLeast = 0.050f;                 // so much of a vowel is always left
@@ -225,14 +225,15 @@ public:
         const float quick = 1.0f + 0.07f * random(), pace = 1.0f + 0.035f * random(), length = vowelSeconds (call.length) * (1.0f + 0.06f * random());
 
         // ---- Before the first vowel: as quickly as it can be spoken ---------------------
+        const auto before = [&] (int i) { return seconds (w.sound[i], w.sound[i + 1], i == from ? shapeOf (w.sound[i]).first : 0.72f * shapeOf (w.sound[i]).between); };
         float need = 0.0f;
-        for (int i = from; i < at[0]; ++i) need += seconds (w.sound[i], i == from ? shapeOf (w.sound[i]).first : 0.72f * shapeOf (w.sound[i]).between);
+        for (int i = from; i < at[0]; ++i) need += before (i);
         const float squeeze = std::min (quick, need > 0.0f ? kFirstVowel / need : 1.0f);
         float t = 0.0f;
         for (int i = from; i < at[0]; ++i)
         {
-            const float d = squeeze * seconds (w.sound[i], i == from ? shapeOf (w.sound[i]).first : 0.72f * shapeOf (w.sound[i]).between);
-            speak (w.sound[i], t, d, { i == from ? Place::first : Place::between, w.sound[i + 1], w.sound[at[0]], 0, 1.0f, opening, firstVowel });
+            const float d = squeeze * before (i);
+            speak (w.sound[i], t, d, { i == from ? Place::first : Place::between, w.sound[i + 1], w.sound[at[0]], 0, 1.0f, squeeze, opening, firstVowel });
             t += d;
         }
         vowelAt[0] = vowelAt[1] = t;
@@ -244,7 +245,7 @@ public:
         {
             const int between = at[1] - at[0] - 1;
             float wants = 0.0f;
-            for (int i = at[0] + 1; i < at[1]; ++i) wants += seconds (w.sound[i], shapeOf (w.sound[i]).between);
+            for (int i = at[0] + 1; i < at[1]; ++i) wants += seconds (w.sound[i], w.sound[i + 1], shapeOf (w.sound[i]).between);
             const float apart = call.beat > 0.0f ? std::max (kQuickest, call.beat - t) : (kSpoken + kSpokenMore * (float) std::max (0, between - 1)) * pace;
             const float fit = wants > 0.0f ? std::min (quick, (apart - kLeast) / wants) : 1.0f;
             const float second = t + apart, shut = second - fit * wants;
@@ -255,9 +256,9 @@ public:
             secondFrom = shut;
             for (int i = at[0] + 1; i < at[1]; ++i)
             {
-                const float d = fit * seconds (w.sound[i], shapeOf (w.sound[i]).between);
+                const float d = fit * seconds (w.sound[i], w.sound[i + 1], shapeOf (w.sound[i]).between);
                 if (i == at[0] + 1 && ! stopped) reachFor (w.sound[i], t - kReach, 0, middle);
-                speak (w.sound[i], t, d, { Place::between, w.sound[i + 1], w.sound[at[1]], 1, kSecond, middle, secondVowel });
+                speak (w.sound[i], t, d, { Place::between, w.sound[i + 1], w.sound[at[1]], 1, kSecond, fit, middle, secondVowel });
                 t += d;
             }
             open (second, 1, kSecond, secondVowel);
@@ -275,9 +276,10 @@ public:
         for (int i = last + 1; i < to; ++i)
         {
             const bool ends = i + 1 == to;
-            const float d = quick * seconds (w.sound[i], ends ? shapeOf (w.sound[i]).last : shapeOf (w.sound[i]).between);
+            const Sound after = ends ? Sound::count : w.sound[i + 1];
+            const float d = quick * seconds (w.sound[i], after, ends ? shapeOf (w.sound[i]).last : shapeOf (w.sound[i]).between);
             if (i == last + 1) reachFor (w.sound[i], t - (heldFrom < kMost ? 0.0f : kReach), v, ending);
-            speak (w.sound[i], t, d, { ends ? Place::last : Place::between, ends ? Sound::count : w.sound[i + 1], Sound::A, v, weight, ending, ending });
+            speak (w.sound[i], t, d, { ends ? Place::last : Place::between, after, Sound::A, v, weight, quick, ending, ending });
             t += d;
             if (ends) stop (t, v, ending);
         }
@@ -287,7 +289,9 @@ public:
 private:
     enum class Place { first, between, last };
 
-    static float seconds (Sound s, float whole) noexcept { return whole + shapeOf (s).air; }
+    /** T, K and P before another T or an S let nothing go, and at the end only a little. (The mouth is shut a little longer then.) */
+    static bool swallowed (Sound s, Sound after) noexcept { return shapeOf (s).air > 0.0f && (after == Sound::T || after == Sound::S || after == Sound::count); }
+    static float seconds (Sound s, Sound after, float whole) noexcept { return whole + (swallowed (s, after) ? 0.016f : shapeOf (s).air); }
 
     Gesture& add (float at, unsigned char vowel, unsigned char apart) noexcept
     {
@@ -343,8 +347,9 @@ private:
     }
 
     /** Where a consonant stands: what comes right after it (count: nothing), the vowel it leads to, which of the two that
-        is, how loud its syllable is, and whose clock it follows. What stands right before a vowel is in time with that. */
-    struct Spot { Place place; Sound after, leadsTo; unsigned char vowel; float weight; unsigned char clock, vowelClock; };
+        is, how loud its syllable is, how much slower it is spoken than the table has it, and whose clock it follows. What
+        stands right before a vowel is in time with that. */
+    struct Spot { Place place; Sound after, leadsTo; unsigned char vowel; float weight, pace; unsigned char clock, vowelClock; };
 
     /** One consonant, from t on for d seconds. */
     void speak (Sound sound, float t, float d, const Spot& at) noexcept
@@ -408,20 +413,20 @@ private:
         }
         else if (s.puff > 0.0f)
         {
-            // T, K, P: the puff, then breath, then the voice. Before another stop or an S, and at the end, next to nothing is let go.
-            const bool swallowed = at.after == Sound::T || at.after == Sound::S || at.after == Sound::count;
-            auto& g = add (t + std::max (0.002f, d - s.air), at.vowel, late);
+            // T, K, P: the puff, then breath, then the voice.
+            const bool shut = swallowed (sound, at.after);
+            auto& g = add (t + std::max (0.002f, shut ? d : d - s.air * at.pace), at.vowel, late);
             g.voice  = 0.0f;
-            g.mouth  = swallowed ? 0.0f : 1.0f;
-            g.puff   = s.puff * at.weight * (swallowed ? 0.35f : 1.0f);
-            g.boost  = swallowed ? 0.0f : 0.8f * at.weight;
+            g.mouth  = shut ? 0.0f : 1.0f;
+            g.puff   = s.puff * at.weight * (! shut ? 1.0f : at.after == Sound::count ? 0.7f : 0.25f);
+            g.boost  = shut ? 0.0f : 0.8f * at.weight;
             g.hz     = puffColour (sound, at.leadsTo);
             g.q      = s.puffQ;
             g.speaks = 0.004f;
             locate (g, s);
-            g.pull   = swallowed ? s.pull : 0.0f;
+            g.pull   = shut ? s.pull : 0.0f;
             g.moves  = s.leaves;
-            afterPuff = ! swallowed;
+            afterPuff = ! shut;
         }
     }
 
