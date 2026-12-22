@@ -5,20 +5,28 @@
 #   tools/release.sh <tag> <commit>           (in GitHub Actions, or wherever gh is signed in)
 #   tools/release.sh <tag> <commit> --try     fetches the packages and shows what would go on the release
 #
-# It says built=true once the release is complete, and built=false if there is no finished build of that commit: then
-# the packages have to be built first, and the jobs that build them add them to the release.
+# It says built=true once the release is complete, and built=false if no finished build has the packages of that commit:
+# then they have to be built first, and the jobs that build them add them to the release.
 set -euo pipefail
 tag="$1"; commit="$2"; try="${3:-}"
 
 answer() { echo "built=$1"; if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "built=$1" >> "$GITHUB_OUTPUT"; fi; exit 0; }
 
 version=$(sed -n 's/^project (Jousimies VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
-run=$(gh run list --workflow build.yml --commit "$commit" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-if [ -z "$run" ]; then echo "No finished build of $commit."; answer false; fi
-echo "The packages of build $run"
+windows="Jousimies-$version-Windows"; mac="Jousimies-$version-Mac"
+
+# The newest finished build that has both packages, of this commit or of one that differs from it only in what does not
+# go into them: the reel, the notes and the tools. So a commit that brings no more than a reel needs no build of its own.
+samePlugin() { [ "$1" = "$commit" ] || { git fetch -q --depth=1 origin "$1" < /dev/null && git diff --quiet "$1" "$commit" -- . ':!Reel' ':!tools' ':!*.md'; }; }
+run=""
+while read -r id sha; do
+  names=$(gh api "repos/{owner}/{repo}/actions/runs/$id/artifacts" --jq '.artifacts[] | select(.expired | not) | .name')
+  if grep -qx "$windows" <<< "$names" && grep -qx "$mac" <<< "$names" && samePlugin "$sha"; then run="$id"; break; fi
+done < <(gh run list --workflow build.yml --status success --limit 20 --json databaseId,headSha --jq '.[] | "\(.databaseId) \(.headSha)"')
+if [ -z "$run" ]; then echo "No finished build has the packages of $commit."; answer false; fi
+echo "The packages of build $run (commit $sha)"
 
 work=$(mktemp -d)
-windows="Jousimies-$version-Windows"; mac="Jousimies-$version-Mac"
 gh run download "$run" --name "$windows" --dir "$work/$windows" || answer false     # (they are kept for 90 days)
 gh run download "$run" --name "$mac"     --dir "$work"          || answer false     # (a zip already: it keeps the signatures)
 (cd "$work" && zip -qr "$windows.zip" "$windows")

@@ -1,41 +1,26 @@
 name: build
-# A try of the order of the jobs: on an ordinary push the release job is left out and the other two still run.
+# A try of tools/release.sh: does it find the packages of an equal build for a commit that only brings a reel?
 # Nothing is built or uploaded here. This branch can be deleted.
 on:
   push:
 permissions:
   contents: read
+  actions: read
 jobs:
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
+  try:
     runs-on: ubuntu-latest
-    outputs:
-      built: ${{ steps.files.outputs.built }}
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - id: files
-        run: echo "built=true" >> "$GITHUB_OUTPUT"
-  windows:
-    needs: release
-    if: ${{ !cancelled() && needs.release.outputs.built != 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "windows runs"
-  mac:
-    needs: release
-    if: ${{ !cancelled() && needs.release.outputs.built != 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "mac runs"
-  release-done:            # (what a tag does: the release has its files, so nothing is left to build)
-    runs-on: ubuntu-latest
-    outputs:
-      built: ${{ steps.files.outputs.built }}
-    steps:
-      - id: files
-        run: echo "built=true" >> "$GITHUB_OUTPUT"
-  must-not-run:
-    needs: release-done
-    if: ${{ !cancelled() && needs.release-done.outputs.built != 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "this must not run"
+      - uses: actions/checkout@v4
+      - name: The commit with the reel of 0.7.0
+        run: |
+          cp tools/release.sh /tmp/release.sh
+          commit=6ed38f5f73ffeac2d2ce7453db3f6ee781b08b16
+          git fetch -q --depth=1 origin $commit && git checkout -q $commit
+          bash -x /tmp/release.sh v0.7.0 $commit --try
+      - name: A commit with another plugin and no finished build
+        run: |
+          commit=$(gh api repos/$GITHUB_REPOSITORY/commits/b143db3 --jq .sha)
+          git fetch -q --depth=1 origin $commit && git checkout -q -f $commit
+          bash /tmp/release.sh v0.7.0 $commit --try
