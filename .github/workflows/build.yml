@@ -1,26 +1,17 @@
 name: build
-# A try of tools/release.sh on a build that is finished. Nothing is uploaded, and this branch is taken away again.
+# Puts the packages of the finished build of v0.6.0 on its release right away, instead of after the release's own build.
+# This branch is taken away again.
 on:
   push:
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
-  try:
+  files:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: A commit with a finished build
-        id: with
+      - name: Put the finished packages on the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: tools/release.sh v0.6.0 a093b03aa095b6dbe75602eca03eb67dc888f0b2 --try
-      - name: A commit without one
-        id: without
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: tools/release.sh v0.6.0 "$(git rev-parse HEAD)" --try
-      - name: What the two said
-        run: |
-          echo "with a finished build: ${{ steps.with.outputs.built }}, without: ${{ steps.without.outputs.built }}"
-          test "${{ steps.with.outputs.built }}" = true && test "${{ steps.without.outputs.built }}" = false
+        run: tools/release.sh v0.6.0 a093b03aa095b6dbe75602eca03eb67dc888f0b2
