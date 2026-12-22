@@ -233,6 +233,7 @@ public:
         pitchSlow = before.pitchSlow;
         letGo = before.letGo;
         wasLevel = before.wasLevel;
+        bright = before.bright;
         for (auto& q : rows) for (int i = 0; i < kFour; ++i) q.burst[i] = q.burstTo[i] = q.hissing[i] = 0.0f;
         glide = semitonesAway;
         seconds = releasedAt = 0.0f;
@@ -245,8 +246,10 @@ public:
     /** Adds n (<= kControlBlock) samples: whoever is close by to outL / outR, everybody else to their place on the bus.
         pitchIn: fractional MIDI note with bend but without choir vibrato (each singer has their own).
         level: the note's volume envelope now (the ramp from the last call is made here); released: its key is up.
-        vowelEnv: how far the note's own vowel envelope moves the vowel (already times its amount). */
-    void render (const VoicesParams& p, float pitchIn, float level, float velocity01, float vowelEnv, bool released,
+        vowelEnv: how far the note's own vowel envelope moves the vowel (already times its amount).
+        brighter: what the matrix, the pressure and the brightness of the note add to its cutoff, in octaves: whoever is
+        to sound brighter sings louder. */
+    void render (const VoicesParams& p, float pitchIn, float level, float velocity01, float vowelEnv, float brighter, bool released,
                  float gainL, float gainR, float* outL, float* outR, ChoirBus& bus, int n) noexcept
     {
         if (gone) return;
@@ -261,7 +264,8 @@ public:
         const int behind = std::clamp (std::min ({ p.section, most, kChoir / std::max (1, p.notes) }), 0, kMaxBehind);
         const int count  = front + behind, rowsNow = (std::max (live, count) + kFour - 1) / kFour;
         const float loose  = clampf (p.human, 0.0f, 1.0f) * 2.0f;                 // 1 at the usual 50 %
-        const float effort = clampf (p.effort + (velocity01 - 0.7f) * 0.35f, 0.0f, 1.0f);
+        bright = first && ! joined ? brighter : bright + (brighter - bright) * gains;
+        const float effort = clampf (p.effort + (velocity01 - 0.7f) * 0.35f + kBrighter * bright, 0.0f, 1.0f);
         const float breath = clampf (p.breath, 0.0f, 1.0f);
 
         // The folds follow the pitch at once; whatever is shaped from the pitch follows it slowly (see VoicesNote).
@@ -316,7 +320,9 @@ public:
 
         const float stage = clampf (p.stage, 0.0f, 1.0f), here = std::cos (stage * kPi * 0.5f), there = std::sin (stage * kPi * 0.5f);
         const float vary = clampf (p.vibVariation, 0.0f, 1.0f) * 2.0f, together = std::min (1.0f, vary);
-        const float breathBase = breath * (0.3f + 0.5f * (1.0f - effort));
+        // (up to the middle of the knob a voice with some air in it, from there on more and more of a whisper)
+        const float whisper = std::max (0.0f, 2.0f * breath - 1.0f);
+        const float breathBase = breath * (0.3f + 0.5f * (1.0f - effort)) * (1.0f + kWhisper * whisper * whisper);
         const auto  who = (VoiceGender) std::clamp (p.gender, 0, (int) VoiceGender::count - 1);
         const float late = (strength > 0.0f ? kLateTalking : kLate) * loose;
 
@@ -441,7 +447,7 @@ public:
                 float toL[kFour], toR[kFour];
                 for (int i = 0; i < kFour; ++i)
                 {
-                    const float where = front > 1 ? 0.5f + 0.5f * ((float) (2 * (r * kFour + i) + 1) / (float) front - 1.0f) * 0.4f : 0.5f;
+                    const float where = front > 1 ? 0.5f + 0.5f * ((float) (2 * (r * kFour + i) + 1) / (float) front - 1.0f) * kNearWidth : 0.5f;
                     const float angle = clampf (where, 0.0f, 1.0f) * kPi * 0.5f;
                     toL[i] = std::cos (angle) * 1.2f * left;
                     toR[i] = std::sin (angle) * 1.2f * right;
@@ -487,6 +493,7 @@ public:
 
     static constexpr float kBehind = 0.85f;              // how loud each of those behind is, against one in front
     static constexpr float kLevel  = 1.06f;              // (as loud as the singers of VoicesNote)
+    static constexpr float kNearWidth = 0.8f;            // how far apart those stand who are close by: 0 in one spot .. 1 from speaker to speaker
     static constexpr float kThere  = 0.85f;              // (as loud from the stage as from close by)
     static constexpr int   kChoir  = 128;                // so many stand behind all notes together: more notes share them
     static constexpr float kApart = 11.0f;               // how far they stand from the pitch, in cents, at Human 50 %
@@ -496,6 +503,8 @@ public:
     static constexpr float kGlideSeconds = 0.11f, kApartInLine = 0.04f;    // a line on one breath: from note to note, and how much later the second singer may go
     static constexpr float kShine = 0.18f, kWomanShelf = 1.2f;          // the top of the voice: how much of it goes past the throat; women have more above 1 kHz
     static constexpr float kBreath = 0.9f, kAir = 1.3f;                // breath through the throat, and the band of it that nothing holds back
+    static constexpr float kWhisper = 3.0f;                            // how much more of both there is when Breath is all the way up
+    static constexpr float kBrighter = 0.2f;                           // how much effort an octave of brightness is
     static constexpr float kSoftHz = 1500.0f, kLouder = 3.0f;          // where the folds begin to round off, sung as softly as can be, and by how many octaves that rises to the loudest (choristers: 3,000 to 6,000 Hz)
 
 private:
@@ -926,7 +935,7 @@ private:
     float slowly = 1.0f, slowBy = 1.0f, quickBy = 1.0f, loudBy = 1.0f, comes = 1.0f, gains = 1.0f, letsGo = 1.0f, settles = 1.0f, puffs = 1.0f, evens = 1.0f, speaks = 1.0f, parts = 1.0f;
     float shelfA = 0.1f, shineA = 0.5f, airHigh = 0.5f, airLow = 0.3f, burstFalls = 0.99f, noiseRises = 0.01f;
     std::array<Row, (size_t) kRows> rows;
-    float seconds = 0.0f, pitchSlow = 60.0f, crowd = 0.0f, left = 1.0f, right = 1.0f, letGo = 0.0f, wasLevel = 0.0f, releasedAt = 0.0f, glide = 0.0f;
+    float seconds = 0.0f, pitchSlow = 60.0f, crowd = 0.0f, left = 1.0f, right = 1.0f, letGo = 0.0f, wasLevel = 0.0f, releasedAt = 0.0f, glide = 0.0f, bright = 0.0f;
     int   block = 0, live = 0, turn = 0;
     bool  joined = false, gone = false, talking = false;
     Random dice;

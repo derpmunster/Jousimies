@@ -241,6 +241,7 @@ public:
         sectionStage.reset();
         sectionChairs.reset();
         choirStage.reset();
+        for (auto& side : lastChoir) std::fill (side, side + kControlBlock, 0.0f);
         saturation.reset();
         limiter.reset();
         fxExtras.reset();
@@ -417,6 +418,7 @@ public:
         sectionStage.reset();
         sectionChairs.reset();
         choirStage.reset();
+        for (auto& side : lastChoir) std::fill (side, side + kControlBlock, 0.0f);
         stringBody.reset();
         gate.reset();
     }
@@ -442,6 +444,7 @@ public:
         sectionStage.reset();
         sectionChairs.reset();
         choirStage.reset();
+        for (auto& side : lastChoir) std::fill (side, side + kControlBlock, 0.0f);
         stringBody.reset();
         gate.reset();
         saturation.reset();
@@ -690,8 +693,30 @@ public:
             gp.positionSeconds = L.granularSpread;
             gp.positionMod     = globalMod[(size_t) ModDest::granularPosition];
             gp.lowpassHz       = 4000.0f;
-            granular.setParameters (gp);
-            granular.process (l, r, gl, gr, n, granSend > 1.0e-4f);
+            // With the choir of VoicesChoir.h the grains are cut from what is heard, singers and all (as they were one
+            // control block ago); otherwise from the strings alone.
+            const float ofSingersNow = choirActive && sung && L.singsAsChoir() ? 1.0f : 0.0f;
+            if (ofSingers > 0.0f || ofSingersNow > 0.0f)
+            {
+                ofSingers += (ofSingersNow - ofSingers) * (1.0f - std::exp (-dt / 0.02f));
+                if (ofSingers < 1.0e-4f) ofSingers = 0.0f;
+                gp.lowpassHz   *= 1.0f + ofSingers;
+                gp.stereoWidth += (1.0f - gp.stereoWidth) * ofSingers;
+                float hl[kControlBlock], hr[kControlBlock];
+                for (int i = 0; i < n; ++i)
+                {
+                    const float strings = 1.0f + (stringsGain - 1.0f) * ofSingers;
+                    hl[i] = l[i] * strings + lastChoir[0][i] * ofSingers;
+                    hr[i] = r[i] * strings + lastChoir[1][i] * ofSingers;
+                }
+                granular.setParameters (gp);
+                granular.process (hl, hr, gl, gr, n, granSend > 1.0e-4f);
+            }
+            else
+            {
+                granular.setParameters (gp);
+                granular.process (l, r, gl, gr, n, granSend > 1.0e-4f);
+            }
 
             // ---- Layer C: formant choir ------------------------------------------
             const float airAmount = sAir.next() * (sung && L.voiceQuality == 0 ? 0.0f : 1.0f);   // eco: no air grains
@@ -773,6 +798,8 @@ public:
             // ---- Layer mix ---------------------------------------------------------
             for (int i = 0; i < n; ++i)
             {
+                lastChoir[0][i] = cl[i] * choirGain;
+                lastChoir[1][i] = cr[i] * choirGain;
                 l[i] = l[i] * stringsGain + gl[i] * granSend * kGranularGain + cl[i] * choirGain;
                 r[i] = r[i] * stringsGain + gr[i] * granSend * kGranularGain + cr[i] * choirGain;
             }
@@ -958,6 +985,7 @@ private:
     FormantFilter formant;
     VoicesRoom voicesRoom;
     ChoirStage choirStage;
+    float lastChoir[2][kControlBlock] = {}, ofSingers = 0.0f;       // what the grains are cut from when the choir sings
     ChoirBus choirBus;
     AcousticBodies acousticBodies;
     AcousticStage acousticStage;

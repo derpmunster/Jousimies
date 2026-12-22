@@ -79,6 +79,7 @@ RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cu
     strSection=(0, 1), strBow=(0, 1), strBody=(0, 1), strBright=(0, 1), strSize=(0, 1), strVibrato=(0, 1),
     choirEngine=(0, 1), voiceSingers=(1, 6), voiceEffort=(0, 1), voiceBreath=(0, 1), voiceHuman=(0, 1), voiceSize=(-1, 1),
     voiceConsonant=(0, 14), voiceConStrength=(0, 1), voiceGender=(0, 3), voiceMouth=(0, 1), voiceVibVar=(0, 1), voiceQuality=(0, 2),
+    voiceSection=(0, 16), voiceStage=(0, 1), voiceNose=(0, 1), voiceModel=(0, 1),
     stringEngine=(0, 1), acPlayers=(1, 6), acBow=(0, 1), acPosition=(0, 1), acVibrato=(0, 1), acHuman=(0, 1), acSize=(-1, 1), acMute=(0, 1),
     acRosin=(0, 1), acMachine=(0, 1), acArticulation=(0, 8), acFrill=(0, 9), acFrillAmount=(0, 1), acInstrument=(0, 4), acQuality=(0, 2),
     acMovement=(0, 1), acTexture=(0, 1), acStrings=(0, 3), acViolin=(0, 2), acSolo=(0, 1),
@@ -591,6 +592,93 @@ def to_voices(s, recipe, k):
             s.set(voiceConsonant=con, voiceConStrength=r.u(.5, .8), vowelEnvSrc=3, modEnvA=r.u(.12, .3), modEnvD=.3, modEnvS=1.0, modEnvR=2.0)
             s.what = f"Every note is a syllable: the singers open from {VOWEL_NAMES[int(s.p['vowelA'])]} to {VOWEL_NAMES[int(s.p['vowelB'])]}"
 
+# ---- The choir on its stage (0.7.0) ----------------------------------------------------------
+# Whole people beside each other (VoicesChoir.h) sing the presets that the singers above used to sing: the same
+# names in the same places, and whatever stood in for a choir goes - the string machine's grains and its sub under
+# the voices, the swing into the note, a vowel half way between two. These eleven are machines on purpose, and stay.
+MACHINES = {"Bespoke Vocoder Choir", "Breathing Vocoder Choir", "Deep Vocoder Choir", "Honey Vocoder Choir", "Nebula Vocoder Choir",
+            "Breathing Robot Choir", "Postcard Robot Choir", "Chart Talking Choir", "Drifting Talking Choir", "Moving Speaking Choir",
+            "Stratos Mouth Choir"}
+ROWS = {    # how many more stand behind the singers of a note, by genre (GENRES order): one of these
+    "choir_aah":      [(8, 12, 12), (4, 6, 8), (8, 12, 16), (12, 16, 16), (4, 6, 8)],
+    "choir_ooh":      [(8, 12), (4, 6), (6, 8, 12), (8, 12, 16), (4, 6)],
+    "choir_boys":     [(8, 12), (6, 8), (8, 12), (12, 16), (6, 8)],
+    "choir_monks":    [(8, 12), (6, 8), (8, 12), (8, 12, 16), (6, 8)],
+    "choir_envelope": [(4, 8), (4, 6), (4, 8), (8, 12), (2, 4)],
+    "choir_breath":   [(4, 8), (4, 4), (4, 8), (8, 12), (2, 4)],
+    "choir_talk":     [(2, 4), (2, 4), (2, 4), (4, 6), (0, 2)],
+    "choir_stab":     [(2, 4), (0, 2), (2, 4), (4, 8), (0, 2)],
+    "choir_ensemble": [(8, 12), (6, 8), (8, 12), (12, 16), (6, 8)],
+}
+FAR_BACK = {"Trance": (.85, 1.0), "House": (.68, .85), "Ambient": (.92, 1.0), "Cinematic": (.92, 1.0), "Pop": (.7, .88)}      # Stage
+
+def made_up(s):
+    """One gentle compressor over the whole sound holds back what is hardest in it, and its Output is where the levelling
+    gives a short (or whispered) sound the loudness of a long one. OUTPUT itself stays at 0 dB."""
+    s.set(fxCompOn=1, **{**GLUE, "fxCLow": 20, "fxCHigh": 18000, "fxCOut": 0.0})
+    s.make_up = True
+
+def to_choir(s, recipe, k):
+    """The last hand on a preset of the Choirs category: from the singers of 0.5.0 to the choir."""
+    if s.name in MACHINES: return
+    p, r = s.p, rng_for("choir", s.genre, recipe, k)
+    alone = recipe == "choir_stab" and p["voiceSingers"] == 1
+    behind = 0 if alone else r.pick(ROWS[recipe][GENRES.index(s.genre)])
+    if "Grand" in s.name: behind = 16
+    routed = lambda src, dst: any(p.get(f"mod{i}Src") in src and p.get(f"mod{i}Dst") == dst and p.get(f"mod{i}Amt") for i in range(1, 9))
+    s.set(voiceModel=1, voiceSection=behind, voiceStage=r.u(.3, .5) if alone else r.u(*FAR_BACK[s.genre]), voiceNose=0.0,
+          voiceHuman=r.u(.45, .62), choirAir=0.0, choirTone=12000.0, spread=max(p["spread"], .7))
+    # No string machine under a choir, unless it is there by name. What came and went with it (or with its chorus) is now
+    # how softly or loudly they sing: brightness is effort to a singer.
+    if recipe == "choir_ensemble": s.set(subLevel=.4 * p["subLevel"])
+    else:
+        s.set(subLevel=0.0, xyY=1.0)
+        for i in range(1, 9):
+            if p.get(f"mod{i}Dst") in (XYY, ENSMIX) and p.get(f"mod{i}Src") in (LFO1, LFO2, MODENV):
+                if routed((p[f"mod{i}Src"],), PAN) or routed((LFO1, LFO2, MODENV), CUTOFF): p[f"mod{i}Amt"] = 0.0
+                else: p.update({f"mod{i}Dst": CUTOFF, f"mod{i}Amt": r.u(.12, .2)})
+    # Grains (of the choir itself now) only where they are what the preset is about.
+    grainy = any("grains" in n for n in s.notes) or routed((MODENV,), GRANMIX)
+    halo = "Halo" in s.name
+    s.set(granMix=min(p["granMix"], .3) if grainy else .1 if halo else 0.0)
+    if halo and not grainy: s.set(granPitch=12, xyX=.5)
+    if p["granPitch"] < 0:                                             # (and never under the voices: nothing hums below a choir)
+        was, now = int(p["granPitch"]), 7 if p["granPitch"] in (-5, -19) else 12
+        s.set(granPitch=now)
+        s.notes = [n.replace(f"{was:+d} semitones", f"{now:+d} semitones") for n in s.notes]
+    # A choir agrees on its vowel, unless something is there to move it.
+    walks = routed((LFO1, LFO2), VOWEL)
+    if not walks and p.get("vowelEnvSrc", 0) == 0:
+        s.set(vowelMorph=r.u(.04, .18), vowelLfoDepth=r.u(.1, .3))
+    if recipe not in ("choir_stab", "choir_talk"): s.set(choirVibrato=min(p["choirVibrato"], 10.0))
+    # Nobody swings into a note. (A "Doh" may still fall.)
+    if recipe != "choir_stab":
+        for i in range(1, 9):
+            if p.get(f"mod{i}Src") == MODENV and p.get(f"mod{i}Dst") == PITCH: p[f"mod{i}Amt"] = 0.0
+        s.notes = [n for n in s.notes if "falls or rises into its pitch" not in n]
+    # Soft and loud are two colours: from the darkest of its kind to the brightest, and by genre.
+    lo, hi = dict(choir_ooh=(.2, .42), choir_boys=(.34, .56), choir_monks=(.32, .55), choir_breath=(.08, .2)).get(recipe, (.4, .68))
+    if recipe != "choir_stab": s.set(voiceEffort=clamp(lo + (hi - lo) * s.t + .1 * s.g["bright"], .05, .8))
+    if recipe == "choir_monks": s.set(voiceSize=r.u(-.35, -.1), voiceNose=r.u(.04, .14))       # (basses have a deep throat of their own now)
+    if recipe == "choir_breath": s.set(voiceBreath=r.u(.6, .85))
+    if s.name in ("Basement Sigh", "Glitch Hoo Stab", "Strange Doh Stabs"): made_up(s); s.set(outputGain=0.0)      # (too quiet otherwise)
+    s.what = choir_text(s, recipe, p["voiceSingers"] + behind)
+
+def choir_text(s, recipe, people):
+    """What it is, in half a sentence."""
+    who = {BY_KEY: "", MALE: " of men", FEMALE: " of women", MIXED: " of men and women"}[s.p["voiceGender"]]
+    size = "small choir" if people <= 9 else "choir" if people <= 14 else "large choir"
+    a = {A_: "'aah'", O_: "'oh'", U_: "'ooh'", E_: "'eh'", I_: "'ee'", AE_: "'ae'", Y_: "'ue'", OE_: "'oe'", ER_: "'er'", MM_: "'mm'"}
+    vowel = a[int(s.p["vowelA"])]
+    if recipe == "choir_aah":      return f"A {size}{who} on {vowel}"
+    if recipe == "choir_ooh":      return f"A soft {size}{who} on {vowel}"
+    if recipe == "choir_boys":     return f"A bright treble {size.split()[-1]} with little vibrato, on {vowel}"
+    if recipe == "choir_monks":    return f"Deep men's voices in two rows, on {vowel}"
+    if recipe == "choir_breath":   return f"A {size}{who} at a whisper"
+    if recipe == "choir_envelope": return f"A {size} that opens from {vowel} to {a[int(s.p['vowelB'])]} on every note"
+    if recipe == "choir_ensemble": return f"Strings, and a {size}{who} behind them"
+    return s.what
+
 # ---- Brass -----------------------------------------------------------------------------------
 def brass_base(s):
     r = s.r
@@ -1043,6 +1131,9 @@ def make_experimental(s):
 
 # ==============================================================================================
 def tone_word(s):
+    if s.p.get("voiceModel") and s.p["xyY"] >= 1.0:       # (a choir has no filter: it sings softly or loudly)
+        e = s.p["voiceEffort"]
+        return "hushed" if e < .2 else "soft" if e < .36 else "warm" if e < .52 else "open" if e < .64 else "bright"
     c = s.p["cutoff"] * 2 ** (min(s.p["filterEnvAmt"], 3) * s.p["fSustain"] * .5)
     return "very dark" if c < 700 else "dark" if c < 1500 else "warm" if c < 3200 else "open" if c < 6500 else "bright"
 
@@ -1122,6 +1213,7 @@ def build():
                     used.add(name)
                     s.name = name
                     s.recipe = recipe.__name__
+                    if category == "Choirs": to_choir(s, recipe.__name__, k)
                     presets.append(s)
     # "Glass Pad" of 0.3 was liked as it was: it stays, value for value, in place of one of its kind.
     keep = re.search(r'<JousimiesPreset name="Glass Pad".*?</JousimiesPreset>', open(os.path.join(ROOT, "Tests/TestPresets.jbank")).read(), re.S).group(0)
@@ -1181,14 +1273,11 @@ def amp(attack, release, sustain=.9, decay=.3, **kw):
 
 def struck(release, sustain=1.0, decay=.3, force=1.0, **kw):
     """Short bows and plucks: they start at once and have a length of their own, and velocity is the force of the
-    hand. Release is how long a pluck may ring on when the key is let go; a lower sustain damps it while held.
-    One gentle compressor over the whole sound holds back the hardest strokes, and its Output is where the
-    levelling gives a short sound the loudness of a long one (OUTPUT itself stays at 0 dB)."""
+    hand. Release is how long a pluck may ring on when the key is let go; a lower sustain damps it while held."""
     def f(s):
         amp(.005, release, sustain, decay, velSens=force)(s)
-        s.set(fxCompOn=1, **{**GLUE, "fxCLow": 20, "fxCHigh": 18000, "fxCOut": 0.0})
+        made_up(s)
         s.set(**kw)
-        s.make_up = True
     return f
 
 def plays(index, name, octave=0, speed=1, length=1.0, swell=0.0, flair=1, seed=1):
@@ -1265,7 +1354,7 @@ def voices(a, b, y, **kw):
     """Singers beside the players: the XY pad's height is the balance."""
     return more(**{**dict(choirEngine=1, choirOn=1, vowelA=a, vowelB=b, vowelMorph=.35, vowelLfoDepth=.25, vowelLfoRate=.08, xyY=y, voiceSingers=4, voiceEffort=.5,
                           voiceBreath=.25, voiceHuman=.5, voiceMouth=.52, voiceVibVar=.5, voiceGender=MIXED, voiceSize=0.0, voiceConsonant=C_NONE,
-                          choirAir=.1, choirTone=9000, choirVibrato=7.0), **kw})
+                          choirAir=0.0, choirTone=12000, choirVibrato=7.0, voiceModel=1, voiceSection=8, voiceStage=.9, voiceNose=0.0), **kw})
 
 def squeezed(out=3.0):
     return lambda s: s.glue(out=out)
@@ -1879,6 +1968,136 @@ def build_acoustic(taken):
             presets.append(s)
     return presets
 
+# ==============================================================================================
+# Forty more choirs (0.7.0), at the end of the bank: large ones, chamber choirs, humming, solo singers
+# ==============================================================================================
+# A row each, as above: name, genre, character, kind, what it says in the browser, what differs from SUNG, and the rest
+# of the patch. The mod wheel opens the mouth unless a row gives it something else.
+CHOIR = dict(choirEngine=1, choirOn=1, xyY=1.0, xyX=.3, voiceModel=1, voiceQuality=1, voiceSingers=4, voiceSection=8, voiceStage=.92, voiceNose=0.0,
+             voiceEffort=.5, voiceBreath=.2, voiceHuman=.52, voiceMouth=.52, voiceVibVar=.5, voiceGender=BY_KEY, voiceSize=0.0, voiceConsonant=C_NONE, voiceConStrength=.6,
+             vowelA=A_, vowelB=O_, vowelMorph=.08, vowelLfoDepth=.15, vowelLfoRate=.07, choirVibrato=8.0, choirAir=0.0, choirTone=12000, granMix=0.0,
+             subLevel=0.0, spread=.8, saturation=0.0, cutoff=12000, filterEnvAmt=0.0, velSens=.45, atCutoff=1.2, atVibrato=10, timbreCutoff=1.2,
+             ampAttack=.15, ampDecay=.4, ampSustain=.95, ampRelease=.8)
+SMALL = dict(voiceSection=0, voiceStage=.75)
+ALONE = dict(voiceSingers=1, voiceSection=0, voiceStage=.55, choirVibrato=18.0, voiceVibVar=.35, velSens=.35)
+HUM   = dict(vowelA=MM_, vowelB=A_, vowelMorph=0.0, vowelLfoDepth=0.0, voiceNose=.2, voiceEffort=.42, voiceBreath=.15)
+
+def opens(seconds, amount=1.0, curve=.2):
+    """Every note starts on the first vowel and arrives at the second `seconds` later."""
+    return more(vowelEnvSrc=3, vowelEnvAmt=amount, modEnvA=seconds, modEnvD=2.0, modEnvS=1.0, modEnvR=3.0, modCurveA=curve)
+
+CHOIRS = [
+    ("Anthem Choir", "Trance", "Classic", "Large", "Twenty singers a note, loud and open. Made for the big chord.",
+     dict(voiceSection=16, voiceEffort=.66, voiceMouth=.6, vowelB=AE_), amp(.1, 1.2), hall(.24, 4.5, .9), echo(DL8D, .3, .1), low(120, 2)),
+    ("Choir of Dawn", "Trance", "Morphing", "Large", "Women who turn from 'ooh' to 'aah' and back over four bars.",
+     dict(voiceGender=FEMALE, voiceSection=12, vowelA=U_, vowelB=A_, vowelMorph=.5, vowelLfoDepth=0.0),
+     amp(.3, 1.6), in_time(TRI, BARS4, (VOWEL, .5), (CUTOFF, .1)), hall(.28, 5.5, .95), echo(DL8D, .35, .12), low(160, 2)),
+    ("Sunrise Chamber Choir", "Trance", "Classic", "Small", "Six singers a note, close enough to tell them apart.",
+     dict(SMALL, voiceSection=2, vowelA=O_, vowelB=A_, voiceEffort=.52), amp(.2, 1.0), hall(.24, 3.8, .85), low(120, 2)),
+    ("Chorale in Sixteenths", "Trance", "Unique", "Large", "A whole choir through the trance gate.",
+     dict(voiceSection=12, voiceGender=MIXED, voiceEffort=.62, vowelB=E_, vowelMorph=.15),
+     amp(.02, .5, 1.0), chopped("Trance Drive", depth=.92, length=.62, attack=6, release=70), hall(.26, 4.0, .9), echo(DL8D, .4, .16), low(150, 2)),
+    ("Humming Horizon", "Trance", "Morphing", "Humming", "They hum. While you hold the chord their mouths open to 'aah'.",
+     dict(HUM, voiceSection=8), amp(.25, 1.4), opens(5.0), mod(MODENV, CUTOFF, .16), hall(.28, 5.0, .95), echo(DL8D, .35, .12), low(110, 2)),
+    ("Hum in the Break", "Trance", "Morphing", "Humming", "Women humming, nearer and further away with the bars.",
+     dict(HUM, voiceGender=FEMALE, voiceSection=4), amp(.12, .9), in_time(TRI, BARS2, (VOLUME, -.22), (VOWEL, .12)), hall(.26, 4.0, .9), echo(DL8D, .4, .16), low(150, 1)),
+    ("Lone Soprano", "Trance", "Classic", "Solo", "One woman, one breath: play a line and she joins the notes.",
+     dict(ALONE, voiceGender=FEMALE, voiceEffort=.58, vowelB=O_, vowelMorph=.2), amp(.05, .5), hall(.26, 4.8, .95), echo(DL8D, .35, .16), low(180)),
+    ("Siren Pair", "Trance", "Experimental", "Solo", "Two women whose pitch bends like light in water.",
+     dict(ALONE, voiceSingers=2, voiceGender=FEMALE, vowelA=U_, vowelB=I_, vowelMorph=.4, voiceStage=.8, choirVibrato=12.0),
+     amp(.15, 1.6), in_time(SINE, BAR1, (PITCH, .02), (VOWEL, .4)), hall(.34, 7.0, 1.0), echo(DL8D, .55, .25), low(200)),
+
+    ("Gospel Choir", "House", "Classic", "Large", "Men and women at full voice, close to the microphones.",
+     dict(voiceSection=12, voiceStage=.75, voiceGender=MIXED, voiceEffort=.76, voiceMouth=.62, vowelB=AE_, vowelMorph=.2, choirVibrato=10.0), amp(.03, .45), hall(.14, 1.8, .6), low(110, 2)),
+    ("Church Lift", "House", "Morphing", "Large", "The choir gets louder and brighter for as long as you hold it.",
+     dict(voiceSection=12, voiceStage=.8, voiceEffort=.3, vowelA=O_, vowelB=A_, vowelMorph=0.0, vowelLfoDepth=0.0), amp(.05, .6), late(3.0, (CUTOFF, .4), (VOWEL, .9)), hall(.18, 2.4, .7), low(110, 2)),
+    ("Backing Trio", "House", "Classic", "Small", "Three women at one microphone, on 'ooh'.",
+     dict(SMALL, voiceSingers=3, voiceStage=.45, voiceGender=FEMALE, vowelA=U_, vowelB=A_, vowelMorph=.05, voiceEffort=.42, voiceBreath=.28), amp(.03, .35), hall(.13, 1.6, .5), low(150, 2)),
+    ("Call and Answer", "House", "Unique", "Small", "Every note says 'yeah'. High keys answer from the right.",
+     dict(SMALL, voiceSection=2, voiceStage=.6, voiceGender=MIXED, vowelA=E_, vowelB=A_, vowelMorph=0.0, vowelLfoDepth=0.0, voiceConsonant=C_Y, voiceEffort=.7),
+     amp(.01, .3, .7, .5), opens(.18), mod(KEYTRACK, PAN, .7), hall(.13, 1.5, .5), echo(DL8, .4, .16), low(130, 2)),
+    ("Basement Hum", "House", "Morphing", "Humming", "Low men's voices, lips shut, rolling with the beat.",
+     dict(HUM, voiceGender=MALE, voiceSection=4, voiceStage=.7, voiceEffort=.45), amp(.03, .4), in_time(TRI, D2, (VOLUME, -.3), (VOWEL, .1)), hall(.12, 1.5, .5), low(50)),
+    ("Hum and Open", "House", "Unique", "Humming", "Lips shut on the key, open an eighth later: 'mm-aah'.",
+     dict(HUM, voiceSection=6, voiceStage=.7, voiceGender=MIXED, voiceEffort=.58), amp(.01, .35), opens(.26, curve=.6), hall(.15, 1.8, .55), echo(DL8, .35, .12), low(110, 2)),
+    ("Soul Soloist", "House", "Morphing", "Solo", "One singer who warms up on every long note.",
+     dict(ALONE, voiceGender=BY_KEY, voiceStage=.4, voiceEffort=.45, vowelB=AE_, vowelMorph=.1, voiceBreath=.26), amp(.03, .3), late(1.6, (CUTOFF, .22), (VOWEL, .35)), hall(.14, 1.7, .55), echo(DL8, .3, .1), low(120, 1)),
+    ("Sliced Soloist", "House", "Experimental", "Solo", "One voice cut up by a gate, with another vowel on every slice.",
+     dict(ALONE, vowelA=A_, vowelB=I_, vowelMorph=.5, vowelLfoDepth=0.0, voiceEffort=.7, choirVibrato=4.0),
+     amp(.005, .25, 1.0), chopped("Broken Beat", depth=1.0, length=.5, swing=.2, attack=3, release=45), in_time(SANDH, D8, (VOWEL, .9), (PAN, .4)), hall(.12, 1.4, .45), echo(DL8D, .45, .2), low(140, 1)),
+
+    ("Far Cathedral Choir", "Ambient", "Classic", "Large", "A soft choir at the other end of a very long church.",
+     dict(voiceSection=12, voiceStage=1.0, voiceEffort=.36, vowelA=O_, vowelB=A_), amp(1.0, 3.5), hall(.46, 10.0, 1.0, .55), low(90)),
+    ("Tide of Voices", "Ambient", "Morphing", "Large", "The choir comes in like water and draws back again.",
+     dict(voiceSection=12, voiceStage=1.0, voiceEffort=.4, vowelA=U_, vowelB=A_, vowelMorph=.4, vowelLfoDepth=0.0),
+     amp(1.6, 4.5), wander(SINE, .08, (VOLUME, -.35), (CUTOFF, .16), (VOWEL, .35)), hall(.42, 11.0, 1.0, .5), low(80)),
+    ("Six at Dusk", "Ambient", "Classic", "Small", "A handful of singers in an empty hall, almost to themselves.",
+     dict(SMALL, voiceSection=2, voiceStage=.85, voiceEffort=.3, vowelA=O_, vowelB=U_, vowelMorph=.2, voiceBreath=.26), amp(.7, 2.8), hall(.38, 7.0, 1.0, .5), low(80)),
+    ("Glass Treble", "Ambient", "Unique", "Small", "Children's register. Grains of it ring an octave above.",
+     dict(SMALL, voiceSection=4, voiceStage=.95, voiceGender=FEMALE, voiceSize=.6, voiceEffort=.36, vowelA=I_, vowelB=Y_, vowelMorph=.3, choirVibrato=4.0),
+     amp(1.2, 4.0), grains(.3, 12, .45, 5, 1.2, .5), hall(.44, 12.0, 1.0, .35, .5), low(200)),
+    ("Village Hum", "Ambient", "Morphing", "Humming", "Many people humming at once. Now and then a mouth opens.",
+     dict(HUM, voiceSection=12, voiceStage=1.0, voiceEffort=.36, vowelB=O_, vowelMorph=.12), amp(1.2, 3.8), wander(SMOOTH, .15, (VOWEL, .3)), hall(.4, 9.0, 1.0, .55), low(70)),
+    ("Lullaby Hum", "Ambient", "Classic", "Humming", "Two women humming a child to sleep.",
+     dict(HUM, voiceSingers=2, voiceSection=0, voiceStage=.6, voiceGender=FEMALE, voiceEffort=.28, choirVibrato=10.0), amp(.35, 1.8), hall(.3, 5.0, .9, .6), low(120)),
+    ("Voice in the Fog", "Ambient", "Experimental", "Solo", "One voice. The fog around her is made of what she sang.",
+     dict(ALONE, voiceGender=FEMALE, voiceEffort=.34, voiceBreath=.34, vowelA=O_, vowelB=A_, vowelMorph=.2, voiceStage=.8, choirVibrato=12.0),
+     amp(.5, 3.0), grains(.36, 0, .5, 7, 1.5, .8), hall(.46, 13.0, 1.0, .5), echo(DL4D, .55, .2), low(160)),
+    ("Frozen Breath", "Ambient", "Experimental", "Large", "A whispering choir, torn to grains a fifth above itself.",
+     dict(voiceSection=8, voiceStage=1.0, voiceEffort=.1, voiceBreath=.7, vowelA=ER_, vowelB=U_, vowelMorph=.4), amp(1.8, 5.0), grains(.4, 7, .5, 5, 1.5, .6), wander(SMOOTH, .11, (GRANPOS, .8), (PAN, .3)), hall(.48, 14.0, 1.0, .4, .5), low(170)),
+
+    ("Full Oratorio", "Cinematic", "Classic", "Large", "Basses, tenors, altos and sopranos, eighty strong on a chord.",
+     dict(voiceSection=16, voiceStage=1.0, voiceEffort=.6, voiceMouth=.58), amp(.25, 1.8), hall(.3, 4.8, 1.0), low(45)),
+    ("Before the Storm", "Cinematic", "Morphing", "Large", "Starts as a murmur and ends six seconds later at the top of their voices.",
+     dict(voiceSection=16, voiceStage=1.0, voiceEffort=.2, vowelA=U_, vowelB=A_, vowelMorph=0.0, vowelLfoDepth=0.0),
+     amp(.6, 1.6, 1.0), late(6.0, (CUTOFF, .52), (VOWEL, 1.0), (VOLUME, .25), curve=.3), hall(.3, 5.0, 1.0), low(45)),
+    ("Chamber Requiem", "Cinematic", "Classic", "Small", "A small choir singing low and dark, without any hurry.",
+     dict(SMALL, voiceSection=4, voiceStage=.95, voiceEffort=.4, vowelA=O_, vowelB=U_, vowelMorph=.15), amp(.5, 2.2), hall(.32, 5.5, 1.0, .55), low(45)),
+    ("Basso Profondo", "Cinematic", "Unique", "Small", "Four men with the deepest throats there are. Play low.",
+     dict(SMALL, voiceSection=4, voiceStage=.9, voiceGender=MALE, voiceSize=-.45, voiceEffort=.58, vowelA=O_, vowelB=A_, choirVibrato=6.0), amp(.3, 1.8), squeezed(3.0), hall(.3, 5.0, 1.0, .5), low(32)),
+    ("Sealed Lips", "Cinematic", "Morphing", "Humming", "Nobody opens their mouth. The hum itself grows and sinks.",
+     dict(HUM, voiceSection=12, voiceStage=1.0, voiceGender=MIXED, voiceEffort=.4, voiceNose=.4), amp(.9, 2.6), wander(SINE, .13, (VOLUME, -.3), (CUTOFF, .18)), hall(.34, 6.5, 1.0, .55), low(45)),
+    ("Hum to Thunder", "Cinematic", "Experimental", "Humming", "A hum that tears open into a distorted shout. The mod wheel holds it back.",
+     dict(HUM, voiceSection=12, voiceStage=1.0, voiceGender=MIXED, voiceEffort=.4, voiceNose=.1), amp(.2, 1.4, 1.0), opens(3.0, curve=-.5), mod(MODENV, CUTOFF, .4), mod(WHEEL, VOWEL, -.8), rough("Tube", .5, .5), squeezed(), hall(.3, 5.0, 1.0), low(45)),
+    ("Tenor Alone", "Cinematic", "Morphing", "Solo", "One man on a dark stage. He leans into every long note.",
+     dict(ALONE, voiceGender=MALE, voiceStage=.7, voiceEffort=.46, vowelB=O_, vowelMorph=.15), amp(.08, .8), late(2.2, (CUTOFF, .24), (VOLUME, .15)), hall(.3, 4.5, .95, .5), low(80)),
+    ("Last Soprano", "Cinematic", "Experimental", "Solo", "She sings into a space of twenty seconds. Leave room.",
+     dict(ALONE, voiceGender=FEMALE, voiceStage=.9, voiceEffort=.52, vowelA=A_, vowelB=U_, vowelMorph=.3, vowelLfoDepth=.3), amp(.2, 2.0), hall(.55, 19.0, 1.0, .35, .5), echo(DL4D, .5, .18), low(180)),
+
+    ("Stadium Choir", "Pop", "Classic", "Large", "Everybody sings along: bright, wide and simple.",
+     dict(voiceSection=12, voiceStage=.85, voiceGender=MIXED, voiceEffort=.68, voiceMouth=.62, vowelB=O_, vowelMorph=.15), amp(.05, .6), hall(.2, 2.6, .8), low(120, 2)),
+    ("Chorus Lift", "Pop", "Morphing", "Large", "Women's voices that open up over two bars, for the last chorus.",
+     dict(voiceSection=8, voiceStage=.8, voiceGender=FEMALE, voiceEffort=.45, vowelA=O_, vowelB=AE_, vowelMorph=.4, vowelLfoDepth=0.0), amp(.08, .8), in_time(TRI, BARS2, (VOWEL, .4), (CUTOFF, .12)), hall(.2, 2.6, .75), low(150, 2)),
+    ("Aah Stack", "Pop", "Classic", "Small", "Four women, doubled and close: the stack behind the lead.",
+     dict(SMALL, voiceSection=4, voiceStage=.6, voiceGender=FEMALE, voiceEffort=.48, voiceBreath=.3, vowelB=AE_, vowelMorph=.1), amp(.03, .45), hall(.15, 2.0, .6), low(170, 2.5)),
+    ("Barbershop Four", "Pop", "Unique", "Small", "Four men who stand shoulder to shoulder and ring.",
+     dict(SMALL, voiceStage=.35, voiceGender=MALE, voiceHuman=.22, voiceEffort=.62, choirVibrato=2.0, vowelA=O_, vowelB=A_, vowelMorph=.3, vowelLfoDepth=0.0, voiceNose=.12), amp(.03, .4), hall(.13, 1.8, .55), low(90, 1)),
+    ("Hum Along", "Pop", "Classic", "Humming", "A few friends humming the tune. The mod wheel opens their mouths.",
+     dict(HUM, voiceSection=2, voiceStage=.65, voiceGender=MIXED, voiceEffort=.45), amp(.05, .5), hall(.17, 2.2, .7), low(110, 1)),
+    ("Hummed Doorbell", "Pop", "Unique", "Humming", "Short hums that nod down at the end, like 'mm-hm'.",
+     dict(HUM, voiceSingers=3, voiceSection=0, voiceStage=.5, voiceGender=FEMALE, voiceConsonant=C_M, voiceEffort=.5), amp(.01, .22, .35, .45), made_up, late(.3, (PITCH, -2 / 24)), hall(.16, 1.8, .6), echo(DL8D, .35, .14), low(150, 1)),
+    ("Bedroom Singer", "Pop", "Morphing", "Solo", "One soft voice right at the microphone. Louder keys, brighter vowels.",
+     dict(ALONE, voiceGender=FEMALE, voiceStage=.2, voiceEffort=.34, voiceBreath=.42, vowelA=U_, vowelB=A_, vowelMorph=.35, vowelLfoDepth=.2, choirVibrato=12.0), amp(.03, .35), mod(VEL, VOWEL, .35), hall(.14, 1.8, .6), echo(DL8D, .3, .1), low(140, 1)),
+    ("Tuned Duet", "Pop", "Experimental", "Solo", "Two singers without a flaw: no vibrato, no breath, no mercy.",
+     dict(ALONE, voiceSingers=2, voiceGender=MIXED, voiceHuman=0.0, choirVibrato=0.0, voiceBreath=0.0, voiceEffort=.66, vowelA=AE_, vowelB=I_, vowelMorph=.5, vowelLfoDepth=0.0, voiceStage=.4),
+     amp(.005, .2, 1.0), in_time(SQUARE, D8, (VOWEL, .4)), rough("Bitcrush", .18, .25), hall(.12, 1.6, .5), echo(DL8, .4, .18), low(150, 1)),
+]
+
+def build_choirs(taken):
+    """The forty choirs of 0.7.0. taken: the names that are already used."""
+    presets = []
+    for name, genre, character, kind, text, sung, *parts in CHOIRS:
+        if name in taken: raise SystemExit(f"the name {name} is taken")
+        taken.add(name)
+        s = Sound(rng_for("choirs", name), genre, "Choirs", .5)
+        s.set(**CHOIR); s.set(**sung)
+        s.name, s.character, s.kind, s.recipe, s.fixed_text, s.late = name, character, kind, "choir_" + kind.lower(), text, True
+        for part in parts: part(s)
+        if not any(s.p.get(f"mod{i}Src") == WHEEL for i in range(1, 9)):
+            s.mod(WHEEL, VOWEL, 1.0 if kind == "Humming" else .5)
+        presets.append(s)
+    return presets
+
 def moved_text(s):
     """What was moved away from the starting point, in the words of the window (for --list)."""
     p, was = s.p, s.start_p
@@ -1930,7 +2149,8 @@ def write(presets, out, trims):
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<!-- Jousimies factory presets. Freeware - free to use, free to share. Written by tools/make_presets.py. -->',
              '<JousimiesBank name="Factory" version="1">']
-    for s in sorted(presets, key=lambda s: (order[s.category], s.name)):
+    # (whatever came later follows what was there: a preset never changes its place)
+    for s in sorted(presets, key=lambda s: (getattr(s, "late", False), order[s.category], s.name)):
         p = dict(s.p)
         if getattr(s, "make_up", False): p["fxCOut"] += trims.get(s.name, 0.0)      # (see struck)
         else: p["outputGain"] = clamp(p["outputGain"] + trims.get(s.name, 0.0), -24, 6)
@@ -1950,7 +2170,7 @@ def main():
     trims = json.load(open(TRIMS)) if os.path.exists(TRIMS) else {}
     presets = build()
     acoustic = build_acoustic({s.name for s in presets})
-    presets += acoustic
+    presets += acoustic + build_choirs({s.name for s in presets + acoustic})
     write(presets, out, trims)
     from collections import Counter
     print(len(presets), "presets;", dict(Counter(s.genre for s in presets)), dict(Counter(s.character for s in presets)))

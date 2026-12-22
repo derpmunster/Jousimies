@@ -501,7 +501,7 @@ private:
             choirSings  = bus != nullptr && vp.asChoir;
             if (choirSings) choir.start (choirFresh);
         }
-        if (choirSings && bus != nullptr) choir.render (vp, m.pitchNote, engine.getLevel(), velocity, vowelEnv, ! held, m.gainL, m.gainR, outL, outR, *bus, n);
+        if (choirSings && bus != nullptr) choir.render (vp, m.pitchNote, engine.getLevel(), velocity, vowelEnv, m.cutoffOctaves, ! held, m.gainL, m.gainR, outL, outR, *bus, n);
         else                              singers.render (vp, m.pitchNote, engine.getLevel(), velocity, vowelEnv, m.gainL, m.gainR, outL, outR, n);
     }
 
