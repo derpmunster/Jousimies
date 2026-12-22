@@ -1215,10 +1215,10 @@ public:
         // once round the string (read between two samples, third order)
         delay += delayStep;
         const int    whole = (int) delay;
-        const float  f = delay - (float) whole, up = f + 1.0f, down = f - 1.0f, far = f - 2.0f;
+        const float  f = delay - (float) whole, up = f + 1.0f, down = f - 1.0f, down2 = f - 2.0f;
         const size_t from = at - (size_t) whole;
-        const float  back = -f * down * far * (1.0f / 6.0f) * line[(from + 1) & mask] + up * down * far * 0.5f * line[from & mask]
-                            - up * f * far * 0.5f * line[(from - 1) & mask] + up * f * down * (1.0f / 6.0f) * line[(from - 2) & mask];
+        const float  back = -f * down * down2 * (1.0f / 6.0f) * line[(from + 1) & mask] + up * down * down2 * 0.5f * line[from & mask]
+                            - up * f * down2 * 0.5f * line[(from - 1) & mask] + up * f * down * (1.0f / 6.0f) * line[(from - 2) & mask];
         const float  v = (back * keep - low) * damp;
         float y = v + low;
         low = y + v;
@@ -1384,8 +1384,10 @@ public:
             s.levelDb    = rng.nextBipolar() * 1.5f;
             s.bowOff     = rng.nextBipolar();
             s.posOff     = rng.nextBipolar();
-            // most strokes catch a little under the note, one in five a little over it
-            s.startCents = (5.0f + 10.0f * rng.nextUnipolar()) * (rng.nextUnipolar() < 0.8f ? 1.0f : -1.0f);
+            // most strokes catch a little under the note, one in five a little over it (two draws, so two
+            // statements: within one, every compiler may take them in an order of its own)
+            const float missedBy = 5.0f + 10.0f * rng.nextUnipolar();
+            s.startCents = rng.nextUnipolar() < 0.8f ? missedBy : -missedBy;
             s.pace       = rng.nextBipolar();      // a quick bow or a slow one
             s.starting   = 1.0f;
             // (what a soloist makes of the note, see render: how long its bloom takes and how deep
@@ -2807,9 +2809,9 @@ private:
                     s.trillAt += (6.0f + 2.0f * frillFar) * (1.28f - 0.28f * s.slower) * (0.65f + 0.35f * eased (since * 2.0f)) * dt;
                     if (s.trillAt >= 1.0f) s.trillAt -= 1.0f;
                 }
-                const float to = ! released && s.trillAt >= 0.52f ? step : 0.0f, far = std::abs (to - s.trill);
-                s.trill = far < 1.0e-3f ? to : s.trill + (to - s.trill) * (1.0f - std::exp (-dt / 0.0025f));
-                return { s.trill, 1.0f - 0.2f * far / step };                 // (each time the string is caught anew: 2 dB for some milliseconds)
+                const float to = ! released && s.trillAt >= 0.52f ? step : 0.0f, toGo = std::abs (to - s.trill);
+                s.trill = toGo < 1.0e-3f ? to : s.trill + (to - s.trill) * (1.0f - std::exp (-dt / 0.0025f));
+                return { s.trill, 1.0f - 0.2f * toGo / step };                 // (each time the string is caught anew: 2 dB for some milliseconds)
             }
             case AcousticFrill::fall:
             {

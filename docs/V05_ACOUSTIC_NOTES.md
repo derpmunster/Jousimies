@@ -169,6 +169,9 @@ To measure anything yourself: [tools/bench](../tools/bench/README.md).
   the grain, `rng4` the soloist, `rng5` the short strokes, `rng6` tremolo and ornaments). One more
   draw from an old one changes who plays on every note after it, and with that the sounds that were
   approved. A new kind of chance gets a new generator.
+- **One draw, one statement.** Where two numbers are drawn within one expression, every compiler may
+  take them in an order of its own, and Windows and the Mac would play different players. All 1,080
+  presets come out the same, sample for sample, from g++ and clang (`tools/bench/hash_presets.cpp`).
 - **`NoteLevels` knows the boxes and the tone.** It takes out most of what a box does to the loudness
   of single notes. Change a box, and `tools/bench/evenness.py` shows whether it still does.
 - **Shape a tone slowly, move its pitch at once.** Brightness worked out from the pitch in steps,
