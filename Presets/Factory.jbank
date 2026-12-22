@@ -37388,7 +37388,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.89063"/>
     <Param id="saturation" value="1.47703"/>
-    <Param id="outputGain" value="2.77"/>
+    <Param id="outputGain" value="5.76"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -38276,7 +38276,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.54196"/>
-    <Param id="outputGain" value="2.98"/>
+    <Param id="outputGain" value="3.33"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -43702,7 +43702,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.71963"/>
     <Param id="saturation" value="1.35411"/>
-    <Param id="outputGain" value="2.06"/>
+    <Param id="outputGain" value="4.35"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -47043,7 +47043,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.74301"/>
     <Param id="saturation" value="1.33171"/>
-    <Param id="outputGain" value="0.53"/>
+    <Param id="outputGain" value="4.29"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -47499,7 +47499,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.41222"/>
-    <Param id="outputGain" value="1.04"/>
+    <Param id="outputGain" value="1.68"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -48418,7 +48418,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="8.7"/>
+    <Param id="fxCOut" value="9.25"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -111906,7 +111906,7 @@
     <Param id="fDecay" value="0.8"/>
     <Param id="fSustain" value="0.5"/>
     <Param id="fRelease" value="1.2"/>
-    <Param id="ampAttack" value="0.6"/>
+    <Param id="ampAttack" value="5"/>
     <Param id="ampDecay" value="0.3"/>
     <Param id="ampSustain" value="1"/>
     <Param id="ampRelease" value="1.6"/>
@@ -111923,7 +111923,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-5.15"/>
+    <Param id="outputGain" value="-2.6"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -111964,6 +111964,7 @@
     <Param id="voiceSection" value="16"/>
     <Param id="voiceStage" value="1"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="ampCurveA" value="0.25"/>
     <Param id="modEnvA" value="6.0"/>
     <Param id="modEnvD" value="2.0"/>
     <Param id="modEnvS" value="1"/>
@@ -111975,9 +111976,6 @@
     <Param id="mod2Src" value="3"/>
     <Param id="mod2Dst" value="7"/>
     <Param id="mod2Amt" value="1"/>
-    <Param id="mod3Src" value="3"/>
-    <Param id="mod3Dst" value="5"/>
-    <Param id="mod3Amt" value="0.25"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.3"/>
     <Param id="fxRvDecay" value="5.0"/>
@@ -111986,9 +111984,9 @@
     <Param id="fxRvAir" value="0.0"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxELoCut" value="45"/>
-    <Param id="mod4Src" value="7"/>
-    <Param id="mod4Dst" value="7"/>
-    <Param id="mod4Amt" value="0.5"/>
+    <Param id="mod3Src" value="7"/>
+    <Param id="mod3Dst" value="7"/>
+    <Param id="mod3Amt" value="0.5"/>
   </JousimiesPreset>
   <JousimiesPreset name="Call and Answer" category="Choirs" genre="House" character="Unique" version="1"
                    description="Every note says 'yeah'. High keys answer from the right.">
@@ -112021,7 +112019,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.49"/>
+    <Param id="outputGain" value="-0.53"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -112527,7 +112525,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.94"/>
+    <Param id="outputGain" value="-7.2"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -112579,6 +112577,9 @@
     <Param id="mod2Src" value="3"/>
     <Param id="mod2Dst" value="7"/>
     <Param id="mod2Amt" value="0.9"/>
+    <Param id="mod3Src" value="3"/>
+    <Param id="mod3Dst" value="5"/>
+    <Param id="mod3Amt" value="0.85"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.18"/>
     <Param id="fxRvDecay" value="2.4"/>
@@ -112589,9 +112590,9 @@
     <Param id="fxELoCut" value="110"/>
     <Param id="fxELoF" value="220"/>
     <Param id="fxELoG" value="-2"/>
-    <Param id="mod3Src" value="7"/>
-    <Param id="mod3Dst" value="7"/>
-    <Param id="mod3Amt" value="0.5"/>
+    <Param id="mod4Src" value="7"/>
+    <Param id="mod4Dst" value="7"/>
+    <Param id="mod4Amt" value="0.5"/>
   </JousimiesPreset>
   <JousimiesPreset name="Far Cathedral Choir" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="A soft choir at the other end of a very long church.">
@@ -113347,7 +113348,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-7.62"/>
+    <Param id="outputGain" value="-10.31"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -113398,40 +113399,18 @@
     <Param id="mod1Src" value="3"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.4"/>
-    <Param id="mod2Src" value="7"/>
-    <Param id="mod2Dst" value="7"/>
-    <Param id="mod2Amt" value="-0.8"/>
+    <Param id="mod2Src" value="3"/>
+    <Param id="mod2Dst" value="5"/>
+    <Param id="mod2Amt" value="0.9"/>
+    <Param id="mod3Src" value="7"/>
+    <Param id="mod3Dst" value="7"/>
+    <Param id="mod3Amt" value="-0.8"/>
     <Param id="fxDistOn" value="1"/>
     <Param id="fxDistType" value="3"/>
     <Param id="fxDistDrive" value="0.5"/>
     <Param id="fxDistMix" value="0.5"/>
     <Param id="fxDistTone" value="0.6"/>
     <Param id="fxDistGain" value="-2.0"/>
-    <Param id="fxCompOn" value="1"/>
-    <Param id="fxCPush" value="0"/>
-    <Param id="fxCMix" value="1.0"/>
-    <Param id="fxCLow" value="120"/>
-    <Param id="fxCHigh" value="2500"/>
-    <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="3.0"/>
-    <Param id="fxC1Thr" value="-15"/>
-    <Param id="fxC1Ratio" value="2"/>
-    <Param id="fxC1Att" value="30"/>
-    <Param id="fxC1Rel" value="200"/>
-    <Param id="fxC1Up" value="0.0"/>
-    <Param id="fxC1Gain" value="0"/>
-    <Param id="fxC2Thr" value="-16"/>
-    <Param id="fxC2Ratio" value="2"/>
-    <Param id="fxC2Att" value="30"/>
-    <Param id="fxC2Rel" value="180"/>
-    <Param id="fxC2Up" value="0.0"/>
-    <Param id="fxC2Gain" value="0"/>
-    <Param id="fxC3Thr" value="-20"/>
-    <Param id="fxC3Ratio" value="2"/>
-    <Param id="fxC3Att" value="15"/>
-    <Param id="fxC3Rel" value="120"/>
-    <Param id="fxC3Up" value="0.0"/>
-    <Param id="fxC3Gain" value="0"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.3"/>
     <Param id="fxRvDecay" value="5.0"/>
@@ -114381,7 +114360,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-5.73"/>
+    <Param id="outputGain" value="-8.2"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -114433,6 +114412,9 @@
     <Param id="mod2Src" value="3"/>
     <Param id="mod2Dst" value="7"/>
     <Param id="mod2Amt" value="0.35"/>
+    <Param id="mod3Src" value="3"/>
+    <Param id="mod3Dst" value="5"/>
+    <Param id="mod3Amt" value="0.3"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.14"/>
     <Param id="fxRvDecay" value="1.7"/>
@@ -114452,9 +114434,9 @@
     <Param id="fxELoCut" value="120"/>
     <Param id="fxELoF" value="220"/>
     <Param id="fxELoG" value="-1"/>
-    <Param id="mod3Src" value="7"/>
-    <Param id="mod3Dst" value="7"/>
-    <Param id="mod3Amt" value="0.5"/>
+    <Param id="mod4Src" value="7"/>
+    <Param id="mod4Dst" value="7"/>
+    <Param id="mod4Amt" value="0.5"/>
   </JousimiesPreset>
   <JousimiesPreset name="Stadium Choir" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="Everybody sings along: bright, wide and simple.">
@@ -114659,7 +114641,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-6.81"/>
+    <Param id="outputGain" value="-8.23"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -114710,7 +114692,7 @@
     <Param id="mod1Amt" value="0.24"/>
     <Param id="mod2Src" value="3"/>
     <Param id="mod2Dst" value="5"/>
-    <Param id="mod2Amt" value="0.15"/>
+    <Param id="mod2Amt" value="0.35"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.3"/>
     <Param id="fxRvDecay" value="4.5"/>

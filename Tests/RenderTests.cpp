@@ -4204,6 +4204,25 @@ int main (int argc, char** argv)
             std::printf ("  a tenth of a second into a note one singer is %.0f cents off at most; with a D the first sound comes after %.0f ms, the voice after %.0f ms\n", furthest, 1000.0 * first, 1000.0 * voice);
             check (furthest < 45.0, "Voices: a note begins on its pitch");
             check (first >= 0.0 && first < 0.012 && voice > 0.0 && voice < 0.08, "Voices: a stab speaks at once");
+
+            // (whatever the word, high notes too: on its way to the vowel a consonant must not make the note jump out)
+            double loudest = -1e9; std::string word;
+            for (const int note : { 48, 60, 72, 84 })
+                for (const auto v : { Vowel::A, Vowel::U })
+                    for (int c = 1; c < kNumConsonants; ++c)
+                    {
+                        auto q = choir (v); q.layers.voiceConsonant = c; q.layers.voiceConsonantStrength = 0.7f; q.engineA.ampAttack = 0.005f;
+                        L.clear(); R.clear();
+                        play (q, { note }, 1.0, L, R);
+                        const double held = levelDb (L, R, 0.5, 0.95);
+                        for (double t = 0.0; t < 0.4; t += 0.005)
+                        {
+                            const double over = levelDb (L, R, t, t + 0.02) - held;
+                            if (over > loudest) { loudest = over; word = std::string (kConsonantNames[c]) + " " + kVowelNames[(int) v] + " on " + std::to_string (note); }
+                        }
+                    }
+            std::printf ("  the loudest fiftieth of a second of any word: %+.1f dB against the held note (%s)\n", loudest, word.c_str());
+            check (loudest < 7.5, "Voices: no word jumps out, on high notes neither");
         }
 
         // e) One singer has one breath: the notes of a line are joined, and the one before does not ring on. A chord

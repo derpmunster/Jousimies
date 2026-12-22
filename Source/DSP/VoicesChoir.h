@@ -403,8 +403,9 @@ public:
             (at0 + speed * dt).to (q.vowel);
             if (joins || talking || ((block + r) & 3) == 0) tune (q, m, mouthOpen, slow, loud, moved);
             if (joins || ((block + r) & 7) == 0) even (q, m, joins && ! joined);
-            const Four evenly = of (q.even) + (of (q.evenTo) - of (q.even)) * evens;
+            Four evenly = of (q.even) + (of (q.evenTo) - of (q.even)) * evens;
             evenly.to (q.even);
+            if (talking) evenly = evenly + (of (q.evenShut) - evenly) * (of (q.closed) * of (q.closed));      // (an M or an N is as loud as a hum)
 
             // ---- What this row of folds and lungs does in this block ------------------------------------
             const Four woman = of (q.woman);
@@ -590,7 +591,7 @@ private:
         // the throat: the two vowels as these four sing them, where the mouth is between them, the resonators
         float hz[2][kFormants][kFour] = {}, bw[2][kFormants][kFour] = {}, hum[2][kFour] = {}, vowel[kFour] = {}, vowelSpeed[kFour] = {};
         float a[kFormants][kFour] = {}, b[kFormants][kFour] = {}, c[kFormants][kFour] = {}, y1[kFormants][kFour] = {}, y2[kFormants][kFour] = {};
-        float nose[kFour] = { 1, 1, 1, 1 }, even[kFour] = {}, evenTo[kFour] = {}, covered[kFour] = {}, nowHz[3][kFour] = {}, nowBw[3][kFour] = {};
+        float nose[kFour] = { 1, 1, 1, 1 }, even[kFour] = {}, evenTo[kFour] = {}, evenShut[kFour] = {}, covered[kFour] = {}, nowHz[3][kFour] = {}, nowBw[3][kFour] = {};
         // the nose
         float g[kFour] = {}, z1[kFour] = {}, z2[kFour] = {}, p1[kFour] = {}, p2[kFour] = {}, nx1[kFour] = {}, nx2[kFour] = {}, ny1[kFour] = {}, ny2[kFour] = {};
         // the consonant: how much voice, breath, how far the lips are open, shut and through the nose, how far the formants are pulled
@@ -759,7 +760,8 @@ private:
         closed.to (q.shut);
         const float person = std::min (1.0f, m.loose);
         const float f0 = m.f0, perHz = kTwoPi / sr, perWidth = kPi / sr;
-        Four below = 0.0f;
+        const Four opens = between (0.0f, (0.7f - of (q.pull)) * 5.0f, 1.0f);              // (a consonant keeps the mouth small; as soon as it lets go the mouth opens)
+        Four below = 0.0f, belowIt = 0.0f;
         for (int f = 0; f < kFormants; ++f)
         {
             Four hz = mix (of (q.hz[0][f]), of (q.hz[1][f]), at), bw = mix (of (q.bw[0][f]), of (q.bw[1][f]), between (0.0f, at, 1.0f));
@@ -768,30 +770,31 @@ private:
             bw = bw * (1.0f + 0.25f * mouthOpen) * (f == 0 ? 1.0f : 1.2f - 0.4f * m.effort);
             // (Ooh and Uuh: breath would ring in a first formant that low)
             if (f == 0) ((1.0f - 0.65f * between (0.0f, (460.0f - hz) * (1.0f / 150.0f), 1.0f)) * (1.0f - 1.2f * m.lowNote)).to (q.covered);
-            if (f < 3 && talking && m.con->locus[f] > 0.0f)
-            {
-                float now[kFour];
-                hz.to (now);
-                for (int i = 0; i < kFour; ++i) if (q.pull[i] > 1.0e-3f) now[i] *= std::pow (m.con->locus[f] * (1.0f + 0.035f * person * q.throat[i]) / now[i], q.pull[i]);
-                hz = of (now);
-            }
             // Nobody holds a vowel still: jaw and tongue drift, and move a little with the vibrato.
             hz = hz * (f == 0 ? 1.0f + person * (0.08f * loud + 0.006f * moved) : f == 1 ? 1.0f + person * (0.045f * slow - 0.055f * loud + 0.004f * moved) : 1.0f + person * 0.03f * slow);
-            if (f == 0)
+            // The vowel opens on a high note, and a first formant that has to follow the note pushes the others up.
+            const float apart = f == 1 ? 1.25f : f == 2 ? 1.15f : 1.06f, noseBw = std::max (kNoseBw[f], f0 * 0.25f);
+            const Four  noseHz = kNoseHz[f] * of (q.nose);
+            Four vowel = greater (hz, f == 0 ? Four (f0 * 1.02f) : below * apart);
+            below = vowel;
+            bw = greater (bw, f0 * (f == 0 ? 0.3f : 0.2f));
+            // (how loud a note is follows the vowel alone: a consonant that is on its way to it must not be made up for, see even)
+            if (f < 3) { mix (vowel, noseHz, hum).to (q.nowHz[f]); mix (bw, Four (noseBw), hum).to (q.nowBw[f]); }
+            if (talking)
             {
-                hz = greater (hz, whereUnder (of (q.pull), 0.5f, f0 * 1.02f));      // the vowel opens on a high note
-                bw = greater (bw, f0 * 0.3f);
-            }
-            else
-            {
-                hz = greater (hz, below * (f == 1 ? 1.25f : f == 2 ? 1.15f : 1.06f));      // (a first formant that has to follow the note pushes the others up)
-                bw = greater (bw, f0 * 0.2f);
+                if (f < 3 && m.con->locus[f] > 0.0f)
+                {
+                    float now[kFour];
+                    hz.to (now);
+                    for (int i = 0; i < kFour; ++i) if (q.pull[i] > 1.0e-3f) now[i] *= std::pow (m.con->locus[f] * (1.0f + 0.035f * person * q.throat[i]) / now[i], q.pull[i]);
+                    hz = of (now);
+                }
+                vowel = greater (hz, f == 0 ? f0 * 1.02f * opens : belowIt * apart);
+                belowIt = vowel;
             }
             // Lips shut: the voice stays in the nose, whose resonances are few, low and dull.
-            hz = mix (hz, kNoseHz[f] * of (q.nose), closed);
-            bw = mix (bw, Four (std::max (kNoseBw[f], f0 * 0.25f)), closed);
-            below = hz;
-            if (f < 3) { hz.to (q.nowHz[f]); bw.to (q.nowBw[f]); }
+            hz = mix (vowel, noseHz, closed);
+            bw = mix (bw, Four (noseBw), closed);
 
             // Klatt's resonator, unity at 0 Hz, from numbers that stay exact for low formants at high sample rates
             const Four w = lesser (hz * perHz, 2.7f), w2 = w * w, x = bw * perWidth;
@@ -830,13 +833,13 @@ private:
     }
 
     /** How loud will these notes be through these throats? Singers even that out without thinking (see VoicesNote::evenGain). */
-    void even (Row& q, Moment& m, bool now) noexcept
+    Four evenGain (const Row& q, const Moment& m, const Four* formants, const Four* widths) const noexcept
     {
         Four power = 0.0f, inv[3], broad[3];
         for (int f = 0; f < 3; ++f)
         {
-            inv[f] = 1.0f / of (q.nowHz[f]);
-            const Four x = of (q.nowBw[f]) * inv[f];
+            inv[f] = 1.0f / formants[f];
+            const Four x = widths[f] * inv[f];
             broad[f] = x * x;
         }
         const Four bright = 1.0f + m.shelf + kWomanShelf * of (q.woman), lifted = bright * bright;
@@ -854,8 +857,18 @@ private:
         }
         float is[kFour];
         power.to (is);
-        for (int i = 0; i < kFour; ++i) q.evenTo[i] = clampf (std::pow (std::max (is[i], 1.0e-6f), -0.5f * VoicesNote::kEvenOut), 0.05f, 5.0f);
-        if (now) for (int i = 0; i < kFour; ++i) q.even[i] = q.evenTo[i];
+        for (auto& x : is) x = clampf (std::pow (std::max (x, 1.0e-6f), -0.5f * VoicesNote::kEvenOut), 0.05f, 5.0f);
+        return of (is);
+    }
+    void even (Row& q, const Moment& m, bool begins) noexcept
+    {
+        const Four hz[3] = { of (q.nowHz[0]), of (q.nowHz[1]), of (q.nowHz[2]) }, bw[3] = { of (q.nowBw[0]), of (q.nowBw[1]), of (q.nowBw[2]) };
+        evenGain (q, m, hz, bw).to (q.evenTo);
+        if (! begins) return;
+        of (q.evenTo).to (q.even);
+        if (! talking) return;
+        const Four nose = of (q.nose), shut[3] = { kNoseHz[0] * nose, kNoseHz[1] * nose, kNoseHz[2] * nose }, dull[3] = { std::max (kNoseBw[0], m.f0 * 0.25f), std::max (kNoseBw[1], m.f0 * 0.25f), std::max (kNoseBw[2], m.f0 * 0.25f) };
+        evenGain (q, m, shut, dull).to (q.evenShut);
     }
 
     /** Folds, lungs and throats of four singers. */
