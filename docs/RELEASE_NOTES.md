@@ -1,16 +1,33 @@
-Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of the string machines of the 1970s and 80s, crossed with a granular layer and a formant choir. Bowed and plucked players and a choir of singers on a stage can take the place of the machine and its choir. Everything is synthesis, there are no samples. No activation, no account, and it never goes online.
+Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of the string machines of the 1970s and 80s, crossed with a granular layer and a formant choir. Bowed and plucked players and a choir on a stage, which can also chant, can take the place of the machine and its choir. Everything is synthesis, there are no samples. No activation, no account, and it never goes online.
 
 ## Download and install
 
-- **Windows, the quick way:** `Jousimies-0.7.1-Windows-Installer.exe`. It finds your FL Studio and puts in the FL Studio plugin, the VST3 plugin and the standalone app, whichever you want. Close FL Studio first. Jousimies is not signed by a company, so Windows may show a blue box the first time: click More info, then Run anyway.
-- **Windows, by hand:** `Jousimies-0.7.1-Windows.zip`. Nothing has to be installed and the app runs from anywhere, also from a USB stick.
-- **Mac:** `Jousimies-0.7.1-Mac.zip`, for Intel and Apple Silicon: VST3, Audio Unit and the standalone app.
+- **Windows, the quick way:** `Jousimies-0.8.0-Windows-Installer.exe`. It finds your FL Studio and puts in the FL Studio plugin, the VST3 plugin and the standalone app, whichever you want. Close FL Studio first. Jousimies is not signed by a company, so Windows may show a blue box the first time: click More info, then Run anyway.
+- **Windows, by hand:** `Jousimies-0.8.0-Windows.zip`. Nothing has to be installed and the app runs from anywhere, also from a USB stick.
+- **Mac, the quick way:** `Jousimies-0.8.0-Mac-Installer.pkg`, for Intel and Apple Silicon: the VST3 plugin, the Audio Unit and the standalone app, whichever you want, for everybody on the Mac or only for you. macOS stops it the first time, because Jousimies is not sold through Apple: click Done, open System Settings > Privacy & Security, scroll down and click Open Anyway. What it has put in opens without a question.
+- **Mac, by hand:** `Jousimies-0.8.0-Mac.zip`, with the same three.
 
-The user's guide, `Jousimies Users Guide.pdf`, comes with all three, and `INSTALL.txt` in the zips has the steps. On Windows by hand, in short:
+The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL.txt` in the zips has the steps. On Windows by hand, in short:
 
 - **FL Studio (recommended there):** copy the folder `FL Studio\Jousimies` into `...\Image-Line\FL Studio <version>\Plugins\Fruity\Generators\`, then scan for plugins. Only this native version gets FL Studio's slide notes and per-note pitch, pan, volume, Mod X and Mod Y.
 - **VST3:** copy `VST3\Jousimies.vst3` to `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** run `Standalone\Jousimies.exe`. It can be played from the computer keyboard.
+
+## New in 0.8.0
+
+**The choir chants**
+- One key, one word: 48 short Latin chants of one or two syllables, spoken by everybody together and over by themselves a moment later. Resu, Domi, Incar, Lumi, Glori, Victo, Sanctu, Dies, Irae, Kyri, Pace, Amen, Rex, Lux, Vox and 33 more. One singer can say them, or a small group, monks, women, children or a large choir on its stage: every control of Voices still shapes who is speaking.
+- It is synthesis like everything else in Jousimies. How long a consonant lasts, what it leaves of the voice and how a vowel opens after it is set against recordings of a Latin motet (they were only measured; nothing of them is in the synth).
+- The chant is at the bottom of the Voices panel, in large letters. Click it for the list. While it is sung, the syllable you hear is gold.
+- **Pace** puts the second syllable where a speaker would, or on the beat: a 1/32 to a 1/8 after the key, in the tempo of the song.
+- **Length** goes from clipped to long. With the knob at its top the last vowel lasts as long as the key.
+- **Each key** says the whole chant, or the keys take turns with the syllables: play a melody and the choir sings it word for word. A Bowshots phrase always takes turns, and a slide note in FL Studio bends the pitch and says nothing new.
+- 40 new presets, which makes 1,160: eight for every genre, with the chant in their names. Large choirs, monks, women, children and small groups, chants over staccato and plucked strings, and five that a phrase sings from one held key.
+
+**Everything else**
+- **A Mac installer.** It asks which parts you want and whether they are for everybody or only for you.
+- In FL Studio's hint bar a value names its unit once.
+- Projects made with 0.7 and earlier load and sound as before: the four new parameters are added at the end.
 
 ## New in 0.7.1
 

@@ -1,4 +1,4 @@
-JOUSIMIES 0.7.1 - INSTALLING ON macOS
+JOUSIMIES 0.8.0 - INSTALLING ON macOS
 =====================================
 
 Jousimies is freeware: free for everyone, no activation, no account, and it never goes online.
@@ -6,6 +6,27 @@ One download works on both Intel and Apple Silicon Macs (macOS 10.15 or newer).
 
 The Mac version is built and tested automatically (the sound tests pass on macOS), but it has not
 yet been tried by hand in a host on a Mac. Please report what you find.
+
+The quick way is the installer, Jousimies-0.8.0-Mac-Installer.pkg, a download of its own beside this one.
+It puts every part in its place, for everybody on the Mac or only for you, and what it has put in opens
+without a question. This folder is for doing it by hand.
+
+
+THE INSTALLER
+-------------
+Jousimies is free and is not sold through Apple, so macOS cannot check who made it and stops the installer
+the first time:
+
+1. Double-click Jousimies-0.8.0-Mac-Installer.pkg. macOS says that it could not check it. Click Done.
+2. Open System Settings > Privacy & Security and scroll down to Security. Beside the name of the installer,
+   click Open Anyway, and confirm.
+   (On macOS 14 and older there is a shorter way: Ctrl-click the installer, choose Open, then Open again.)
+3. Choose what you want: the VST3 plugin, the Audio Unit, the app. "Only for me" needs no password.
+4. Start your music program again and let it look for new plugins.
+
+The app and the user's guide are then in Applications, in the folder Jousimies.
+If you once copied Jousimies in by hand for all users and now install it only for yourself, or the other
+way round, delete the older copy (the folders are below). Otherwise your music program finds two.
 
 
 WHAT IS IN THE ZIP
@@ -17,8 +38,8 @@ WHAT IS IN THE ZIP
   LICENSE.txt
 
 
-INSTALLING
-----------
+INSTALLING BY HAND
+------------------
 1. VST3: copy Jousimies.vst3 to
        /Library/Audio/Plug-Ins/VST3/            (all users)
    or  ~/Library/Audio/Plug-Ins/VST3/           (only you)
@@ -34,10 +55,9 @@ INSTALLING
 4. Start your host again and let it scan for new plugins.
 
 
-"JOUSIMIES CANNOT BE OPENED" - THE FIRST START
-----------------------------------------------
-Jousimies is free and is not sold through Apple, so it is not notarised by Apple. macOS marks
-everything you download, and the first time it may refuse to open it. Do one of these once:
+"JOUSIMIES CANNOT BE OPENED" - THE FIRST START AFTER COPYING BY HAND
+--------------------------------------------------------------------
+macOS marks everything you download, and the first time it may refuse to open it. Do one of these once:
 
   a) The app: right-click (or Ctrl-click) Jousimies.app, choose Open, then Open again.
      On newer macOS: System Settings > Privacy & Security, scroll down, "Open Anyway".
@@ -64,9 +84,10 @@ YOUR PRESETS AND PACKS
   ~/Documents/Jousimies/Packs       expansion packs (*.jbank): drop a pack here, or use
                                     "Add a pack" on the Presets page
 
-The 1,120 factory presets are inside the plugin. Everything else is on the Presets page.
+The 1,160 factory presets are inside the plugin. Everything else is on the Presets page.
 
 
 REMOVING
 --------
-Delete the files you copied. Your own presets are in ~/Documents/Jousimies.
+Delete Jousimies.vst3 and Jousimies.component from the folders above, and Jousimies from Applications.
+Your own presets are in ~/Documents/Jousimies.

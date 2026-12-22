@@ -1,10 +1,10 @@
-JOUSIMIES 0.7.1 - INSTALLING ON WINDOWS
+JOUSIMIES 0.8.0 - INSTALLING ON WINDOWS
 =======================================
 
 Jousimies is freeware. There is no activation and no account, and it never
 goes online.
 
-The quick way is the installer, Jousimies-0.7.1-Windows-Installer.exe, a
+The quick way is the installer, Jousimies-0.8.0-Windows-Installer.exe, a
 download of its own beside this one. It finds your FL Studio, puts every part
 in its place and can take all of it away again.
 
@@ -64,7 +64,7 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
 
 PRESETS, PACKS AND YOUR OWN SOUNDS
 ----------------------------------
-  The Presets page lists the 1,120 factory presets by category, genre and
+  The Presets page lists the 1,160 factory presets by category, genre and
   character. Click one to load it; the star marks a favourite; the arrows
   beside the name of the preset walk the list as it is filtered.
 
@@ -78,6 +78,34 @@ PRESETS, PACKS AND YOUR OWN SOUNDS
   My presets as a pack writes all your presets into one .jbank file that
   someone else can add with Add a pack.
   Nothing is ever sent anywhere: these are plain files on your disk.
+
+
+WHAT IS NEW IN 0.8.0
+--------------------
+  The choir chants
+    - 48 short Latin chants of one or two syllables: Resu, Domi, Incar,
+      Lumi, Glori, Sanctu, Dies, Kyri, Rex, Lux and 38 more. One key, one
+      word, spoken by everybody together and over by itself. It is all
+      synthesis, like the rest.
+    - They are at the bottom of the Voices panel on the Synth page: click
+      the word for the list. While it is sung, the syllable you hear is
+      gold.
+    - Pace: the second syllable comes as it is spoken, or on the beat, from
+      a 1/32 to a 1/8 after the key.
+    - Length: from clipped to long. With the knob at its top the last vowel
+      lasts as long as the key.
+    - Each key: every key says the whole chant, or the keys take turns with
+      the syllables, for a melody. A Bowshots phrase always does.
+    - A slide note in FL Studio bends the pitch and says nothing new.
+    - 40 new presets, eight for every genre, with the chant in their names:
+      large choirs, monks, women, children, small groups, chants over short
+      strings, and five that a Bowshots phrase sings from one held key.
+
+  A Mac installer, beside the one for Windows.
+
+  In FL Studio's hint bar a value names its unit once ("55 %  Natural").
+
+  Projects made with 0.7 and earlier open and sound as before.
 
 
 WHAT IS NEW IN 0.7.1

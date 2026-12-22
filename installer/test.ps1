@@ -1,5 +1,5 @@
 # Tries the installer out on a build machine: puts Jousimies in, over an older one, while it is in use, and takes it away again.
-#   pwsh installer/test.ps1 -Version 0.7.1          (beside Jousimies-0.7.1-Windows and its installer; as administrator)
+#   pwsh installer/test.ps1 -Version 0.8.0          (beside Jousimies-0.8.0-Windows and its installer; as administrator)
 # The machine has no FL Studio, so folders that look like one stand in for it. They are made under Program Files and are
 # left there: this is for a machine that is thrown away afterwards, not for your own.
 param([Parameter(Mandatory)][string]$Version)

@@ -1,11 +1,11 @@
 ; The Windows installer of Jousimies, for Inno Setup 6.7 or newer:
-;   iscc /DVersion=0.7.1 installer\Jousimies.iss
+;   iscc /DVersion=0.8.0 installer\Jousimies.iss
 ; It takes the folder Jousimies-<version>-Windows that the build puts together (.github/workflows/build.yml), lays its parts
 ; where FL Studio, other music programs and Windows look for them, and can take them away again. It needs an administrator,
 ; because all those places belong to one; whoever can't be one uses the zip. installer/test.ps1 tries it out.
 
 #ifndef Version
-  #error Say which version it is: iscc /DVersion=0.7.1 installer\Jousimies.iss
+  #error Say which version it is: iscc /DVersion=0.8.0 installer\Jousimies.iss
 #endif
 #define Package "..\Jousimies-" + Version + "-Windows"
 ; As many FL Studios as one computer may have side by side

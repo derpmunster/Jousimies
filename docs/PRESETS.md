@@ -1,7 +1,7 @@
-# Jousimies presets (0.7.0)
+# Jousimies presets (0.8.0)
 
-1,120 factory presets, all made with the synth alone (no samples): 900 for the string machine, its
-choir and the singers, 180 for the Acoustic engine, and 40 more choirs. They are one bank,
+1,160 factory presets, all made with the synth alone (no samples): 900 for the string machine, its
+choir and the singers, 180 for the Acoustic engine, 40 more choirs and 40 that chant. They are one bank,
 `Presets/Factory.jbank`, compiled into the plug-in and written by `tools/make_presets.py`.
 Change a sound there, never in the bank.
 
@@ -9,9 +9,9 @@ Change a sound there, never in the bank.
 
 | | |
 |---|---|
-| Genre (224 each) | Trance, House, Ambient, Cinematic, Pop |
-| Category (per genre) | Strings 40, Pads 36, Choirs 36, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10, Acoustic Strings 36 |
-| Character | Classic 373, Morphing 373, Unique 187, Experimental 187 |
+| Genre (232 each) | Trance, House, Ambient, Cinematic, Pop |
+| Category (per genre) | Strings 40, Pads 36, Choirs 44, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10, Acoustic Strings 36 |
+| Character | Classic 388, Morphing 383, Unique 197, Experimental 192 |
 
 - **Classic**: the sound itself, with the mod wheel, velocity and pressure doing what you expect.
 - **Morphing**: a classic sound that moves by itself: a slow LFO on the XY pad (strings to choir,
@@ -107,6 +107,26 @@ kind, description, what differs from a plain choir (`CHOIR`), and the rest of th
 
 The mod wheel opens the mouth. The solo singers join the notes of a line, so play them one note at a time.
 
+## The chants (0.8.0)
+
+Forty presets say a short Latin word on every key ([V08_CHANT_NOTES.md](V08_CHANT_NOTES.md)). They are rows of code as
+well (`CHANTS` in the script), eight for each genre, at the very end of the bank and in the category Choirs. The word is in
+the name.
+
+| Kind | | |
+|---|---|---|
+| Large choirs | 8 | Resu Anthem, Incar Gate, Lauda Club Choir, Lumi Far Away, Noctu Whispers, Incar Storm, Resu Rising, Credo Crowd |
+| Men | 5 | Domi Monks, Resu Basement, Pace in the Nave, Domi Catacombs, Dom Doo-wop |
+| Women | 5 | Lumi Uplift, Alle Sisters, Ave from the Tower, Irae Sopranos, Lumi Hook |
+| Children | 5 | Hosa Treble, Bene Kids, Stella Trebles, Mise Children, Salve Playground |
+| Small groups | 3 | Domi Dub, Dona Drift, Resu Backing |
+| With strings | 5 | Sanctu Spiccato, Incar Staccato, Amen Pizzicato, Dies Ostinato, Omni Pizzicato: the players strike or pluck the same notes |
+| A phrase | 5 | Regna Sequence, Glori Loft, Kyri Procession, Victo March, Domi Two-Step: hold one key, and Bowshots says the syllables in turn |
+| One syllable | 4 | Rex Impact, Lux Chop, Mors Hammer, Vox Robot |
+
+Lumi Uplift and Lumi Hook say one syllable a key, for a melody. In Incar Gate, Ave from the Tower and Resu Rising the last
+vowel lasts as long as the key; the others end by themselves. The mod wheel makes them louder and brighter.
+
 ## Levels
 
 `tools/preset_stats.cpp` plays a C minor chord through every preset and measures it;
@@ -125,7 +145,7 @@ each plays a chord clean and in level, and plays every 30th through a four-chord
 are in the `test-renders` artifact). Test 25 checks that the 943 presets of 0.6.0 that do not sing with
 the new choir are the old ones, value for value, and that the 180 of Acoustic Strings are spread evenly,
 sound, keep clear of clipping and sit at -20 dB within 1 dB. Test 30 does the same for every preset with
-the choir.
+the choir, test 31 looks at the ones that chant.
 
 ## Your own presets and packs
 

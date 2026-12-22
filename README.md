@@ -6,11 +6,12 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 
 > *Jousi* is Finnish for "bow", and a *jousimies* is an archer.
 
-Status: **version 0.7.1**. All three engines, the trance gate, the FX suite and Bowshots
+Status: **version 0.8.0**. All three engines, the trance gate, the FX suite and Bowshots
 work, and two more engines can take the place of the first ones: **Acoustic** (bowed and plucked
-players on wooden instruments, for the string machine) and **Voices** (a choir on a stage, for the
-machine's choir). 1,120 factory presets with a browser, 1,200 Bowshots phrases, and a wide window
-drawn like a printed front panel. See [docs/V07_CHOIR_NOTES.md](docs/V07_CHOIR_NOTES.md) for the choir,
+players on wooden instruments, for the string machine) and **Voices** (a choir on a stage that can
+chant 48 short Latin words, for the machine's choir). 1,160 factory presets with a browser, 1,200
+Bowshots phrases, and a wide window drawn like a printed front panel. See
+[docs/V07_CHOIR_NOTES.md](docs/V07_CHOIR_NOTES.md) for the choir, [docs/V08_CHANT_NOTES.md](docs/V08_CHANT_NOTES.md) for its chants,
 [docs/V06_ACOUSTIC_NOTES.md](docs/V06_ACOUSTIC_NOTES.md) for the Acoustic engine,
 [docs/V06_LOOK_NOTES.md](docs/V06_LOOK_NOTES.md) for the window,
 [docs/V04_NOTES.md](docs/V04_NOTES.md) for the first singers and everything else
@@ -22,7 +23,7 @@ since 0.3.1, and [docs/STAGE2_NOTES.md](docs/STAGE2_NOTES.md) and
 |---|---|---|
 | 1 | Engine A (VA strings), triple BBD ensemble, per-note voices / MPE, master bus | done |
 | 2 | Granular pad send, formant choir, LFOs, mod matrix, XY pad, trance gate, FX suite, Bowshots | done |
-| 3 | FL Studio native build (Windows: done, built on GitHub), macOS VST3 / AU / standalone (built on GitHub since 0.4.1), About page, Windows installer and user's guide (0.7.1); still to come: VST3 Note Expression, FL Studio native on macOS | in progress |
+| 3 | FL Studio native build (Windows: done, built on GitHub), macOS VST3 / AU / standalone (built on GitHub since 0.4.1), About page, Windows installer and user's guide (0.7.1), Mac installer (0.8.0); still to come: VST3 Note Expression, FL Studio native on macOS | in progress |
 
 ## Signal flow
 
@@ -60,6 +61,8 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
   Formant.h          formant choir layer
   Voices.h           the Voices engine: sung voices (vocal-fold pulse, five formants per singer)
   VoicesChoir.h      its choir: four kinds of voices, up to 16 more singers behind a note, a stage, a nose
+  Chants.h           what that choir can say: 48 short Latin chants, sound by sound, and when everything in
+                     them happens (ChantTrims.h: how loud each comes out, generated)
   StagePlaces.h      a place on a stage as two microphones hear it, for the choir and for the strings
   Acoustic.h         the Acoustic engine: players with bows and fingers, four strings, wooden bodies
   AcousticSection.h  more players behind the ones you shape, and the stage all of them sit on
@@ -83,10 +86,11 @@ Source/Plugin/     JUCE processor, parameters, presets, and the window:
   Widgets            the controls every page is made of
   PluginEditor       header, About, computer keyboard; SynthPage with InstrumentPanel, AcousticView
                      and EnvelopeEditor; FxPage; BowshotsPage; PresetsPage
-Presets/           Factory.jbank: the 1,120 factory presets (XML, real units); docs/PRESETS.md describes them
+Presets/           Factory.jbank: the 1,160 factory presets (XML, real units); docs/PRESETS.md describes them
 Resources/Fonts/   Barlow Semi Condensed (SIL OFL 1.1), embedded in the plugin
 Resources/Brand/   the icon, drawn by tools/make_brand.py
-installer/         the Windows installer (Inno Setup) and the test that tries it on GitHub's Windows machine
+installer/         the Windows installer (Inno Setup) and, in mac/, the one for the Mac, each with a test that tries it
+                   out on GitHub's machines
 Tests/             headless render + behaviour tests (no JUCE needed)
 tools/             make_presets.py (writes the factory bank) with preset_stats.cpp (levels it),
                    make_bowshots.py (the phrase library), make_reel.py + render_reel.cpp (the demo
@@ -96,8 +100,8 @@ tools/             make_presets.py (writes the factory bank) with preset_stats.c
 
 ## Download
 
-Finished versions are under [Releases](https://github.com/derpmunster/Jousimies/releases): a Windows installer, a
-Windows zip, a Mac zip, and the demo reel with its timings. Install steps: [docs/INSTALL.txt](docs/INSTALL.txt) and
+Finished versions are under [Releases](https://github.com/derpmunster/Jousimies/releases): an installer and a zip
+for Windows, the same two for the Mac, and the demo reel with its timings. Install steps: [docs/INSTALL.txt](docs/INSTALL.txt) and
 [docs/INSTALL-MAC.txt](docs/INSTALL-MAC.txt).
 
 Every push is built and tested on GitHub too: the latest run under **Actions > build** has the same packages under
@@ -128,7 +132,7 @@ The installer takes these files from a folder `Jousimies-<version>-Windows` (the
 [build.yml](.github/workflows/build.yml) lays it out) and needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer:
 
 ```bat
-iscc /DVersion=0.7.1 installer\Jousimies.iss
+iscc /DVersion=0.8.0 installer\Jousimies.iss
 ```
 
 ### macOS (Xcode), Universal Binary (Apple Silicon + Intel)
@@ -144,6 +148,13 @@ Outputs, in `build/Jousimies_artefacts/Release/`:
 - `AU/Jousimies.component`: copy it to `~/Library/Audio/Plug-Ins/Components/`.
 
 To check the architectures: `lipo -info Jousimies.vst3/Contents/MacOS/Jousimies`.
+
+The installer takes these files from a folder `Jousimies-<version>-Mac` (the step "Package" of the job for the Mac in
+[build.yml](.github/workflows/build.yml) lays it out) and needs nothing but Apple's command line tools:
+
+```sh
+installer/mac/build.sh 0.8.0
+```
 
 ### Tests (any OS, no JUCE needed)
 

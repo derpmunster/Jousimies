@@ -13,16 +13,17 @@ g++ -std=c++20 -O2 -I. tools/bench/hash_presets.cpp -o build/hash_presets -lpthr
 | | |
 |---|---|
 | `bench.cpp` | Plays notes through a factory preset with any control changed (a WAV), or prints levels along the keyboard, or the load. The scripts below all go through it. |
-| `benchlib.py` | What they share: `play()`, `DRY` (everything after the strings off), `ACOUSTIC` (its controls in the middle), spectrum, loudness, noise under a tone. |
+| `benchlib.py` | What they share: `play()`, `DRY` (everything after the strings off), `ACOUSTIC` and `CHOIR` (their controls in the middle), `CHANTS`, spectrum, loudness, noise under a tone. |
 | `hash_presets.cpp` | One hash for each preset of a bank. Equal before and after a change: not one sample is different. |
 | `compare.py` | Two benches, old and new, note for note: the same samples, a rounding, or a real difference. |
 | `noise.py` | The hiss of the bow under one steady player, for every instrument. |
 | `evenness.py` | How even each instrument is along its range, for every way of playing. |
 | `stroke_trims.py` | Evens out the notes of the short strokes: measures every second note and writes `Source/DSP/AcousticStrokeTrims.h`. |
+| `chant_trims.py` | Makes the chants equally loud: sings all 48 by one singer and by a group along the keyboard and writes `Source/DSP/ChantTrims.h`. `--check` only says how far they are apart. |
 | `cost.py` | What eight notes cost next to the string machine. |
 | `likeness.py` | The pairs of Acoustic Strings presets that sound most alike. `--short` for short bows and plucks. |
 | `as_played.py` | Every Acoustic Strings preset in the kind of phrase it is made for: loudness, peaks, brightness, tail. |
-| `window.cpp`, `build_window.py` | Uses the plugin's window without a screen: any preset and notes, real clicks, drags and typing; takes pictures of it, menus and tool tips included, and says what drawing it costs. |
+| `window.cpp`, `build_window.py` | Uses the plugin's window without a screen: any preset and notes, real clicks, drags and typing; takes pictures of it, menus and tool tips included, and says what drawing it costs. (The mouse needs an X server, `Xvfb` for instance: without one the pictures come out, but no click does anything.) |
 | `random_user.py` | Hundreds of random clicks, drags, keys and automation moves in that window: does it ever crash or hang? |
 
 `JOUSIMIES_BENCH` names the bench the scripts use, if it is not `build/bench`.
