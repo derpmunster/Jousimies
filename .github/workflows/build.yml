@@ -1,130 +1,26 @@
 name: build
-# Builds and tests Jousimies on every push, and by hand (Actions > build > Run workflow):
-#   Windows: the native FL Studio plugin, the VST3 and the standalone app.
-#   macOS (Intel and Apple Silicon in one): the VST3, the Audio Unit and the standalone app.
-# The repository is public, so GitHub's standard runners cost nothing.
-# Download the results from the run's page, under "Artifacts" (Jousimies-<version>-Windows, -Mac).
-# A tag that starts with "v" (v0.4.0) also publishes the zips as a GitHub Release, with
-# docs/RELEASE_NOTES.md as its text; a tag with a hyphen (v0.3.9-test) is marked as a pre-release.
-# A release drafted by hand on GitHub's Releases page (which makes the tag) gets the zips added to it.
+# A try of tools/release.sh on a build that is finished. Nothing is uploaded, and this branch is taken away again.
 on:
   push:
-  workflow_dispatch:
 permissions:
-  contents: write
-concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
+  contents: read
+  actions: read
 jobs:
-  windows:
-    runs-on: windows-latest
+  try:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Configure
-        run: cmake -S . -B build -A x64
-      - name: Build
-        run: cmake --build build --config Release --parallel
-      - name: Render tests
-        run: build\Release\JousimiesRenderTests.exe renders
-      - name: FL Studio stand-in host test
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force shots | Out-Null
-          build\Release\JousimiesFLHostTest.exe build\fl\Jousimies\Jousimies_x64.dll shots
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Package
-        shell: pwsh
-        run: |
-          $v = (Select-String -Path CMakeLists.txt -Pattern 'project \(Jousimies VERSION ([0-9.]+)').Matches[0].Groups[1].Value
-          $name = "Jousimies-$v-Windows"
-          $a = "build/Jousimies_artefacts/Release"
-          New-Item -ItemType Directory -Force "$name/FL Studio/Jousimies", "$name/VST3", "$name/Standalone" | Out-Null
-          Copy-Item "build/fl/Jousimies/Jousimies_x64.dll" "$name/FL Studio/Jousimies/"
-          Copy-Item -Recurse "$a/VST3/Jousimies.vst3" "$name/VST3/"
-          Copy-Item "$a/Standalone/Jousimies.exe" "$name/Standalone/"
-          Copy-Item LICENSE.txt, docs/INSTALL.txt "$name/"
-          "NAME=$name" >> $env:GITHUB_ENV
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.NAME }}
-          path: ${{ env.NAME }}
-      - name: Publish on GitHub (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
+      - name: A commit with a finished build
+        id: with
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          Compress-Archive -Path $env:NAME -DestinationPath "$env:NAME.zip"
-          $tag = $env:GITHUB_REF_NAME
-          $version = $tag.TrimStart('v')
-          if ($tag -match '-') { $title = "Jousimies $($version.Split('-')[0]) (test build)"; $kind = '--prerelease' }
-          else                 { $title = "Jousimies $version";                               $kind = '--latest' }
-          gh release view $tag *> $null
-          if ($LASTEXITCODE -eq 0) {
-            # The release was made by hand on GitHub's Releases page: add the zip, and the notes if it has none.
-            gh release upload $tag "$env:NAME.zip" --clobber
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $body = gh release view $tag --json body --jq .body
-            if ([string]::IsNullOrWhiteSpace($body)) { gh release edit $tag --notes-file docs/RELEASE_NOTES.md }
-          } else {
-            gh release create $tag "$env:NAME.zip" --verify-tag --title $title --notes-file docs/RELEASE_NOTES.md $kind
-          }
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: test-renders
-          path: |
-            renders
-            shots
-          if-no-files-found: ignore
-  mac:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Configure
-        run: cmake -S . -B build -G Xcode -DJOUSIMIES_BUILD_FL=OFF "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
-      - name: Build
-        run: cmake --build build --config Release --parallel
-      - name: Render tests
-        run: build/Release/JousimiesRenderTests renders
-      - name: Package
-        run: |
-          v=$(sed -n 's/^project (Jousimies VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
-          name="Jousimies-$v-Mac"
-          a=build/Jousimies_artefacts/Release
-          mkdir -p "$name/VST3" "$name/AU" "$name/Standalone"
-          cp -R "$a/VST3/Jousimies.vst3" "$name/VST3/"
-          cp -R "$a/AU/Jousimies.component" "$name/AU/"
-          cp -R "$a/Standalone/Jousimies.app" "$name/Standalone/"
-          cp LICENSE.txt "$name/"
-          cp docs/INSTALL-MAC.txt "$name/INSTALL.txt"
-          # Not from the App Store and not notarised: an ad-hoc signature is what lets them run on Apple Silicon.
-          for b in "$name/VST3/Jousimies.vst3" "$name/AU/Jousimies.component" "$name/Standalone/Jousimies.app"; do
-            codesign --force --deep --sign - "$b"
-            codesign --verify --deep --strict "$b"
-          done
-          lipo -info "$name/VST3/Jousimies.vst3/Contents/MacOS/Jousimies" "$name/AU/Jousimies.component/Contents/MacOS/Jousimies" "$name/Standalone/Jousimies.app/Contents/MacOS/Jousimies"
-          ditto -c -k --keepParent "$name" "$name.zip"
-          echo "NAME=$name" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.NAME }}
-          path: ${{ env.NAME }}.zip
-          compression-level: 0
-      - name: Publish on GitHub (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+        run: tools/release.sh v0.6.0 a093b03aa095b6dbe75602eca03eb67dc888f0b2 --try
+      - name: A commit without one
+        id: without
         env:
           GH_TOKEN: ${{ github.token }}
+        run: tools/release.sh v0.6.0 "$(git rev-parse HEAD)" --try
+      - name: What the two said
         run: |
-          tag="$GITHUB_REF_NAME"
-          # The Windows job may be making the release at this very moment: wait for it rather than make a second one.
-          for i in 1 2 3 4 5 6; do gh release view "$tag" > /dev/null 2>&1 && break; sleep 20; done
-          if ! gh release view "$tag" > /dev/null 2>&1; then
-            version="${tag#v}"
-            if [[ "$tag" == *-* ]]; then gh release create "$tag" --verify-tag --title "Jousimies ${version%%-*} (test build)" --notes-file docs/RELEASE_NOTES.md --prerelease || true
-            else                         gh release create "$tag" --verify-tag --title "Jousimies $version" --notes-file docs/RELEASE_NOTES.md --latest || true; fi
-          fi
-          gh release upload "$tag" "$NAME.zip" --clobber
-          # The demo reel and its timings (Reel/, the approved ones) go on every release, for the website.
-          if [ -f Reel/Jousimies-demo-reel.mp3 ]; then gh release upload "$tag" Reel/Jousimies-demo-reel.mp3 Reel/Jousimies-demo-reel-timings.txt --clobber; fi
+          echo "with a finished build: ${{ steps.with.outputs.built }}, without: ${{ steps.without.outputs.built }}"
+          test "${{ steps.with.outputs.built }}" = true && test "${{ steps.without.outputs.built }}" = false
