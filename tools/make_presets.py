@@ -8,16 +8,17 @@
     python3 tools/make_presets.py Presets --list FILE     # ... and list the Acoustic Strings: where each
                                                           # one starts and what was moved from there
 
-1,120 presets. The first 900 are 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the
+1,160 presets. The first 900 are 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the
 same instrument categories in every genre, and in every genre a third Classic, a third Morphing (a
 classic sound that moves by itself), a sixth Unique and a sixth Experimental. The 180 of Acoustic
-Strings follow them, spread the same way, and then forty choirs, eight for each genre.
+Strings follow them, spread the same way, then forty choirs and forty choirs that chant, eight of
+either for each genre.
 
 One of the 900 is made by a recipe (a kind of sound: a string machine, a bowed section, a monk
 choir ...) from a seed that depends only on its place, so the same presets come out every time. The
 genre bends the recipe (brightness, speed, space), the character adds what its name says. All of
-them but the choirs must stay value for value what they are (render test 25). The Acoustic Strings
-and the forty choirs are rows of code, one for each preset, further down. Levels come from
+them but the choirs must stay value for value what they are (render test 25). The Acoustic Strings,
+the forty choirs and the chants are rows of code, one for each preset, further down. Levels come from
 tools/preset_trims.json, which --level rewrites from measurements. Edit recipes and rows here,
 never the bank.
 """
@@ -81,6 +82,7 @@ RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cu
     choirEngine=(0, 1), voiceSingers=(1, 6), voiceEffort=(0, 1), voiceBreath=(0, 1), voiceHuman=(0, 1), voiceSize=(-1, 1),
     voiceConsonant=(0, 14), voiceConStrength=(0, 1), voiceGender=(0, 3), voiceMouth=(0, 1), voiceVibVar=(0, 1), voiceQuality=(0, 2),
     voiceSection=(0, 16), voiceStage=(0, 1), voiceNose=(0, 1), voiceModel=(0, 1),
+    voiceChant=(1, 48), voiceChantPace=(0, 6), voiceChantLength=(0, 1), voiceChantKeys=(0, 1),
     stringEngine=(0, 1), acPlayers=(1, 6), acBow=(0, 1), acPosition=(0, 1), acVibrato=(0, 1), acHuman=(0, 1), acSize=(-1, 1), acMute=(0, 1),
     acRosin=(0, 1), acMachine=(0, 1), acArticulation=(0, 8), acFrill=(0, 9), acFrillAmount=(0, 1), acInstrument=(0, 4), acQuality=(0, 2),
     acMovement=(0, 1), acTexture=(0, 1), acStrings=(0, 3), acViolin=(0, 2), acSolo=(0, 1),
@@ -1347,6 +1349,9 @@ def grains(mix, pitch, size, density, scatter, x=1.0):
 def chopped(pattern, div=2, depth=1.0, length=.6, swing=0.0, attack=3.0, release=40.0, steps=16):
     return lambda s: s.gate(pattern, div=div, depth=depth, length=length, swing=swing, attack=attack, release=release, steps=steps)
 
+def phased(rate, depth, mix, feed=.5):
+    return more(fxPhOn=1, fxPhRate=rate, fxPhDepth=depth, fxPhFeed=feed, fxPhPan=0.0, fxPhMix=mix)
+
 def rough(kind, drive, mix, tone=.6, gain=-2.0):
     return more(fxDistOn=1, fxDistType=DIST.index(kind), fxDistDrive=drive, fxDistMix=mix, fxDistTone=tone, fxDistGain=gain)
 
@@ -2095,10 +2100,139 @@ def build_choirs(taken):
         taken.add(name)
         s = Sound(rng_for("choirs", name), genre, "Choirs", .5)
         s.set(**CHOIR); s.set(**sung)
-        s.name, s.character, s.kind, s.recipe, s.fixed_text, s.late = name, character, kind, "choir_" + kind.lower(), text, True
+        s.name, s.character, s.kind, s.recipe, s.fixed_text, s.late = name, character, kind, "choir_" + kind.lower(), text, 1
         for part in parts: part(s)
         if not any(s.p.get(f"mod{i}Src") == WHEEL for i in range(1, 9)):
             s.mod(WHEEL, VOWEL, 1.0 if kind == "Humming" else .5)
+        presets.append(s)
+    return presets
+
+# ==============================================================================================
+# Forty choirs that chant (0.8.0), at the end of the bank: short Latin words, eight presets for each genre
+# ==============================================================================================
+# A row each, as above; the word is one of the chants in Source/DSP/Chants.h. The mod wheel makes them sing harder and
+# brighter unless a row gives it something else.
+CHANT_NUMBERS = {name: i + 1 for i, name in enumerate(re.findall(r'\{ "(\w+)", "[\w-]+", \d, "\w+" \}', open(os.path.join(ROOT, "Source/DSP/Chants.h"), encoding="utf-8").read()))}
+SPOKEN, P32, P16T, P16, P8T, P16D, P8 = range(7)                    # voiceChantPace: when the second syllable comes
+WHOLE, SYLLABLE = range(2)                                         # voiceChantKeys: what one key sings
+CHANTED = dict(CHOIR, voiceEffort=.64, voiceBreath=.16, voiceMouth=.56, voiceSection=12, voiceStage=.9, voiceHuman=.35, choirVibrato=3.0, vowelLfoDepth=0.0,
+               ampAttack=.005, ampDecay=.3, ampSustain=1.0, ampRelease=.15, velSens=.5, voiceChantPace=SPOKEN, voiceChantLength=.35, voiceChantKeys=WHOLE)
+CHILDREN = dict(voiceGender=FEMALE, voiceSize=.65, voiceSection=8, voiceEffort=.54, choirVibrato=0.0)
+MONKS    = dict(voiceGender=MALE, voiceSize=-.3, voiceSection=12, voiceEffort=.5, voiceMouth=.46, choirVibrato=0.0)
+
+def struck_under(articulation, y=.5, **kw):
+    """Players who strike the same notes with short bows, or pluck them, under the choir. y: the XY pad, their balance."""
+    return more(**{**dict(stringEngine=1, acArticulation=articulation, acInstrument=ORCHESTRA, acPlayers=4, acSection=4, acStage=.8, acBow=.7, acPosition=.55, acVibrato=.4, acHuman=.5,
+                          acSize=0.0, acMute=0.0, acRosin=.5, acMachine=0.0, acFrill=NO_FRILL, acFrillAmount=.5, acQuality=1, acMovement=.5, acTexture=.5, acStrings=EVEN, acViolin=FULL_BODY,
+                          acSolo=0.0, acLength=.45, acKnock=.5, xyY=y), **kw})
+
+def struck_then_grows(seconds):
+    """The first syllable at full voice, the second one from a murmur back up to it. (No compressor: it would hold that back.)"""
+    def f(s):
+        s.set(fxCompOn=0, modEnvA=.2, modEnvD=seconds, modEnvS=0.0, modEnvR=.6, modCurveA=-.8, modCurveD=-.5)
+        s.make_up = False
+        s.mod(MODENV, VOLUME, -.78); s.mod(MODENV, CUTOFF, -.3)
+    return f
+
+CHANTS = [
+    ("Resu Anthem", "Trance", "Classic", "Large", "A whole choir calls 'Resu' on the beat. Made for the big chord.", "Resu",
+     dict(voiceSection=16, voiceGender=MIXED, voiceEffort=.72, voiceMouth=.62, voiceChantPace=P16D), hall(.24, 3.4, .9), echo(DL8D, .3, .1), low(120, 2)),
+    ("Lumi Uplift", "Trance", "Morphing", "Women", "Women sing your melody, 'Lu' on one key and 'mi' on the next.", "Lumi",
+     dict(voiceGender=FEMALE, voiceSection=8, voiceEffort=.56, voiceChantKeys=SYLLABLE, voiceChantLength=.6), in_time(TRI, BARS4, (CUTOFF, .16)), hall(.28, 4.5, .95), echo(DL8D, .42, .18), low(180, 2)),
+    ("Incar Gate", "Trance", "Unique", "Large", "Hold the chord: 'In' is short, 'car' goes on through the gate.", "Incar",
+     dict(voiceGender=MIXED, voiceEffort=.66, voiceChantLength=1.0), chopped("Trance Drive", depth=.92, length=.62, attack=6, release=70), hall(.24, 3.6, .9), echo(DL8D, .35, .12), low(150, 2)),
+    ("Domi Monks", "Trance", "Classic", "Men", "Low men's voices for the dark break. Play below middle C.", "Domi",
+     dict(MONKS), hall(.3, 6.0, 1.0, .5), low(60, 1)),
+    ("Hosa Treble", "Trance", "Classic", "Children", "A children's choir calls 'Hosa', high and clear.", "Hosa",
+     dict(CHILDREN), hall(.28, 4.5, .95), echo(DL8D, .4, .15), low(220, 1)),
+    ("Sanctu Spiccato", "Trance", "Unique", "Strings", "Bows bounce, and the choir says 'Sanctu' on every stroke.", "Sanctu",
+     dict(voiceSection=8, voiceGender=MIXED, voiceEffort=.66, voiceChantPace=P16D), struck_under(SPICCATO, acBow=.74, acLength=.36), hall(.24, 3.2, .85), echo(DL8D, .3, .1), low(120, 2)),
+    ("Regna Sequence", "Trance", "Morphing", "Phrase", "One key held: a trance progression sings 'Reg' and 'na' in turn.", "Regna",
+     dict(voiceSection=6, voiceGender=MIXED, voiceEffort=.64, voiceChantLength=.25), plays(731, "Sweet Anthem", length=.6), hall(.22, 3.0, .85), echo(DL8D, .35, .12), low(140, 2)),
+    ("Rex Impact", "Trance", "Experimental", "One syllable", "One shout of 'Rex' through a fuzz, thrown far away.", "Rex",
+     dict(voiceSection=12, voiceGender=MALE, voiceEffort=.86, voiceMouth=.66), rough("Fuzz", .42, .4, .5), hall(.34, 6.5, 1.0), echo(DL4D, .55, .22), low(90, 2)),
+
+    ("Lauda Club Choir", "House", "Classic", "Large", "A choir on the dance floor: 'Lauda', close and dry.", "Lauda",
+     dict(voiceStage=.7, voiceGender=MIXED, voiceEffort=.72, voiceMouth=.62), hall(.12, 1.4, .55), low(120, 2)),
+    ("Domi Dub", "House", "Unique", "Small", "Four singers say 'Domi' once. The echo keeps on saying it.", "Domi",
+     dict(SMALL, voiceStage=.45, voiceGender=MIXED, voiceEffort=.58), hall(.14, 1.8, .6), echo(DL8D, .62, .34, cut=700), low(120, 2)),
+    ("Alle Sisters", "House", "Classic", "Women", "Four women with a lot of voice: 'Alle', short and bright.", "Alle",
+     dict(SMALL, voiceStage=.55, voiceGender=FEMALE, voiceEffort=.78, voiceMouth=.66), hall(.13, 1.6, .55), echo(DL8, .3, .1), low(150, 2)),
+    ("Resu Basement", "House", "Morphing", "Men", "Men mutter 'Resu' under the beat, nearer and further away.", "Resu",
+     dict(MONKS, voiceSection=4, voiceStage=.6, voiceEffort=.4, voiceChantPace=P16D), in_time(TRI, BARS2, (VOLUME, -.3), (CUTOFF, .2)), hall(.13, 1.5, .5), low(55)),
+    ("Bene Kids", "House", "Classic", "Children", "A handful of children on the offbeat: 'Bene'.", "Bene",
+     dict(CHILDREN, voiceSection=2, voiceStage=.6, voiceHuman=.5), hall(.13, 1.5, .5), echo(DL8D, .3, .12), low(200, 1)),
+    ("Incar Staccato", "House", "Unique", "Strings", "Short bows and a short 'Incar', locked together.", "Incar",
+     dict(voiceSection=6, voiceStage=.75, voiceGender=MIXED, voiceEffort=.68, voiceChantLength=.25), struck_under(STACCATO, acBow=.78, acLength=.34, acKnock=.6), hall(.14, 1.6, .6), low(110, 2)),
+    ("Glori Loft", "House", "Morphing", "Phrase", "One key held: house chords sing 'Glo' and 'ri' in turn.", "Glori",
+     dict(voiceSection=6, voiceStage=.7, voiceGender=MIXED, voiceEffort=.68, voiceChantLength=.3), plays(922, "Frozen Loft", length=.6), hall(.13, 1.6, .55), echo(DL8D, .3, .1), low(120, 2)),
+    ("Lux Chop", "House", "Experimental", "One syllable", "'Lux', crushed, and somewhere else with every key.", "Lux",
+     dict(SMALL, voiceStage=.4, voiceEffort=.74, voiceHuman=.3, voiceChantLength=.15), mod(RANDOM, PAN, .8), mod(RANDOM, CUTOFF, .25), rough("Bitcrush", .34, .4), hall(.11, 1.2, .45), echo(DL16, .45, .2), low(160, 1)),
+
+    ("Lumi Far Away", "Ambient", "Classic", "Large", "A soft 'Lumi', and a church that keeps it for a long time.", "Lumi",
+     dict(voiceStage=1.0, voiceEffort=.38, voiceChantLength=.65), hall(.48, 12.0, 1.0, .5), low(100)),
+    ("Pace in the Nave", "Ambient", "Classic", "Men", "Monks who take their time. 'Pace', low and calm.", "Pace",
+     dict(MONKS, voiceStage=1.0, voiceEffort=.4, voiceChantLength=.7), hall(.42, 10.0, 1.0, .5), low(60)),
+    ("Ave from the Tower", "Ambient", "Morphing", "Women", "Two women call 'Ave'. The last vowel stays as long as the key.", "Ave",
+     dict(voiceSingers=2, voiceSection=0, voiceStage=.9, voiceGender=FEMALE, voiceEffort=.48, voiceChantLength=1.0, choirVibrato=10.0), late(2.5, (CUTOFF, .2), (VOLUME, .3)), hall(.44, 11.0, 1.0, .45), low(160)),
+    ("Stella Trebles", "Ambient", "Classic", "Children", "Children say 'Stella' under a high ceiling.", "Stella",
+     dict(CHILDREN, voiceStage=1.0, voiceEffort=.4, voiceChantLength=.55), hall(.46, 9.0, 1.0, .4, .4), low(200)),
+    ("Dona Drift", "Ambient", "Unique", "Small", "Four singers say 'Dona'. Grains of it float away.", "Dona",
+     dict(SMALL, voiceStage=.85, voiceEffort=.42, voiceChantLength=.6), grains(.34, 0, .5, 6, 1.4, .8), hall(.42, 10.0, 1.0, .5), echo(DL4D, .5, .16), low(130)),
+    ("Amen Pizzicato", "Ambient", "Unique", "Strings", "Plucked strings and a small choir that breathes 'Amen'.", "Amen",
+     dict(voiceSection=4, voiceStage=.95, voiceEffort=.4, voiceChantLength=.6), struck_under(PIZZICATO, y=.42, acPlayers=3, acSection=2, acBow=.5, acPosition=.4, acStrings=GUT, acLength=.7, acKnock=.3), hall(.4, 7.0, 1.0, .5), low(90)),
+    ("Kyri Procession", "Ambient", "Morphing", "Phrase", "One key held: a slow row of chords that sings 'Kyri'.", "Kyri",
+     dict(voiceSection=8, voiceStage=1.0, voiceEffort=.44, voiceChantLength=.72), plays(55, "Zenith Passacaglia", speed=0), hall(.4, 8.0, 1.0, .5), low(80)),
+    ("Noctu Whispers", "Ambient", "Experimental", "Large", "'Noctu', whispered by a crowd, with a cloud an octave below.", "Noctu",
+     dict(voiceSection=8, voiceStage=1.0, voiceEffort=.12, voiceBreath=.62, voiceChantLength=.6), grains(.38, -12, .5, 5, 1.5, .7), wander(SMOOTH, .11, (PAN, .35)), hall(.46, 13.0, 1.0, .45), low(110)),
+
+    ("Incar Storm", "Cinematic", "Classic", "Large", "Twenty singers a note hurl 'Incar' across the hall.", "Incar",
+     dict(voiceSection=16, voiceStage=1.0, voiceGender=MIXED, voiceEffort=.82, voiceMouth=.62), hall(.28, 3.8, 1.0), low(45)),
+    ("Resu Rising", "Cinematic", "Morphing", "Large", "'Re' is struck, and 'su' grows for as long as you hold it.", "Resu",
+     dict(voiceSection=16, voiceStage=1.0, voiceEffort=.7, voiceChantLength=1.0), struck_then_grows(3.5), hall(.3, 4.8, 1.0), low(45)),
+    ("Domi Catacombs", "Cinematic", "Classic", "Men", "Deep men's voices under the ground. Play low.", "Domi",
+     dict(MONKS, voiceSize=-.42, voiceSection=14, voiceStage=1.0, voiceChantLength=.45), hall(.34, 5.5, 1.0, .5), low(40)),
+    ("Irae Sopranos", "Cinematic", "Unique", "Women", "Women cry 'Irae', high and sharp.", "Irae",
+     dict(voiceGender=FEMALE, voiceStage=1.0, voiceEffort=.86, voiceMouth=.64, voiceChantLength=.25), hall(.28, 3.8, 1.0), low(150)),
+    ("Mise Children", "Cinematic", "Classic", "Children", "Children ask for mercy: 'Mise', soft and far apart.", "Mise",
+     dict(CHILDREN, voiceStage=1.0, voiceEffort=.36, voiceHuman=.5, voiceChantLength=.45), hall(.36, 5.5, 1.0, .5), low(160)),
+    ("Dies Ostinato", "Cinematic", "Unique", "Strings", "Low strings strike hard, and the choir says 'Dies' with them.", "Dies",
+     dict(voiceStage=1.0, voiceGender=MIXED, voiceEffort=.74, voiceChantPace=P16), struck_under(SPICCATO, acBow=.86, acPosition=.62, acSize=-.2, acSection=6, acStage=.9, acLength=.3, acKnock=.7), hall(.26, 3.0, .95), low(45)),
+    ("Victo March", "Cinematic", "Morphing", "Phrase", "One key held: an army marches to 'Vic' and 'to'.", "Victo",
+     dict(voiceSection=8, voiceStage=1.0, voiceGender=MIXED, voiceEffort=.76, voiceChantLength=.25), plays(265, "Old Siege", length=.6), hall(.26, 3.4, 1.0), low(45)),
+    ("Mors Hammer", "Cinematic", "Experimental", "One syllable", "'Mors', driven hard through a tube. One hit is enough.", "Mors",
+     dict(MONKS, voiceSection=16, voiceStage=1.0, voiceEffort=.88, voiceMouth=.6, voiceChantLength=.5), rough("Tube", .6, .55, .5), early(.5, (PITCH, 1 / 24)), hall(.34, 6.0, 1.0, .5), low(38)),
+
+    ("Lumi Hook", "Pop", "Classic", "Women", "Four women double your hook, a syllable on every key.", "Lumi",
+     dict(SMALL, voiceSection=2, voiceStage=.5, voiceGender=FEMALE, voiceEffort=.56, voiceBreath=.24, voiceChantKeys=SYLLABLE, voiceChantLength=.5), hall(.15, 2.0, .6), echo(DL8D, .3, .1), low(170, 2)),
+    ("Credo Crowd", "Pop", "Classic", "Large", "A stadium that knows the word: 'Credo'.", "Credo",
+     dict(voiceSection=16, voiceStage=.9, voiceGender=MIXED, voiceEffort=.76, voiceMouth=.62, voiceHuman=.65), hall(.2, 2.6, .85), low(110, 2)),
+    ("Resu Backing", "Pop", "Morphing", "Small", "Three singers behind the lead who wander from side to side.", "Resu",
+     dict(SMALL, voiceSingers=3, voiceStage=.4, voiceGender=FEMALE, voiceEffort=.52, voiceBreath=.24), in_time(SINE, BAR1, (PAN, .45), (CUTOFF, .1)), hall(.14, 1.8, .55), echo(DL8, .3, .1), low(160, 2)),
+    ("Dom Doo-wop", "Pop", "Unique", "Men", "Men at one microphone: 'Dom' on every note of the bass line.", "Dom",
+     dict(SMALL, voiceStage=.35, voiceGender=MALE, voiceSize=-.25, voiceEffort=.6, voiceHuman=.35, voiceChantLength=.6), hall(.12, 1.5, .5), low(60, 1)),
+    ("Salve Playground", "Pop", "Classic", "Children", "Children shout 'Salve' across the yard.", "Salve",
+     dict(CHILDREN, voiceEffort=.78, voiceMouth=.62, voiceHuman=.65, voiceStage=.8), hall(.16, 2.0, .7), low(190, 1)),
+    ("Omni Pizzicato", "Pop", "Unique", "Strings", "Plucked strings and a light 'Omni' on top.", "Omni",
+     dict(voiceSection=4, voiceStage=.7, voiceGender=FEMALE, voiceEffort=.54), struck_under(PIZZICATO, y=.42, acPlayers=3, acSection=2, acBow=.6, acPosition=.5, acLength=.5, acKnock=.45), hall(.16, 2.0, .65), echo(DL8D, .28, .08), low(130, 2)),
+    ("Domi Two-Step", "Pop", "Morphing", "Phrase", "One key held: soul chords sing 'Do' and 'mi' in turn.", "Domi",
+     dict(voiceSection=4, voiceStage=.6, voiceGender=MIXED, voiceEffort=.6, voiceChantLength=.4), plays(516, "Morning Two-Step", length=.7), hall(.15, 1.9, .6), low(120, 2)),
+    ("Vox Robot", "Pop", "Experimental", "One syllable", "'Vox' without a flaw, through a phaser. Harder keys shout it.", "Vox",
+     dict(SMALL, voiceStage=.3, voiceHuman=0.0, voiceBreath=0.0, voiceVibVar=0.0, choirVibrato=0.0, voiceEffort=.6), mod(VEL, CUTOFF, .35), phased(.25, .7, .5), hall(.12, 1.6, .5), echo(DL8, .4, .16), low(150, 1)),
+]
+
+def build_chants(taken):
+    """The forty chants of 0.8.0. taken: the names that are already used."""
+    presets = []
+    for name, genre, character, kind, text, word, sung, *parts in CHANTS:
+        if name in taken: raise SystemExit(f"the name {name} is taken")
+        taken.add(name)
+        s = Sound(rng_for("chants", name), genre, "Choirs", .5)
+        s.set(**CHANTED); s.set(voiceChant=CHANT_NUMBERS[word], **sung)
+        s.name, s.character, s.kind, s.recipe, s.fixed_text, s.late = name, character, kind, "chant_" + kind.lower().replace(" ", "_"), text, 2
+        made_up(s)
+        for part in parts: part(s)
+        if not any(s.p.get(f"mod{i}Src") == WHEEL for i in range(1, 9)): s.mod(WHEEL, CUTOFF, .35)
         presets.append(s)
     return presets
 
@@ -2154,7 +2288,7 @@ def write(presets, out, trims):
              '<!-- Jousimies factory presets. Freeware - free to use, free to share. Written by tools/make_presets.py. -->',
              '<JousimiesBank name="Factory" version="1">']
     # (whatever came later follows what was there: a preset never changes its place)
-    for s in sorted(presets, key=lambda s: (getattr(s, "late", False), order[s.category], s.name)):
+    for s in sorted(presets, key=lambda s: (getattr(s, "late", 0), order[s.category], s.name)):
         p = dict(s.p)
         if getattr(s, "make_up", False): p["fxCOut"] += trims.get(s.name, 0.0)      # (see struck)
         else: p["outputGain"] = clamp(p["outputGain"] + trims.get(s.name, 0.0), -24, 6)
@@ -2175,6 +2309,7 @@ def main():
     presets = build()
     acoustic = build_acoustic({s.name for s in presets})
     presets += acoustic + build_choirs({s.name for s in presets + acoustic})
+    presets += build_chants({s.name for s in presets})
     write(presets, out, trims)
     from collections import Counter
     print(len(presets), "presets;", dict(Counter(s.genre for s in presets)), dict(Counter(s.character for s in presets)))

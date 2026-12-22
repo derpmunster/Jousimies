@@ -4329,8 +4329,8 @@ int main (int argc, char** argv)
             check (fine && hi - lo < 2.0, "Voices: the choir sounds the same at every sample rate");
         }
 
-        // i) The presets: the forty choirs at the end of the bank, eight for each genre, and with the ones that were
-        //    voiced again for the choir each of them sounds and is as loud as all the others.
+        // i) The presets: the forty choirs of 0.7.0, eight for each genre, and with the ones that were voiced again for
+        //    the choir (and the forty that chant, section 31) each of them sounds and is as loud as all the others.
         {
             const auto& bank = factoryBank();
             std::map<std::string, int> genres;
@@ -4339,11 +4339,11 @@ int main (int argc, char** argv)
             {
                 const auto l = presets::parametersFrom (bank[i].text).layers;
                 if (l.choirEngine == 1 && l.voiceModel == 1) ours.push_back (i);
-                if (i >= 1080) { ++late; ++genres[bank[i].genre]; all = all && bank[i].category == "Choirs" && ! ours.empty() && ours.back() == i; }
+                if (i >= 1080 && i < 1120) { ++late; ++genres[bank[i].genre]; all = all && bank[i].category == "Choirs" && l.voiceChant == 0 && ! ours.empty() && ours.back() == i; }
             }
-            check (all && late == 40 && genres["Trance"] == 8 && genres["House"] == 8 && genres["Ambient"] == 8 && genres["Cinematic"] == 8 && genres["Pop"] == 8, "forty more choirs at the end of the bank, eight for each genre");
+            check (all && late == 40 && genres["Trance"] == 8 && genres["House"] == 8 && genres["Ambient"] == 8 && genres["Cinematic"] == 8 && genres["Pop"] == 8, "forty more choirs after the Acoustic Strings, eight for each genre");
             std::printf ("  the choir sings in %d presets\n", (int) ours.size());
-            check (ours.size() == 177 && inLevel (ours) == (int) ours.size(), "every preset with the choir sounds, keeps clear of clipping and sits at -20 dB within 1 dB");
+            check (ours.size() == 217 && inLevel (ours) == (int) ours.size(), "every preset with the choir sounds, keeps clear of clipping and sits at -20 dB within 1 dB");
         }
 
         // j) What it costs, against the string machine in the same run.
@@ -4720,6 +4720,42 @@ int main (int argc, char** argv)
             const auto loads = costs ({ vowel, chant }, 4.0, again, [] (const std::vector<double>& c) { return c[1] < 1.15 * c[0]; });
             std::printf ("  8 notes twice a second: on a vowel %.2f %%, chanting %.2f %% of one core: %.2f times\n", loads[0], loads[1], loads[1] / loads[0]);
             check (loads[1] < 1.25 * loads[0], "Chants: they cost hardly more than the same choir on a vowel");
+        }
+
+        // l) The presets: forty at the end of the bank, eight for each genre, and no chant before them. (That each of
+        //    them is in level is checked with the other choirs in section 30.) A chant is heard in every one of them:
+        //    a short key ends it by itself, but for the halls and the strings around it.
+        {
+            const auto& bank = factoryBank();
+            std::map<std::string, int> genres, chants;
+            int early = 0, phrases = 0, turns = 0, playing = 0; bool all = bank.size() == 1160;
+            for (size_t i = 0; i < bank.size(); ++i)
+            {
+                auto p = presets::parametersFrom (bank[i].text);
+                if (i < 1120) { early += p.layers.voiceChant > 0 ? 1 : 0; continue; }
+                all = all && bank[i].category == "Choirs" && p.layers.voiceChant > 0 && p.layers.voiceChant <= kNumChants && p.layers.choirEngine == 1 && p.layers.voiceModel == 1
+                          && (bank[i].name + " " + bank[i].text).find (kChants[p.layers.voiceChant - 1].name) != std::string::npos;
+                ++genres[bank[i].genre]; ++chants[kChants[std::clamp (p.layers.voiceChant, 1, kNumChants) - 1].name];
+                turns += p.layers.voiceChantKeys == 1 ? 1 : 0;
+                if (p.bowshots.on == 0) continue;
+                ++phrases;
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                std::vector<float> L, R;
+                double beat = 0.0; int syllables = 0, before = -1;
+                e->setTransport (126.0, beat, true);
+                e->noteOn (1, 48, 0.8f);
+                render (*e, 3.8, L, R, [&] (double)
+                {
+                    e->setTransport (126.0, beat, true); beat += (double) kControlBlock / kSampleRate * 126.0 / 60.0;
+                    if (const int now = e->getSyllableNow(); now != before) { syllables += now >= 0 ? 1 : 0; before = now; }
+                });
+                playing += rms (L, 0.0, 1.9) > 0.01 && rms (L, 1.9, 3.8) > 0.01 && syllables >= 4 ? 1 : 0;
+            }
+            std::printf ("  %d presets chant %d different words (Resu %d, Domi %d, Incar %d, Lumi %d); %d sing one syllable a key, %d a Bowshots phrase\n", (int) bank.size() - 1120, (int) chants.size(),
+                         chants["Resu"], chants["Domi"], chants["Incar"], chants["Lumi"], turns, phrases);
+            check (all && early == 0 && genres["Trance"] == 8 && genres["House"] == 8 && genres["Ambient"] == 8 && genres["Cinematic"] == 8 && genres["Pop"] == 8, "forty presets that chant at the end of the bank, eight for each genre");
+            check (std::min ({ chants["Resu"], chants["Domi"], chants["Incar"], chants["Lumi"] }) >= 3 && chants.size() >= 20 && phrases >= 5 && playing == phrases, "Resu, Domi, Incar and Lumi in several of them, and the phrases sing their syllables in turn");
         }
     }
 
