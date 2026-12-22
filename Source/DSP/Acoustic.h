@@ -2124,6 +2124,14 @@ public:
         release of the note's envelope by it: Release is the ring of an Even string, or of a
         stopped string with a synthetic core.) */
     float ringTime() const noexcept               { return ringNow; }
+    /** How long a pluck rings on (or a string that the wood has struck), in seconds, however short its key: nobody
+        stops a violin's pluck, it is over too soon. On a bass the key says how long a note is. The voice starts
+        the release of its envelope no sooner than that. */
+    float ringsAtLeast() const noexcept
+    {
+        if (! isPlucked (how)) return 0.0f;
+        return StrokeBook::at (placeNow)[how == (int) AcousticArticulation::colLegno ? StrokeBook::stickLeast : StrokeBook::fingerLeast];
+    }
     /** The string a player has the note on in one of the instruments: 0 the thickest .. 3 (for the tests). */
     int   stringOf (int player, int family) const noexcept
     {
@@ -2201,9 +2209,6 @@ private:
 
     // Seconds between the first player's start and the last one's, at Human 50 %: plucks, bows, the wood of the bow.
     static constexpr float kPluckApart = 0.018f, kStrokeApart = 0.012f, kStickApart = 0.03f;
-    // How long a string rings that the wood of the bow has struck (seconds to 60 dB down): longer than under a real
-    // stick, which lies on it for a moment and leaves little but a tick. Here it is to be a note.
-    static constexpr float kStickRing = 0.7f;
     // How far a string has faded (against the swing it had) when it is let go, and when half of the players are.
     static constexpr float kIsOver = 4.0e-4f, kThinsAt = 6.0e-3f;
     // How soon a staccato stops the string (the bow comes to rest on it; seconds to 60 dB down).
@@ -2816,15 +2821,18 @@ private:
         const bool  stick = how == (int) AcousticArticulation::colLegno, plucks = isPlucked (how), trembles = how == (int) AcousticArticulation::tremolo;
         const bool  stops = how == (int) AcousticArticulation::staccato, startsHeld = heldInc != nullptr, desks = hasDesks (m);
         const float lengthBy  = std::exp2 ((clampf (p.length, 0.0f, 1.0f) - 0.5f) * 3.0f);
-        const float stickRing = stick ? kStickRing * lengthBy : 0.0f;
         if (m.first || std::abs (m.place - figuresAt) > 0.02f) { figures = StrokeBook::at (m.place); figuresAt = m.place; }
+        const float stickRing = stick ? figures[StrokeBook::stickStills] * lengthBy : 0.0f;
 
         if (m.first)
         {
             // Who strikes when and where, and how well the players' waves meet.
             const float ringBy = AcousticStrings::byCore (m.core, 0.65f, 1.0f, 1.6f) * (1.0f - 0.4f * clampf (p.mute, 0.0f, 1.0f))
                                * (how == (int) AcousticArticulation::snapPizzicato ? 0.85f : 1.0f) * (plucks || how == (int) AcousticArticulation::spiccato ? lengthBy : 1.0f)
-                               * (plucks ? 1.0f + 1.4f * clampf ((pitchSlow - 72.0f) * (1.0f / 24.0f), 0.0f, 1.0f) : 1.0f);      // (recorded plucks are a tick up there, over after 13 ms: here they stay a note)
+                               // (Recorded violins hardly ring when they are plucked, and up high not at all: a tick, over after 13 ms.
+                               // The wood of a real bow leaves little but a tick on any string. Here all of these are to be notes.)
+                               * (plucks ? 1.0f + 1.4f * clampf ((pitchSlow - 72.0f) * (1.0f / 24.0f), 0.0f, 1.0f) : 1.0f)
+                               * (stick ? figures[StrokeBook::stickRings] : plucks ? figures[StrokeBook::fingerRings] : 1.0f);
             for (int i = 0; i < m.count; ++i)
             {
                 auto& s = players[(size_t) i];

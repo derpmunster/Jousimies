@@ -3110,7 +3110,7 @@ int main (int argc, char** argv)
         //    a bounced string, which rings for as long as the key is down, is then stopped by the finger
         //    that leaves it.
         {
-            bool ends = true, whole = true, clean = true;
+            bool ends = true, whole = true, clean = true, rings = true;
             for (const int how : { kStaccato, kSpiccato, kPizzicato, kSnap })
             {
                 std::printf ("  %-15s 40 dB down after", names[how]);
@@ -3133,11 +3133,13 @@ int main (int argc, char** argv)
                     const double held = fallTime (L[0], R[0], 0.05, 5.0, 40.0), let = fallTime (L[1], R[1], 0.05, 5.0, 40.0);
                     std::printf ("%s %s %.0f ms", r.instrument == kBasses ? "" : ",", r.name, 1000.0 * held);
                     if (how == kSpiccato) std::printf (" (%.0f)", 1000.0 * let);
+                    if (how == kPizzicato) rings = rings && held > 0.6;
                     if (! isPlucked (how)) whole = whole && (how == kSpiccato ? let < 0.9 * held : std::abs (held - let) < 0.004) && std::abs (loudest (L[0], R[0], 0.05, 1.0, 0.02) - loudest (L[1], R[1], 0.05, 1.0, 0.02)) < 0.1;
                 }
                 std::printf ("\n");
             }
             check (ends && clean, "Acoustic: short strokes and plucks end on their own and free their voice while the key is still down");
+            check (rings, "Acoustic: a pluck rings for more than half a second on every instrument, the violins too");
             check (whole, "Acoustic: a short stroke is played to its end however short the key is held");
         }
 
@@ -3348,6 +3350,19 @@ int main (int argc, char** argv)
             std::printf ("  one of two plucked notes slides up a minor third: it is there (%.0f dB over where it was), the other moved by %.2f dB; a key let go damps the string by %.0f dB\n", there, still, -damped);
             check (std::abs (still) < 0.5 && there > 15.0, "Acoustic: one plucked note slides and the other does not move");
             check (damped < -20.0, "Acoustic: letting go of a plucked note damps it within its Release");
+
+            // A violin's pluck is over so soon that nobody stops it, so a quick key does not cut it. On a
+            // bass it does: there the key says how long a note is.
+            auto cutBy = [&] (int instrument, int note)      // how much is gone from 0.15 to 0.25 s when the key was down for 60 ms
+            {
+                auto q = shortly (instrument, kPizzicato); q.engineA.ampRelease = 0.08f;
+                std::vector<float> Lk, Rk, Lq, Rq;
+                play (q, { note }, 0.5, Lk, Rk); play (q, { note }, 0.5, Lq, Rq, 0.06);
+                return levelDb (Lk, Rk, 0.15, 0.25) - levelDb (Lq, Rq, 0.15, 0.25);
+            };
+            const double violin = cutBy (kViolins, 69), bass = cutBy (kBasses, 33);
+            std::printf ("  a key of 60 ms takes %.1f dB off a violin's pluck and %.0f dB off a bass's\n", violin, bass);
+            check (std::abs (violin) < 0.5 && bass > 10.0, "Acoustic: a quick key does not cut a violin's pluck, but it does stop a bass");
         }
 
         // i) Nothing clicks, piles up or gets stuck: the same key again and again, more notes than there
@@ -3512,8 +3527,8 @@ int main (int argc, char** argv)
         }
 
         // c) Col legno: the wood strikes and the string sings. What is heard of the string just after the
-        //    stroke is hardly under the stroke itself, and it is 30 dB down after a tenth of a second on the
-        //    high instruments, a third of one on the low ones. (How much of it is a note: section 28.)
+        //    stroke is hardly under the stroke itself, and it is 30 dB down after about a third of a second on
+        //    every instrument. (How much of it is a note: section 28.)
         {
             bool ok = true, ends = true;
             for (const auto& [name, instrument, note] : { std::tuple { "basses", kBasses, 40 }, std::tuple { "cellos", kCellos, 50 }, std::tuple { "violas", kViolas, 62 }, std::tuple { "violins", kViolins, 74 } })
@@ -3529,7 +3544,7 @@ int main (int argc, char** argv)
                 double last = 0.0;
                 for (double t = 0.0; t < 2.4; t += 0.005) if (peak (t, t + 0.005) > strikes - 30.0) last = t;
                 std::printf ("  col legno, %-8s the string %.1f dB under the stroke, 30 dB down after %.0f ms\n", name, strikes - sings, 1000.0 * last);
-                ok = ok && strikes - sings < 8.0 && last > 0.07 && last < 0.4;
+                ok = ok && strikes - sings < 8.0 && last > 0.2 && last < 0.5;
             }
             check (ok && ends, "Acoustic: the wood of the bow strikes, the string sings, and the note is over");
         }

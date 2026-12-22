@@ -376,7 +376,8 @@ public:
             // stroke, a marcato, a fortepiano, a pluck) has a volume envelope of its own, the same one without its
             // attack: the bow or the finger is the attack. Decay, sustain and release shape it as they
             // shape the string machine beneath it, but for a short stroke, which is finished once it
-            // has begun: letting go of the key does not cut it. The players may so be heard after the
+            // has begun: letting go of the key does not cut it, and a pluck, which rings for a moment
+            // before a key can stop it (ringsAtLeast). The players may so be heard after the
             // string voice has ended, or be done while the key is still down.
             const bool isNew = ! settled;
             if (isNew) { articulation = ap->articulation; frill = frillFor (articulation, ap->frill); settled = true; }
@@ -388,7 +389,7 @@ public:
             {
                 playersEnv.setParameters (a.ampAttack, a.ampDecay, a.ampSustain, a.ampRelease, a.ampCurveA, a.ampCurveD, a.ampCurveR);
                 if (isNew) playersEnv.startAtPeak();
-                if (! held && ! playersEnv.isReleasing() && ! isShortStroke (articulation)) playersEnv.noteOff (releaseScale);
+                if (! held && ! playersEnv.isReleasing() && ! isShortStroke (articulation) && noteSeconds >= players.ringsAtLeast()) playersEnv.noteOff (releaseScale);
                 for (int i = 0; i < n; ++i) playersEnv.process();
                 level = playersEnv.getLevel();
             }

@@ -54,11 +54,11 @@ first bow is saved, the turns are joined. Two players have half of it, three a q
 | Staccato | A tenth of a second of bow, which then comes to rest on the string and stops it. The box rings on for a moment: 40 dB down after 0.15 s (violins) to 0.25 s (basses), however long the key is held. |
 | Spiccato | Half as much bow, then the string rings by itself for as long as the key is down: 40 dB down after 0.4 s (violins) to 1.1 s (cellos). When the key is let go the finger leaves the string and stops it, in 0.2 to 0.3 s. |
 | Marcato | A hard start, 5 to 6 dB over the held note that follows. |
-| Pizzicato | A finger lands, pulls and lets go; the box answers with a knock and rings along. 40 dB down after 0.5 s (violins) to 1.4 s (cellos). |
+| Pizzicato | A finger lands, pulls and lets go; the box answers with a knock and rings along. 40 dB down after 0.7 s (violins) to 1.3 s (basses). A key that is let go at once does not cut a violin's pluck, which rings for a third of a second whatever the key does (a viola's for a quarter). On a bass the key says how long the note is. |
 | Snap pizzicato | The same, and the string slaps the fingerboard. |
 | Tremolo | 10 to 13 strokes a second, every player at a speed of their own, dips of 4 to 12 dB. |
 | Harmonics | The finger only touches the string: a flute of a tone in the air of the bow. |
-| Col legno | The wood of the bow strikes the string, and the string sings: 30 dB down after 0.1 s (violins) to 0.3 s (basses). |
+| Col legno | The wood of the bow strikes the string, and the string sings: 30 dB down after 0.3 s on every instrument. A quick key stops it no sooner than after 0.2 s (basses) to 0.3 s (violins). |
 
 Short notes bow down and up in turn, the players start up to 12 ms apart (plucks 18, the wood 30) and
 differ by a decibel, so a fast run on one note is played and not repeated. Velocity is force: louder and brighter.
@@ -84,10 +84,15 @@ marcato) has parts of its own:
 How long strings and boxes ring, how fast they get going and how their tone is balanced was set
 against recordings: 94 of plucked notes from the University of Iowa's Musical Instrument Samples and 150
 of short bows from the VSCO 2 Community Edition. They were only measured. Nothing of them is in the
-plugin, its presets or this repository. In bands of time and frequency the plucks are 4.0 dB away from
-them (the first version: 7.1) and the bounced bows 7.1 dB (11.2). Two things are not as recorded, on
-purpose: short bows scratch about half as much, and the highest plucks ring twice as long. Both
-make more of a note and less of a noise.
+plugin, its presets or this repository. In bands of time and frequency the plucks came to within 4.0 dB of
+them (the first version: 7.1) and the bounced bows to within 7.1 dB (11.2). Three things are not as recorded, on
+purpose, because they make more of a note and less of a noise:
+
+- Short bows scratch about half as much.
+- Plucked strings ring longer: 1.7 times as long on violins, 1.4 on violas, 1.1 on cellos, and the
+  highest notes twice as long again (`fingerRings` in `StrokeBook`).
+- The wood of the bow leaves a ringing string, where on a real instrument it leaves little but a tick
+  (`stickRings`, `stickStills`).
 
 A string that finds its own way between sticking to the bow and slipping was built as well. It was
 further from the recordings (9.0 dB), and it found its even wave only after 75 to 140 ms, which is late
@@ -155,8 +160,8 @@ the wooden box. Length and Knock are grey while a held note is chosen.
 | First round: the first two sounds "not great", the rest "already sounding promising", with a wish for more bow movement and texture | The travelling bow, and noise that follows it. |
 | Second round: "a bit too tinny and mosquito like", and of two kinds of bow noise "the steady one is better" | A new violin box: next to measured violins the old one had some 5 dB too little middle (around 1 kHz) and 3 to 4 dB too much edge (2.5 to 5 kHz), and its overtones stood still under the vibrato. The hiss is steady; the kind that pulsed with the string is gone. |
 | Before and after of the violin: "All sounds are usable" | Those sounds stay exactly as they were and became the starting points of the presets. |
-
 | Three samplers of the presets, short notes and ornaments: "it sounds great", with a wish for short strokes "more life-like", and of the col legno: "too abrupt, not enough tone, too much noise" | The short strokes were built anew, see above, measured against recordings, with more tone than those have. |
+| Demo of the new short strokes: the col legno chords and the plucked violins "still too short, more tonality is needed", "maybe just a smidge longer decay" | Their strings ring longer (a violin's pluck is 20 dB down after 0.28 s instead of 0.12, a chord of the wood after 0.23 s instead of 0.14), and a short key no longer cuts them. |
 
 The ornaments, the string cores, Solo, Position, Mute, Size and Machine were made by measurement and
 have not been judged one by one.
