@@ -3041,9 +3041,9 @@ int main (int argc, char** argv)
     {
         const auto& bank = factoryBank();
 
-        // a) They came after the 900, and the presets of 0.6.0 are what they were, letter for letter: whoever built
-        //    a song on one of them gets the same sound. The exceptions are the 137 in which the choir of 0.7.0 sings.
-        //    (FNV-1a over their text in the bank's order.)
+        // a) They came after the 900, and the presets of 0.6.0 are what they were, value for value: whoever built a
+        //    song on one of them gets the same sound. The exceptions are the 137 in which the choir of 0.7.0 sings.
+        //    (FNV-1a over their text in the bank's order. The descriptions are left out: they may be put in better words.)
         {
             uint64_t hash = 0xcbf29ce484222325ull;
             size_t first = 0, released = 1080, settled = 0;
@@ -3052,9 +3052,12 @@ int main (int argc, char** argv)
             {
                 if (bank[i].text.find ("id=\"voiceModel\" value=\"1\"") != std::string::npos) continue;
                 ++settled;
-                for (const char c : bank[i].text) hash = (hash ^ (uint64_t) (unsigned char) c) * 0x100000001b3ull;
+                auto text = bank[i].text;
+                if (const auto from = text.find ("description=\""); from != std::string::npos)
+                    text.erase (from, text.find ('"', from + 13) + 1 - from);
+                for (const char c : text) hash = (hash ^ (uint64_t) (unsigned char) c) * 0x100000001b3ull;
             }
-            check (first == 900 && settled == 943 && hash == 0x40ce40e67f9dc014ull, "943 presets of 0.6.0 are what they were, value for value");
+            check (first == 900 && settled == 943 && hash == 0x42cf1d1667f70a4full, "943 presets of 0.6.0 are what they were, value for value");
 
             std::map<std::string, int> genres, characters;
             bool all = true;

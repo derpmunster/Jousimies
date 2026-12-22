@@ -83738,7 +83738,7 @@
     <Param id="fxDistGain" value="-2.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Bespoke Progression" category="Rhythmic" genre="House" character="Unique" version="1"
-                   description="Bowshots is. Every note gets its own place.">
+                   description="Hold one key and it plays a house progression. Every note gets its own place.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.0757"/>
     <Param id="detune" value="8.79758"/>
@@ -84053,7 +84053,7 @@
     <Param id="fxDistGain" value="-2.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Breath Phrase" category="Rhythmic" genre="Ambient" character="Unique" version="1"
-                   description="Bowshots is. Pressure or the mod wheel turns it into a choir.">
+                   description="Hold one key and it plays a cinematic progression. Pressure or the mod wheel turns it into a choir.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.03889"/>
     <Param id="detune" value="6.12343"/>
@@ -84157,7 +84157,7 @@
     <Param id="mod3Amt" value="0.6987"/>
   </JousimiesPreset>
   <JousimiesPreset name="Changing Phrase" category="Rhythmic" genre="Pop" character="Morphing" version="1"
-                   description="Bowshots is. Warm, moves by itself.">
+                   description="Hold one key and it plays a jazz line. Warm, moves by itself.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.07007"/>
     <Param id="detune" value="4.05286"/>
@@ -84394,7 +84394,7 @@
     <Param id="fxDlCut" value="512.90359"/>
   </JousimiesPreset>
   <JousimiesPreset name="Clear Phrase" category="Rhythmic" genre="House" character="Classic" version="1"
-                   description="Bowshots is. Open, instant.">
+                   description="Hold one key and it plays a house line. Open, instant.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.09029"/>
     <Param id="detune" value="4.10938"/>
@@ -84701,7 +84701,7 @@
     <Param id="fxRvAir" value="0.30872"/>
   </JousimiesPreset>
   <JousimiesPreset name="Exile Player" category="Rhythmic" genre="Cinematic" character="Morphing" version="1"
-                   description="Bowshots is. Open, moves by itself.">
+                   description="Hold one key and it plays a cinematic swell. Open, moves by itself.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.03724"/>
     <Param id="detune" value="8.61344"/>
@@ -84805,7 +84805,7 @@
     <Param id="mod3Amt" value="0.21316"/>
   </JousimiesPreset>
   <JousimiesPreset name="Fractured Sequence" category="Rhythmic" genre="House" character="Experimental" version="1"
-                   description="Bowshots is. Run through the Fuzz distortion.">
+                   description="Hold one key and it plays a house swell. Run through the Fuzz distortion.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.00798"/>
     <Param id="detune" value="7.56951"/>
@@ -84907,7 +84907,7 @@
     <Param id="mod2Amt" value="-0.88613"/>
   </JousimiesPreset>
   <JousimiesPreset name="Halo Sequence" category="Rhythmic" genre="Ambient" character="Classic" version="1"
-                   description="Bowshots is. Dark, instant.">
+                   description="Hold one key and it plays a cinematic sequence. Dark, instant.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.21658"/>
     <Param id="detune" value="7.44878"/>
@@ -85026,7 +85026,7 @@
     <Param id="bowSeed" value="79"/>
   </JousimiesPreset>
   <JousimiesPreset name="Harbour Bowshots" category="Rhythmic" genre="Ambient" character="Morphing" version="1"
-                   description="Bowshots is. Dark, moves by itself.">
+                   description="Hold one key and it plays a cinematic line. Dark, moves by itself.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.3013"/>
     <Param id="detune" value="8.35161"/>
@@ -85703,7 +85703,7 @@
     <Param id="gateStep16" value="0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lumen Phrase" category="Rhythmic" genre="Ambient" character="Morphing" version="1"
-                   description="Bowshots is. Dark, moves by itself.">
+                   description="Hold one key and it plays a cinematic sequence. Dark, moves by itself.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.28739"/>
     <Param id="detune" value="10.62691"/>
@@ -86492,7 +86492,7 @@
     <Param id="fxDlTone" value="0.69691"/>
   </JousimiesPreset>
   <JousimiesPreset name="Open Progression" category="Rhythmic" genre="Pop" character="Classic" version="1"
-                   description="Bowshots is. Open, quick.">
+                   description="Hold one key and it plays a gospel progression. Open, quick.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.13144"/>
     <Param id="detune" value="5.9246"/>
@@ -86582,7 +86582,7 @@
     <Param id="bowSeed" value="48"/>
   </JousimiesPreset>
   <JousimiesPreset name="Oracle Sequence" category="Rhythmic" genre="Cinematic" character="Unique" version="1"
-                   description="Bowshots is. Every note gets its own place.">
+                   description="Hold one key and it plays a cinematic sequence. Every note gets its own place.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.02267"/>
     <Param id="detune" value="5.2958"/>
@@ -86808,7 +86808,7 @@
     <Param id="mod3Amt" value="0.42761"/>
   </JousimiesPreset>
   <JousimiesPreset name="Plain Pattern" category="Rhythmic" genre="Cinematic" character="Classic" version="1"
-                   description="Bowshots is. Dark, instant.">
+                   description="Hold one key and it plays a cinematic line. Dark, instant.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.05035"/>
     <Param id="detune" value="6.07404"/>
@@ -87131,7 +87131,7 @@
     <Param id="mod3Amt" value="0.29207"/>
   </JousimiesPreset>
   <JousimiesPreset name="Ruin Progression" category="Rhythmic" genre="Cinematic" character="Classic" version="1"
-                   description="Bowshots is. Open, slow.">
+                   description="Hold one key and it plays a classical swell. Open, slow.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.11799"/>
     <Param id="detune" value="11.48346"/>
@@ -87527,7 +87527,7 @@
     <Param id="fxRvAir" value="0.36597"/>
   </JousimiesPreset>
   <JousimiesPreset name="Static Player" category="Rhythmic" genre="Cinematic" character="Experimental" version="1"
-                   description="Bowshots is. Sparse grains -5 semitones away take over.">
+                   description="Hold one key and it plays a cinematic progression. Sparse grains -5 semitones away take over.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.02533"/>
     <Param id="detune" value="8.83344"/>
@@ -87744,7 +87744,7 @@
     <Param id="mod2Amt" value="-0.35242"/>
   </JousimiesPreset>
   <JousimiesPreset name="Supernova Sequence" category="Rhythmic" genre="Trance" character="Unique" version="1"
-                   description="Bowshots is. Pressure or the mod wheel turns it into a choir.">
+                   description="Hold one key and it plays a trance progression. Pressure or the mod wheel turns it into a choir.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.12343"/>
     <Param id="detune" value="7.0561"/>
@@ -88050,7 +88050,7 @@
     <Param id="gateStep16" value="0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Titan Pattern" category="Rhythmic" genre="Cinematic" character="Morphing" version="1"
-                   description="Bowshots is. Open, moves by itself.">
+                   description="Hold one key and it plays a cinematic progression. Open, moves by itself.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.07187"/>
     <Param id="detune" value="7.05004"/>
@@ -88285,7 +88285,7 @@
     <Param id="mod4Amt" value="0.26558"/>
   </JousimiesPreset>
   <JousimiesPreset name="Twisted Phrase" category="Rhythmic" genre="Ambient" character="Experimental" version="1"
-                   description="Bowshots is. Run through the Bias distortion.">
+                   description="Hold one key and it plays a classical progression. Run through the Bias distortion.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.01402"/>
     <Param id="detune" value="8.88574"/>
@@ -88505,7 +88505,7 @@
     <Param id="fxPhMix" value="0.5889"/>
   </JousimiesPreset>
   <JousimiesPreset name="Unfolding Bowshots" category="Rhythmic" genre="Pop" character="Morphing" version="1"
-                   description="Bowshots is. Open, moves by itself.">
+                   description="Hold one key and it plays a gospel progression. Open, moves by itself.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.04492"/>
     <Param id="detune" value="7.37127"/>
@@ -88735,7 +88735,7 @@
     <Param id="mod4Amt" value="0.19008"/>
   </JousimiesPreset>
   <JousimiesPreset name="Vintage Motif" category="Rhythmic" genre="Pop" character="Classic" version="1"
-                   description="Bowshots is. Bright, quick.">
+                   description="Hold one key and it plays a hip-hop swell. Bright, quick.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.14275"/>
     <Param id="detune" value="6.86085"/>
@@ -88825,7 +88825,7 @@
     <Param id="bowSeed" value="92"/>
   </JousimiesPreset>
   <JousimiesPreset name="Warped Bowshots" category="Rhythmic" genre="Trance" character="Experimental" version="1"
-                   description="Bowshots is. A gate of 12 steps.">
+                   description="Hold one key and it plays a trance progression. A gate of 12 steps.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.18507"/>
     <Param id="detune" value="8.90838"/>
@@ -88946,7 +88946,7 @@
     <Param id="gateStep16" value="0.4"/>
   </JousimiesPreset>
   <JousimiesPreset name="Willow Progression" category="Rhythmic" genre="Ambient" character="Classic" version="1"
-                   description="Bowshots is. Open, very slow.">
+                   description="Hold one key and it plays a cinematic swell. Open, very slow.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.02026"/>
     <Param id="detune" value="11.74584"/>

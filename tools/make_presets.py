@@ -956,6 +956,10 @@ def rhy_lfo(s):
     s.tips = ["Hold a chord: the rhythm comes from the LFOs"]
     s.nouns = ["Filter Sequence", "Tick Pad", "Step Filter", "Motor Pad", "Sequenced Pad", "Clockwork", "Pulse Pad"]
 
+# (the library's numbers for them, Source/DSP/BowshotsLibrary.h)
+BOW_GENRES = ["classical", "cinematic", "jazz", "soul", "gospel", "trance", "house", "hip-hop"]
+BOW_ROLES = ["swell", "progression", "sequence", "line"]
+
 def rhy_bowshots(s, phrases):
     r = s.r
     kind = r.pick([str_section, str_machine, pad_warm, choir_aah, pluck_synth, str_staccato])
@@ -967,8 +971,7 @@ def rhy_bowshots(s, phrases):
     ph = r.pick(pool)
     s.set(bowOn=1, bowPhrase=ph["index"], bowRate=1, bowSwell=r.u(.1, .3) if short else r.u(.4, .8), bowLegato=r.u(.7, .95) if short else r.u(.95, 1.1),
           bowOctave=0, bowLatch=0, bowFlair=1, bowSeed=r.randint(1, 99))
-    base = s.what[0].lower() + s.what[1:]
-    s.what = f'Bowshots is on: hold one key and it plays "{ph["name"]}"' + (f' ({ph["chords"]})' if ph["chords"] else "") + f" in that key, on {base}"
+    s.what = f"Hold one key and it plays a {BOW_GENRES[ph['genre']]} {BOW_ROLES[ph['role']]}"
     s.tips = ["Hold adds Hold on the BOWSHOTS page; switch Bowshots off to play the sound yourself"]
     s.notes = []
     s.nouns = ["Phrase", "Bowshots", "Progression", "Motif", "Sequence", "Player", "Pattern"]
