@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""The demo reel: 38 factory presets, eight seconds each, one at a time while its knobs move
-(filter, XY pad, the singers of Voices, the bows and hands of Acoustic, envelopes, effects, per-note
-slides), each ringing out under the next. Every sound is Jousimies itself; nothing is added but level.
+"""The demo reel: 40 factory presets, eight seconds each, one at a time while its knobs move
+(filter, XY pad, the singers of Voices and what they chant, the bows and hands of Acoustic, envelopes,
+effects, per-note slides), each ringing out under the next. Every sound is Jousimies itself; nothing is added but level.
 
     g++ -std=c++20 -O2 tools/render_reel.cpp -o /tmp/render_reel -lpthread
-    python3 tools/make_reel.py /tmp/render_reel OUTFOLDER
+    python3 tools/make_reel.py /tmp/render_reel OUTFOLDER [FROM TO]
 
+FROM and TO, counted from 0, make only those presets, to try something out.
 Writes OUTFOLDER/Jousimies-demo-reel.wav, .mp3 (needs ffmpeg) and -timings.txt (what plays when).
 """
 import math, os, re, subprocess, sys
@@ -23,6 +24,7 @@ FXDEF = {m.group(1): float(m.group(2)) for m in re.finditer(r'\{ "(fx\w+)",[^}]*
 SOUNDS = mp.build()
 SOUNDS += mp.build_acoustic({s.name for s in SOUNDS})
 SOUNDS += mp.build_choirs({s.name for s in SOUNDS})
+SOUNDS += mp.build_chants({s.name for s in SOUNDS})
 NAMED = {s.name: s for s in SOUNDS}
 
 class Seg:
@@ -155,15 +157,26 @@ def sung(*voices):
     steps = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
     return [[(None if name == "-" else 12 * (int(name[-1]) + 1) + steps[name[0]] + name.count("#") - name.count("b"), float(beats)) for name, beats in (x.split(":") for x in v.split())] for v in voices]
 CHORALE = sung("C3:2 B2:2 A2:2 G2:2 F2:2 E2:2 F2:1 G2:1 C3:2", "C4:2 D4:2 A3:2 B3:2 C4:5 B3:1 C4:2", "G4:4 E4:4 F4:2 G4:2 A4:1 G4:3", "E5:2 D5:2 C5:2 B4:2 A4:1 B4:1 C5:2 D5:2 C5:2")
-CLOISTER = sung("A2:8 G2:8", "E3:8 D3:8", "C4:8 B3:8")                                                                                         # (these two take their time to come in)
-TREBLES = sung("A4:4 G4:4 F4:4 E4:4", "C5:4 B4:4 C5:8", "E5:4 G5:4 A5:4 G5:4")
 FRIENDS = sung("C3:4 A2:4 F2:4 G2:4", "G3:4 A3:8 B3:4", "E4:8 C4:4 D4:4", "G4:1.5 A4:.5 G4:1 E4:1 C5:3 B4:1 A4:1.5 G4:.5 F4:1 A4:1 G4:4")
 SOPRANO = sung("E5:3 D5:1 C5:2 G5:2 F5:1 E5:1 D5:1 E5:1 C5:4")[0]
 SUNDAY = sung("C3:3 -:.5 F3:2.5 C3:2 A2:2 D3:1 G2:1 C3:4", "G4:1.5 A4:.5 G4:.5 E4:.5 -:.5 F4:2 C4:.5 E4:2 A4:1.5 C5:.5 A4:1 G4:1 E4:4", "C5:2.5 G4:.5 -:.5 A4:2 F4:.5 G4:2 C5:1.5 E5:.5 D5:1 C5:.5 B4:.5 G4:4",
               "E5:1.5 F5:.5 E5:.5 C5:.5 -:.5 C5:.5 D5:1 C5:.5 A4:.5 C5:2 E5:1.5 G5:.5 F5:1 E5:.5 D5:.5 C5:4")
-ANTHEM = sung("A2:4 F2:4 C3:4 G2:4", "E3:4 F3:4 G3:8", "C4:12 B3:4", "E4:4 F4:4 E4:4 D4:4", "A4:2 B4:1 C5:1 C5:2 A4:2 G4:2 C5:2 B4:2 D5:2")
-FOG = sung("A4:4 C5:4 F5:5 C5:3")[0]
 STORM = sung("A1:16", "A2:16", "E3:16", "A3:16", "C4:16", "E4:16", "A4:16")
+
+# For the chants: every chord, or every note of a tune, is the next word, and each is held until the next one comes.
+SANCTUS = "A3 / C4 / C3 G3 C4 E4 G4 / G2 D3 G3 D4 B4 / A2 E3 A3 E4 C5 / F2 F3 C4 F4 A4 / G2 G3 D4 G4 B4 / C3 G3 C4 G4 C5"
+WRATH   = "A2 A3 C4 E4 A4 / G2 G3 D4 G4 B4 / F2 A3 C4 F4 C5 / E2 G#3 B3 E4 B4 / D2 A3 D4 F4 A4 / A2 A3 C4 E4 C5 / E2 B3 E4 G#4 B4 / A2 A3 C4 E4 A4"
+DAWN    = "A2 E3 A3 C4 E4 / F2 F3 A3 C4 F4 / C3 G3 C4 E4 G4 / G2 G3 B3 D4 G4 / A2 E3 A3 C4 A4 / F2 F3 A3 C4 A4 / G2 G3 B3 D4 B4 / A2 E3 A3 E4 C5"
+GATHER  = "A1 A2 E3 A3 C4 / F1 C3 F3 A3 C4 / G1 D3 G3 B3 D4 / A1 E3 A3 C4 E4 / D2 D3 A3 D4 F4 / F1 C3 A3 C4 F4 / E2 E3 B3 E4 G#4 / A1 E3 A3 C4 A4"
+PENITENT = sung("A3:3 B3:1 C4:3 A3:1 G3:2 F3:2 E3:2 A3:2")[0]
+STARS   = sung("E4:4 G4:4 A4:4 C5:4")[0]
+LULLABY = sung("A4:2 C5:2 E5:2 D5:2 C5:2 B4:2 G4:2 A4:2")[0]
+def words(g, text, beats=2, vel=.78, grow=0.0):
+    """grow: how much harder the last chord is struck than the first."""
+    chords = text.split(" / ")
+    for i, chord in enumerate(chords):
+        strike = vel + grow * i / (len(chords) - 1) + (.05 if i % 4 == 0 else 0)
+        for (key, _), in sung(*(name + ":1" for name in chord.split())): g.note(i * beats * BEAT, beats * BEAT - (.3 if i + 1 == len(chords) else .004), key, min(1, strike))
 
 # ---- Moves: what the knobs do while it plays ------------------------------------------------
 def open_filter(g, lo=.45, hi=2.4, t0=0, t1=SEG * .85):
@@ -255,21 +268,46 @@ def another_word_each_bar(g):
         _, consonant, vowel, to, far, _, effort = next(w for w in mp.STABS if w[0] == word)
         for id, v in (("voiceConsonant", consonant), ("vowelA", vowel), ("vowelB", to), ("vowelEnvAmt", far), ("voiceEffort", effort)): g.ramp(id, bar * BAR, bar * BAR, v, v)
     g.say("another word in every bar: " + ", ".join(words))
+def the_choir_answers(g):
+    for bar, (front, behind) in enumerate(((1, 0), (4, 2), (4, 8), (4, 16))):
+        for id, v in (("voiceSingers", front), ("voiceSection", behind)): g.ramp(id, max(0, bar * BAR - .03), max(0, bar * BAR - .03), v, v)
+    g.say("a word with every chord; one voice begins, and Singers and Section turn it into a whole choir")
+def another_character_each_bar(g):
+    for bar, who in enumerate((1, 2, 3, 5)): g.ramp("voiceCharacter", max(0, bar * BAR - .03), max(0, bar * BAR - .03), who, who)
+    g.say("one man, a word on every key; Character makes him a deep, a warm, a bright and a heroic voice")
+def held_longer_each_bar(g):
+    for bar, length in enumerate((.2, .5, .8, 1.0)): g.ramp("voiceChantLength", max(0, bar * BAR - .03), max(0, bar * BAR - .03), length, length)
+    g.say("the same word four times; Length goes from clipped to as long as the key")
+def tone_opens(g):
+    g.ramp("choirTone", 0, SEG * .85, 900, 12000); g.say("Elvish, a word with every chord; Tone opens")
+def grow_younger(g):
+    g.ramp("voiceSize", SEG * .1, SEG * .8, 0.0, 1.0); g.say("two women sing in Elvish; Size turns them into children")
+def half_aloud(g):
+    g.set("voiceChantLength", 1.0); g.say("monks, half aloud, with Length at its top: the last vowel stays as long as the chord")
+def another_pace_each_bar(g):
+    g.set("voiceSection", 12)
+    for bar, pace in enumerate((1, 3, 4, 6)): g.ramp("voiceChantPace", max(0, bar * BAR - .03), max(0, bar * BAR - .03), pace, pace)
+    g.say("a robot says the same words; Pace puts their second half on ever longer steps of the song")
 def swell_up(g):
     g.ramp("bowSwell", 0, SEG * .8, .1, .95); g.say("Swell rises")
 
 # ---- The reel ------------------------------------------------------------------------------
 PLAN = [   # preset, which of the progressions (where the playing asks for one), playing, moves
     ("Solina Strings 77", 0, lambda g, p: chords(g, p), [open_filter]),
+    ("Basilica Sanctus", 0, lambda g, p: words(g, SANCTUS), [the_choir_answers]),
+    ("Lone Penitent", 0, lambda g, p: melody(g, PENITENT), [another_character_each_bar]),
+    ("Day of Wrath", 0, lambda g, p: words(g, WRATH, vel=.5, grow=.45), [effort_up]),
+    ("Prima Donna Glori", 0, lambda g, p: melody(g, STARS), [held_longer_each_bar]),
+    ("Elven Dawn", 0, lambda g, p: words(g, DAWN), [tone_opens]),
+    ("Elven Lullaby", 0, lambda g, p: melody(g, LULLABY, vel=.68), [grow_younger]),
+    ("Gathering Storm", 0, lambda g, p: words(g, GATHER, vel=.68, grow=.27), [by_itself("the hard words of Elvish"), mouth_opens]),
+    ("Machine Storm", 0, lambda g, p: words(g, GATHER, vel=.84), [another_pace_each_bar]),
+    ("Compline", 0, lambda g, p: words(g, "A2 E3 A3 / F2 C3 A3 / G2 D3 B3 / A2 E3 C4", beats=4, vel=.68), [half_aloud, reverb_grows]),
     ("Full Oratorio", 0, lambda g, p: parts(g, CHORALE), [choir_joins]),
-    ("Winter Cloister", 0, lambda g, p: parts(g, CLOISTER, top=.04), [vowel_walk, effort_up]),
-    ("Willow Boys Choir", 0, lambda g, p: parts(g, TREBLES), [human_up, reverb_grows]),
     ("Hum Along", 0, lambda g, p: parts(g, FRIENDS), [hums_open]),
     ("Lone Soprano", 0, lambda g, p: melody(g, SOPRANO), [she_walks_off]),
     ("Gospel Choir", 0, lambda g, p: parts(g, SUNDAY, vel=.8, top=.08, over=.03), [mouth_opens]),
     ("Lightyear Bah Chop", 2, lambda g, p: stabs(g, p, hits=(0, 1.5, 2.25, 3), length=.3), [another_word_each_bar, echo_throw]),
-    ("Anthem Choir", 0, lambda g, p: parts(g, ANTHEM, vel=.76), [effort_up, echo_throw]),
-    ("Voice in the Fog", 0, lambda g, p: melody(g, FOG, vel=.68), [grains_in, reverb_grows]),
     ("Full String Orchestra", 0, lambda g, p: parts(g, ORCHESTRA), [lambda g: bows_press(g, .5, .78)]),
     ("Violin Section", 0, lambda g, p: parts(g, VIOLINS), [lambda g: bows_travel(g, .3, .55)]),
     ("Solo Violin", 0, lambda g, p: melody(g, VIOLIN), [to_the_stage]),
@@ -281,14 +319,11 @@ PLAN = [   # preset, which of the progressions (where the playing asks for one),
     ("Spiccato Arp Strings", 3, lambda g, p: arp(g, p), [bows_travel, echo_throw]),
     ("Orchestral Pizzicato", 4, lambda g, p: arp(g, p, step=.5), [finger_travels]),
     ("Disco Falls", 1, falls, [falls_deeper]),
-    ("Airy Harmonics", 2, lambda g, p: hold(g, p, octave=24), [grains_in, reverb_grows]),
     ("Violins over Machine", 4, lambda g, p: chords(g, p), [machine_in, open_filter]),
     ("Chorus Mellow Pad", 5, lambda g, p: chords(g, p), [close_open, detune_spreads]),
     ("Glass Pad", 1, lambda g, p: hold(g, p, octave=12), [to_grains]),
     ("Old-School Angel Pad", 2, lambda g, p: chords(g, p), [to_choir, vowel_walk]),
-    ("Marble Pump Pad", 3, lambda g, p: chords(g, p), [pump_in, open_filter]),
     ("Titan Slow Brass", 4, lambda g, p: chords(g, p, octave=12), [deeper_envelope, drive_up]),
-    ("Grand Riff Brass", 5, lambda g, p: stabs(g, p, hits=(0, 1.5, 2.25, 3)), [open_filter, echo_throw]),
     ("Epic Saw Lead", 0, lambda g, p: melody(g, LEAD), [open_filter, echo_throw]),
     ("Velocity Pluck", 1, lambda g, p: arp(g, p), [longer, open_filter]),
     ("Silver Music Box", 2, lambda g, p: arp(g, p, step=.5), [grains_in, reverb_grows]),
@@ -300,6 +335,7 @@ PLAN = [   # preset, which of the progressions (where the playing asks for one),
     ("Strings and Full Choir", 1, tutti, [effort_up, reverb_grows]),
 ]
 
+if len(sys.argv) > 4: PLAN = PLAN[int(sys.argv[3]):int(sys.argv[4]) + 1]
 def clock(t): return f"{int(t // 60)}:{int(t % 60):02d}"
 
 script, timings = [], []
