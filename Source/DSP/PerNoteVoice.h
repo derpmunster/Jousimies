@@ -250,8 +250,15 @@ public:
     }
 
     /** What this note is to sing of a chant (Chants.h), told right after it was started: one syllable or, with -1, all of
-        it, and for how long the first note of its chord has been singing already, so that a chord speaks together. */
-    void callChant (int syllable, float ahead) noexcept { chantSyllable = syllable; chantAhead = ahead; }
+        it; for how long the first note of its chord has been singing already, so that a chord speaks together; when the next word
+        may be expected, and how much of their breath the singers have used (see ChantCall). */
+    void callChant (const ChantCall& call) noexcept { chantCall = call; }
+
+    /** Another word begins: this note ends its own, but does not breathe in for the next one any more. */
+    void nextWordComes() noexcept
+    {
+        if (chantOut && ! hasPending && choir.nextWordComes()) chantEnv.stopWithin (0.03f);
+    }
 
     /** The same pitch is about to chant again: nobody speaks two words at once. (A chant whose key is still down goes on.) */
     void chantedAgain (int midiNote) noexcept
@@ -525,7 +532,13 @@ private:
             choirSings  = bus != nullptr && vp.asChoir;
             chantOut    = choirSings && vp.chant > 0;
             chants      = chantOut;
-            if (choirSings) choir.start (choirFresh, { chants ? vp.chant : 0, chantSyllable, vp.chantLength, vp.chantBeat, chantAhead });
+            if (choirSings) {
+                ChantCall call = chantCall;
+                call.chant = chants ? vp.chant : 0;
+                call.length = vp.chantLength;
+                call.beat = vp.chantBeat;
+                choir.start (choirFresh, call);
+            }
             if (chants) { chantEnv.setParameters (p.ampAttack, p.ampDecay, p.ampSustain, p.ampRelease, p.ampCurveA, p.ampCurveD, p.ampCurveR); chantEnv.startAtPeak(); }
         }
         if (chants)
@@ -550,8 +563,7 @@ private:
     bool  choirSings = false, choirStarts = true, choirFresh = true;     // (see sing)
     AdsrEnvelope chantEnv;             // the volume of a note that chants (Chants.h), see sing
     bool  chants = false, chantOut = false;                              // it is one; it is still to be heard, whatever the key does
-    int   chantSyllable = -1;          // see callChant
-    float chantAhead = 0.0f;
+    ChantCall chantCall;               // see callChant
     AcousticNote players;
     AdsrEnvelope playersEnv;           // the volume of a note that starts itself (see render)
     int   articulation = 0, frill = 0; // AcousticArticulation and AcousticFrill of this note

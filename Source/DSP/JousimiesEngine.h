@@ -132,35 +132,53 @@ struct LayerParams
 };
 
 /** Whose turn it is when every key sings one syllable of a chant: the keys of a chord sing the same one, the next key the
-    next one, and after a second of rest the chant begins again. */
+    next one, and after a second of rest the chant begins again. And when a choir can breathe: the time from one chord to the
+    next is taken for the time to the one after it. */
 class ChantTurns
 {
 public:
     static constexpr float kChord = 0.035f, kRest = 1.0f;       // keys this close together are one chord; a rest this long starts the chant anew
+    static constexpr float kNobodyKnows = 6.0f;                 // two chords so far apart say nothing about the next one
+    static constexpr float kBreathLasts = 7.0f, kBreathes = 0.45f;      // so many seconds can be sung on one breath, and so long a silence is enough for the next
 
-    /** Time goes on. held: a key is down. */
-    void advance (float dt, bool held) noexcept
+    /** Time goes on. held: a key is down. sings: somebody sings a word. */
+    void advance (float dt, bool held, bool sings) noexcept
     {
         sinceChord += dt;
         rest = held ? 0.0f : rest + dt;
+        silence = sings ? 0.0f : silence + dt;
+        if (sings) used = std::min (1.0f, used + dt * (1.0f / kBreathLasts));
+        else if (silence > kBreathes) used = 0.0f;
     }
 
-    /** A key goes down: the first one of a chord has the next turn. */
-    void keyDown() noexcept
+    /** A key goes down: the first one of a chord has the next turn. True if it is that one. */
+    bool keyDown() noexcept
     {
-        if (sinceChord > kChord)
+        const bool begins = sinceChord > kChord;
+        if (begins)
         {
             turn = rest > kRest ? 0 : turn + 1;
+            every = sinceChord < kNobodyKnows ? sinceChord : 0.0f;
             sinceChord = 0.0f;
         }
         rest = 0.0f;
+        return begins;
+    }
+    /** What a note of this chord is to sing. */
+    ChantCall call (int syllable) const noexcept
+    {
+        ChantCall c;
+        c.syllable = syllable;
+        c.ahead = sinceChord;
+        c.next = every;
+        c.spent = used;
+        return c;
     }
     int   syllable (int of) const noexcept { return turn % std::max (1, of); }
-    float ahead() const noexcept           { return sinceChord; }
 
 private:
     int   turn = -1;
-    float sinceChord = 1.0e6f, rest = 1.0e6f;
+    float sinceChord = 1.0e6f, rest = 1.0e6f, silence = 1.0e6f, every = 0.0f, used = 0.0f;
 };
 
 /** Singers without an instrument do not keep to the keys of a piano: a third that is a little lower, or a sixth that is a little
@@ -404,21 +422,19 @@ private:
 
         // A chant: the keys of a chord speak together, and with one syllable a key they take turns. (So do the notes of a
         // Bowshots phrase, whatever Each key says: a phrase is quicker than a word.)
-        int   syllable = -1;
-        float ahead = 0.0f;
+        ChantCall call;
         if (targets.layers.chants())
         {
-            chantTurns.keyDown();
+            if (chantTurns.keyDown()) for (auto& v : voices) v.nextWordComes();
             for (auto& v : voices) v.chantedAgain (midiNote);
-            if (targets.layers.voiceChantKeys == 1 || targets.bowshots.on)
-                syllable = chantTurns.syllable (kChantWords[(size_t) std::clamp (targets.layers.voiceChant - 1, 0, kNumChants - 1)].syllables);
-            ahead = chantTurns.ahead();
+            const bool one = targets.layers.voiceChantKeys == 1 || targets.bowshots.on;
+            call = chantTurns.call (one ? chantTurns.syllable (kChantWords[(size_t) std::clamp (targets.layers.voiceChant - 1, 0, kNumChants - 1)].syllables) : -1);
         }
 
         if (auto* v = findVoice (key))   // same key re-used: retrigger in place
         {
             v->start (key, midiNote, velocity01, expr, ageCounter);
-            v->callChant (syllable, ahead);
+            v->callChant (call);
             newestVoice = v;
             return;
         }
@@ -428,7 +444,7 @@ private:
             if (! v.isActive())
             {
                 v.start (key, midiNote, velocity01, expr, ageCounter);
-                v.callChant (syllable, ahead);
+                v.callChant (call);
                 if (before != nullptr) { if (targets.layers.choirEngine == 1) v.singOnFrom (*before); else v.goOnFrom (*before); }
                 newestVoice = &v;
                 return;
@@ -448,7 +464,7 @@ private:
                     victim = &v;
 
         victim->steal (key, midiNote, velocity01, expr, ageCounter);
-        victim->callChant (syllable, ahead);
+        victim->callChant (call);
         newestVoice = victim;
     }
 
@@ -710,7 +726,9 @@ public:
             {
                 vp.chant = L.voiceChant;          vp.chantLength = L.voiceChantLength;
                 vp.chantBeat = chantBeats (L.voiceChantPace) * 60.0f / bpm;
-                chantTurns.advance (dt, std::any_of (voices.begin(), voices.end(), [] (const PerNoteVoice& v) { return v.isHeld(); }));
+                bool held = false, sings = false;
+                for (const auto& v : voices) { held = held || v.isHeld(); sings = sings || v.isChanting(); }
+                chantTurns.advance (dt, held, sings);
                 tuneChord();
             }
             vp.vibratoCents = expr.choirVibratoCents;   vp.vibratoRateHz = expr.choirVibratoRateHz;   vp.vibratoDelay = expr.choirVibratoDelay;
