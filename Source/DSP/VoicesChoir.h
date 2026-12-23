@@ -633,6 +633,10 @@ public:
     // sixteen recorded choristers do, or a word of a quarter of a second has no pitch.
     static constexpr float kComesIn = 18.0f, kStrays = 9.0f, kEnds = 16.0f, kComesInAt = 0.0f, kStraysAt = 4.0f, kEndsAt = -14.0f;
     static constexpr int   kOpensMore = 4;                 // so many times a mouth opens a little further for a high note
+    // How a key is struck is up to the lungs: they press by so much less for a soft one, and by so much more for a hard one. All the
+    // rest follows from that (the folds swing less wide and close softly, the voice gets dark, a T is a small puff), as it does with
+    // people. Twenty singers who held a vowel softly and loudly: 10 dB between them, and 7 (women) to 18 (men) more above 2 kHz.
+    static constexpr float kSofter = 0.45f, kLouder1 = 0.4f;
     static constexpr float kEvensOut = 0.6f;               // so much of the difference between the two vowels of a word they even out
     static constexpr float kOwnChant = 0.2f;               // how much louder one of them is than another, in octaves of level either way: less than in a held note, or a word that is said again would limp
     static constexpr float kApartInChant = 15.0f;          // how far they stand from the pitch, in cents (see kApart): with their unrest 20 cents, as four recorded singers of a part do
@@ -989,6 +993,7 @@ private:
         clock = call.ahead;
         anew = fresh;
         const auto  bell   = [this] { return 1.225f * (dice.nextBipolar() + dice.nextBipolar()); };      // (standard deviation 1, never beyond 2.5)
+        const float struck = clampf (call.force, 0.0f, 1.0f) - 0.8f, presses = 1.0f + struck * (struck > 0.0f ? kLouder1 : kSofter);
         const float spread = kApartChant * std::min (1.0f, 0.55f + 2.4f * ChantPlan::vowelSeconds (call.length));       // (short syllables are sung closer together)
         for (int r = 0; r < kRows; ++r)
         {
@@ -1015,7 +1020,7 @@ private:
                 q.aside[ChantPlan::onTheWay][i]    = kStraysAt + kStrays * bell();
                 q.aside[ChantPlan::lettingGo][i]   = kEndsAt + kEnds * bell();
                 q.force[i] = 1.0f + 0.3f * dice.nextBipolar();
-                b.press[i] = (1.0f + 0.05f * dice.nextBipolar()) * (1.0f - kRunsLow * clampf (call.spent, 0.0f, 1.0f));
+                b.press[i] = (1.0f + 0.05f * dice.nextBipolar()) * (1.0f - kRunsLow * clampf (call.spent, 0.0f, 1.0f)) * presses;
                 b.rest[i]  = dice.nextUnipolar();
                 b.firm[i]  = 0.012f + 0.05f * late * late;
                 if (! fresh) continue;                               // (a note that is struck again goes on from where they are)

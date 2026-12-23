@@ -185,6 +185,7 @@ struct ChantCall
     float ahead = 0.0f;        // how long the first note of the same chord has been chanting already
     float next = 0.0f;         // seconds from the key to where the next word may be expected, or 0: nobody knows
     float spent = 0.0f;        // 0..1: how much of their breath is sung away already
+    float force = 0.8f;        // 0..1: how hard the key was struck
     int   place = 0;           // which note of its chord it is: the same people sing the next one in this place
 };
 

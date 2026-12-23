@@ -537,6 +537,7 @@ private:
                 call.chant = chants ? vp.chant : 0;
                 call.length = vp.chantLength;
                 call.beat = vp.chantBeat;
+                call.force = velocity;
                 choir.start (choirFresh, call);
             }
             if (chants) { chantEnv.setParameters (p.ampAttack, p.ampDecay, p.ampSustain, p.ampRelease, p.ampCurveA, p.ampCurveD, p.ampCurveR); chantEnv.startAtPeak(); }
