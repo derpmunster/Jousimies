@@ -61,7 +61,7 @@ struct ChantMouth
     static constexpr float kCheeks = 0.955f;                                // what is left of a wave that passes the soft cheeks, three pieces behind the lips (see softAt)
     static constexpr float kFork = 8.2f;                                    // the nose leaves so far behind the lips (cm)
     static constexpr float kNoseLong = 11.4f, kNoseKeeps = 0.85f;           // how long it is, and what is left of a wave that passes either half of it
-    static constexpr float kNoseDullHz = 200.0f, kNoseHigh = 0.13f, kNoseLoud = 2.5f;          // all that is soft in there swallows whatever is higher
+    static constexpr float kNoseDullHz = 420.0f, kNoseHigh = 0.13f, kNoseLoud = 4.0f;          // all that is soft in there swallows whatever is higher
     static constexpr float kWindpipe = 14.7f, kLungsGive = 0.40f;           // from the folds to where the windpipe parts for the lungs (cm), and how much of a wave comes back from there
     static constexpr int   kBelow = 48;
     static constexpr int   kEvery = 8;                                      // no step is for more samples than that
@@ -80,6 +80,7 @@ struct ChantMouth
 
     // ---- who they are ---------------------------------------------------------------------
     float wide[2][kMost][kFour] = {};                                       // how wide they are for either vowel (the root of the area), from the folds to the lips
+    float was[kMost][kFour] = {};                                           // ... and how wide they were for what they said before (see remember)
     float wave[kSways][kMost][kFour] = {};                                  // a throat that is wider or narrower by one of these has one resonance higher or lower, and hardly any other
     float first[kFour] = { 1, 1, 1, 1 };                                    // 1: as long as the longest in this row, 0: one of the shorter ones
     float head[kFour] = { 1, 1, 1, 1 };                                     // how large their heads are against a man's
@@ -226,10 +227,22 @@ struct ChantMouth
         when they do (cm2: the groove of an S, the sides of an L), and how far behind the lips it is (cm, in a man's head). */
     struct Finger { Four room, least, where; };
 
-    /** How the mouths are to stand from now on. vowel: 0 the first one .. 1 the second. port: how wide the way to the nose is (cm2). wider: how much
-        further open than usual the mouth is held. sway: how far their first resonances stray by themselves. atOnce: they have been there all the time. */
-    void stand (Four vowel, const Finger (&finger)[numLimbs], Four port, Four wider, const Four (&sway)[kSways], bool atOnce) noexcept
+    /** Two other vowels are about to be put into these mouths (shapeFor), and nothing in a mouth moves by leaps: what it says now is
+        where it comes from. (vowel, comes: as in the last call of stand) */
+    void remember (Four vowel, Four comes) noexcept
     {
+        for (int i = 0; i < pieces; ++i)
+        {
+            const Four a = Four::from (wide[0][i]), now = a + (Four::from (wide[1][i]) - a) * vowel;
+            (now + (Four::from (was[i]) - now) * comes).to (was[i]);
+        }
+    }
+
+    /** How the mouths are to stand from now on. vowel: 0 the first one .. 1 the second. comes: 1 it still says what it said before .. 0 it is one of these two. port: how wide the way to the nose is (cm2). wider: how much
+        further open than usual the mouth is held. sway: how far their first resonances stray by themselves. atOnce: they have been there all the time. */
+    void stand (Four vowel, Four comes, const Finger (&finger)[numLimbs], Four port, Four wider, const Four (&sway)[kSways], bool atOnce) noexcept
+    {
+        const bool onItsWay = comes.sum() > 1.0e-3f;
         Four area[kMost], narrowest = kOpenWide, room[numLimbs], where[numLimbs];
         const Four size = Four::from (head);
         bool used[numLimbs];
@@ -254,7 +267,9 @@ struct ChantMouth
         for (int i = 0; i < pieces; ++i)
         {
             const Four a = Four::from (wide[0][i]), b = Four::from (wide[1][i]);
-            const Four d = (a + (b - a) * vowel) * (1.0f + sway[0] * Four::from (wave[0][i]) + sway[1] * Four::from (wave[1][i]));
+            Four says = a + (b - a) * vowel;
+            if (onItsWay) says = says + (Four::from (was[i]) - says) * comes;
+            const Four d = says * (1.0f + sway[0] * Four::from (wave[0][i]) + sway[1] * Four::from (wave[1][i]));
             Four w = d * d;
             if (i >= fork)
             {

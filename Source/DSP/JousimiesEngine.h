@@ -509,7 +509,6 @@ private:
         // A chant: the keys of a chord speak together, and one after the other they sing the words of the verse, or its syllables.
         // (The notes of a Bowshots phrase sing one syllable each, whatever Each key says: a phrase is quicker than a word.)
         ChantCall call;
-        const PerNoteVoice* sungBefore = nullptr;
         if (targets.layers.chants())
         {
             const auto verse = targets.layers.verse();
@@ -517,16 +516,14 @@ private:
             const bool begins = chantTurns.keyDown (verse, one, playing ? 60.0f / bpm : 0.0f);
             call = chantTurns.call (verse, one);
             if (begins) for (auto& v : voices) v.nextWordComes (call);
-            for (auto& v : voices)                                                                      // (each note goes on from the nearest one of the chord before)
-                if (v.isBefore (call) && (sungBefore == nullptr || std::abs (v.getNote() - midiNote) < std::abs (sungBefore->getNote() - midiNote))) sungBefore = &v;
-            call.joins = sungBefore != nullptr;
-            if (auto* v = findVoice (key); v != nullptr && v->isInAWord()) v->leaveKey();      // (it sings its word to the end; the key has another voice now)
+            linesOpen = true;                                                                           // (who goes on to it is settled when the whole chord is there)
+            if (auto* v = findVoice (key); v != nullptr && (v->isInAWord() || v->isBefore (call))) v->leaveKey();      // (it sings its word to the end; the key has another voice now)
         }
 
         if (auto* v = findVoice (key))   // same key re-used: retrigger in place
         {
             v->start (key, midiNote, velocity01, expr, ageCounter);
-            v->callChant (call, sungBefore);
+            v->callChant (call);
             newestVoice = v;
             return;
         }
@@ -536,7 +533,7 @@ private:
             if (! v.isActive())
             {
                 v.start (key, midiNote, velocity01, expr, ageCounter);
-                v.callChant (call, sungBefore);
+                v.callChant (call);
                 if (before != nullptr) { if (targets.layers.choirEngine == 1) v.singOnFrom (*before); else v.goOnFrom (*before); }
                 newestVoice = &v;
                 return;
@@ -556,7 +553,7 @@ private:
                     victim = &v;
 
         victim->steal (key, midiNote, velocity01, expr, ageCounter);
-        victim->callChant (call, sungBefore);
+        victim->callChant (call);
         newestVoice = victim;
     }
 
@@ -581,6 +578,58 @@ private:
         }
         return found;
     }
+
+    /** From chord to chord every part goes on from its own last note: the lowest to the lowest, the highest to the highest, and nobody crosses
+        over. The people of a note that is on its last vowel sing the next one with the same breath and the same mouths. Where the next chord
+        has more notes than there are parts, others come in beside them; where it has fewer, somebody has sung their last. */
+    void settleLines() noexcept
+    {
+        if (! linesOpen) return;
+        linesOpen = false;
+        PerNoteVoice *to[kNumVoices], *from[kNumVoices];
+        int many = 0, had = 0;
+        const ChantCall* call = nullptr;
+        for (auto& v : voices) if (v.waitsForSingers()) { to[many++] = &v; call = &v.getChantCall(); }
+        if (many == 0) return;
+        for (auto& v : voices) if (v.canHandOver (*call)) from[had++] = &v;
+        const auto lower = [] (const PerNoteVoice* a, const PerNoteVoice* b) { return a->getNote() < b->getNote(); };
+        std::sort (to, to + many, lower);
+        std::sort (from, from + had, lower);
+
+        // The way they all have to go, as short as it can be: cost[i][j] for the first i notes and the first j parts.
+        bool used[kNumVoices] = {}, settled[kNumVoices] = {};
+        const PerNoteVoice* const* parts = from;
+        if (had > 0)
+        {
+            constexpr float kNever = 1.0e9f, kAlone = 24.0f;                 // (nobody goes on to it: worse than any step, but better than a leap that no line has)
+            auto& cost = lineCost;
+            const auto step = [&] (int i, int j) { const int away = std::abs (to[i]->getNote() - from[j]->getNote()); return away <= kFarthest && from[j]->reaches (to[i]->getNote()) ? (float) away : kNever; };
+            for (int i = 0; i <= many; ++i)
+                for (int j = 0; j <= had; ++j)
+                    cost[i][j] = i == 0 ? 0.0f : j == 0 ? kAlone * (float) i : std::min ({ cost[i][j - 1], cost[i - 1][j] + kAlone, cost[i - 1][j - 1] + step (i - 1, j - 1) });
+            for (int i = many, j = had; i > 0 && j > 0;)
+            {
+                if (cost[i][j] == cost[i][j - 1]) { --j; continue; }
+                if (cost[i][j] != cost[i - 1][j] + kAlone) { to[i - 1]->takeOver (*from[j - 1]); settled[i - 1] = used[to[i - 1]->getPlace() % kNumVoices] = true; --j; }
+                --i;
+            }
+        }
+        // The others: next to somebody who goes on they come in without a new start
+        for (int i = 0; i < many; ++i)
+        {
+            if (settled[i]) continue;
+            const PerNoteVoice* near = nullptr;
+            for (int j = 0; j < had; ++j) if (near == nullptr || std::abs (parts[j]->getNote() - to[i]->getNote()) < std::abs (near->getNote() - to[i]->getNote())) near = parts[j];
+            if (near == nullptr)
+                for (auto& v : voices)                                       // (a line that is played on a keyboard: the key before is still down for a moment)
+                    if (v.isBefore (*call) && (near == nullptr || std::abs (v.getNote() - to[i]->getNote()) < std::abs (near->getNote() - to[i]->getNote()))) near = &v;
+            int place = to[i]->getPlace();
+            for (int p = 0; used[place % kNumVoices] && p < kNumVoices; ++p) place = p;
+            used[place % kNumVoices] = true;
+            if (near != nullptr) to[i]->joinIn (*near, place);
+        }
+    }
+    static constexpr int kFarthest = 12;                    // no line leaps further than an octave
 
     /** The notes that chant now listen to each other (see ChantChord). Only when another one has come or gone is there anything to do. */
     void tuneChord() noexcept
@@ -829,6 +878,7 @@ public:
                 bool held = false, sings = false;
                 for (const auto& v : voices) { held = held || v.isHeld(); sings = sings || v.isChanting(); }
                 chantTurns.advance (dt, held, sings);
+                settleLines();
                 tuneChord();
             }
             vp.vibratoCents = expr.choirVibratoCents;   vp.vibratoRateHz = expr.choirVibratoRateHz;   vp.vibratoDelay = expr.choirVibratoDelay;
@@ -1268,6 +1318,8 @@ private:
     TranceGate gate;
     BowshotsPlayer bowshots;
     ChantTurns chantTurns;
+    bool linesOpen = false;                                                  // a chord has been struck, and who sings which note of it is not settled yet
+    float lineCost[kNumVoices + 1][kNumVoices + 1] = {};                    // (see settleLines)
     uint64_t chordOf = 0;                  // see tuneChord
     BowshotsPlayer::Events bowEvents {};
     bool bowWasOn = false;

@@ -253,9 +253,32 @@ public:
 
     /** What this note is to sing of a chant (Chants.h), told right after it was started: which word of the verse, all of it or one
         syllable; for how long the first note of its chord has been singing already, so that a chord speaks together; when the next
-        word may be expected, and how much of their breath the singers have used (see ChantCall). from: the note of the word before
-        that goes over into this one, if there is one. */
-    void callChant (const ChantCall& call, const PerNoteVoice* from = nullptr) noexcept { chantCall = call; sungFrom = from == this ? nullptr : from; }
+        word may be expected, and how much of their breath the singers have used (see ChantCall). */
+    void callChant (const ChantCall& call) noexcept { chantCall = call; sungFrom = nullptr; }
+    /** Its key has gone down, and who sings it is not settled yet (see JousimiesEngine::settleLines). */
+    bool waitsForSingers() const noexcept { return choirStarts && ! hasPending && chantCall.chant > 0; }
+    /** The people who sing this note can go on to another one, of that word. */
+    bool canHandOver (const ChantCall& next) noexcept { return chantOut && ! hasPending && ! byRobot && choir.canHandOver (next, held); }
+    bool reaches (int midiNote) const noexcept { return choir.reaches (midiNote); }
+    /** The people of that note go on to this one, on the same breath and with the same mouths. That one is over. */
+    void takeOver (PerNoteVoice& before) noexcept
+    {
+        chantCall.joins = chantCall.carries = true;
+        chantCall.lefts = before.choir.leaves (chantCall.left);
+        chantCall.place = before.chantCall.place;
+        choir.takeOver (before.choir);
+        before.chantOut = false;
+        sungFrom = nullptr;
+    }
+    /** The word before goes over into this one, but its people sing another note, or are still busy with theirs: others come in, without a new start. */
+    void joinIn (const PerNoteVoice& before, int place) noexcept
+    {
+        chantCall.joins = true;
+        chantCall.place = place;
+        sungFrom = &before;
+    }
+    int getPlace() const noexcept { return chantCall.place; }
+    const ChantCall& getChantCall() const noexcept { return chantCall; }
 
     /** Another word begins: this note goes over into it, or sings its own to the end, but does not breathe in for the next one any more. */
     void nextWordComes (const ChantCall& next) noexcept
@@ -557,6 +580,7 @@ private:
                 call.force = velocity;
                 call.singer = vp.voiceType;
                 if (byRobot) robot.start (choirFresh || ! wasRobot, call);
+                else if (call.carries) choir.carryOnWith (call);
                 else         choir.start (choirFresh || wasRobot, call);
                 if (chants && ! byRobot && sungFrom != nullptr) choir.carryOn (sungFrom->choir, (float) (sungFrom->note - note));
                 sungFrom = nullptr;
