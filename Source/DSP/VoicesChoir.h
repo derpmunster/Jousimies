@@ -444,7 +444,7 @@ private:
             leaning += (lean[second ? 1 : 0] - leaning) * gains;
             yields += ((hurries ? kYields : 1.0f) - yields) * yieldsBy;
             m.norm *= spoken * leaning * yields;
-            const auto& to = kManner[plan.secondVowelAt() <= plan.firstVowelAt() ? 2 : second ? 1 : 0];
+            const auto& to = kManner[count == 1 ? 0 : 1][plan.secondVowelAt() <= plan.firstVowelAt() ? 2 : second ? 1 : 0];
             const float by = first ? 1.0f : letsGo;
             for (auto [now, goal] : { std::pair<float&, float> { manner.strays, to.strays }, { manner.swells, to.swells }, { manner.leaks, to.leaks }, { manner.quick[0], to.quick[0] }, { manner.quick[1], to.quick[1] },
                                                                   { manner.bright[0], to.bright[0] }, { manner.bright[1], to.bright[1] } })
@@ -752,8 +752,10 @@ public:
     // there, how much a voice swells and shrinks, how much breath gets by, how much of that quicker unrest there is and how much
     // brighter it is (men, women: octaves of the slope of the folds). As recorded choristers sing the words of a motet. (That unrest is
     // most of what tells a high voice from a machine: with half of it a soprano is one, with all of it her pitch is still clear.)
+    // Those who sing in a choir (the second three) move their mouths more than a soloist does: with less, women in chords are an organ.
     struct Manner { float strays, swells, leaks, quick[2], bright[2]; };
-    static constexpr Manner kManner[3] = { { 1.6f, 0.75f, 3.2f, { 2.2f, 1.4f }, { 0.0f, 0.48f } }, { 0.85f, 0.45f, 4.6f, { 1.1f, 1.0f }, { -0.6f, -0.12f } }, { 0.9f, 0.6f, 3.8f, { 1.9f, 1.4f }, { -0.3f, 0.18f } } };
+    static constexpr Manner kManner[2][3] = { { { 1.6f, 0.75f, 3.2f, { 2.2f, 1.4f }, { 0.0f, 0.48f } }, { 0.85f, 0.45f, 4.6f, { 1.1f, 1.0f }, { -0.6f, -0.12f } }, { 0.9f, 0.6f, 3.8f, { 1.9f, 1.4f }, { -0.3f, 0.18f } } },
+                                              { { 2.0f, 0.75f, 3.2f, { 2.1f, 1.85f }, { 0.0f, 0.48f } }, { 1.1f, 0.45f, 4.6f, { 1.05f, 1.05f }, { -0.6f, -0.12f } }, { 1.2f, 0.6f, 3.8f, { 1.8f, 1.7f }, { -0.3f, 0.18f } } } };
     // Nor is the mouth of a word that of a held note. How far the first four resonances of A, E, I, O and U are bent away from where that
     // has them (men, women): fitted, overtone by overtone, to a hundred and fifty words of sixteen recorded choristers. But for E and I:
     // as shut as those had them, a whole choir on a chord could be taken for an organ. They are as open as trained singers have them.
@@ -1914,7 +1916,7 @@ private:
     int   sung = 1, place = 0;         // see ChantCall
     bool  phraseEnds = false, verseEnds = false;
     float clock = 0.0f;                // seconds since its key, or since the first key of its chord
-    Manner manner = kManner[2];        // how it is sung now
+    Manner manner = kManner[0][2];     // how it is sung now
     float colour = 0.0f, below = 0.0f, bites = 1.0f;      // what the hand of the director shows, see ChantGesture
     float trimDb = 0.0f, spoken = 1.0f, lean[2] = { 1.0f, 1.0f }, leaning = 1.0f, yields = 1.0f, tuned = 0.0f, tunedTo = 0.0f;
     Random dice;

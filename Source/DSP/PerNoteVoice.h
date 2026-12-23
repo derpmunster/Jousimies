@@ -406,7 +406,11 @@ public:
         const int   how   = settled || ap == nullptr ? articulation : ap->articulation;
         float aside = ap != nullptr && ! hasItsString (how) ? (1.0f - ap->stage) * (1.0f - ap->alone()) : 1.0f;
         if (vp != nullptr && vp->asChoir) aside *= vp->sharesOneBreath() || (vp->chants && vp->robot) ? 0.0f : 1.0f - vp->stage;      // (the same for singers; the robot stands in the middle)
-        equalPowerPan (pan + spreadSide * ep.voiceSpread * 0.35f * aside + mod[(size_t) ModDest::pan], gl, gr);
+        // (The same people sing every word of a verse: the first note of a chord, and whoever sings a line alone, stands in the
+        // middle, and the others stand at their sides, always in the same places.)
+        constexpr float places[] = { 0.0f, -0.7f, 0.7f, -1.0f, 1.0f, -0.35f, 0.35f, -0.85f, 0.85f };
+        const float side  = vp != nullptr && vp->chants && chantCall.chant > 0 ? places[(size_t) chantCall.place % std::size (places)] : spreadSide;
+        equalPowerPan (pan + side * ep.voiceSpread * 0.35f * aside + mod[(size_t) ModDest::pan], gl, gr);
         m.gainL = gl * velGain * volume * modVol;
         m.gainR = gr * velGain * volume * modVol;
 

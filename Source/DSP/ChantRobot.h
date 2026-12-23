@@ -441,7 +441,7 @@ private:
     static constexpr float kShelfHz = 1100.0f, kShelf = 3.2f;           // the buzz: so much more of everything above that
     static constexpr float kDrive = 0.5f;                               // how hard the loudspeaker is driven: much more, and the words are lost
     static constexpr float kJumps = 0.0009f, kMoves = 0.0015f, kRingsOut = 0.05f;      // how quickly it starts and stops, and how quickly the mouth jumps
-    static constexpr float kAir = 0.5f, kHiss = 0.25f, kLevel = 0.385f, kThere = 0.9f, kTiny = 1.0e-18f;
+    static constexpr float kAir = 0.5f, kHiss = 0.25f, kLevel = 0.496f, kThere = 0.9f, kTiny = 1.0e-18f;
 
     void endNow() noexcept { plan.endNow (clock, now); now = -1; }
 
