@@ -4498,7 +4498,7 @@ int main (int argc, char** argv)
                 auto& s = said[(size_t) k];
                 s.recoveries = play ((k & 1) == 1 ? choir (1 + k / 2, 4, 8, 0.8f) : choir (1 + k / 2, 1), { 55 }, 1.2, L, R);
                 s.sound = rises (L, R, 40.0).first;
-                s.voice = rises (L, R, 10.0, 0.0, 0.8).first;
+                s.voice = rises (L, R, 10.0, 0.0, 0.25).first;             // (that of the first vowel: the second one may be louder)
                 s.over  = rises (L, R, 30.0).second;
                 s.rest  = levelDb (L, R, 1.0, 1.2) - levelDb (L, R, 0.02, 0.4);
             });
@@ -4515,7 +4515,7 @@ int main (int argc, char** argv)
             std::printf ("  something is heard after %.0f ms at the latest (%s), the voice after %.0f ms (%s), with two consonants before it after %.0f ms (%s); a chant is over after %.0f to %.0f ms (%s); what is left after a second: %.0f dB\n", 1000.0 * sound, mute.c_str(),
                          1000.0 * latest[0], late[0].c_str(), 1000.0 * latest[1], late[1].c_str(), 1000.0 * shortest, 1000.0 * longest, slow.c_str(), rest);
             check (recoveries == 0 && sound < 0.06 && latest[0] < 0.12 && latest[1] < 0.165, "Chants: they are heard at once, and the voice is there as soon as the consonant is said");
-            check (longest < 0.85 && shortest > 0.12 && rest < -45.0, "Chants: over by themselves in less than a second, though the key is held");
+            check (longest < 1.0 && shortest > 0.12 && rest < -45.0, "Chants: over by themselves in less than a second, though the key is held");
         }
 
         // c) All of them are equally loud, low and high.
@@ -4573,7 +4573,7 @@ int main (int argc, char** argv)
             const double free = second (0, 120.0), again = second (0, 70.0), fastest = second (1, 174.0);
             std::printf ("  the second vowel comes on the beat:%s free after %.0f and %.0f ms, at the fastest %.0f ms\n", line.c_str(), 1000.0 * free, 1000.0 * again, 1000.0 * fastest);
             check (off < 0.035, "Chants, Pace: the second vowel stands on the beat");
-            check (std::abs (free - again) < 0.012 && free > 0.24 && free < 0.45 && fastest > 0.11 && fastest < free, "Chants, Pace: free it does not hang on the tempo, and nobody has to speak faster than they can");
+            check (std::abs (free - again) < 0.012 && free > 0.24 && free < 0.55 && fastest > 0.11 && fastest < free, "Chants, Pace: free it does not hang on the tempo, and nobody has to speak faster than they can");
         }
 
         // e) Length: from clipped to long, and at the top the last syllable lasts as long as the key, its last consonants
@@ -4903,7 +4903,7 @@ int main (int argc, char** argv)
                 for (const double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
                 {
                     double sum = 0.0, when = 0.0;
-                    auto p = choir (numberOf ("Domi"), 4, robot == 1 ? 0 : 8, robot == 1 ? 0.0f : 0.8f); p.layers.voiceRobot = robot == 1;
+                    auto p = choir (numberOf ("Domi"), 4, robot == 1 ? 0 : 8, robot == 1 ? 0.0f : 0.8f); p.layers.voiceRobot = robot == 1; p.layers.voiceChantLength = 0.35f;       // (the shorter a word, the less one repeat differs from the next)
                     auto e = std::make_unique<JousimiesEngine>();
                     e->prepare (rate); e->setParameters (p, true);
                     for (int k = 0; k < 10; ++k)

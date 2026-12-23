@@ -3,7 +3,8 @@
 A throat is a pipe from the folds to the lips, wide here and narrow there. ChantMouth.h sings through such a pipe, cut
 into pieces as long as sound travels in one sample at 48 or 44.1 kHz. This looks for the shape of that pipe, for each of the four kinds
 of voices and each vowel: the one that is nearest to what a mouth looks like when it says that vowel, and whose first
-five resonances are where recorded singers have them (kChoirThroats in VoicesChoir.h, and one vowel more).
+five resonances are where recorded singers have them. It does so twice: for whoever sings in a choir (kChoirThroats in
+VoicesChoir.h, and one vowel more) and for a trained voice that stands alone (SOLO and RING below).
 
     python3 tools/bench/chant_shapes.py          (from the root of the repository, about a minute and a half)
 """

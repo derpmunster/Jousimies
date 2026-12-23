@@ -26,7 +26,7 @@ ACOUSTIC = dict(DRY, stringEngine=1, acPlayers=4, acBow=.55, acPosition=.5, acVi
                 cutoff=16000, filterEnvAmt=0, keyTrack=0, velSens=.4, spread=.3, vibratoRate=5, ampAttack=.08, ampDecay=.3, ampSustain=.9, ampRelease=.3,
                 ampCurveA=0, ampCurveD=0, ampCurveR=0, atCutoff=0, atVibrato=0, timbreCutoff=0)
 
-# The choir of the Voices engine, close and dry, everything in the middle. CHANTS: the names of its short Latin chants, in order.
+# The choir of the Voices engine, close and dry, everything in the middle. CHANTS: the names of its short chants, in order.
 CHOIR = dict(DRY, choirEngine=1, choirOn=1, xyY=1, voiceModel=1, voiceQuality=2, voiceSingers=4, voiceSection=0, voiceStage=0, voiceNose=0, voiceBreath=.2, voiceHuman=.5, voiceSize=0, voiceEffort=.55, voiceMouth=.5,
              voiceVibVar=.5, voiceGender=0, voiceConsonant=0, voiceChant=0, choirAir=0, choirTone=16000, choirVibrato=0, vowelLfoDepth=0, vowelEnvSrc=0, stringEngine=0, cutoff=16000, filterEnvAmt=0, keyTrack=0, velSens=.4,
              spread=.6, vibratoRate=5, ampAttack=.005, ampDecay=.3, ampSustain=1, ampRelease=.12, ampCurveA=0, ampCurveD=0, ampCurveR=0, atCutoff=0, atVibrato=0, timbreCutoff=0)

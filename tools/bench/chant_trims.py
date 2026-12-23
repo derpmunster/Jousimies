@@ -19,7 +19,7 @@ LIGHT  = float(re.search(r"kLightAlone = ([\d.]+)f", (REPO / "Source/DSP/VoicesC
 assert len(LEADS) == len(CHANTS)
 NOTES  = [40, 48, 56, 64, 72, 80]                       # the notes of the curve in the header
 LEVEL  = -23.0                                          # where the middle of all chants stands, sung by the group
-TIMES, GAP, SR = 2, .62, 48000
+TIMES, GAP, SR = 2, .8, 48000
 WHO    = {"one singer": dict(voiceSingers=1), "a group": dict(voiceSingers=4, voiceSection=4, voiceStage=.6)}
 JOBS   = [(who, n, alone) for who in WHO for n, (_, sounds) in enumerate(CHANTS) for alone in ((False, True) if "-" in sounds else (False,))]      # alone: one syllable a key
 

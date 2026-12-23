@@ -65,7 +65,7 @@ struct VoicesParams
 
     // Short chants (Chants.h) in place of a vowel. The choir sings them; which of them a note sings it is told as it starts.
     bool  chants       = false;
-    float chantLength  = 0.35f;   // 0..1: how long a syllable lasts. At the top the last one lasts as long as the key
+    float chantLength  = 0.75f;   // 0..1: how long a syllable lasts. At the top the last one lasts as long as the key
     float chantBeat    = 0.0f;    // seconds from the key to the second vowel, 0: when nobody counts
     bool  robot        = false;   // a machine speaks them (ChantRobot.h)
     int   character    = 0;       // who sings them (ChantSingers.h)

@@ -35,7 +35,7 @@
     the mouth opens the gap wanders down and closes, and the vowel is there without
     a seam.
 
-    A note can also be a short Latin chant (Chants.h). Then every singer goes through
+    A note can also be a short chant (Chants.h). Then every singer goes through
     its sounds on a clock of their own, and the group meets on the vowels.
 
     No samples, no wavetables: pulses, noise and resonators only.
@@ -758,10 +758,11 @@ public:
                                               { { 2.0f, 0.75f, 3.2f, { 2.1f, 1.85f }, { 0.0f, 0.48f } }, { 1.1f, 0.45f, 4.6f, { 1.05f, 1.05f }, { -0.6f, -0.12f } }, { 1.2f, 0.6f, 3.8f, { 1.8f, 1.7f }, { -0.3f, 0.18f } } } };
     // Nor is the mouth of a word that of a held note. How far the first four resonances of A, E, I, O and U are bent away from where that
     // has them (men, women): fitted, overtone by overtone, to a hundred and fifty words of sixteen recorded choristers. But for E and I:
-    // as shut as those had them, a whole choir on a chord could be taken for an organ. They are as open as trained singers have them.
+    // as shut as those had them, a whole choir on a chord could be taken for an organ. They are as open as trained singers have them,
+    // and the I a fifth more than that, as a choir director asks for it.
     static constexpr float kInWords[2][5][4] = {
-        { { 0.09f, 0.0f, 0.06f, 0.03f }, { 0.11f, -0.13f, 0.0f, 0.0f }, { 0.13f, -0.09f, 0.0f, 0.0f }, { -0.06f, 0.0f, 0.0f, 0.0f }, { 0.06f, 0.12f, 0.06f, 0.12f } },
-        { { -0.21f, -0.06f, 0.0f, 0.0f }, { 0.30f, -0.03f, 0.0f, 0.0f }, { 0.17f, 0.02f, 0.0f, 0.0f }, { 0.18f, 0.06f, 0.18f, 0.09f }, { -0.18f, -0.21f, 0.21f, 0.06f } },
+        { { 0.09f, 0.0f, 0.06f, 0.03f }, { 0.11f, -0.13f, 0.0f, 0.0f }, { 0.53f, -0.09f, 0.0f, 0.0f }, { -0.06f, 0.0f, 0.0f, 0.0f }, { 0.06f, 0.12f, 0.06f, 0.12f } },
+        { { -0.21f, -0.06f, 0.0f, 0.0f }, { 0.30f, -0.03f, 0.0f, 0.0f }, { 0.57f, 0.02f, 0.0f, 0.0f }, { 0.18f, 0.06f, 0.18f, 0.09f }, { -0.18f, -0.21f, 0.21f, 0.06f } },
     };
     // For the same reason the singers of a choir have so much of a trained throat, by vowel (A, E, I, O, U, AE, OE, Y, OO), and with
     // all of it so much less of the gap above the voice.

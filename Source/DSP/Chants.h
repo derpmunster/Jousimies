@@ -2,12 +2,13 @@
   ==============================================================================
     Jousimies - Chants.h
 
-    SHORT LATIN CHANTS for the choir of VoicesChoir.h: Resu, Domi, Incar, Lumi and
-    44 more, one or two syllables each, over at once.
+    SHORT CHANTS for the choir of VoicesChoir.h, one or two syllables each, over by
+    themselves a moment later: 48 beginnings of Latin words (Resu, Domi, Incar, Lumi ...)
+    and 48 words of a language of our own (Torrak, Vihkar, Sielva ...).
 
     A letter of "Starts with" is one consonant in front of a vowel. A chant is a row
     of sounds, and most of its consonants stand between two vowels or at the end. So
-    there are three things here:
+    there are four things here:
 
       Sound, SoundShape: what the tongue, the lips, the nose and the folds do for each
           consonant, and how long it takes them at the start of a chant, between two
@@ -15,6 +16,7 @@
       kChants: the chants and the sounds they are made of, as they are sung in church:
           pure vowels, a rolled R, C before E and I as "ch", GN as "ny", X as "ks", QU
           as "kw", no H.
+      ChantVerse: up to eight of them, of which every key sings the next one.
       ChantPlan: a chant with a time for everything the mouth does in it. It is made
           when the note starts. Every singer then goes through it in their own time.
 
@@ -232,7 +234,7 @@ struct ChantCall
 {
     int   chant = 0;           // 1.. : which one (0: none)
     int   syllable = -1;       // one syllable alone, or -1: the whole chant
-    float length = 0.35f;      // 0..1: how long a syllable lasts. At the top the last one lasts as long as the key
+    float length = 0.75f;      // 0..1: how long a syllable lasts. At the top the last one lasts as long as the key
     float beat = 0.0f;         // seconds from the key to the second vowel, or 0: as it is sung when nobody counts
     float ahead = 0.0f;        // how long the first note of the same chord has been chanting already
     float next = 0.0f;         // seconds from the key to where the next word may be expected, or 0: nobody knows

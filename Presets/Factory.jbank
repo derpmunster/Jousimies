@@ -115122,7 +115122,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.35"/>
+    <Param id="outputGain" value="1.78"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115164,7 +115164,7 @@
     <Param id="voiceStage" value="0.95"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.65"/>
+    <Param id="voiceChantLength" value="0.85"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="2"/>
     <Param id="voiceRobot" value="0"/>
@@ -115219,7 +115219,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.0"/>
+    <Param id="outputGain" value="0.44"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115261,7 +115261,7 @@
     <Param id="voiceStage" value="0.75"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.65"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -115309,7 +115309,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.04"/>
+    <Param id="outputGain" value="2.59"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115351,7 +115351,7 @@
     <Param id="voiceStage" value="0.95"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.6"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -115371,7 +115371,7 @@
     <Param id="mod1Amt" value="0.35"/>
   </JousimiesPreset>
   <JousimiesPreset name="Baritone Mise" category="Chants" genre="House" character="Classic" version="1"
-                   description="One warm baritone, close to the microphone: 'Mise'.">
+                   description="One warm baritone, close to the microphone: 'Mise'. Hold the key, and he holds the note.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -115443,7 +115443,7 @@
     <Param id="voiceStage" value="0.2"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.6"/>
+    <Param id="voiceChantLength" value="1"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="2"/>
     <Param id="voiceRobot" value="0"/>
@@ -115493,7 +115493,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.57"/>
+    <Param id="outputGain" value="2.25"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115535,7 +115535,7 @@
     <Param id="voiceStage" value="1"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.55"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -115560,7 +115560,7 @@
     <Param id="mod1Amt" value="0.35"/>
   </JousimiesPreset>
   <JousimiesPreset name="Basso Mors" category="Chants" genre="Cinematic" character="Classic" version="1"
-                   description="A basso profondo, dark and unhurried: 'Mors'. Play low.">
+                   description="A basso profondo, dark and unhurried: 'Mors'. Play low, and take your time.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -115590,7 +115590,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.11"/>
+    <Param id="outputGain" value="-3.07"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115632,7 +115632,7 @@
     <Param id="voiceStage" value="0.3"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.75"/>
+    <Param id="voiceChantLength" value="1"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="1"/>
     <Param id="voiceRobot" value="0"/>
@@ -115770,7 +115770,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-0.42"/>
+    <Param id="outputGain" value="1.22"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115902,7 +115902,7 @@
     <Param id="voiceStage" value="0.95"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.65"/>
+    <Param id="voiceChantLength" value="0.9"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="4"/>
     <Param id="voiceRobot" value="0"/>
@@ -115957,7 +115957,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.15"/>
+    <Param id="outputGain" value="1.73"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115999,7 +115999,7 @@
     <Param id="voiceStage" value="0.3"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.6"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="1"/>
     <Param id="voiceRobot" value="0"/>
@@ -116047,7 +116047,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.95"/>
+    <Param id="outputGain" value="1.64"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116089,7 +116089,7 @@
     <Param id="voiceStage" value="1"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.45"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="5"/>
     <Param id="voiceRobot" value="0"/>
@@ -116280,7 +116280,7 @@
     <Param id="voiceStage" value="0.95"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.45"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="1"/>
     <Param id="voiceRobot" value="0"/>
@@ -116330,7 +116330,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.89"/>
+    <Param id="outputGain" value="4.55"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116372,7 +116372,7 @@
     <Param id="voiceStage" value="0.2"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.6"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -116422,7 +116422,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.41"/>
+    <Param id="outputGain" value="2.5"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116464,7 +116464,7 @@
     <Param id="voiceStage" value="0.9"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.55"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="2"/>
     <Param id="voiceRobot" value="0"/>
@@ -116521,7 +116521,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.52"/>
+    <Param id="outputGain" value="1.91"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116563,7 +116563,7 @@
     <Param id="voiceStage" value="0.65"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.4"/>
+    <Param id="voiceChantLength" value="0.7"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -116620,7 +116620,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.11"/>
+    <Param id="outputGain" value="-0.14"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116662,7 +116662,7 @@
     <Param id="voiceStage" value="0.35"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.6"/>
+    <Param id="voiceChantLength" value="1"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="4"/>
     <Param id="voiceRobot" value="0"/>
@@ -116719,7 +116719,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.53"/>
+    <Param id="outputGain" value="2.16"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116761,7 +116761,7 @@
     <Param id="voiceStage" value="1"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.6"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="4"/>
     <Param id="voiceRobot" value="0"/>
@@ -116816,7 +116816,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.95"/>
+    <Param id="outputGain" value="2.99"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116858,7 +116858,7 @@
     <Param id="voiceStage" value="0.5"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.65"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -116913,7 +116913,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.28"/>
+    <Param id="outputGain" value="2.58"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116955,7 +116955,7 @@
     <Param id="voiceStage" value="1"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.45"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="5"/>
     <Param id="voiceRobot" value="0"/>
@@ -117052,7 +117052,7 @@
     <Param id="voiceStage" value="1"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.45"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="3"/>
     <Param id="voiceRobot" value="0"/>
@@ -117109,7 +117109,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.91"/>
+    <Param id="outputGain" value="2.02"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117151,7 +117151,7 @@
     <Param id="voiceStage" value="1"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.55"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="1"/>
     <Param id="voiceRobot" value="0"/>
@@ -117206,7 +117206,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.87"/>
+    <Param id="outputGain" value="-0.12"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117338,7 +117338,7 @@
     <Param id="voiceStage" value="0.45"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.45"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -117388,7 +117388,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.75"/>
+    <Param id="outputGain" value="2.39"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117430,7 +117430,7 @@
     <Param id="voiceStage" value="0.4"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.45"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -117480,7 +117480,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.11"/>
+    <Param id="outputGain" value="0.25"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117522,7 +117522,7 @@
     <Param id="voiceStage" value="0.45"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.4"/>
+    <Param id="voiceChantLength" value="0.7"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -117720,7 +117720,7 @@
     <Param id="voiceStage" value="0.35"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.45"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -117819,7 +117819,7 @@
     <Param id="voiceStage" value="0.5"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.6"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -117916,7 +117916,7 @@
     <Param id="voiceStage" value="1"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.6"/>
+    <Param id="voiceChantLength" value="0.85"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="1"/>
     <Param id="voiceRobot" value="0"/>
@@ -117970,7 +117970,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.0"/>
+    <Param id="outputGain" value="1.97"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118012,7 +118012,7 @@
     <Param id="voiceStage" value="1"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.65"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -118060,7 +118060,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="3.1"/>
+    <Param id="outputGain" value="3.44"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118102,7 +118102,7 @@
     <Param id="voiceStage" value="0.85"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.32"/>
+    <Param id="voiceChantLength" value="0.65"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -118454,7 +118454,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="3.58"/>
+    <Param id="outputGain" value="3.81"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118496,7 +118496,7 @@
     <Param id="voiceStage" value="0.6"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.45"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -118546,7 +118546,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.97"/>
+    <Param id="outputGain" value="3.54"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118588,7 +118588,7 @@
     <Param id="voiceStage" value="0.2"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.6"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="2"/>
     <Param id="voiceRobot" value="0"/>
@@ -118638,7 +118638,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.88"/>
+    <Param id="outputGain" value="3.0"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118680,7 +118680,7 @@
     <Param id="voiceStage" value="0.95"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.38"/>
+    <Param id="voiceChantLength" value="0.68"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="3"/>
     <Param id="voiceRobot" value="0"/>
@@ -118803,7 +118803,7 @@
     <Param id="mod1Amt" value="0.35"/>
   </JousimiesPreset>
   <JousimiesPreset name="Omni Solo" category="Chants" genre="Pop" character="Classic" version="1"
-                   description="One man, whichever key: a bass far down, a tenor high up. 'Omni'.">
+                   description="One man for every key, from bass to tenor: 'Omni'. He holds the note as long as you do.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -118833,7 +118833,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.89"/>
+    <Param id="outputGain" value="-3.73"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118875,7 +118875,7 @@
     <Param id="voiceStage" value="0.2"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.6"/>
+    <Param id="voiceChantLength" value="1"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -118925,7 +118925,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.0"/>
+    <Param id="outputGain" value="0.68"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119057,7 +119057,7 @@
     <Param id="voiceStage" value="0.65"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.38"/>
+    <Param id="voiceChantLength" value="0.68"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -119149,7 +119149,7 @@
     <Param id="voiceStage" value="0.9"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.45"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -119199,7 +119199,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="3.43"/>
+    <Param id="outputGain" value="4.89"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119241,7 +119241,7 @@
     <Param id="voiceStage" value="0.95"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.65"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="4"/>
     <Param id="voiceRobot" value="0"/>
@@ -119296,7 +119296,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="3.16"/>
+    <Param id="outputGain" value="2.59"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119338,7 +119338,7 @@
     <Param id="voiceStage" value="1"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.45"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -119493,7 +119493,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.98"/>
+    <Param id="outputGain" value="3.87"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119535,7 +119535,7 @@
     <Param id="voiceStage" value="0.6"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.65"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -119553,7 +119553,7 @@
     <Param id="mod1Amt" value="0.35"/>
   </JousimiesPreset>
   <JousimiesPreset name="Soprano Stella" category="Chants" genre="Trance" character="Classic" version="1"
-                   description="One soprano, clear as glass: 'Stella'.">
+                   description="One soprano, clear as glass: 'Stella'. Hold the key, and she holds the note.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -119583,7 +119583,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="4.16"/>
+    <Param id="outputGain" value="0.96"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119625,7 +119625,7 @@
     <Param id="voiceStage" value="0.3"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.6"/>
+    <Param id="voiceChantLength" value="1"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="3"/>
     <Param id="voiceRobot" value="0"/>
@@ -119675,7 +119675,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.17"/>
+    <Param id="outputGain" value="2.84"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119717,7 +119717,7 @@
     <Param id="voiceStage" value="0.7"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.45"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="2"/>
     <Param id="voiceRobot" value="0"/>
@@ -119866,7 +119866,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.33"/>
+    <Param id="outputGain" value="3.14"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119908,7 +119908,7 @@
     <Param id="voiceStage" value="0.75"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.45"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="2"/>
     <Param id="voiceRobot" value="0"/>
@@ -119965,7 +119965,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.37"/>
+    <Param id="outputGain" value="3.19"/>
     <Param id="granMix" value="0.16"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="12"/>
@@ -120055,7 +120055,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.43"/>
+    <Param id="outputGain" value="2.64"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -120097,7 +120097,7 @@
     <Param id="voiceStage" value="0.3"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.6"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="3"/>
     <Param id="voiceRobot" value="0"/>
@@ -120435,7 +120435,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.97"/>
+    <Param id="outputGain" value="3.77"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -120477,7 +120477,7 @@
     <Param id="voiceStage" value="0.75"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.45"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="0"/>
     <Param id="voiceRobot" value="0"/>
@@ -120527,7 +120527,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.63"/>
+    <Param id="outputGain" value="2.3"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -120569,7 +120569,7 @@
     <Param id="voiceStage" value="0.55"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.45"/>
+    <Param id="voiceChantLength" value="0.75"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="2"/>
     <Param id="voiceRobot" value="0"/>
@@ -120619,7 +120619,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.65"/>
+    <Param id="outputGain" value="2.31"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -120661,7 +120661,7 @@
     <Param id="voiceStage" value="1"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.52"/>
+    <Param id="voiceChantLength" value="0.8"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceCharacter" value="3"/>
     <Param id="voiceRobot" value="0"/>

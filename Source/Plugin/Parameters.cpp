@@ -430,7 +430,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     }();
     addChoice (voiceChant,     "Voices Chant",      chants.data(), dsp::kNumChants + 1, 0);
     addChoice (voiceChantPace, "Voices Chant Pace", dsp::kChantPaceNames, dsp::kNumChantPaces, 0);
-    addFloat (voiceChantLength, "Voices Chant Length", Range (0.0f, 1.0f), 0.35f, named ({ { 0.15f, "Clipped" }, { 0.5f, "Short" }, { 0.75f, "Full" }, { 0.994f, "Long" }, { 1.0f, "With the key" } }));
+    addFloat (voiceChantLength, "Voices Chant Length", Range (0.0f, 1.0f), 0.75f, named ({ { 0.15f, "Clipped" }, { 0.5f, "Short" }, { 0.75f, "Full" }, { 0.994f, "Long" }, { 1.0f, "With the key" } }));
     addChoice (voiceChantKeys, "Voices Each Key",   dsp::kChantKeyNames, 2, 0);
     // (the verse: every key sings the next of these; and who speaks it)
     for (int i = 1; i < dsp::ChantVerse::kMost; ++i) addChoice (voiceChantAt (i), "Voices Chant " + juce::String (i + 1), chants.data(), dsp::kNumChants + 1, 0);

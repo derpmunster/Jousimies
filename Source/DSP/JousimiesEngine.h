@@ -94,7 +94,7 @@ struct LayerParams
     int   voiceChant       = 0;       // 0 none, or which short chant a note sings (kChants in Chants.h, from 1): the first of the verse
     int   voiceVerse[ChantVerse::kMost - 1] = {};      // the chants after it in the verse: every key, or every chord, sings the next one (0: nothing stands there)
     int   voiceChantPace   = 0;       // when the second syllable comes, see kChantPaceNames
-    float voiceChantLength = 0.35f;   // 0..1: how long a syllable lasts. At the top the last one lasts as long as the key
+    float voiceChantLength = 0.75f;   // 0..1: how long a syllable lasts. At the top the last one lasts as long as the key
     int   voiceChantKeys   = 0;       // 0 every key sings the whole chant, 1 the next syllable
     bool  voiceRobot       = false;   // the chants are spoken by a machine (ChantRobot.h)
     int   voiceCharacter   = 0;       // who sings the chants (kChantSingers in ChantSingers.h)

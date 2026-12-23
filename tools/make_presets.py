@@ -8,11 +8,11 @@
     python3 tools/make_presets.py Presets --list FILE     # ... and list the Acoustic Strings: where each
                                                           # one starts and what was moved from there
 
-1,160 presets. The first 900 are 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the
+1,180 presets. The first 900 are 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the
 same instrument categories in every genre, and in every genre a third Classic, a third Morphing (a
 classic sound that moves by itself), a sixth Unique and a sixth Experimental. The 180 of Acoustic
-Strings follow them, spread the same way, then forty choirs and forty choirs that chant, eight of
-either for each genre.
+Strings follow them, spread the same way, then forty choirs, eight for each genre, and the sixty of
+the category Chants, twelve for each.
 
 One of the 900 is made by a recipe (a kind of sound: a string machine, a bowed section, a monk
 choir ...) from a seed that depends only on its place, so the same presets come out every time. The
@@ -2121,21 +2121,21 @@ CHANT_CATEGORY = "Chants"
 CHANT_NUMBERS = {name: i + 1 for i, name in enumerate(re.findall(r'\{ "(\w+)", "[\w-]+", \d, "\w+" \}', open(os.path.join(ROOT, "Source/DSP/Chants.h"), encoding="utf-8").read()))}
 BY_NOTE, DEEP, WARM, BRIGHT, PURE, HEROIC = range(6)               # voiceCharacter: who sings
 CHANTED = dict(CHOIR, voiceEffort=.55, voiceBreath=.2, voiceMouth=.55, voiceSection=8, voiceStage=.8, voiceHuman=.5, choirVibrato=0.0, vowelLfoDepth=0.0, xyX=0.0, velSens=.35,
-               ampAttack=.005, ampDecay=.3, ampSustain=1.0, ampRelease=.15, voiceChantPace=0, voiceChantLength=.45, voiceChantKeys=0, voiceCharacter=BY_NOTE, voiceRobot=0)
+               ampAttack=.005, ampDecay=.3, ampSustain=1.0, ampRelease=.15, voiceChantPace=0, voiceChantLength=.75, voiceChantKeys=0, voiceCharacter=BY_NOTE, voiceRobot=0)
 SOLOIST  = dict(voiceSingers=1, voiceSection=0, voiceStage=.3)
 FEW      = dict(voiceSection=0, voiceStage=.6)
 CROWD    = dict(voiceSection=16, voiceStage=1.0, voiceHuman=.45)
 CHILDREN = dict(voiceGender=FEMALE, voiceSize=.65, voiceSection=8, voiceHuman=.7)
 MONKS    = dict(voiceGender=MALE, voiceSection=12, voiceStage=.95, voiceEffort=.58, voiceMouth=.5, voiceHuman=.38)
-SPEAKS   = dict(voiceRobot=1, voiceSection=0, voiceStage=.4)       # (Singers is how wide the robot is, Section a deeper voice below it)
+SPEAKS   = dict(voiceRobot=1, voiceSection=0, voiceStage=.4, voiceChantLength=.45)      # (Singers is how wide the robot is, Section a deeper voice below it)
 AS_LONG_AS_THE_KEY = 1.0                                           # voiceChantLength: the last vowel stays
 
 CHANTS = [
     # ---- Trance ----
     ("Tenor Fortu", "Trance", "Classic", "Man", "One tenor, bright and forward, calls 'Fortu' over the break.", "Fortu",
-     dict(SOLOIST, voiceGender=MALE, voiceCharacter=BRIGHT, voiceChantLength=.6), hall(.22, 3.6, .9), low(110, 1)),
-    ("Soprano Stella", "Trance", "Classic", "Woman", "One soprano, clear as glass: 'Stella'.", "Stella",
-     dict(SOLOIST, voiceGender=FEMALE, voiceCharacter=BRIGHT, voiceChantLength=.6), hall(.24, 3.4, .95, .8), low(180, 1)),
+     dict(SOLOIST, voiceGender=MALE, voiceCharacter=BRIGHT, voiceChantLength=.8), hall(.22, 3.6, .9), low(110, 1)),
+    ("Soprano Stella", "Trance", "Classic", "Woman", "One soprano, clear as glass: 'Stella'. Hold the key, and she holds the note.", "Stella",
+     dict(SOLOIST, voiceGender=FEMALE, voiceCharacter=BRIGHT, voiceChantLength=AS_LONG_AS_THE_KEY), hall(.24, 3.4, .95, .8), low(180, 1)),
     ("Resu Anthem", "Trance", "Classic", "Large", "Twenty singers a note call 'Resu'. Made for the big chord.", "Resu",
      dict(CROWD, voiceEffort=.62), hall(.22, 3.0, .9, .6), low(110, 2)),
     ("Domi Monks", "Trance", "Classic", "Monks", "Monks in the dark break: 'Domi'. Play below middle C.", "Domi",
@@ -2143,11 +2143,11 @@ CHANTS = [
     ("Gloria Mainstage", "Trance", "Morphing", "Verse", "A whole choir sings a Gloria, one word with every chord.", "Glori Caeli Pace Lauda Bene Magni Regna Amen",
      dict(CROWD, voiceCharacter=BRIGHT, voiceEffort=.62), hall(.22, 3.4, .9), low(110, 2)),
     ("Lux et Nox", "Trance", "Morphing", "Verse", "Eight words of one syllable. Every chord strikes the next one.", "Rex Lux Crux Nox Vox Cor Sol Pax",
-     dict(voiceSection=12, voiceStage=.85, voiceEffort=.66, voiceMouth=.6, voiceChantLength=.32), hall(.2, 2.6, .85), low(110, 2)),
+     dict(voiceSection=12, voiceStage=.85, voiceEffort=.66, voiceMouth=.6, voiceChantLength=.65), hall(.2, 2.6, .85), low(110, 2)),
     ("Aurrin Sunrise", "Trance", "Unique", "Elvish", "'Aurrin' is the sun in Elvish. Women and men, wide open.", "Aurrin",
-     dict(voiceSection=12, voiceStage=.95, voiceGender=MIXED, voiceEffort=.6, voiceMouth=.62, voiceChantLength=.6), hall(.26, 3.6, .95, .6), low(130, 2)),
+     dict(voiceSection=12, voiceStage=.95, voiceGender=MIXED, voiceEffort=.6, voiceMouth=.62, voiceChantLength=.8), hall(.26, 3.6, .95, .6), low(130, 2)),
     ("Elven Dawn", "Trance", "Morphing", "Elvish verse", "Eight Elvish words about the morning, one with every chord.", "Sielva Aurrin Väirel Sõina Meiru Yllen Tuivor Öirin",
-     dict(voiceSection=12, voiceStage=.9, voiceCharacter=WARM, voiceChantLength=.55), hall(.25, 3.6, .95), low(120, 2)),
+     dict(voiceSection=12, voiceStage=.9, voiceCharacter=WARM, voiceChantLength=.8), hall(.25, 3.6, .95), low(120, 2)),
     ("Stella Machine", "Trance", "Unique", "Robot", "A machine says 'Stella', wide and exactly in time.", "Stella",
      dict(SPEAKS, voiceEffort=.55, voiceChantLength=.6, choirTone=8000), hall(.2, 3.2, .9), low(120, 2)),
     ("Machine Mass", "Trance", "Morphing", "Robot verse", "A robot speaks a Sanctus, one word with every chord.", "Sanctu Domi Caeli Glori Hosa Bene Alle Amen",
@@ -2158,22 +2158,22 @@ CHANTS = [
      dict(SPEAKS, voiceSection=6, voiceEffort=.68, choirTone=8500), hall(.2, 3.0, .9), low(80, 1)),
 
     # ---- House ----
-    ("Baritone Mise", "House", "Classic", "Man", "One warm baritone, close to the microphone: 'Mise'.", "Mise",
-     dict(SOLOIST, voiceStage=.2, voiceGender=MALE, voiceCharacter=WARM, voiceChantLength=.6), hall(.17, 2.2, .6, .75), low(90, 1)),
+    ("Baritone Mise", "House", "Classic", "Man", "One warm baritone, close to the microphone: 'Mise'. Hold the key, and he holds the note.", "Mise",
+     dict(SOLOIST, voiceStage=.2, voiceGender=MALE, voiceCharacter=WARM, voiceChantLength=AS_LONG_AS_THE_KEY), hall(.17, 2.2, .6, .75), low(90, 1)),
     ("Mezzo Lauda", "House", "Classic", "Woman", "One mezzo with a round, full voice: 'Lauda'.", "Lauda",
-     dict(SOLOIST, voiceStage=.2, voiceGender=FEMALE, voiceCharacter=WARM, voiceChantLength=.6), hall(.17, 2.2, .6, .75), low(150, 1)),
+     dict(SOLOIST, voiceStage=.2, voiceGender=FEMALE, voiceCharacter=WARM, voiceChantLength=.8), hall(.17, 2.2, .6, .75), low(150, 1)),
     ("Incar Sisters", "House", "Classic", "Women", "Four women at one microphone: 'Incar'.", "Incar",
      dict(FEW, voiceStage=.4, voiceGender=FEMALE, voiceEffort=.58, voiceHuman=.65), hall(.14, 1.7, .55, .7), low(150, 2)),
     ("Magni Kids", "House", "Classic", "Children", "A handful of children: 'Magni'.", "Magni",
      dict(CHILDREN, voiceSection=2, voiceStage=.6), hall(.14, 1.6, .5, .7), low(200, 1)),
     ("Kyrie Club", "House", "Morphing", "Verse", "Four voices, close and dry. Every chord is the next word of a Kyrie.", "Kyri Domi Mise Salve Libe Cor Pace Amen",
-     dict(FEW, voiceStage=.45, voiceEffort=.58, voiceChantLength=.4), hall(.13, 1.6, .5), low(110, 2)),
+     dict(FEW, voiceStage=.45, voiceEffort=.58, voiceChantLength=.7), hall(.13, 1.6, .5), low(110, 2)),
     ("Soul Creed", "House", "Morphing", "Verse", "A warm group sings a Creed, one word with every chord.", "Credo Omni Caeli Domi Lumi Incar Resu Amen",
      dict(voiceSection=8, voiceStage=.7, voiceGender=MIXED, voiceCharacter=WARM, voiceEffort=.62), hall(.14, 1.8, .6), low(110, 2)),
     ("Raskor Strike", "House", "Unique", "Elvish", "'Raskor' is iron in Elvish: a hard R, a hard K, and gone.", "Raskor",
-     dict(voiceSection=8, voiceStage=.65, voiceEffort=.6, voiceHuman=.42, voiceChantLength=.38), hall(.13, 1.6, .55), low(110, 2)),
+     dict(voiceSection=8, voiceStage=.65, voiceEffort=.6, voiceHuman=.42, voiceChantLength=.68), hall(.13, 1.6, .55), low(110, 2)),
     ("Elven Forge", "House", "Morphing", "Elvish verse", "Words from a forge: rolled R, long K, no two alike.", "Raskor Kettor Louhkan Rekkor Iskor Nahkor Verrak Skarro",
-     dict(voiceSection=8, voiceStage=.65, voiceEffort=.6, voiceHuman=.42, voiceChantLength=.4), hall(.14, 1.7, .55), low(110, 2)),
+     dict(voiceSection=8, voiceStage=.65, voiceEffort=.6, voiceHuman=.42, voiceChantLength=.7), hall(.14, 1.7, .55), low(110, 2)),
     ("Vox Robot", "House", "Unique", "Robot", "A machine says 'Vox'. Always exact, always the same.", "Vox",
      dict(SPEAKS, voiceEffort=.6, choirTone=8000), hall(.1, 1.3, .5), low(110, 2)),
     ("Triumph Machine", "House", "Morphing", "Robot verse", "A robot at a victory: eight Latin words, one with every key.", "Victo Regna Magni Omni Glori Fortu Exul Rex",
@@ -2189,31 +2189,31 @@ CHANTS = [
     ("Chapel Ave", "Ambient", "Classic", "Woman", "One pure voice under a high ceiling: 'Ave'. Hold the key, and the last vowel stays.", "Ave",
      dict(SOLOIST, voiceStage=.5, voiceGender=FEMALE, voiceCharacter=PURE, voiceEffort=.48, voiceChantLength=AS_LONG_AS_THE_KEY), hall(.36, 6.0, 1.0, .8), low(160)),
     ("Lumi Far Away", "Ambient", "Classic", "Large", "A soft 'Lumi', and a church that keeps it for a long time.", "Lumi",
-     dict(CROWD, voiceEffort=.42, voiceChantLength=.65), hall(.42, 7.5, 1.0, .75), low(100)),
+     dict(CROWD, voiceEffort=.42, voiceChantLength=.8), hall(.42, 7.5, 1.0, .75), low(100)),
     ("Amen Quartet", "Ambient", "Classic", "Small", "Four singers in an empty hall: 'Amen'.", "Amen",
-     dict(FEW, voiceStage=.75, voiceEffort=.44, voiceChantLength=.65), hall(.34, 4.6, 1.0, .75), low(90)),
+     dict(FEW, voiceStage=.75, voiceEffort=.44, voiceChantLength=.8), hall(.34, 4.6, 1.0, .75), low(90)),
     ("Agnus at Dusk", "Ambient", "Morphing", "Verse", "An Agnus Dei, half aloud. Every chord sings the next word.", "Agnu Mise Dona Pace Lux Aeter Salve Amen",
-     dict(voiceSection=8, voiceStage=.95, voiceCharacter=WARM, voiceEffort=.5, voiceChantLength=.65), hall(.36, 5.0, 1.0, .7), low(90)),
+     dict(voiceSection=8, voiceStage=.95, voiceCharacter=WARM, voiceEffort=.5, voiceChantLength=.85), hall(.36, 5.0, 1.0, .7), low(90)),
     ("Requiem for Women", "Ambient", "Morphing", "Verse", "Women without vibrato sing a Requiem, word by word.", "Requi Aeter Dona Domi Lux Lumi Libe Amen",
-     dict(voiceGender=FEMALE, voiceCharacter=PURE, voiceSection=8, voiceStage=.95, voiceEffort=.48, voiceHuman=.7, voiceChantLength=.65), hall(.36, 5.0, 1.0, .8), low(160)),
+     dict(voiceGender=FEMALE, voiceCharacter=PURE, voiceSection=8, voiceStage=.95, voiceEffort=.48, voiceHuman=.7), hall(.36, 5.0, 1.0, .8), low(160)),
     ("Compline", "Ambient", "Morphing", "Verse", "Monks at the end of the day, low and calm, a word with every key.", "Kyri Domi Salve Tene Noctu Pace Requi Amen",
-     dict(MONKS, voiceCharacter=PURE, voiceEffort=.54, voiceMouth=.56, voiceChantLength=.65), hall(.32, 4.4, 1.0, .5), low(65)),
+     dict(MONKS, voiceCharacter=PURE, voiceEffort=.54, voiceMouth=.56, voiceChantLength=.9), hall(.32, 4.4, 1.0, .5), low(65)),
     ("Sielva Spring", "Ambient", "Unique", "Elvish", "'Sielva' is Elvish for clear. A few women, soft and near.", "Sielva",
-     dict(FEW, voiceGender=FEMALE, voiceEffort=.44, voiceHuman=.6, voiceChantLength=.65), hall(.32, 4.2, .95, .8), low(150)),
+     dict(FEW, voiceGender=FEMALE, voiceEffort=.44, voiceHuman=.6, voiceChantLength=.8), hall(.32, 4.2, .95, .8), low(150)),
     ("Sõina Drift", "Ambient", "Experimental", "Elvish", "'Sõina', a song. Grains of the choir drift off an octave above it.", "Sõina",
      dict(voiceSection=12, voiceStage=1.0, voiceCharacter=WARM, voiceEffort=.46, voiceChantLength=.7), grains(.16, 12, .5, 5, 1.2, 1.0), hall(.38, 6.0, 1.0, .75), low(100)),
     ("Elven Snow", "Ambient", "Morphing", "Elvish verse", "From the first snow to the spring in eight Elvish words, far away.", "Nievra Näiro Sielva Kõrrun Öirin Sõina Aurrin Kaivre",
-     dict(voiceSection=12, voiceStage=1.0, voiceCharacter=PURE, voiceEffort=.48, voiceHuman=.45, voiceChantLength=.6), hall(.38, 6.0, 1.0, .75), low(110)),
+     dict(voiceSection=12, voiceStage=1.0, voiceCharacter=PURE, voiceEffort=.48, voiceHuman=.45, voiceChantLength=.8), hall(.38, 6.0, 1.0, .75), low(110)),
     ("Elven Wanderer", "Ambient", "Unique", "Elvish verse", "One woman sings to herself on the road. Play a line: every key is the next word.", "Vierno Kaivre Väirel Meiru Aurrin Sõina Tuivor Öirin",
-     dict(SOLOIST, voiceStage=.5, voiceGender=FEMALE, voiceEffort=.48, voiceChantLength=.65), hall(.32, 4.4, 1.0, .8), low(150)),
+     dict(SOLOIST, voiceStage=.5, voiceGender=FEMALE, voiceEffort=.48, voiceChantLength=.8), hall(.32, 4.4, 1.0, .8), low(150)),
     ("Machine at Rest", "Ambient", "Experimental", "Robot verse", "A machine says good night, softly and from far away.", "Dona Pace Lumi Requi Noctu Stella Salve Amen",
      dict(SPEAKS, voiceStage=.8, voiceEffort=.3, voiceChantLength=.65, choirTone=3200), hall(.4, 9.0, 1.0, .5), low(110)),
 
     # ---- Cinematic ----
-    ("Basso Mors", "Cinematic", "Classic", "Man", "A basso profondo, dark and unhurried: 'Mors'. Play low.", "Mors",
-     dict(SOLOIST, voiceGender=MALE, voiceCharacter=DEEP, voiceEffort=.62, voiceChantLength=.75), hall(.24, 4.0, 1.0, .35), low(40)),
+    ("Basso Mors", "Cinematic", "Classic", "Man", "A basso profondo, dark and unhurried: 'Mors'. Play low, and take your time.", "Mors",
+     dict(SOLOIST, voiceGender=MALE, voiceCharacter=DEEP, voiceEffort=.62, voiceChantLength=AS_LONG_AS_THE_KEY), hall(.24, 4.0, 1.0, .35), low(40)),
     ("Contralto Lacri", "Cinematic", "Classic", "Woman", "One contralto with tears in her voice: 'Lacri'.", "Lacri",
-     dict(SOLOIST, voiceGender=FEMALE, voiceCharacter=DEEP, voiceChantLength=.6), hall(.26, 4.2, 1.0, .65), low(120)),
+     dict(SOLOIST, voiceGender=FEMALE, voiceCharacter=DEEP, voiceChantLength=.8), hall(.26, 4.2, 1.0, .65), low(120)),
     ("Hero Victo", "Cinematic", "Classic", "Man", "An opera singer at full voice: 'Victo'. Hold the key for his vibrato.", "Victo",
      dict(SOLOIST, voiceGender=MALE, voiceCharacter=HEROIC, voiceEffort=.62, voiceChantLength=AS_LONG_AS_THE_KEY), hall(.22, 3.6, 1.0), low(70)),
     ("Prima Donna Glori", "Cinematic", "Classic", "Woman", "An opera singer at full voice: 'Glori'. Hold the key for her vibrato.", "Glori",
@@ -2221,25 +2221,25 @@ CHANTS = [
     ("Day of Wrath", "Cinematic", "Morphing", "Verse", "The largest choir at full voice: Dies irae, one word with every chord.", "Dies Irae Lacri Mors Tene Crux Libe Requi",
      dict(CROWD, voiceCharacter=HEROIC, voiceEffort=.66, voiceMouth=.6, voiceHuman=.42), hall(.26, 3.8, 1.0), low(45)),
     ("Basilica Sanctus", "Cinematic", "Morphing", "Verse", "Basses, tenors, altos and sopranos sing a Sanctus, word by word.", "Sanctu Domi Caeli Glori Hosa Bene Alle Amen",
-     dict(CROWD, voiceEffort=.56, voiceChantLength=.55), hall(.3, 4.6, 1.0, .6), low(45)),
+     dict(CROWD, voiceEffort=.56, voiceChantLength=.8), hall(.3, 4.6, 1.0, .6), low(45)),
     ("Lone Penitent", "Cinematic", "Unique", "Verse", "One man in an empty church. Play a line: every key is the next word.", "Mise Domi Libe Aeter Morti Tene Requi Amen",
-     dict(SOLOIST, voiceStage=.5, voiceGender=MALE, voiceEffort=.5, voiceChantLength=.6), hall(.3, 5.0, 1.0, .5), low(70)),
+     dict(SOLOIST, voiceStage=.5, voiceGender=MALE, voiceEffort=.5, voiceChantLength=.8), hall(.3, 5.0, 1.0, .5), low(70)),
     ("Vihkar Horde", "Cinematic", "Experimental", "Elvish", "'Vihkar' is an oath. Men swear it at the top of their voices in a hall of stone.", "Vihkar",
-     dict(CROWD, voiceGender=MALE, voiceCharacter=BRIGHT, voiceEffort=.66, voiceMouth=.6, voiceHuman=.35, voiceChantLength=.52), hall(.28, 4.0, 1.0, .5), low(45)),
+     dict(CROWD, voiceGender=MALE, voiceCharacter=BRIGHT, voiceEffort=.66, voiceMouth=.6, voiceHuman=.35, voiceChantLength=.8), hall(.28, 4.0, 1.0, .5), low(45)),
     ("Louhkan Under the Hill", "Cinematic", "Experimental", "Elvish", "'Louhkan' is rock. Deep men below ground, with stone all around them.", "Louhkan",
-     dict(MONKS, voiceSection=16, voiceStage=1.0, voiceCharacter=DEEP, voiceChantLength=.6), phased(.08, .5, .2, .3), hall(.32, 4.6, 1.0, .5), low(40)),
+     dict(MONKS, voiceSection=16, voiceStage=1.0, voiceCharacter=DEEP, voiceChantLength=.85), phased(.08, .5, .2, .3), hall(.32, 4.6, 1.0, .5), low(40)),
     ("Gathering Storm", "Cinematic", "Morphing", "Elvish verse", "Eight hard Elvish words from the largest choir, one with every chord.", "Torrak Vihkar Hurrok Murrok Tahkur Skarro Rekkor Korr",
      dict(CROWD, voiceCharacter=HEROIC, voiceEffort=.64, voiceMouth=.6, voiceHuman=.42), hall(.26, 3.8, 1.0), low(45)),
     ("Night Hunt", "Cinematic", "Morphing", "Elvish verse", "Men on the run. Short Elvish words for quick chords.", "Jahkur Tahkur Vihkar Hõrkan Verrak Uhkor Raskor Kauhtor",
-     dict(voiceSection=12, voiceStage=.95, voiceGender=MALE, voiceCharacter=BRIGHT, voiceEffort=.6, voiceHuman=.4, voiceChantLength=.38), hall(.24, 3.0, .95), low(50)),
+     dict(voiceSection=12, voiceStage=.95, voiceGender=MALE, voiceCharacter=BRIGHT, voiceEffort=.6, voiceHuman=.4, voiceChantLength=.68), hall(.24, 3.0, .95), low(50)),
     ("Hall of the Crown", "Cinematic", "Unique", "Elvish verse", "A dark, heavy choir. Elvish words for a coronation.", "Tsarrik Tyrrek Drohkan Kauhtor Vihkar Nahkor Skarro Korr",
-     dict(CROWD, voiceCharacter=DEEP, voiceEffort=.6, voiceChantLength=.55), hall(.3, 4.6, 1.0, .5), low(45)),
+     dict(CROWD, voiceCharacter=DEEP, voiceEffort=.6, voiceChantLength=.8), hall(.3, 4.6, 1.0, .5), low(45)),
 
     # ---- Pop ----
-    ("Omni Solo", "Pop", "Classic", "Man", "One man, whichever key: a bass far down, a tenor high up. 'Omni'.", "Omni",
-     dict(SOLOIST, voiceStage=.2, voiceGender=MALE, voiceChantLength=.6), hall(.18, 2.4, .6, .75), low(90, 1)),
+    ("Omni Solo", "Pop", "Classic", "Man", "One man for every key, from bass to tenor: 'Omni'. He holds the note as long as you do.", "Omni",
+     dict(SOLOIST, voiceStage=.2, voiceGender=MALE, voiceChantLength=AS_LONG_AS_THE_KEY), hall(.18, 2.4, .6, .75), low(90, 1)),
     ("Dona Solo", "Pop", "Classic", "Woman", "One woman, natural and near: 'Dona'.", "Dona",
-     dict(SOLOIST, voiceStage=.2, voiceGender=FEMALE, voiceChantLength=.6), hall(.17, 2.2, .6, .8), low(150, 1)),
+     dict(SOLOIST, voiceStage=.2, voiceGender=FEMALE), hall(.17, 2.2, .6, .8), low(150, 1)),
     ("Regna Crowd", "Pop", "Classic", "Large", "A stadium that knows the word: 'Regna'.", "Regna",
      dict(CROWD, voiceStage=.9, voiceGender=MIXED, voiceEffort=.66, voiceMouth=.6, voiceHuman=.55), hall(.18, 2.4, .85), low(110, 2)),
     ("Hosa Foursome", "Pop", "Classic", "Small", "Two women and two men on every note: 'Hosa'.", "Hosa",
@@ -2247,13 +2247,13 @@ CHANTS = [
     ("Sunday Gloria", "Pop", "Morphing", "Verse", "A warm choir in a bright room. Every chord is the next word.", "Glori Alle Lauda Hosa Exul Regna Bene Amen",
      dict(voiceSection=12, voiceStage=.75, voiceGender=MIXED, voiceCharacter=WARM, voiceEffort=.64, voiceMouth=.6), hall(.17, 2.2, .7), low(110, 2)),
     ("Latin Duet", "Pop", "Morphing", "Verse", "Two women sing your melody, a word on every key.", "Dona Lumi Stella Ave Caeli Salve Pace Amen",
-     dict(SOLOIST, voiceSingers=2, voiceStage=.35, voiceGender=FEMALE, voiceEffort=.48), hall(.17, 2.2, .65, .8), low(160, 1)),
+     dict(SOLOIST, voiceSingers=2, voiceStage=.35, voiceGender=FEMALE, voiceEffort=.48, voiceChantLength=.8), hall(.17, 2.2, .65, .8), low(160, 1)),
     ("Tsarrik Playground", "Pop", "Unique", "Elvish", "Children call 'Tsarrik', the crown. A game with one winner.", "Tsarrik",
      dict(CHILDREN, voiceSection=4, voiceStage=.75, voiceEffort=.62), hall(.16, 2.0, .65, .7), low(190, 1)),
     ("Tuivor Chamber", "Pop", "Unique", "Elvish", "'Tuivor' is Elvish for hope. A small group, warm and close.", "Tuivor",
      dict(FEW, voiceSection=4, voiceStage=.55, voiceCharacter=WARM, voiceEffort=.52), hall(.17, 2.4, .65), low(120, 2)),
     ("Elven Lullaby", "Pop", "Morphing", "Elvish verse", "Two women sing a child to sleep in Elvish, a word on every key.", "Sõina Näiro Yllen Öirin Meiru Tuivor Sielva Aurrin",
-     dict(SOLOIST, voiceSingers=2, voiceStage=.35, voiceGender=FEMALE, voiceCharacter=PURE, voiceEffort=.42, voiceChantLength=.6), hall(.2, 2.8, .75, .8), low(150, 1)),
+     dict(SOLOIST, voiceSingers=2, voiceStage=.35, voiceGender=FEMALE, voiceCharacter=PURE, voiceEffort=.42, voiceChantLength=AS_LONG_AS_THE_KEY), hall(.2, 2.8, .75, .8), low(150, 1)),
     ("Toy Robot", "Pop", "Experimental", "Robot", "'Ave' from the small speaker of a toy.", "Ave",
      dict(SPEAKS, voiceSingers=1, voiceStage=0.0, voiceSize=.6, voiceEffort=.5, choirTone=6000), rough("Lo-fi", .25, .4), hall(.1, 1.2, .5), low(420, 0, 5600)),
     ("Kyrie Machine", "Pop", "Morphing", "Robot verse", "A soft, wide robot speaks a Kyrie, one word with every chord.", "Kyri Domi Mise Salve Libe Cor Pace Amen",
