@@ -224,6 +224,7 @@ struct ChantCall
     float next = 0.0f;         // seconds from the key to where the next word may be expected, or 0: nobody knows
     float spent = 0.0f;        // 0..1: how much of their breath is sung away already
     float force = 0.8f;        // 0..1: how hard the key was struck
+    int   singer = 0;          // who sings it (ChantSingers.h)
     int   place = 0;           // which note of its chord it is: the same people sing the next one in this place
     int   turn = 0;            // where in the verse the chant stands (for the window)
     int   sung = 1;            // how many words have been sung without a rest, this one included
@@ -348,8 +349,8 @@ public:
     /** Which syllable is being spoken: 0 or 1 (or the one that is sung alone), -1 when it is over. */
     int   syllableAt (float at) const noexcept        { return at >= wordOver() - kFades ? -1 : alone >= 0 ? alone : at >= secondFrom ? 1 : 0; }
 
-    /** Puts a time to everything. random (): -1..1, another one at every call. */
-    template <typename Draw> void make (const ChantCall& call, Draw&& random) noexcept
+    /** Puts a time to everything. takesTime: how much of it they give a word, against the usual. random (): -1..1, another one at every call. */
+    template <typename Draw> void make (const ChantCall& call, float takesTime, Draw&& random) noexcept
     {
         const auto& w = kChantWords[(size_t) std::clamp (call.chant - 1, 0, kNumChants - 1)];
         alone = call.syllable >= 0 ? call.syllable % w.syllables : -1;
@@ -365,8 +366,8 @@ public:
         if (found < 2) at[1] = at[0];
         for (int v = 0; v < 2; ++v) vowels[v] = (int) w.sound[at[v]];
 
-        const float quick = 1.0f + 0.07f * random(), pace = 1.0f + 0.035f * random();
-        float length = vowelSeconds (call.length) * (1.0f + 0.06f * random());
+        const float quick = 1.0f + 0.07f * random(), pace = takesTime * (1.0f + 0.035f * random());
+        float length = takesTime * vowelSeconds (call.length) * (1.0f + 0.06f * random());
         const auto  sound = [&] (int i) { return i < to ? w.sound[i] : Sound::count; };
 
         // ---- Before the first vowel: as quickly as it can be spoken ---------------------

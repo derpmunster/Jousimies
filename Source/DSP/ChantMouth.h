@@ -156,10 +156,10 @@ struct ChantMouth
         return ChantShapes::kLong[k] + (x - (float) k) * (ChantShapes::kLong[k + 1] - ChantShapes::kLong[k]);
     }
 
-    /** Whose mouth it is. kind: as above. off: how far each of the first five resonances is from the rule (0.05: five in a hundred
+    /** Whose mouth it is. kind: as above. ring: how much of a trained throat it is (ChantSingers.h). off: how far each of the first five resonances is from the rule (0.05: five in a hundred
         higher). second: one of the shorter ones of this row. opens: how far the mouth opens for a note that lies above the
         first resonance of its vowel, for either vowel: 0 .. 1 as for an A. */
-    struct Person { float kind = 0.0f, size = 1.0f, off[2][5] = {}, opens[2] = { 0, 0 }; int vowel[2] = { 0, 0 }; bool second = false; };
+    struct Person { float kind = 0.0f, size = 1.0f, ring = 0.0f, off[2][5] = {}, opens[2] = { 0, 0 }; int vowel[2] = { 0, 0 }; bool second = false; };
 
     void shapeFor (int who, const Person& p) noexcept
     {
@@ -172,9 +172,10 @@ struct ChantMouth
         {
             const int   many = ChantShapes::kPipes[rate][kind];
             const float y = clampf (x * (float) many - 0.5f, 0.0f, (float) many - 1.001f);
-            const float* a = ChantShapes::kArea[rate][kind][v];
+            const float *a = ChantShapes::kArea[rate][kind][v], *b = ChantShapes::kSoloArea[rate][kind][v];
             const int   j = (int) y;
-            return a[j] + (y - (float) j) * (a[j + 1] - a[j]);
+            const float sings = a[j] + (y - (float) j) * (a[j + 1] - a[j]);
+            return p.ring > 0.0f ? sings + (b[j] + (y - (float) j) * (b[j + 1] - b[j]) - sings) * p.ring : sings;
         };
         for (int i = 0; i < pieces; ++i)
         {

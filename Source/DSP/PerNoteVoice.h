@@ -548,6 +548,7 @@ private:
                 call.length = vp.chantLength;
                 call.beat = vp.chantBeat;
                 call.force = velocity;
+                call.singer = vp.character;
                 if (byRobot) robot.start (choirFresh || ! wasRobot, call);
                 else         choir.start (choirFresh || wasRobot, call);
             }

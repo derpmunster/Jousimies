@@ -35,6 +35,23 @@ def measured():
         table[k, "OO"] = [1.10 * o[0], 1230.0 * (o[1] / 790.0) ** 0.6] + [0.5 * (a + b) for a, b in zip(e[2:], o[2:])]
     return table
 
+# The same for somebody who has learnt to be heard over an orchestra: the larynx is low, the vowels are open, and the third, the
+# fourth and the fifth resonance stand close together. That is the ring of a trained voice: lowest in a bass, highest in a soprano,
+# who has less of it. The middle of nineteen recorded professionals (basses, tenors, altos, sopranos).
+SOLO = {
+    "A":  ((590,  980), (650, 1060), (690, 1130), (750, 1220)),
+    "E":  ((440, 1560), (480, 1680), (520, 1830), (550, 1960)),
+    "I":  ((300, 1720), (320, 1880), (330, 2250), (345, 2450)),
+    "O":  ((445,  775), (485,  840), (500,  870), (525,  930)),
+    "U":  ((350,  745), (375,  790), (360,  780), (375,  830)),
+    "AE": ((560, 1420), (620, 1530), (690, 1640), (740, 1770)),
+    "OE": ((420, 1330), (455, 1420), (470, 1500), (495, 1620)),
+    "Y":  ((290, 1520), (310, 1640), (320, 1760), (335, 1900)),
+    "OO": ((450, 1180), (490, 1240), (500, 1270), (530, 1340)),
+}
+RING = ((2130, 2420, 2760), (2560, 2860, 3230), (2850, 3400, 4050), (3100, 3700, 4400))
+def trained(): return {(k, v): [*SOLO[v][k], *RING[k]] for k in range(4) for v in VOWELS}
+
 # A first idea of every shape: where along the throat (0 folds .. 1 lips), and how wide (square centimetres)
 FIRST = {
     "A":  [(0, .5), (.12, .5), (.18, 1.6), (.30, 1.0), (.45,  .9), (.55, 2.2), (.70, 5.0), (.85, 5.5), (1, 4.0)],
@@ -90,8 +107,8 @@ def shape(job):
     return np.exp(x)
 
 if __name__ == "__main__":
-    table = measured()
-    jobs = [(k, v, rate, np.array(table[k, v])) for rate in RATES for k in range(4) for v in VOWELS]
+    tables = measured(), trained()
+    jobs = [(k, v, rate, np.array(table[k, v], float)) for table in tables for rate in RATES for k in range(4) for v in VOWELS]
     with ProcessPoolExecutor() as pool: shapes = list(pool.map(shape, jobs))
     worst = 0.0
     for (k, v, rate, wanted), a in zip(jobs, shapes):
@@ -117,16 +134,20 @@ namespace jousimies::dsp::ChantShapes
         + "constexpr float kRate[kRates] = { " + ", ".join("%.1ff" % r for r in RATES) + " };\n"
         + "constexpr float kLong[kKinds] = { " + ", ".join("%.2ff" % l for l in LONG) + " };        // from the folds to the lips (cm)\n"
         + "constexpr int   kPipes[kRates][kKinds] = { " + ", ".join("{ " + ", ".join(str(int(round(l * r / SOUND))) for l in LONG) + " }" for r in RATES) + " };\n\n"
-        + "// (" + ", ".join(VOWELS) + ": OO is the O with a tilde of Estonian)\n"
-        + "inline constexpr float kArea[kRates][kKinds][kVowels][kMost] = {"]
+        + "// (" + ", ".join(VOWELS) + ": OO is the O with a tilde of Estonian)"]
     i = 0
-    for rate in RATES:
-        out.append("  {")
-        for k in range(4):
-            out.append(f"    {{   // {KINDS[k]}, {rate / 1000:g} kHz")
-            for v in VOWELS: out.append("        { " + ", ".join("%.2ff" % x for x in shapes[i]) + " },"); i += 1
-            out.append("    },")
-        out.append("  },")
+    for name, what in (("kArea", "whoever sings in a choir"), ("kSoloArea", "a trained voice that stands alone")):
+        out += [f"/** The throat of {what}. */", f"inline constexpr float {name}[kRates][kKinds][kVowels][kMost] = {{"]
+        for rate in RATES:
+            out.append("  {")
+            for k in range(4):
+                out.append(f"    {{   // {KINDS[k]}, {rate / 1000:g} kHz")
+                for v in VOWELS: out.append("        { " + ", ".join("%.2ff" % x for x in shapes[i]) + " },"); i += 1
+                out.append("    },")
+            out.append("  },")
+        out += ["};", ""]
+    out += ["/** Where the resonances of the trained ones are. */", "inline constexpr float kSoloHz[kKinds][kVowels][5] = {"]
+    for k in range(4): out.append("    { " + ", ".join("{ " + ", ".join("%.1ff" % x for x in tables[1][k, v]) + " }" for v in VOWELS) + " },")
     out += ["};", "", "} // namespace jousimies::dsp::ChantShapes", ""]
     (ROOT / "Source/DSP/ChantShapes.h").write_text("\n".join(out))
     print(f"{len(shapes)} shapes, the first three resonances within {100 * worst:.2f} % of what was measured")

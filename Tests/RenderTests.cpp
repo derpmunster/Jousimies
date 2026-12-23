@@ -4429,7 +4429,7 @@ int main (int argc, char** argv)
                         {
                             const int before = consonantsBefore (i + 1, std::max (0, syllable));
                             ChantPlan plan;
-                            plan.make ({ i + 1, syllable, length, beat, 0.0f }, [&] { return chance.nextBipolar(); });
+                            plan.make ({ i + 1, syllable, length, beat, 0.0f }, 1.0f, [&] { return chance.nextBipolar(); });
                             const bool held = plan.holds();
                             plan.letGo (0.4f);
                             for (int g = 1; g < plan.size(); ++g) ordered = ordered && plan.moment (g) >= plan.moment (g - 1) - 1.0e-4f;

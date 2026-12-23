@@ -44,6 +44,7 @@
 #pragma once
 
 #include "ChantMouth.h"
+#include "ChantSingers.h"
 #include "Chants.h"
 #include "ChantTrims.h"
 #include "Four.h"
@@ -436,13 +437,14 @@ private:
         right += (gainR - right) * pace;
 
         const float stage = clampf (p.stage, 0.0f, 1.0f), here = std::cos (stage * kPi * 0.5f), there = std::sin (stage * kPi * 0.5f);
-        const float vary = clampf (p.vibVariation, 0.0f, 1.0f) * 2.0f, together = std::min (1.0f, vary);
+        const float vary = chanting ? 1.0f : clampf (p.vibVariation, 0.0f, 1.0f) * 2.0f, together = std::min (1.0f, vary);
         // (up to the middle of the knob a voice with some air in it, from there on more and more of a whisper)
         const float whisper = std::max (0.0f, 2.0f * breath - 1.0f);
         const float breathBase = breath * (0.3f + 0.5f * (1.0f - effort)) * (1.0f + kWhisper * whisper * whisper);
-        m.leak = manner.leaks * breathBase;
+        m.leak = manner.leaks * breathBase * m.voice.air;
         m.draws = std::min (breathBase, breath) * std::sqrt (std::max (1.0f, crowd / (float) front));      // (whoever stands behind is not heard breathing: those in front do it for all)
         m.alone = count == 1;
+        if (chanting) m.voice = chantVoice (p.character, count);
         const auto  who = (VoiceGender) std::clamp (p.gender, 0, (int) VoiceGender::count - 1);
         const float late = chanting ? 0.0f : (strength > 0.0f ? kLateTalking : kLate) * loose;      // (in a chant everybody has a clock of their own)
 
@@ -474,7 +476,7 @@ private:
             const bool joins = first || q.idle;                  // (somebody who was not there a moment ago)
             q.idle = false;
             if (joins && ! first) for (int i = 0; i < kFour; ++i) q.present[i] = q.puffed[i] = 0.0f;      // (Section turned up under a held note: they come in from nothing)
-            if (joins || ((block + r) & 15) == 0) cast (q, r, who, joins && ! joined, m);
+            if (joins || (! chanting && ((block + r) & 15) == 0)) cast (q, r, who, joins && ! joined, m);      // (whoever begins a word sings it to its end)
             if (joins && chanting) giveMouths (q, mouths[(size_t) r], m, first && anew);
             else if (chanting && ! q.gapes && ! q.sounds && plan.breathFrom() < plan.size() && *std::min_element (q.gesture, q.gesture + kFour) + 1 >= plan.breathFrom())
             {
@@ -492,14 +494,18 @@ private:
 
             // ---- Vibrato: everybody's own (the figures are those of VoicesNote) ------------------
             const Four since = seconds - late * of (q.entry), here1 = whereUnder (0.0f, since, 1.0f);
-            Four v = of (q.vib) + dt * p.vibratoRateHz * (1.0f + vary * (-0.067f + 0.356f * of (q.rate))) * (1.0f + 0.12f * together * slow);
+            const Four turned = m.voice.swing[0] > 0.0f ? dt * m.voice.speed * (0.95f + 0.1f * of (q.rate)) : dt * p.vibratoRateHz * (1.0f + vary * (-0.067f + 0.356f * of (q.rate)));
+            Four v = of (q.vib) + turned * (1.0f + 0.12f * together * slow);
             v = v - whole (v);
             v.to (q.vib);
             if (vary <= 0.0f) v = rows[0].vib[0];                // no variation: one vibrato for all
             const Four t = 2.0f * v - 1.0f, bow = 4.0f * t * (1.0f - abs (t)), sine = bow * (0.775f + 0.225f * abs (bow));
-            const Four deep = 1.0f + vary * 1.25f * of (q.depth), after = joined ? Four (1.0f) : between (0.0f, (since - p.vibratoDelay * (1.0f + vary * (-0.17f + 1.17f * of (q.delay)))) * (1.0f / 0.4f), 1.0f);
+            const Four deep = 1.0f + vary * 1.25f * of (q.depth);
+            const Four after = chanting ? kSwingsFirst + (1.0f - kSwingsFirst) * between (0.0f, (clock - std::max (plan.firstVowelAt(), plan.secondVowelAt()) - loose * of (q.apart[ChantPlan::secondVowel])) * (1.0f / kSwingsBy), 1.0f)
+                             : joined ? Four (1.0f) : between (0.0f, (since - p.vibratoDelay * (1.0f + vary * (-0.17f + 1.17f * of (q.delay)))) * (1.0f / 0.4f), 1.0f);
             const Four wave = sine * after * after * (1.0f + 0.3f * together * loud);
-            const Four moved = wave * lesser (1.5f, p.vibratoCents * (1.0f / 20.0f) * deep);
+            const Four swing = chanting ? mix (m.voice.swing[0], m.voice.swing[1], of (q.woman)) * (0.85f + 0.3f * of (q.depth)) : Four (0.0f);      // (that of the singer, over the setting)
+            const Four moved = wave * lesser (1.5f, p.vibratoCents * (1.0f / 20.0f) * deep + swing * (1.0f / 20.0f));
 
             // ---- The moments after the start, for each of them -----------------------------------
             Four gather = of (q.gather), settle = of (q.settle), puffed = of (q.puffed), opening = of (q.opening), onset = of (q.onset);
@@ -531,8 +537,8 @@ private:
 
             // ---- Pitch ----------------------------------------------------------------------------
             const Four woman = of (q.woman), restless = chanting ? kQuickChant * (manner.quick[0] + (manner.quick[1] - manner.quick[0]) * woman) : Four (kQuickCents);
-            Four cents = (count > 1 ? of (q.tune) * ((chanting ? kApartInChant : kApart) * loose) : Four (0.0f)) + loose * (kSlowCents * slow + restless * quick)
-                       + leaving + wave * p.vibratoCents * deep - (joined || chanting ? Four (0.0f) : of (q.scoop) * settle * (kScoop * loose));
+            Four cents = (count > 1 ? of (q.tune) * ((chanting ? kApartInChant : kApart) * loose) : Four (0.0f)) + loose * (m.voice.unrest * (kSlowCents * slow + restless * quick))
+                       + leaving + wave * p.vibratoCents * deep + wave * swing - (joined || chanting ? Four (0.0f) : of (q.scoop) * settle * (kScoop * loose));
             if (chanting) cents = cents + word.cents + std::min (1.0f, loose) * tuned;
             const Four inc = lesser (0.45f, f0Now / sr * exp2Of (cents * (1.0f / 1200.0f)));
 
@@ -560,14 +566,17 @@ private:
             g.inc  = inc;
             g.inv  = 1.0f / inc;
             g.open = between (0.4f, 0.8f - 0.26f * effort + 0.07f * woman + 0.04f * of (q.open) + 0.14f * gather + 0.12f * letGo + 0.2f * lowNote, 0.94f);
-            if (chanting) g.open = between (0.4f, 0.8f - 0.26f * effort + 0.07f * woman + 0.04f * of (q.open) + 0.2f * lowNote + kLoose * word.loose, 0.96f);
+            if (chanting) g.open = between (0.4f, 0.8f - 0.26f * effort + 0.07f * woman + 0.04f * of (q.open) + 0.2f * lowNote + kLoose * word.loose + mix (m.voice.open[0], m.voice.open[1], woman), 0.96f);
             g.over = 1.0f / g.open;
             g.tilt = between (0.001f, m.tilt * (1.0f + 0.25f * woman) * (1.0f + 0.18f * moved + 0.5f * loud) * (1.0f - 0.45f * gather) * (1.0f - 0.4f * letGo) * (1.0f - 0.3f * of (q.shut)), 0.99f);
             g.shelf = (m.shelf + kWomanShelf * woman) * (1.0f - 0.6f * of (q.shut)) * (1.0f + 0.35f * loud);
             if (chanting)
             {
-                const Four brighter1 = manner.bright[0] + (manner.bright[1] - manner.bright[0] - kHeadBy * std::max (0.0f, pitchSlow - kHeadFrom)) * woman;
-                g.tilt  = between (0.001f, g.tilt * word.touch * (1.0f - kDullerThere * of (further)) * exp2Of ((kTint * std::min (1.0f, loose)) * of (q.tint) + brighter1), 0.99f);
+                const Four says = between (0.0f, of (q.body.tongue.at), 1.0f), rounds = m.voice.ring * mix (mix (kRingsOn[0][plan.vowel (0)], kRingsOn[0][plan.vowel (1)], says), mix (kRingsOn[1][plan.vowel (0)], kRingsOn[1][plan.vowel (1)], says), woman);
+                const Four brighter1 = rounds + manner.bright[0] + (manner.bright[1] - manner.bright[0] - kHeadBy * std::max (0.0f, pitchSlow - kHeadFrom)) * woman;
+                const Four singer = mix (m.voice.bright[0], m.voice.bright[1], woman);
+                g.tilt  = between (0.001f, g.tilt * word.touch * (1.0f - kDullerThere * of (further)) * exp2Of ((kTint * std::min (1.0f, loose)) * of (q.tint) + brighter1 + singer), 0.99f);
+                g.shelf = g.shelf * exp2Of (singer);
                 g.shaky = kShaky * (1.0f - lowNote) * word.shaky;
                 g.pulsed = word.pulsed;
                 g.give  = ChantMouth::kFoldsGive - kApartSwallows * word.apart;
@@ -578,8 +587,9 @@ private:
             present.to (q.present);
             // (one after the other: some let go a little sooner, some later)
             const Four levelNow = falls < 0.0f ? releasedAt * exp2Of (falls * (1.0f + 0.35f * std::min (1.5f, loose) * of (q.lets))) : Four (level);
-            const Four base = levelNow * lighter * present * evenly * m.norm * exp2Of ((chanting ? kOwnChant : 0.5f) * of (q.own)) * (1.0f + 0.12f * mouthOpen);
-            const Four voiced = chanting ? base * word.voice * (1.0f + 0.07f * moved) * (1.0f + manner.swells * loud + kFlutters * quick)
+            const Four asLoud = chanting ? mix (dbToGain (m.voice.louder[0]), dbToGain (m.voice.louder[1]), woman) : Four (1.0f);
+            const Four base = levelNow * lighter * present * evenly * asLoud * m.norm * exp2Of ((chanting ? kOwnChant : 0.5f) * of (q.own)) * (1.0f + 0.12f * mouthOpen);
+            const Four voiced = chanting ? base * word.voice * (1.0f + 0.07f * moved) * (1.0f + m.voice.unrest * (manner.swells * loud + kFlutters * quick))
                                          : base * onset * of (q.voice) * of (q.mouth) * (1.0f + 0.07f * moved) * (1.0f + 0.42f * loud);
             const Four air  = (0.75f + 0.6f * woman) * (1.0f + 1.5f * gather + (strength > 0.0f ? 0.3f : 1.2f) * letGo) * (1.0f + 0.35f * moved);
             Four held = breathBase * (VoicesNote::kBreathHeld + (strength > 0.0f || joined ? Four (0.0f) : VoicesNote::kBreathStart * puffed)) * greater (0.1f, of (q.covered));
@@ -704,6 +714,15 @@ public:
         { { 0.09f, 0.0f, 0.06f, 0.03f }, { -0.06f, -0.18f, 0.12f, 0.0f }, { -0.12f, -0.06f, 0.06f, 0.0f }, { -0.06f, 0.0f, 0.0f, 0.0f }, { 0.06f, 0.12f, 0.06f, 0.12f } },
         { { -0.21f, -0.06f, 0.0f, 0.0f }, { 0.03f, -0.06f, 0.0f, 0.0f }, { -0.12f, 0.06f, 0.0f, -0.06f }, { 0.18f, 0.06f, 0.18f, 0.09f }, { -0.18f, -0.21f, 0.21f, 0.06f } },
     };
+    // Between a man and a woman there is nothing: by key men chant below this note and women above it (in a choir they meet there, so many
+    // semitones apart for every step of who leans where).
+    static constexpr float kWomenFrom = 59.5f, kWomenApart = 7.5f;
+    // The vibrato of a chant: the root of how much of it is there from the first moment, and all of it so long after the last vowel has begun
+    // (seconds). Professionals begin a note with most of it.
+    static constexpr float kSwingsFirst = 0.77f, kSwingsBy = 0.35f;
+    // Round lips keep the ring of a trained voice in. Whoever has one does not let that happen: the folds close by so many octaves sooner
+    // in these vowels (men, women; in the order of ChantShapes.h).
+    static constexpr float kRingsOn[2][ChantShapes::kVowels] = { { 0.0f, 0.0f, 0.0f, 1.5f, 1.0f, 0.0f, 0.4f, 0.5f, 0.6f }, { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.3f, 0.0f, 0.5f } };
     // High up a woman sings with less and less but the lowest overtones, and next to no breath gets by: from which note on, and by
     // how many octaves for every semitone.
     static constexpr float kHeadFrom = 74.0f, kHeadBy = 0.16f, kFirmFrom = 62.0f, kFirmBy = 0.11f;
@@ -727,8 +746,11 @@ public:
     // The pockets beside the larynx take a gap out of a voice, and the walls of the throat most of what lies above it (men, women):
     // where the gap is and how wide, the slope that leads into it, and what is left of the top. Fitted to the middle of all words
     // that sixteen recorded choristers sang, from 1.5 to 9 kHz.
-    static constexpr float kPocketHz[2] = { 3420.0f, 4000.0f }, kPocketBw[2] = { 420.0f, 400.0f }, kSlopeHz[2] = { 3000.0f, 2900.0f }, kSlopeBw[2] = { 860.0f, 800.0f }, kTopLeft[2] = { 1.9f, 2.0f };
-    static constexpr float kTopHz[2] = { 14000.0f, 10000.0f }, kTopQ = 0.6f;      // and from there on nothing of a voice gets far
+    // A trained voice that stands alone hides nothing: there is no gap above its ring (fitted to the A of nineteen professionals).
+    struct Pocket { float hz, bw, slopeHz, slopeBw, topHz; };                      // topHz: and from there on nothing of a voice gets far
+    static constexpr Pocket kPocket[2]     = { { 3420.0f,  420.0f, 3000.0f,  860.0f, 14000.0f }, { 4000.0f,  400.0f, 2900.0f,  800.0f, 10000.0f } };
+    static constexpr Pocket kSoloPocket[2] = { { 2800.0f, 3000.0f, 3880.0f, 2050.0f, 16000.0f }, { 4250.0f, 1300.0f, 3100.0f, 1700.0f, 15700.0f } };
+    static constexpr float kTopLeft[2] = { 1.9f, 2.0f }, kTopQ = 0.6f;
     static constexpr float kHisses = 1.0f;                 // what is pressed through a narrow place
     // The breath for the next word: how loud (men, women), how far apart they draw it (seconds, standard deviation); and how much less
     // the lungs press at the end of a long breath. A trained breath is low and silent: it is there, and hardly anybody notices it.
@@ -760,6 +782,7 @@ private:
     static Four of (const float* row) noexcept { return Four::from (row); }
     static float mix (float a, float b, float t) noexcept { return a + (b - a) * t; }
     static Four  mix (Four a, Four b, Four t) noexcept { return a + (b - a) * t; }
+    static Four  mix (float a, float b, Four t) noexcept { return a + (b - a) * t; }
     static Four  between (Four low, Four x, Four high) noexcept { return greater (low, lesser (x, high)); }
 
     /** 2 to the x, for x up to 2 or so and as far down as anybody can hear: the sixteenth part of it as a series, then squared four times. */
@@ -795,6 +818,7 @@ private:
         float vowel = 0.5f, nose = 0.0f, jitter = 0.0f, shimmer = 0.0f, shine = 0.0f, norm = 1.0f, leak = 0.25f;
         float gatherBy = 1.0f, openBy = 1.0f, onsetBy = 1.0f;
         bool  tongue = false, alone = false;
+        ChantVoice voice;          // a chant: what kind of singers they are
     };
     /** What moves within a block, for the folds and the lungs of four singers. */
     struct Folds { Four inc, inv, open, over, tilt, shelf, ampStep, airStep, bandStep, shine, shaky, pulsed, give, swallows, hiss[ChantMouth::numLimbs]; };
@@ -948,6 +972,16 @@ private:
         return woman ? 2.0f + clampf ((pitch - 60.0f) * (1.0f / 12.0f), 0.0f, 1.0f) : clampf ((pitch - 45.0f) * (1.0f / 12.0f), 0.0f, 1.0f);
     }
 
+    /** The same for a chant. kind: which one it is to be (under nothing: the one whose notes these are). Nobody sings where they are not at
+        home: low notes go to the next deeper voice of the same sex, high ones to the next higher one. */
+    static float chantsAs (float pitch, bool woman, float kind) noexcept
+    {
+        const float first = woman ? 2.0f : 0.0f, own = kind - first;
+        if (kind < 0.0f) return first + clampf ((pitch - (woman ? 60.0f : 45.0f)) * (1.0f / 12.0f), 0.0f, 1.0f);
+        const float low = (woman ? 53.0f : 40.0f) + 7.0f * own, high = (woman ? 71.0f : 59.0f) + 10.0f * own;
+        return first + clampf (own + (std::max (0.0f, pitch - high) - std::max (0.0f, low - pitch)) * 0.125f, 0.0f, 1.0f);
+    }
+
     /** Who these four are on this note: their kind of voice, and the two vowels in their throats. Where they stand is settled when the note begins. */
     void cast (Row& q, int r, VoiceGender who, bool begins, const Moment& m) noexcept
     {
@@ -961,15 +995,16 @@ private:
         if (begins) for (int part = 0; part < ChoirBus::kParts; ++part) { q.sings[part] = false; for (auto& g : q.partOf[part]) g = 0.0f; }
         for (int i = 0; i < kFour; ++i)
         {
-            const bool  woman = who == VoiceGender::female || (who == VoiceGender::mixed && (i & 1) == 1);
-            const float voice = voiceAt (pitchSlow, who, woman);
+            const bool  woman = who == VoiceGender::female || (who == VoiceGender::mixed && (i & 1) == 1) || (chanting && who == VoiceGender::byKey && pitchSlow > kWomenFrom + (m.alone ? 0.0f : kWomenApart * kLean[(i + r) & 3]));
+            const float voice = chanting ? chantsAs (pitchSlow, woman, m.voice.kind[woman ? 1 : 0]) : voiceAt (pitchSlow, who, woman);
             if (begins)
             {
                 const int part = std::clamp ((int) std::lround (voice + kLean[(i + r) & 3]), 0, ChoirBus::kParts - 1);
                 q.partOf[part][i] = 1.0f;
                 q.sings[part] = true;
             }
-            const float v = clampf (voice + 0.7f * size + 0.15f * person * q.kind[i], 0.0f, 2.999f), own = scale * (1.0f + 0.05f * person * q.throat[i]);
+            // (whoever chants is a man or a woman, and nothing in between)
+            const float v = clampf (voice + 0.7f * size + 0.15f * person * q.kind[i], chanting && woman ? 2.0f : 0.0f, chanting && ! woman ? 1.0f : 2.999f), own = scale * (1.0f + 0.05f * person * q.throat[i]) * (chanting ? 1.0f / (1.0f + m.voice.large) : 1.0f);
             const int   k = (int) v;
             const float t = v - (float) k;
             q.woman[i] = clampf (v - 1.0f, 0.0f, 1.0f);
@@ -1040,7 +1075,8 @@ private:
     /** What this note chants, how far the clocks of its singers are apart and their voices from the note, and what bodies they have. */
     void learnBy (const ChantCall& call, bool fresh) noexcept
     {
-        plan.make (call, [this] { return dice.nextBipolar(); });
+        const auto& singer = kChantSingers[(size_t) std::clamp (call.singer, 0, kNumChantSingers - 1)];
+        plan.make (call, singer.takesTime, [this] { return dice.nextBipolar(); });
         spent = overtaken = hurries = false;
         yields = 1.0f;
         sung = call.sung;
@@ -1059,7 +1095,7 @@ private:
         clock = call.ahead;
         anew = fresh;
         const auto  bell   = [this] { return 1.225f * (dice.nextBipolar() + dice.nextBipolar()); };      // (standard deviation 1, never beyond 2.5)
-        const float struck = clampf (call.force, 0.0f, 1.0f) - 0.8f, presses = (1.0f + struck * (struck > 0.0f ? kLouder1 : kSofter)) * (call.opens ? kOpensVerse : call.closes ? kClosesVerse : 1.0f);
+        const float struck = clampf (call.force, 0.0f, 1.0f) - 0.8f, presses = (1.0f + struck * (struck > 0.0f ? kLouder1 : kSofter)) * (call.opens ? kOpensVerse : call.closes ? kClosesVerse : 1.0f) * singer.presses;
         const float spread = kApartChant * std::min (1.0f, 0.55f + 2.4f * ChantPlan::vowelSeconds (call.length));       // (short syllables are sung closer together)
         for (int r = 0; r < kRows; ++r)
         {
@@ -1244,7 +1280,7 @@ private:
         q.evenAt = 0.0f;
         ChantMouth::Person whose[kFour];
         float above[2][kFour] = {};                                 // 1: the note lies near or above the first resonance of this vowel
-        const float person = std::min (1.0f, m.loose);
+        const float person = std::min (1.0f, m.loose), ring = m.voice.ring;
         for (int i = 0; i < kFour; ++i)
         {
             auto& who = whose[i];
@@ -1252,15 +1288,16 @@ private:
             who.second = two && cm[i] < middle;
             const float has = (float) (who.second ? mouth.pieces - mouth.start : mouth.pieces) * mouth.piece, larger = has / cm[i] - 1.0f;
             who.size   = clampf (cm[i] * (1.0f / 18.0f), 0.6f, 1.2f);
+            who.ring   = ring;
             for (int ab = 0; ab < 2; ++ab)
             {
                 who.vowel[ab] = forBreath ? (int) Sound::E : plan.vowel (ab);
-                const auto formants = measured (q.voiceKind[i], who.vowel[ab]);
+                const auto formants = measured (q.voiceKind[i], who.vowel[ab], ring);
                 float hz[5];
                 for (int f = 0; f < 5; ++f)
                 {
                     const bool  bends = who.vowel[ab] < 5 && f < 4;
-                    const float own = person * (kOwnThroat * q.formantOff[f][i] + kOwnVowel * q.vowelOff[who.vowel[ab]][f][i]) + (bends ? mix (kInWords[0][who.vowel[ab]][f], kInWords[1][who.vowel[ab]][f], q.woman[i]) : 0.0f);
+                    const float own = person * (kOwnThroat * q.formantOff[f][i] + kOwnVowel * q.vowelOff[who.vowel[ab]][f][i]) + (bends ? (1.0f - ring) * mix (kInWords[0][who.vowel[ab]][f], kInWords[1][who.vowel[ab]][f], q.woman[i]) : 0.0f);
                     who.off[ab][f] = larger + own;
                     hz[f] = formants.hz[f] * q.scale[i] * (1.0f + own);
                 }
@@ -1268,7 +1305,7 @@ private:
                 const float wants = forBreath ? 0.0f : 1.03f * m.f0 / hz[0];
                 if (wants > 1.0f)
                 {
-                    const float a = measured (q.voiceKind[i], 0).hz[0] * q.scale[i];
+                    const float a = measured (q.voiceKind[i], 0, ring).hz[0] * q.scale[i];
                     who.opens[ab] = a > hz[0] + 1.0f ? clampf ((1.03f * m.f0 - hz[0]) / (a - hz[0]), 0.0f, 1.0f) : 0.0f;
                     hz[0] = std::max (hz[0], std::min (1.03f * m.f0, a));
                     const float more = clampf (1.03f * m.f0 / hz[0] - 1.0f, 0.0f, 0.3f);
@@ -1290,11 +1327,13 @@ private:
                 two = r * r;
                 return 1.0f + one + two;
             };
-            const float zeros = pair (mix (kPocketHz[0], kPocketHz[1], w) * own, mix (kPocketBw[0], kPocketBw[1], w), q.pz1[i], q.pz2[i]);
-            const float poles = pair (mix (kSlopeHz[0], kSlopeHz[1], w) * own, mix (kSlopeBw[0], kSlopeBw[1], w), q.pp1[i], q.pp2[i]);
+            const auto  here  = [&] (const Pocket (&x)[2]) { return Pocket { mix (x[0].hz, x[1].hz, w), mix (x[0].bw, x[1].bw, w), mix (x[0].slopeHz, x[1].slopeHz, w), mix (x[0].slopeBw, x[1].slopeBw, w), mix (x[0].topHz, x[1].topHz, w) }; };
+            const auto  sings = here (kPocket), solo = here (kSoloPocket);
+            const float zeros = pair (mix (sings.hz, solo.hz, ring) * own, mix (sings.bw, solo.bw, ring), q.pz1[i], q.pz2[i]);
+            const float poles = pair (mix (sings.slopeHz, solo.slopeHz, ring) * own, mix (sings.slopeBw, solo.slopeBw, ring), q.pp1[i], q.pp2[i]);
             q.pg[i] = poles / zeros;
 
-            const float k = std::tan (kPi * std::min (mix (kTopHz[0], kTopHz[1], w), 0.4f * sr) / sr), all = 1.0f / (1.0f + k / kTopQ + k * k);
+            const float k = std::tan (kPi * std::min (mix (sings.topHz, solo.topHz, ring), 0.4f * sr) / sr), all = 1.0f / (1.0f + k / kTopQ + k * k);
             q.tg[i]  = k * k * all;
             q.ta1[i] = 2.0f * (k * k - 1.0f) * all;
             q.ta2[i] = (1.0f - k / kTopQ + k * k) * all;
@@ -1316,14 +1355,15 @@ private:
     }
 
     /** Where this kind of voice has the formants of a chanted vowel (in the order of ChantShapes.h; the last one is not in the table above). */
-    static ChoirThroat measured (float kind, int vowel) noexcept
+    static ChoirThroat measured (float kind, int vowel, float ring) noexcept
     {
         constexpr int in[ChantShapes::kVowels] = { 0, 1, 2, 3, 4, 5, 6, 7, 8 };
         const float at = clampf (kind, 0.0f, 2.999f), t = at - (float) (int) at;
         const auto& x = kChoirThroats[(int) at][in[vowel]];
         const auto& y = kChoirThroats[(int) at + 1][in[vowel]];
         ChoirThroat z;
-        for (int f = 0; f < kFormants; ++f) { z.hz[f] = mix (x.hz[f], y.hz[f], t); z.bw[f] = mix (x.bw[f], y.bw[f], t); }
+        const auto *a = ChantShapes::kSoloHz[(int) at][vowel], *b = ChantShapes::kSoloHz[(int) at + 1][vowel];
+        for (int f = 0; f < kFormants; ++f) { z.hz[f] = mix (mix (x.hz[f], y.hz[f], t), mix (a[f], b[f], t), ring); z.bw[f] = mix (x.bw[f], y.bw[f], t); }
         return z;
     }
 
@@ -1372,7 +1412,7 @@ private:
             {
                 const Four now = of (q.sway[f]) + (begins ? 1.0f : moves ? swaysAlong : swaysBy) * (of (q.swayTo[f]) - of (q.sway[f]));
                 now.to (q.sway[f]);
-                sway[f] = (m.loose * manner.strays * kStray[f] * strayUp) * now;
+                sway[f] = (m.loose * m.voice.unrest * manner.strays * kStray[f] * strayUp) * now;
             }
             // (jaw and tongue drift, and move a little with the vibrato)
             sway[0] = greater (sway[0] + person * (kDriftsWide * loud * (1.0f - 0.35f * loud * loud) + 0.006f * moved), 0.0f - mix (of (q.sinks[0]), of (q.sinks[1]), between (0.0f, tongue, 1.0f)));      // (but the first one never sinks below the note)
@@ -1410,7 +1450,7 @@ private:
         {
             // (all of the stream goes through the narrowest place of all: only there it is quick enough to hiss)
             const Four left = (finger[l].least + greater (0.0f, finger[l].room)) * (1.0f / kWayOpen), quick = lesser (1.0f, (way + 1.0e-3f) / (left + 1.0e-3f));
-            w.rush[l] = greater (0.0f, of (b.bite[l]) * louder * held * root (held * lesser (1.0f, left)) * (quick * quick) - kUnheard);
+            w.rush[l] = greater (0.0f, m.voice.bites * of (b.bite[l]) * louder * held * root (held * lesser (1.0f, left)) * (quick * quick) - kUnheard);
         }
         w.shaky  = 1.0f + 2.0f * greater (0.0f, 0.8f - a);
         // (a singer hears that the note is not right only while there is a voice to hear)
