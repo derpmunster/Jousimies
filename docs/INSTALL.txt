@@ -93,9 +93,13 @@ WHAT IS NEW IN 0.8.0
       verses are there to begin with ("Verses").
     - No word is cut off, however short the key is. Hold each key until the
       next one comes, and the words go over into each other as one line.
-    - Character: who sings. Whoever the key suits, or a deep, warm, bright,
-      pure or heroic voice, as a trained man or woman alone or as a whole
-      choir.
+    - Five held vowels, Ah, Eh, Ee, Oh and Oo: they sound for as long as you
+      hold the key.
+    - Voice type: who sings. Whoever is at home on the key, or a bass,
+      baritone, tenor, countertenor, contralto, mezzo-soprano or soprano,
+      alone or as a whole choir. No key is silent.
+    - Register: how they sing. Chest voice, head voice, a mix of both,
+      falsetto, whistle voice or vocal fry, or as the note asks.
     - Robot: a machine says the same words, always exact and always the
       same. Section brings in a deeper voice below it.
     - Pace: the second syllable comes as a choir would sing it, or on the
@@ -107,8 +111,9 @@ WHAT IS NEW IN 0.8.0
     - A slide note in FL Studio bends the pitch and sings nothing new.
     - The words are at the bottom of the Voices panel on the Synth page:
       click one for the list. The syllable you hear is gold.
-    - 60 new presets in a category of their own, Chants: 20 single Latin
-      words, 12 Latin verses, 16 in Elvish and 12 for the robot.
+    - 60 new presets in a category of their own, Chants: 21 for the voice
+      types and registers, 9 choirs on one word or one vowel, 12 Latin
+      verses, 11 in Elvish and 7 for the robot.
 
   A Mac installer, beside the one for Windows.
 

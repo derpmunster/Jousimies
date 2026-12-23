@@ -272,9 +272,9 @@ def the_choir_answers(g):
     for bar, (front, behind) in enumerate(((1, 0), (4, 2), (4, 8), (4, 16))):
         for id, v in (("voiceSingers", front), ("voiceSection", behind)): g.ramp(id, max(0, bar * BAR - .03), max(0, bar * BAR - .03), v, v)
     g.say("a word with every chord; one voice begins, and Singers and Section turn it into a whole choir")
-def another_character_each_bar(g):
-    for bar, who in enumerate((1, 2, 3, 5)): g.ramp("voiceCharacter", max(0, bar * BAR - .03), max(0, bar * BAR - .03), who, who)
-    g.say("one man, a word on every key; Character makes him a deep, a warm, a bright and a heroic voice")
+def another_voice_each_bar(g):
+    for bar, who in enumerate((mp.BASS_VOICE, mp.BARITONE, mp.TENOR, mp.COUNTERTENOR)): g.ramp("voiceType", max(0, bar * BAR - .03), max(0, bar * BAR - .03), who, who)
+    g.say("one man, a word on every key; Voice type makes him a bass, a baritone, a tenor and a countertenor")
 def held_longer_each_bar(g):
     for bar, length in enumerate((.2, .5, .8, 1.0)): g.ramp("voiceChantLength", max(0, bar * BAR - .03), max(0, bar * BAR - .03), length, length)
     g.say("the same word four times; Length goes from clipped to as long as the key")
@@ -295,7 +295,7 @@ def swell_up(g):
 PLAN = [   # preset, which of the progressions (where the playing asks for one), playing, moves
     ("Solina Strings 77", 0, lambda g, p: chords(g, p), [open_filter]),
     ("Basilica Sanctus", 0, lambda g, p: words(g, SANCTUS), [the_choir_answers]),
-    ("Lone Penitent", 0, lambda g, p: melody(g, PENITENT), [another_character_each_bar]),
+    ("Lone Penitent", 0, lambda g, p: melody(g, PENITENT), [another_voice_each_bar]),
     ("Day of Wrath", 0, lambda g, p: words(g, WRATH, vel=.5, grow=.45), [effort_up]),
     ("Prima Donna Glori", 0, lambda g, p: melody(g, STARS), [held_longer_each_bar]),
     ("Elven Dawn", 0, lambda g, p: words(g, DAWN), [tone_opens]),

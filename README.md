@@ -61,11 +61,11 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
   Formant.h          formant choir layer
   Voices.h           the Voices engine: sung voices (vocal-fold pulse, five formants per singer)
   VoicesChoir.h      its choir: four kinds of voices, up to 16 more singers behind a note, a stage, a nose
-  Chants.h           what that choir chants: 96 short words, Latin and Elvish, sound by sound, and when everything
-                     in them happens; the verse (ChantTrims.h: how loud each word comes out, generated)
+  Chants.h           what that choir chants: 96 short words, Latin and Elvish, and five held vowels, sound by sound, and
+                     when everything in them happens; the verse (ChantTrims.h: how loud each word comes out, generated)
   ChantDirections.h  what a choir director writes over each of those words: stress, pace, colour
   ChantMouth.h       the throat, mouth and nose that sing them (ChantShapes.h: how wide they are, generated)
-  ChantSingers.h     the six characters who sing them
+  ChantSingers.h     who sings them: seven voice types, and the registers of the voice
   ChantRobot.h       the machine that says the same words
   StagePlaces.h      a place on a stage as two microphones hear it, for the choir and for the strings
   Acoustic.h         the Acoustic engine: players with bows and fingers, four strings, wooden bodies
