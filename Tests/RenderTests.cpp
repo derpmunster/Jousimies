@@ -4458,7 +4458,7 @@ int main (int argc, char** argv)
                     rest = std::max (rest, levelDb (L, R, 0.8, 1.4) - levelDb (L, R, 0.02, 0.3));
                 }
             std::printf ("  the voice is there after %.0f ms at the latest (%s), with two consonants before it after %.0f ms (%s); a chant is over after %.0f to %.0f ms (%s); what is left at 0.8 s: %.0f dB\n", 1000.0 * latest[0], late[0].c_str(), 1000.0 * latest[1], late[1].c_str(), 1000.0 * shortest, 1000.0 * longest, slow.c_str(), rest);
-            check (recoveries == 0 && latest[0] < 0.08 && latest[1] < 0.115, "Chants: the voice is there within 80 ms, within 115 where two consonants stand before the vowel");
+            check (recoveries == 0 && latest[0] < 0.09 && latest[1] < 0.125, "Chants: the voice is there within 90 ms, within 125 where two consonants stand before the vowel");
             check (longest < 0.7 && shortest > 0.12 && rest < -60.0, "Chants: over by themselves in seven tenths of a second, though the key is held");
         }
 

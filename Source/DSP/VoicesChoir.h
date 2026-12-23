@@ -872,13 +872,13 @@ private:
             for (int i = 0; i < kFour; ++i)
             {
                 const bool  leads = r == 0 && i == 0;                                    // (somebody is always on time)
-                const float late = leads ? 0.0f : dice.nextUnipolar();
+                const float late = leads ? 0.0f : dice.nextUnipolar(), own = 0.95f * dice.nextBipolar();       // (own: who is late with a consonant is late with its vowel too, or there would be nothing left of an S at times)
                 q.gesture[i] = -1;
                 q.next[i]    = 0.0f;
                 q.apart[ChantPlan::opening][i]     = kLateChant * (leads ? 0.0f : dice.nextUnipolar());
                 q.apart[ChantPlan::firstVowel][i]  = kLateChant * 0.6f * late;
-                q.apart[ChantPlan::middle][i]      = kApartChant * dice.nextBipolar();
-                q.apart[ChantPlan::secondVowel][i] = kApartChant * dice.nextBipolar();
+                q.apart[ChantPlan::middle][i]      = kApartChant * (own + 0.3f * dice.nextBipolar());
+                q.apart[ChantPlan::secondVowel][i] = kApartChant * (own + 0.3f * dice.nextBipolar());
                 q.apart[ChantPlan::ending][i]      = kApartChant * 1.6f * dice.nextBipolar();
                 q.aside[ChantPlan::onNote][i]      = 0.0f;
                 q.aside[ChantPlan::comingIn][i]    = kComesInAt + kComesIn * bell();
