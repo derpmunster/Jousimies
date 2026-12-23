@@ -276,7 +276,7 @@ int main (int argc, char** argv)
     // go at the end. The number stands for the names of the first 283, in their order, as they are in
     // 0.7.1 (FNV-1a over the names, one per line).
     {
-        const int kCount = 296, kSettled = 283;
+        const int kCount = 297, kSettled = 283;
         const uint64_t kNames = 0xe64dde1fdd9d8141ull;
         uint64_t h = 14695981039346656037ull;
         for (int i = 0; i < std::min (kSettled, plug->Info->NumParams); ++i)
@@ -287,7 +287,7 @@ int main (int argc, char** argv)
             h = (h ^ (uint8_t) '\n') * 1099511628211ull;
         }
         std::printf ("      the first %d parameters stand for %016llx\n", kSettled, (unsigned long long) h);
-        check (plug->Info->NumParams == kCount && h == kNames, "all 296 parameters are there, and the first 283 are where they were");
+        check (plug->Info->NumParams == kCount && h == kNames, "all 297 parameters are there, and the first 283 are where they were");
     }
     // The Acoustic engine is off when the plugin opens, and its controls start at the sound it was tuned at. The choir's
     // start at nothing: a song that knows nothing of them keeps its singers.
@@ -302,7 +302,7 @@ int main (int argc, char** argv)
             { "Voices Section", "Off" }, { "Voices Stage", "0 %" }, { "Voices Nose", "0 %" }, { "Voices Model", "0.6" },
             { "Voices Chant", "None" }, { "Voices Chant Pace", "Free" }, { "Voices Chant Length", "75 %  Full" }, { "Voices Each Key", "Whole chant" },
             { "Voices Chant 2", "None" }, { "Voices Chant 3", "None" }, { "Voices Chant 4", "None" }, { "Voices Chant 5", "None" }, { "Voices Chant 6", "None" }, { "Voices Chant 7", "None" }, { "Voices Chant 8", "None" },
-            { "Voices Robot", "Off" }, { "Voices Character", "By note" } };
+            { "Voices Robot", "Off" }, { "Voices Type", "By note" }, { "Voices Register", "By note" } };
         bool right = true;
         for (int k = 0; k < (int) std::size (start); ++k)
         {
@@ -311,7 +311,7 @@ int main (int argc, char** argv)
             if (i >= 0) plug->GetName (FPN_ParamValue, i, plug->ProcessParam (i, 0, REC_GetValue), text);
             if (i != 255 + k || std::strncmp (text, start[k][1], std::strlen (start[k][1])) != 0) { right = false; std::printf ("      %s is number %d and reads \"%s\"\n", start[k][0], i, text); }
         }
-        check (right, "the last forty-one, the Acoustic engine's and the choir's, start where they should");
+        check (right, "the last forty-two, the Acoustic engine's and the choir's, start where they should");
         // FL shows these texts in its hint bar: a value names its unit once, whatever else it says.
         int twice = 0;
         for (int i = 0; i < plug->Info->NumParams; ++i)

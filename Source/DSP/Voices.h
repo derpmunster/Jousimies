@@ -68,7 +68,8 @@ struct VoicesParams
     float chantLength  = 0.75f;   // 0..1: how long a syllable lasts. At the top the last one lasts as long as the key
     float chantBeat    = 0.0f;    // seconds from the key to the second vowel, 0: when nobody counts
     bool  robot        = false;   // a machine speaks them (ChantRobot.h)
-    int   character    = 0;       // who sings them (ChantSingers.h)
+    int   voiceType    = 0;       // who sings them: 0 by note, or one of kChantVoices (ChantSingers.h) ..
+    int   chantRegister = 0;      // .. and in which ChantRegister
 
     /** One or two singers breathe like one: notes that follow one another are one line. */
     bool sharesOneBreath() const noexcept { return singers <= 2 && section <= 0 && consonant == 0 && ! chants; }

@@ -435,13 +435,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     // (the verse: every key sings the next of these; and who speaks it)
     for (int i = 1; i < dsp::ChantVerse::kMost; ++i) addChoice (voiceChantAt (i), "Voices Chant " + juce::String (i + 1), chants.data(), dsp::kNumChants + 1, 0);
     p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { voiceRobot, 1 }, "Voices Robot", false));
-    static const std::array<const char*, (size_t) dsp::kNumChantSingers> characters = []
+    static const std::array<const char*, (size_t) dsp::kNumVoiceTypes> types = []
     {
-        std::array<const char*, (size_t) dsp::kNumChantSingers> names {};
-        for (int i = 0; i < dsp::kNumChantSingers; ++i) names[(size_t) i] = dsp::kChantSingers[i].name;
+        std::array<const char*, (size_t) dsp::kNumVoiceTypes> names {};
+        for (int i = 0; i < dsp::kNumVoiceTypes; ++i) names[(size_t) i] = dsp::voiceTypeName (i);
         return names;
     }();
-    addChoice (voiceCharacter, "Voices Character", characters.data(), dsp::kNumChantSingers, 0);
+    addChoice (voiceType,     "Voices Type",     types.data(), dsp::kNumVoiceTypes, 0);
+    addChoice (voiceRegister, "Voices Register", dsp::kChantRegisterNames, dsp::kNumChantRegisters, 0);
 
     return { p.begin(), p.end() };
 }
@@ -492,7 +493,8 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     voiceChant = get (s, ParamIDs::voiceChant);         voiceChantPace = get (s, ParamIDs::voiceChantPace);
     voiceChantLength = get (s, ParamIDs::voiceChantLength);   voiceChantKeys = get (s, ParamIDs::voiceChantKeys);
     for (size_t i = 0; i < voiceVerse.size(); ++i) voiceVerse[i] = get (s, ParamIDs::voiceChantAt ((int) i + 1));
-    voiceRobot = get (s, ParamIDs::voiceRobot);         voiceCharacter = get (s, ParamIDs::voiceCharacter);
+    voiceRobot = get (s, ParamIDs::voiceRobot);
+    voiceType = get (s, ParamIDs::voiceType);           voiceRegister = get (s, ParamIDs::voiceRegister);
     for (int e = 0; e < 3; ++e)
         for (int g = 0; g < 3; ++g)
             envCurve[(size_t) e][(size_t) g] = get (s, ParamIDs::envCurve (e, g));
@@ -664,7 +666,8 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.voiceChantKeys  = juce::jlimit (0, 1, choice (voiceChantKeys));
     for (size_t i = 0; i < voiceVerse.size(); ++i) L.voiceVerse[i] = juce::jlimit (0, dsp::kNumChants, choice (voiceVerse[i]));
     L.voiceRobot      = voiceRobot->load() > 0.5f;
-    L.voiceCharacter  = juce::jlimit (0, dsp::kNumChantSingers - 1, choice (voiceCharacter));
+    L.voiceType       = juce::jlimit (0, dsp::kNumVoiceTypes - 1, choice (voiceType));
+    L.voiceRegister   = juce::jlimit (0, dsp::kNumChantRegisters - 1, choice (voiceRegister));
     L.xyX             = xyX->load();
     L.xyY             = xyY->load();
     e.choirVibratoCents = choirVibrato->load();

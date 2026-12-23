@@ -97,7 +97,8 @@ struct LayerParams
     float voiceChantLength = 0.75f;   // 0..1: how long a syllable lasts. At the top the last one lasts as long as the key
     int   voiceChantKeys   = 0;       // 0 every key sings the whole chant, 1 the next syllable
     bool  voiceRobot       = false;   // the chants are spoken by a machine (ChantRobot.h)
-    int   voiceCharacter   = 0;       // who sings the chants (kChantSingers in ChantSingers.h)
+    int   voiceType        = 0;       // who sings the chants: 0 by note, or one of kChantVoices (ChantSingers.h) ..
+    int   voiceRegister    = 0;       // .. and in which ChantRegister
     bool  chants() const noexcept       { return choirEngine == 1 && voiceChant > 0; }
     ChantVerse verse() const noexcept
     {
@@ -817,7 +818,7 @@ public:
             {
                 vp.chants = true;                 vp.chantLength = L.voiceChantLength;
                 vp.chantBeat = chantBeats (L.voiceChantPace) * 60.0f / bpm;
-                vp.robot     = L.voiceRobot;      vp.character = L.voiceCharacter;
+                vp.robot     = L.voiceRobot;      vp.voiceType = L.voiceType;     vp.chantRegister = L.voiceRegister;
                 if (vp.robot && vp.chantBeat <= 0.0f)
                 {
                     // (a machine always counts: the note value of the song's tempo that is nearest to how people speak)

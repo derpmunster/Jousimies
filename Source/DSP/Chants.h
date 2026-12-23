@@ -4,7 +4,8 @@
 
     SHORT CHANTS for the choir of VoicesChoir.h, one or two syllables each, over by
     themselves a moment later: 48 beginnings of Latin words (Resu, Domi, Incar, Lumi ...)
-    and 48 words of a language of our own (Torrak, Vihkar, Sielva ...).
+    and 48 words of a language of our own (Torrak, Vihkar, Sielva ...). And five vowels
+    without a word (Ah, Eh, Ee, Oh, Oo), which are held for as long as the key is.
 
     A letter of "Starts with" is one consonant in front of a vowel. A chant is a row
     of sounds, and most of its consonants stand between two vowels or at the end. So
@@ -126,6 +127,9 @@ inline constexpr Chant kChants[] = {
     { "Rahk", "raHk", 0, "frost" }, { "Korr", "koR", 0, "horn" }, { "Ruohk", "rwoHk", 0, "reed" }, { "Veihk", "veyHk", 0, "brother" },
     { "Tsirr", "tsiR", 0, "spark" }, { "Murr", "muR", 0, "earth" }, { "Rõkk", "rQK", 0, "roar" }, { "Nesk", "nesk", 0, "nettle" },
     { "Hyrr", "hzR", 0, "whirl" }, { "Järk", "yxrk", 0, "mind" }, { "Šarr", "XaR", 0, "blade" }, { "Čahk", "CaHk", 0, "ice" },
+    // No word at all, but a voice on one vowel, for as long as the key is held: what singers warm up on, and what shows their
+    // throats and registers best. (The word beside each of them says how the vowel sounds.)
+    { "Ah", "a", 0, "as in father" }, { "Eh", "e", 0, "as in bed" }, { "Ee", "i", 0, "as in see" }, { "Oh", "o", 0, "as in more" }, { "Oo", "u", 0, "as in moon" },
 };
 constexpr int kNumChants = (int) (sizeof (kChants) / sizeof (kChants[0]));
 
@@ -145,7 +149,7 @@ inline constexpr const char* kChantKeyNames[] = { "Whole chant", "One syllable" 
 /** Where a new kind of chant begins in the list, for the window's menu. The first four are words of the Creed. */
 struct ChantKind { const char* name; int from; };
 inline constexpr ChantKind kChantKinds[] = { { "Creed", 0 }, { "Triumph", 4 }, { "Light", 12 }, { "Dark", 20 }, { "Calm", 28 }, { "One syllable", 36 },
-                                             { "Elvish, hard", 48 }, { "Elvish, bright", 72 }, { "Elvish, one syllable", 84 } };
+                                             { "Elvish, hard", 48 }, { "Elvish, bright", 72 }, { "Elvish, one syllable", 84 }, { "Held vowels", 96 } };
 
 /** Verses that are ready to be sung, for the window's menu: the Latin ones follow the parts of a Mass, word by word; then the Elvish
     ones, and what they tell of. The words are chosen, not stored: a sound keeps the chants, not the verse. */
@@ -213,6 +217,8 @@ inline constexpr auto kChantWords = []
     for (int i = 0; i < kNumChants; ++i) words[(size_t) i] = ChantWord::read (kChants[i].sounds);
     return words;
 }();
+/** It is only a vowel: that lasts as long as the key, whatever Length says. */
+constexpr bool isHeldVowel (int chant) noexcept { return chant > 0 && chant <= kNumChants && kChantWords[(size_t) chant - 1].count == 1; }
 
 //==============================================================================
 /** How a word is sung this time: what the hand of the director shows to everybody who sings it (see ChantDirections.h). As it stands
@@ -307,6 +313,8 @@ public:
     /** The breath under a syllable. Trained singers do not strike a tone and let it fall: the belly pushes for every syllable, the
         push grows as long as the vowel lasts, and then it lets go at once. (Recorded choristers: the middle of a voice takes 40 to
         80 ms behind a consonant until it is all there, and after 100 ms it is still a little darker than later on.) */
+    static constexpr float kOpensAtEnd = 0.14f;            // so far the folds go apart as a voice ends: any further, and it ends in a sigh
+    static constexpr float kSoftlyBy = 0.035f;             // a word that begins with a vowel: the lungs begin to press this slowly (seconds)
     static constexpr float kBegins = 0.78f, kThere = 0.93f, kGrows = 1.07f, kGrowsBy = 0.30f;    // how hard the lungs press as a vowel begins, once it is there, and what they are on their way to for as long as it lasts, and how quickly (time constant, for each second of it)
     static constexpr float kComes = 0.18f, kComesLeast = 0.008f, kComesMost = 0.022f;            // how quickly it is there (the same, and between which bounds)
     static constexpr float kBetween = 0.78f;                // one breath carries the whole word: so much of the push is left behind the consonants between
@@ -447,7 +455,7 @@ public:
         float need = 0.0f;
         for (int i = from; i < at[0]; ++i) need += before (i);
         const float most = kFirstVowel + kFirstVowelMore * (float) std::max (0, at[0] - from - 1), squeeze = std::min (quick, need > 0.0f ? most / need : 1.0f);
-        breathe (0.0f, call.joins ? kCarries : kBegins, opening);
+        breathe (0.0f, call.joins ? kCarries : kBegins, opening, at[0] > from || call.joins ? 0.014f : kSoftlyBy);
         say (0, 0.0f, 0.001f, opening);
         pitch (0.0f, 0.0f, onNote, opening);
         const bool hisses = at[0] > from && shapeOf (w.sound[from]).folds > 0.3f;
@@ -549,7 +557,7 @@ public:
         if (last + 1 < to) t -= shapeOf (w.sound[to - 1]).folds > 0.3f ? 0.02f : w.sound[to - 1] == Sound::R || w.sound[to - 1] == Sound::Rr ? 0.100f : 0.045f;      // (a voice takes its time to die away, a hiss does not. A rolled R ends with its last tap: what still sounds behind it is another vowel)
         const bool voiced = sinks || shapeOf (w.sound[to - 1]).folds < 0.3f;
         breathe (t, kLetsGo, ending, voiced ? runsOut : 0.012f, true);
-        fold (t + (voiced ? 1.3f * runsOut : 0.0f), voiced ? 0.24f : 0.5f, ending, voiced ? runsOut : 0.012f);
+        fold (t + (voiced ? 1.3f * runsOut : 0.0f), voiced ? kOpensAtEnd : 0.5f, ending, voiced ? runsOut : 0.012f);
         pitch (t, 0.0f, lettingGo, ending);
         outAt = overAt = t + kFades;
 

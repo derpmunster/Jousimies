@@ -32,7 +32,8 @@ def measure(job):
     """How loud it is on every note. Syllables alone take turns: the first, the second, the first again."""
     who, chant, alone = job
     order = [n for _ in range(1 if alone else TIMES) for n in NOTES for _ in range(1 + alone)]
-    x = play([(.05 + GAP * k, .1, n, .8) for k, n in enumerate(order)], .1 + GAP * len(order), dict(CHOIR, **WHO[who], voiceChant=chant + 1, voiceChantKeys=int(alone)), sr=SR)
+    lasts = .1 if len(CHANTS[chant][1]) > 1 else .5     # (a word is over by itself; a vowel without one lasts as long as the key)
+    x = play([(.05 + GAP * k, lasts, n, .8) for k, n in enumerate(order)], .1 + GAP * len(order), dict(CHOIR, **WHO[who], voiceChant=chant + 1, voiceChantKeys=int(alone)), sr=SR)
     v = np.array([loudest(x[int((.05 + GAP * k) * SR):int((.03 + GAP * (k + 1)) * SR)]) for k in range(len(order))])
     return [v[k::2] + (LIGHT if k != LEADS[chant] else 0) for k in (0, 1)] if alone else [v.reshape(TIMES, -1).mean(0)]
 

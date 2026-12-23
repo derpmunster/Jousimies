@@ -141,6 +141,11 @@ inline constexpr ChantDirection kChantDirections[] = {
     { "Järk",      0,    1.00f,   0.0f,  0.1f,   0.05f,  0.4f,  1.05f },
     { "Šarr",      0,    0.96f,  -0.3f,  0.0f,   0.20f,  0.3f,  1.20f },
     { "Čahk",      0,    0.92f,  -0.5f,  0.0f,   0.16f,  0.7f,  1.25f },
+    { "Ah",        0,    1.00f,   0.2f,  0.2f,   0.00f, -0.5f,  1.00f },     // begun softly, let go softly
+    { "Eh",        0,    1.00f,   0.2f,  0.2f,   0.00f, -0.5f,  1.00f },
+    { "Ee",        0,    1.00f,   0.2f,  0.2f,   0.00f, -0.5f,  1.00f },
+    { "Oh",        0,    1.00f,   0.2f,  0.2f,   0.00f, -0.5f,  1.00f },
+    { "Oo",        0,    1.00f,   0.2f,  0.2f,   0.00f, -0.5f,  1.00f },
 };
 static_assert (sizeof (kChantDirections) / sizeof (kChantDirections[0]) == (size_t) kNumChants, "a chant has no directions");
 static_assert ([]

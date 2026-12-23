@@ -151,7 +151,7 @@ InstrumentPanel::InstrumentPanel (JousimiesProcessor& p) : processor (p), state 
     auto& singers = add<Page> (kWindow);
     heldOnly[0] = &singers.choice (state,  40, 136, 96, voiceConsonant, "Starts with", "A consonant at the start of every note: D and a short O make \"Doh\", H and E to I \"Hey\". A chant has its own");
     heldOnly[1] = &singers.fine (state,  { 144, 136, 88, Grid::named }, voiceConStrength, "Strength", "How hard that consonant is spoken");
-    singers.choice (state, 240, 136, 96, voiceGender, "Voices", "Who sings: men, women, both on every note, or men at the bottom of the keyboard and women higher up");
+    menOrWomen = &singers.choice (state, 240, 136, 96, voiceGender, "Voices", "Who sings: men, women, both on every note, or men at the bottom of the keyboard and women higher up");
     people[3] = &singers.choice (state, 344, 136, 96, voiceQuality, "Quality", "How much of the computer the singers may use: up to three on a note, up to four, or up to six with denser air");
     chant = &singers.add<ChantPicker> ({ 40, 192, 192, 74 }, state);
     chantPace   = &singers.choice (state, 240, 192, 96, voiceChantPace, "Pace", "When the second syllable comes: freely, as a choir sings the word, or on the beat, in time with the song");
@@ -168,12 +168,13 @@ InstrumentPanel::InstrumentPanel (JousimiesProcessor& p) : processor (p), state 
     people[0] = &singers.knob (state, 240, 304, voiceBreath,  "Breath",  "The air in the voices, a little more of it at the start of every note");
     people[1] = &singers.knob (state, 320, 304, voiceHuman,   "Human",   "How loose the group is: its tuning, who comes in early or late, the scoop up into a note");
     people[2] = variety   = &singers.knob (state, 400, 304, voiceVibVar,    "Variety",   "How unlike each other the vibratos of the singers are. At zero they all share one");
-    people[4] = character = &singers.knob (state, 400, 304, voiceCharacter, "Character", "Who sings the chant: whoever the key suits, or a deep, warm, bright, pure or heroic voice, alone or as a whole choir");
+    people[4] = voiceKind = &singers.knob (state, 400, 304, voiceType,      "Voice type", "Who sings the chant: whoever is at home on the key, or one kind of voice from bass to soprano");
     singers.knob (state,  80, 408, voiceSize,    "Size",    "The size of the singers: large and dark, men, mixed, women, children");
     singers.knob (state, 160, 408, voiceMouth,   "Mouth",   "How far the mouths are open: covered, natural, or wide open, louder and clearer");
     singers.knob (state, 240, 408, voiceSection, "Section", "How many more singers stand behind the others. No two of them quite agree, and that is what makes a choir");
     singers.knob (state, 320, 408, voiceStage,   "Stage",   "Where you hear the singers from. Close by, or at their places on a stage, wide and with the room around them");
-    heldOnly[2] = &singers.knob (state, 400, 408, voiceNose,    "Nose",    "How much of the voice comes through the nose. The vowel MM and a note that starts with M or N go there by themselves");
+    people[5] = folds = &singers.knob (state, 400, 408, voiceRegister, "Register", "How the voice is made: full from the chest, light from the head, airy, a whistle, or a creak");
+    nose = &singers.knob (state, 400, 408, voiceNose,    "Nose",    "How much of the voice comes through the nose. The vowel MM and a note that starts with M or N go there by themselves");
 
     sides = { &machine, acousticView, &singers };
     showSide (strings);
@@ -261,17 +262,26 @@ void InstrumentPanel::showChant (bool singersPlay)
     chant->setSung (processor.getNumActiveVoices() > 0 && engine.getTurnNow() == 0 ? engine.getSyllableNow() : -1);
     const int  which   = choiceOf (state, ParamIDs::voiceChant);
     const bool chants  = singersPlay && which > 0, takesTurns = choiceOf (state, ParamIDs::bowOn) == 1;      // (the notes of a phrase sing one syllable each)
-    bool two = false;                                                                                      // (one of the words of the verse has two syllables)
+    bool two = false, ends = false;                                                                        // (one of the words of the verse has two syllables; one of them is a word, and not a vowel that lasts as long as its key)
     for (int i = 0; chants && i < dsp::ChantVerse::kMost; ++i)
-        if (const int word = choiceOf (state, ParamIDs::voiceChantAt (i).toRawUTF8()); word > 0) two = two || dsp::kChants[juce::jmin (word, dsp::kNumChants) - 1].split > 0;
-    grey (*chantLength, ! chants);
+        if (const int word = juce::jmin (choiceOf (state, ParamIDs::voiceChantAt (i).toRawUTF8()), dsp::kNumChants); word > 0)
+        {
+            two  = two || dsp::kChants[word - 1].split > 0;
+            ends = ends || ! dsp::isHeldVowel (word);
+        }
+    grey (*chantLength, ! ends);
     grey (*chantKeys,   ! two || takesTurns);
     grey (*chantPace,   ! two || takesTurns || choiceOf (state, ParamIDs::voiceChantKeys) == 1);
     grey (*robot, ! chants);
-    character->setVisible (chants);              // (the vibrato of a chant is that of its singer)
+    voiceKind->setVisible (chants);              // (the vibrato of a chant is that of its singer, and its nose opens where the word wants it)
     variety->setVisible (! chants);
-    for (auto* c : people) grey (*c, ! singersPlay || (chants && choiceOf (state, ParamIDs::voiceRobot) == 1));
+    folds->setVisible (chants);
+    nose->setVisible (! chants);
+    const bool speaks = chants && choiceOf (state, ParamIDs::voiceRobot) == 1;
+    for (auto* c : people) grey (*c, ! singersPlay || speaks);
     for (auto* c : heldOnly) grey (*c, chants || ! singersPlay);
+    grey (*nose, ! singersPlay);
+    grey (*menOrWomen, ! singersPlay || (chants && ! speaks && choiceOf (state, ParamIDs::voiceType) > 0));
 }
 
 } // namespace jousimies

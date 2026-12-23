@@ -2,84 +2,124 @@
   ==============================================================================
     Jousimies - ChantSingers.h
 
-    WHO SINGS THE CHANTS: six singers, each of them a man and a woman.
+    WHO SINGS THE CHANTS, and with which register.
 
-    A choir is made of people who hide their voices in each other's. Somebody who
-    sings alone does not. A trained man sings every note with the chest, his folds
-    close firmly, his larynx is low, and the third, the fourth and the fifth resonance
-    of his throat stand so close together that they ring: an orchestra has little to
-    say there. A trained woman has a shorter throat and a clear head voice whose lowest
-    resonance goes along with the note, and a shine that is wider and softer than his
-    ring. (Measured: nineteen recorded professionals beside the choristers that the
-    choir of VoicesChoir.h was fitted to.)
+    A choir master knows seven kinds of voices. They differ in three things that nobody
+    can train away: how long the throat is and how it is shaped, how thick the folds are,
+    and where along the keyboard they change from one way of swinging to the next. All
+    seven throats are fitted to recorded professionals (ChantShapes.h), but for the
+    contralto's, which is a longer mezzo-soprano's.
 
-    Character says which of them it is. "By note" is the voice whose notes these are:
-    a bass far down, a soprano high up. The others keep to their own kind of voice.
+    Voice type says which of them it is. "By note" is a voice that is at home on the key:
+    a bass far down, a soprano high up. Every other one sings all keys it can reach, and
+    the next one that can sings the rest: no key is silent.
+
+    A register is how the folds swing. In the chest voice (M1) they are thick, touch along
+    all their depth and stay shut for half of every cycle: rich and weighty. In the head
+    voice (M2) only their thin edges swing: they close later and more softly, and the lowest
+    overtones carry the sound. Falsetto is the same without quite meeting, so that a little
+    air goes along. In the whistle voice (M3) only the front of the folds moves, and what
+    is heard is next to nothing but the note itself. Fry (M0) is the opposite end: slack
+    folds that let go one pulse at a time. Nobody hears where a trained singer goes from the chest to
+    the head: the two are mixed over a few notes, the passage, which lies elsewhere in every kind
+    of voice.
   ==============================================================================
 */
 #pragma once
 
+#include "DspUtils.h"
+#include <algorithm>
+
 namespace jousimies::dsp
 {
 
-/** A voice as it chants. Where there are two numbers the first one is a man's, the second a woman's. */
+/** One kind of voice. */
 struct ChantVoice
 {
-    float kind[2]   = { -1.0f, -1.0f };     // which kind of voice (0 a bass, 1 a tenor, 2 an alto, 3 a soprano); under nothing: the one whose notes these are
-    float large     = 0.0f;                 // how much larger the throat is than that kind has it (0.04: four in a hundred)
-    float ring      = 0.0f;                 // how much of a trained throat it is: 0 as in a choir .. 1
-    float bright[2] = { 0.0f, 0.0f };       // how much sooner the folds close, and brighter the voice gets (octaves of their slope)
-    float open[2]   = { 0.0f, 0.0f };       // how much longer they are open in every cycle: there is more of the ground tone
-    float air       = 1.0f;                 // how much breath gets by, against the usual
-    float unrest    = 1.0f;                 // how restless pitch, loudness and throat are, against the usual
-    float swing[2]  = { 0.0f, 0.0f };       // the vibrato of a vowel that lasts: how far (cents either way) ..
-    float speed[2]  = { 5.2f, 5.2f };       // .. and how quick (Hz)
-    float bites     = 1.0f;                 // how strong the consonants are, against the usual
-    float louder[2] = { 0.0f, 0.0f };       // what makes them as loud as the first of them (dB)
-
-    /** Somewhere between two of them. */
-    static ChantVoice between (const ChantVoice& a, const ChantVoice& b, float t) noexcept
-    {
-        const auto mix = [t] (float x, float y) { return x + (y - x) * t; };
-        ChantVoice v = t < 0.5f ? a : b;
-        v.large = mix (a.large, b.large);   v.ring  = mix (a.ring, b.ring);     v.air   = mix (a.air, b.air);     v.unrest = mix (a.unrest, b.unrest);
-        v.bites = mix (a.bites, b.bites);
-        for (int i = 0; i < 2; ++i) { v.bright[i] = mix (a.bright[i], b.bright[i]); v.open[i] = mix (a.open[i], b.open[i]); v.swing[i] = mix (a.swing[i], b.swing[i]); v.speed[i] = mix (a.speed[i], b.speed[i]); v.louder[i] = mix (a.louder[i], b.louder[i]); }
-        return v;
-    }
-};
-
-struct ChantSinger
-{
     const char* name;
-    float presses, takesTime;               // how hard the lungs press, and how much time a word gets, against the usual
-    ChantVoice alone, inChoir;              // somebody who sings alone, and one of a choir
+    bool  woman;
+    float part;                             // whom it stands with in a choir: 0 the basses, 1 the tenors, 2 the altos, 3 the sopranos
+    float from, to;                         // the lowest and the highest key it is asked to sing
+    float passage[2];                       // the keys around which the chest voice gives way, and from which on the head voice is all there is
+    float thin[3];                          // what a trained singer of this kind does there, below, between and above: 0 chest .. 1 head
+    float bright;                           // how much more there is above a thousand Hertz than in the middle of them (octaves): thick folds are dark
+    float swing, speed;                     // the vibrato of a vowel that lasts: how far (cents either way) and how quick (Hz)
+    float takesTime;                        // how much time a word gets, against the usual
+    float gives;                            // what of its loudness it gives up to be as loud as the others (dB)
 };
 
-/** New ones only ever go at the end: presets and automation store the index. ("By note" has nothing to say about a choir: that one is the measured
-    choir as it is.) */
-inline constexpr ChantSinger kChantSingers[] = {
-    //              presses, time      kind           large   ring    bright             open              air    unrest  swing               speed           bites  louder
-    { "By note", 1.0f,  1.0f,  { { -1.0f, -1.0f },  0.00f,  1.00f, {  0.0f,   0.0f  }, {  0.00f, 0.09f }, 1.00f, 0.75f, {  58.0f,  78.0f }, { 5.0f, 5.4f }, 1.00f, {  0.0f,  0.0f } },
-                               {} },
-    { "Deep",    1.0f,  1.15f, { {  0.0f,  2.0f  },  0.08f,  0.80f, { -0.45f, -0.60f }, { -0.02f, 0.03f }, 0.90f, 0.70f, {  50.0f,  64.0f }, { 4.7f, 5.0f }, 0.90f, {   2.1f,   1.9f } },
-                               { {  0.0f,  2.0f  },  0.07f,  0.25f, { -0.40f, -0.40f }, {  0.00f, 0.00f }, 0.90f, 0.95f, {  12.0f,  15.0f }, { 4.7f, 5.0f }, 0.90f, {   1.0f,   1.3f } } },
-    { "Warm",    1.0f,  1.05f, { {  0.5f,  2.5f  },  0.03f,  0.70f, { -0.30f, -0.30f }, {  0.05f, 0.12f }, 1.20f, 0.75f, {  55.0f,  72.0f }, { 4.9f, 5.2f }, 0.80f, {   0.8f,   1.0f } },
-                               { {  0.5f,  2.5f  },  0.03f,  0.20f, { -0.20f, -0.20f }, {  0.03f, 0.04f }, 1.20f, 1.00f, {  15.0f,  18.0f }, { 4.9f, 5.2f }, 0.80f, {  -0.1f,   0.6f } } },
-    { "Bright",  1.0f,  0.95f, { {  1.0f,  3.0f  }, -0.04f,  1.00f, {  0.55f,  0.60f }, { -0.05f, 0.00f }, 0.75f, 0.75f, {  52.0f,  70.0f }, { 5.3f, 5.7f }, 1.40f, {  -3.9f,  -2.4f } },
-                               { {  1.0f,  3.0f  }, -0.04f,  0.35f, {  0.45f,  0.45f }, { -0.03f, 0.00f }, 0.75f, 0.95f, {  12.0f,  15.0f }, { 5.3f, 5.7f }, 1.40f, {  -3.4f,  -1.7f } } },
-    { "Pure",    0.92f, 1.0f,  { {  0.8f,  3.0f  }, -0.02f,  0.50f, { -0.25f, -0.70f }, {  0.07f, 0.16f }, 0.40f, 1.00f, {   8.0f,  12.0f }, { 5.0f, 5.3f }, 0.85f, {   3.4f,   4.3f } },
-                               { {  0.8f,  3.0f  }, -0.02f,  0.00f, { -0.20f, -0.40f }, {  0.05f, 0.08f }, 0.40f, 0.90f, {   0.0f,   0.0f }, { 5.0f, 5.3f }, 0.85f, {   3.1f,   3.6f } } },
-    { "Heroic",  1.22f, 1.08f, { {  0.4f,  2.3f  },  0.04f,  1.00f, {  0.60f,  0.60f }, { -0.06f, 0.00f }, 0.70f, 0.75f, {  80.0f, 100.0f }, { 5.1f, 5.5f }, 1.55f, {  -6.3f,  -4.4f } },
-                               { {  0.4f,  2.3f  },  0.04f,  0.60f, {  0.45f,  0.45f }, { -0.03f, 0.00f }, 0.70f, 0.95f, {  45.0f,  55.0f }, { 5.1f, 5.5f }, 1.50f, {  -5.7f,  -3.4f } } },
+/** In the order of ChantShapes.h. New ones only ever go at the end: presets and automation store the index. */
+inline constexpr ChantVoice kChantVoices[] = {
+    //                 woman  part  from   to      passage            chest, between, head      bright  swing  speed  time   gives
+    { "Bass",          false, 0.0f, 40.0f, 64.0f, { 56.0f, 61.0f }, { 0.00f, 0.15f, 0.40f },   0.10f, 50.0f, 4.7f, 1.05f, 0.0f },
+    { "Baritone",      false, 0.5f, 45.0f, 69.0f, { 59.0f, 64.0f }, { 0.00f, 0.20f, 0.45f },   0.25f, 54.0f, 5.0f, 1.02f, 0.0f },
+    { "Tenor",         false, 1.0f, 48.0f, 72.0f, { 62.0f, 67.0f }, { 0.00f, 0.20f, 0.45f },   0.60f, 58.0f, 5.4f, 1.00f, 0.0f },
+    { "Countertenor",  false, 2.0f, 52.0f, 74.0f, { 56.0f, 60.0f }, { 0.35f, 0.75f, 0.92f },  -0.20f, 42.0f, 5.5f, 1.00f, 2.0f },
+    { "Contralto",     true,  2.0f, 53.0f, 77.0f, { 65.0f, 74.0f }, { 0.05f, 0.65f, 0.90f },  -0.25f, 74.0f, 5.0f, 1.04f, 0.0f },
+    { "Mezzo-soprano", true,  2.5f, 57.0f, 81.0f, { 65.0f, 76.0f }, { 0.08f, 0.78f, 0.95f },   0.15f, 80.0f, 5.3f, 1.00f, 0.0f },
+    { "Soprano",       true,  3.0f, 60.0f, 84.0f, { 64.5f, 78.0f }, { 0.10f, 0.85f, 1.00f },   0.10f, 86.0f, 5.7f, 0.98f, 0.0f },
 };
-constexpr int kNumChantSingers = (int) (sizeof (kChantSingers) / sizeof (kChantSingers[0]));
+constexpr int kNumChantVoices = (int) (sizeof (kChantVoices) / sizeof (kChantVoices[0]));
+constexpr int kFirstWoman = 4;              // whoever comes before that is a man
 
-/** Who sings: so many people chant a note together. (From four on it is a choir.) */
-inline ChantVoice chantVoice (int singer, int people) noexcept
+/** What Voice type can be set to: 0 by note, then the seven of them. */
+constexpr int kNumVoiceTypes = 1 + kNumChantVoices;
+constexpr const char* voiceTypeName (int type) noexcept { return type <= 0 || type >= kNumVoiceTypes ? "By note" : kChantVoices[type - 1].name; }
+
+/** Which of them sings a key when it is to be this one: itself, or the next one that can. Over a few keys at the end of its reach a voice is
+    on its way to that one, so that nobody hears where the one ends and the other begins. */
+constexpr float whoSings (int voice, float key) noexcept
 {
-    const auto& s = kChantSingers[singer < 0 ? 0 : singer < kNumChantSingers ? singer : kNumChantSingers - 1];
-    return ChantVoice::between (s.alone, s.inChoir, people >= 4 ? 1.0f : (float) (people - 1) / 3.0f);
+    constexpr float kInside = 1.0f, kOver = 4.0f;               // (it begins so many keys before the last one, and takes so many)
+    for (; voice + 1 < kNumChantVoices; ++voice)
+        if (const float gone = (key - kChantVoices[voice].to + kInside) / kOver; gone < 1.0f) { if (gone > 0.0f) return (float) voice + gone; break; }
+    for (; voice > 0; --voice)
+        if (const float gone = (kChantVoices[voice].from + kInside - key) / kOver; gone < 1.0f) return (float) voice - (gone > 0.0f ? gone : 0.0f);
+    return (float) voice;
+}
+
+//==============================================================================
+/** The registers. New ones only ever go at the end. */
+enum class ChantRegister { byNote = 0, chest, mixed, head, falsetto, whistle, fry, count };
+constexpr int kNumChantRegisters = (int) ChantRegister::count;
+constexpr const char* kChantRegisterNames[kNumChantRegisters] = { "By note", "Chest", "Mixed", "Head", "Falsetto", "Whistle", "Fry" };
+
+/** How folds swing on a note. */
+struct ChantSwing
+{
+    float thin  = 0.0f;                     // 0 all of their depth, as in the chest voice .. 1 their edges, as in the head voice
+    float apart = 0.0f;                     // 0 they meet .. 1 they do not quite, as in falsetto
+    float tip   = 0.0f;                     // 1: only their front moves, as in the whistle voice
+    float slack = 0.0f;                     // 1: they begin with single pulses, as in vocal fry
+    float weight = 0.0f;                    // 1: all of the chest voice there is, as far up as it goes
+};
+
+/** What this kind of voice (and all that lies between two of them) does on this note in that register. A register that does not reach so far
+    goes over into the one next to it, over a few notes: nothing breaks. */
+inline ChantSwing swingOf (float kind, float key, ChantRegister wanted) noexcept
+{
+    const float at = clampf (kind, 0.0f, (float) (kNumChantVoices - 1) - 0.001f), t = at - (float) (int) at;
+    const auto& a = kChantVoices[(int) at];
+    const auto& b = kChantVoices[(int) at + 1];
+    const auto  mix  = [t] (float x, float y) { return x + (y - x) * t; };
+    const auto  over = [key] (float middle, float width) { const float x = clampf ((key - middle) / width + 0.5f, 0.0f, 1.0f); return x * x * (3.0f - 2.0f * x); };      // (0 below .. 1 above)
+    constexpr float kPassage = 5.0f;                                                                    // (so many keys wide)
+    const float first = mix (a.passage[0], b.passage[0]), second = mix (a.passage[1], b.passage[1]);
+    const float low = mix (a.thin[0], b.thin[0]), middle = mix (a.thin[1], b.thin[1]), high = mix (a.thin[2], b.thin[2]);
+    ChantSwing s;
+    s.thin = low + (middle - low) * over (first, kPassage) + (high - middle) * over (second, kPassage);
+    s.tip = over (91.0f, 5.0f);                                                                         // (nobody has a head voice that goes on for ever)
+    switch (wanted)
+    {
+        case ChantRegister::fry:      s.slack = 1.0f; [[fallthrough]];
+        case ChantRegister::chest:    s.weight = 1.0f - over (std::min (first + 9.0f, second + 6.0f), kPassage); s.thin *= 1.0f - s.weight; break;
+        case ChantRegister::mixed:    s.thin = 0.45f + 0.1f * over (second, 12.0f); break;
+        case ChantRegister::head:     s.thin += (1.0f - s.thin) * over (first - 10.0f, kPassage); break;
+        case ChantRegister::falsetto: s.apart = over (first - 10.0f, kPassage); s.thin += (1.0f - s.thin) * s.apart; break;
+        case ChantRegister::whistle:  s.tip = over (83.5f, 4.0f); s.thin += (1.0f - s.thin) * over (first - 10.0f, kPassage); break;
+        default: break;
+    }
+    return s;
 }
 
 } // namespace jousimies::dsp

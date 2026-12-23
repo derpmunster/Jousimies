@@ -70,9 +70,11 @@ private:
     BodyPicture* body = nullptr;
     ChantPicker* chant = nullptr;
     juce::Component *chantPace = nullptr, *chantLength = nullptr, *chantKeys = nullptr, *robot = nullptr;
-    juce::Component *character = nullptr, *variety = nullptr;    // in one place: who sings the chant, or how unlike each other the vibratos of a held note are
-    std::array<juce::Component*, 3> heldOnly {};    // what a chant has of its own: the consonant, its strength, and when the nose is open
-    std::array<juce::Component*, 5> people {};      // what only people have: breath, a loose group, vibratos and characters of their own, and how many of them the computer can bear
+    juce::Component *voiceKind = nullptr, *variety = nullptr;    // in one place: who sings the chant, or how unlike each other the vibratos of a held note are
+    juce::Component *folds = nullptr, *nose = nullptr;           // in one place too: the register of a chant, or how much of a held note goes through the nose
+    juce::Component *menOrWomen = nullptr;                       // (a voice asked for by name is a man's or a woman's already)
+    std::array<juce::Component*, 2> heldOnly {};    // what a chant has of its own: the consonant and its strength
+    std::array<juce::Component*, 6> people {};      // what only people have: breath, a loose group, vibratos, voices and registers, and how many of them the computer can bear
     int shown = strings, lastStrings = -1, lastChoir = -1;
     bool singersBefore = false;                     // the voices of this sound have been switched off by hand
 
