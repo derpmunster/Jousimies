@@ -226,7 +226,9 @@ struct ChantCall
     float force = 0.8f;        // 0..1: how hard the key was struck
     int   place = 0;           // which note of its chord it is: the same people sing the next one in this place
     int   turn = 0;            // where in the verse the chant stands (for the window)
+    int   sung = 1;            // how many words have been sung without a rest, this one included
     bool  opens = false, closes = false;       // it is the first word of a verse, or its last
+    bool  phraseEnds = false;                  // two to four words are sung on one breath: this is the last of them
 };
 
 /** The chants that stand in a row: every key, or every chord, sings the next one. */
@@ -288,8 +290,8 @@ public:
     /** Breath comes from the lungs. When a word is out they fall back; then they widen, with the folds wide apart, and air goes in, until
         shortly before the next word. (Sixteen recorded choristers in 250 pauses: they draw for four to five tenths of a second,
         40 to 50 dB under their singing, and hold it for the last two tenths before they sing.) A key cannot be known in advance,
-        but whoever plays in time can be breathed with; where there is no time for it between two words, they breathe once the playing
-        stops. */
+        but whoever plays in time can be breathed with. Where there is no time for it between two words nobody breathes; and when
+        nobody knows what comes, only whoever has come to the end of a phrase. Who of a choir breathes is up to ChoirNote::breathes. */
     static constexpr float kDraws = 0.42f, kDrawsLeast = 0.26f, kHolds = 0.20f;                  // how long that takes, at least, and how long it is held (seconds)
     static constexpr float kRests = 0.30f, kRestsLeast = 0.10f;                                  // so long after a word when nobody knows what comes, and at least
     static constexpr float kPulls = 0.8f, kRushes = 2.6f;                                                         // how hard the lungs pull
@@ -472,9 +474,11 @@ public:
         if (call.next > 0.0f)
         {
             const float until = call.next - kHolds;
-            if (until - t >= kRestsLeast + kDrawsLeast) { draws = std::min (draws, until - t - kRestsLeast); in = until - draws; }
-            else in = std::max (in, call.next + kHolds);
+            if (until - t < kRestsLeast + kDrawsLeast) return;
+            draws = std::min (draws, until - t - kRestsLeast);
+            in = until - draws;
         }
+        else if (! call.phraseEnds) return;
         fold (in - 0.04f, 1.0f, drawing, 0.030f);
         auto& back = add (Part::back, in - 0.12f, 0.7f, 0.020f, drawing);      // (it rushes between the tongue and the roof of the mouth)
         back.where = 6.8f;

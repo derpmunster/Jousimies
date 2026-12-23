@@ -173,6 +173,7 @@ public:
         const bool begins = sinceKey > kChord || sinceChord > kChordMost;
         if (begins)
         {
+            if (rest > kRest) sung = 0;
             if (word < 0 || rest > std::max (kVerseRest, kVerseBeats * beat)) word = syllable = 0;
             else
             {
@@ -180,6 +181,7 @@ public:
                 if (! oneSyllable || ++syllable >= verse.syllables (word)) { word = (word + 1) % std::max (1, verse.count); syllable = 0; }
                 else if (rest > kRest) syllable = 0;
             }
+            if (! oneSyllable || syllable == 0 || sung == 0) ++sung;
             learn (sinceChord);
             sinceChord = 0.0f;
         }
@@ -198,6 +200,8 @@ public:
         c.syllable = oneSyllable ? syllable : -1;
         c.opens = verse.count > 1 && w == 0 && syllable == 0;
         c.closes = verse.count > 1 && w == verse.count - 1 && (! oneSyllable || syllable + 1 >= verse.syllables (w));
+        c.sung = sung;
+        c.phraseEnds = endsPhrase (w, verse.count) && (! oneSyllable || syllable + 1 >= verse.syllables (w));
         c.ahead = sinceChord;
         c.next = due;
         c.spent = used;
@@ -207,6 +211,15 @@ public:
 
 private:
     static constexpr int kKnown = 16, kLongest = 8;
+
+    /** Two to four words make a phrase. A verse falls into such parts, the longer ones first; one word or two that are sung again and
+        again do so by fours and threes. */
+    bool endsPhrase (int which, int words) const noexcept
+    {
+        if (words < 3) return sung % 7 == 4 || sung % 7 == 0;
+        const int first = words <= 4 ? words : (words + 1) / 2;
+        return which + 1 == first || which + 1 == words;
+    }
 
     /** Another chord has come, so long after the last one. The next is due after as long as the last time through, if this is a rhythm
         that has been heard before (of up to eight notes); otherwise nobody knows. */
@@ -228,7 +241,7 @@ private:
         }
     }
 
-    int   word = -1, syllable = 0, place = 0, known = 0;
+    int   word = -1, syllable = 0, place = 0, sung = 0, known = 0;
     float gaps[kKnown] = {}, due = 0.0f;                            // the last times from chord to chord, the newest first; and when the next one may be expected (0: nobody knows)
     float sinceKey = 1.0e6f, sinceChord = 1.0e6f, rest = 1.0e6f, silence = 1.0e6f, used = 0.0f;
 };

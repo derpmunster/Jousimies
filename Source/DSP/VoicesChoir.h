@@ -441,7 +441,8 @@ private:
         const float whisper = std::max (0.0f, 2.0f * breath - 1.0f);
         const float breathBase = breath * (0.3f + 0.5f * (1.0f - effort)) * (1.0f + kWhisper * whisper * whisper);
         m.leak = manner.leaks * breathBase;
-        m.draws = kDraws * std::min (breathBase, breath) * std::sqrt (std::max (1.0f, crowd / (float) front));      // (whoever stands behind is not heard breathing: those in front do it for all)
+        m.draws = std::min (breathBase, breath) * std::sqrt (std::max (1.0f, crowd / (float) front));      // (whoever stands behind is not heard breathing: those in front do it for all)
+        m.alone = count == 1;
         const auto  who = (VoiceGender) std::clamp (p.gender, 0, (int) VoiceGender::count - 1);
         const float late = chanting ? 0.0f : (strength > 0.0f ? kLateTalking : kLate) * loose;      // (in a chant everybody has a clock of their own)
 
@@ -475,7 +476,7 @@ private:
             if (joins && ! first) for (int i = 0; i < kFour; ++i) q.present[i] = q.puffed[i] = 0.0f;      // (Section turned up under a held note: they come in from nothing)
             if (joins || ((block + r) & 15) == 0) cast (q, r, who, joins && ! joined, m);
             if (joins && chanting) giveMouths (q, mouths[(size_t) r], m, first && anew);
-            else if (chanting && ! q.gapes && ! q.sounds && *std::min_element (q.gesture, q.gesture + kFour) + 1 >= plan.breathFrom())
+            else if (chanting && ! q.gapes && ! q.sounds && plan.breathFrom() < plan.size() && *std::min_element (q.gesture, q.gesture + kFour) + 1 >= plan.breathFrom())
             {
                 giveMouths (q, mouths[(size_t) r], m, false, true);
                 q.gapes = q.idleMouth = true;
@@ -719,7 +720,7 @@ public:
     static constexpr float kReady = 0.6f, kApartAtFirst = 0.1f;    // when the key comes the lungs press so hard already, and the folds are still so far apart
     static constexpr float kWayOpen = 1.3f;                // a mouth that is open so far is no hindrance (cm2)
     static constexpr float kOpenSwallows = 0.32f, kApartSwallows = 0.45f;  // how much less of a wave folds give back while they are open in a cycle, and when they are apart
-    static constexpr float kFlows = 1.0f;                   // the breath that goes through open folds (Manner has what finds its way through the small gap of folds that meet)
+    static constexpr float kFlows = 0.85f;                  // the breath that goes through open folds (Manner has what finds its way through the small gap of folds that meet)
     // Where breath whirls behind the folds it is a hiss: next to nothing below a thousand Hertz, most of it between two and four thousand.
     static constexpr float kWhirlsFrom = 2100.0f, kWhirlsTo = 3600.0f, kWhirls = 3.0f;
     static constexpr float kBrightens = 3.2f;              // the harder the lungs press the harder the folds slam shut: a voice that grows gets brighter sooner than louder
@@ -729,9 +730,9 @@ public:
     static constexpr float kPocketHz[2] = { 3420.0f, 4000.0f }, kPocketBw[2] = { 420.0f, 400.0f }, kSlopeHz[2] = { 3000.0f, 2900.0f }, kSlopeBw[2] = { 860.0f, 800.0f }, kTopLeft[2] = { 1.9f, 2.0f };
     static constexpr float kTopHz[2] = { 14000.0f, 10000.0f }, kTopQ = 0.6f;      // and from there on nothing of a voice gets far
     static constexpr float kHisses = 1.0f;                 // what is pressed through a narrow place
-    // The breath for the next word: how loud, how far apart they draw it (seconds, standard deviation); and how much less the lungs
-    // press at the end of a long breath.
-    static constexpr float kDraws = 2.0f, kDrawsApart = 0.05f, kRunsLow = 0.1f;
+    // The breath for the next word: how loud (men, women), how far apart they draw it (seconds, standard deviation); and how much less
+    // the lungs press at the end of a long breath. A trained breath is low and silent: it is there, and hardly anybody notices it.
+    static constexpr float kDraws[2] = { 0.8f, 1.12f }, kDrawsApart = 0.05f, kRunsLow = 0.1f;
     // A word that is not out when the next one begins: so much quicker it goes on to its end, and so much softer.
     static constexpr float kHurries = 1.35f, kYields = 0.75f;
     static constexpr float kOpensVerse = 1.06f, kClosesVerse = 0.95f;       // the lungs press harder for the first word of a verse, and less for the last one
@@ -793,7 +794,7 @@ private:
         float tiltHz = 2000.0f, roundHz = 4000.0f, shelf = 2.0f, tilt = 0.2f, round = 0.4f, shelfA = 0.1f;
         float vowel = 0.5f, nose = 0.0f, jitter = 0.0f, shimmer = 0.0f, shine = 0.0f, norm = 1.0f, leak = 0.25f;
         float gatherBy = 1.0f, openBy = 1.0f, onsetBy = 1.0f;
-        bool  tongue = false;
+        bool  tongue = false, alone = false;
     };
     /** What moves within a block, for the folds and the lungs of four singers. */
     struct Folds { Four inc, inv, open, over, tilt, shelf, ampStep, airStep, bandStep, shine, shaky, pulsed, give, swallows, hiss[ChantMouth::numLimbs]; };
@@ -1042,6 +1043,10 @@ private:
         plan.make (call, [this] { return dice.nextBipolar(); });
         spent = overtaken = hurries = false;
         yields = 1.0f;
+        sung = call.sung;
+        place = call.place;
+        phraseEnds = call.phraseEnds;
+        verseEnds = call.closes;
         const int which = std::clamp (call.chant, 1, kNumChants) - 1;
         const auto& trims = ChantTrims::kDb[which];
         const int   syllables = kChantWords[(size_t) which].syllables;
@@ -1144,7 +1149,7 @@ private:
             for (;;)
             {
                 const int g = q.gesture[i] + 1;
-                const bool more = g < (further[i] > 0.0f ? std::min (plan.size(), plan.breathFrom()) : plan.size());
+                const bool more = g < (further[i] > 0.0f || ! breathes (i, m.alone) ? std::min (plan.size(), plan.breathFrom()) : plan.size());
                 q.next[i] = more ? plan.moment (g) + kAtTheBack * further[i] + loose * q.apart[plan[g].clock][i] : ChantPlan::kNever;
                 if (clock < q.next[i]) break;
                 q.gesture[i] = g;
@@ -1154,6 +1159,10 @@ private:
             if (ready && went) stand (q, i);
         }
     }
+
+    /** Who draws breath after this word: whoever sings alone does at the end of a phrase. The singers of a choir take turns, each of
+        them after every third word, so that there are always others who sing on; at the end of a verse all of them do. */
+    bool breathes (int i, bool alone) const noexcept { return alone ? phraseEnds : verseEnds || (sung + 2 * i + place) % 3 == 0; }
 
     /** One of them does the next thing. */
     void take (Row& q, int i, const Gesture& g, float dt) const noexcept
@@ -1379,7 +1388,7 @@ private:
         const Four wants = push * in2 / (in2 + out * out), before = of (b.pressed), fills = lesser (1.0f, m.dt * (10.0f + 180.0f * folds));
         const Four pressed = before + (wants - before) * (fills + whereUnder (wants, before, givesWay - fills));
         pressed.to (b.pressed);
-        const Four across = greater (0.0f, push - pressed), held = abs (pressed), louder = 1.0f + whereUnder (pressed, 0.0f, m.draws - 1.0f);      // (lungs that widen: there is less than nothing in the mouth, and air rushes in through it)
+        const Four across = greater (0.0f, push - pressed), held = abs (pressed), louder = 1.0f + whereUnder (pressed, 0.0f, m.draws * mix (Four (kDraws[0]), Four (kDraws[1]), of (q.woman)) - 1.0f);      // (lungs that widen: there is less than nothing in the mouth, and air rushes in through it)
 
         // ---- Folds -----------------------------------------------------------------------------
         const Four gap = folds + kGapMan * of (b.rest) + of (q.woman) * (kGapWoman + 0.6f * kGapWoman * of (b.rest)), drive = (across - 0.12f - 1.3f * gap) * (1.0f / 0.88f);
@@ -1788,6 +1797,8 @@ private:
     bool  joined = false, gone = false, talking = false;
     ChantPlan plan;                    // what this note chants, if it does
     bool  chanting = false, anew = true, spent = false, overtaken = false, hurries = false;      // spent: everybody has sung their last; overtaken: the next syllable has begun; hurries: the next word has
+    int   sung = 1, place = 0;         // see ChantCall
+    bool  phraseEnds = false, verseEnds = false;
     float clock = 0.0f;                // seconds since its key, or since the first key of its chord
     Manner manner = kManner[2];        // how it is sung now
     float trimDb = 0.0f, spoken = 1.0f, lean[2] = { 1.0f, 1.0f }, leaning = 1.0f, yields = 1.0f, tuned = 0.0f, tunedTo = 0.0f;
