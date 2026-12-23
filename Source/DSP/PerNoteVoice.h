@@ -258,6 +258,9 @@ public:
     {
         if (chantOut && ! held && ! hasPending && midiNote == note) chantEnv.stopWithin (0.03f);
     }
+    /** It is chanting, or about to; and how far it goes to meet the others of its chord (cents, see ChantChord). */
+    bool isChanting() const noexcept        { return chantOut ? choir.syllableNow() >= 0 : choirStarts && engine.isActive(); }
+    void tuneTo (float cents) noexcept      { choir.tuneTo (cents); }
     /** The syllable of its chant that this note speaks now, or -1. */
     int getSyllable() const noexcept { return chantOut ? choir.syllableNow() : -1; }
 

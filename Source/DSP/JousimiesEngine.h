@@ -163,6 +163,46 @@ private:
     float sinceChord = 1.0e6f, rest = 1.0e6f;
 };
 
+/** Singers without an instrument do not keep to the keys of a piano: a third that is a little lower, or a sixth that is a little
+    higher, rings where the overtones of its two notes meet. Every note of a chord goes some of the way to where all its
+    intervals are as pure as they can be together, and the chord as a whole stays where it was. */
+class ChantChord
+{
+public:
+    static constexpr int   kMost = 32;
+    static constexpr float kGoes = 0.6f;       // so much of the way: recorded choirs do not go all of it either
+
+    /** note: the keys that sound, many of them. cents: how far each of them goes. */
+    static void tune (const int* note, int many, float* cents) noexcept
+    {
+        // How far a pure interval is from that of the keys (cents), and how much it matters to the ear.
+        constexpr float pure[12] = { 0.0f, 11.7f, 3.9f, 15.6f, -13.7f, -2.0f, 0.0f, 2.0f, 13.7f, -15.6f, -3.9f, -11.7f };
+        constexpr float pull[12] = { 1.0f, 0.05f, 0.15f, 0.8f, 0.8f, 1.0f, 0.0f, 1.0f, 0.6f, 0.6f, 0.15f, 0.05f };
+        for (int i = 0; i < many; ++i) cents[i] = 0.0f;
+        for (int round = 0; round < 12; ++round)
+        {
+            float mean = 0.0f;
+            for (int i = 0; i < many; ++i)
+            {
+                float wants = 0.0f, all = 0.02f;
+                for (int j = 0; j < many; ++j)
+                {
+                    if (j == i) continue;
+                    const int   up = note[i] - note[j], step = (up % 12 + 12) % 12;
+                    const float w  = pull[step];
+                    wants += w * (cents[j] + pure[step]);
+                    all   += w;
+                }
+                cents[i] = wants / all;
+                mean += cents[i];
+            }
+            mean /= (float) std::max (1, many);
+            for (int i = 0; i < many; ++i) cents[i] -= mean;
+        }
+        for (int i = 0; i < many; ++i) cents[i] *= kGoes;
+    }
+};
+
 /** Raw (unsmoothed) parameter targets, written by the host wrapper once per block. */
 struct EngineParameters
 {
@@ -434,6 +474,25 @@ private:
         return found;
     }
 
+    /** The notes that chant now listen to each other (see ChantChord). Only when another one has come or gone is there anything to do. */
+    void tuneChord() noexcept
+    {
+        int      note[kNumVoices] = {}, many = 0;
+        uint64_t these = 1469598103934665603ull;
+        for (auto& v : voices)
+        {
+            if (! v.isChanting()) continue;
+            note[many++] = v.getNote();
+            these = (these ^ ((uint64_t) (&v - voices.data()) << 8 | (uint64_t) v.getNote())) * 1099511628211ull;
+        }
+        if (these == chordOf) return;
+        chordOf = these;
+        float cents[kNumVoices] = {};
+        ChantChord::tune (note, many, cents);
+        many = 0;
+        for (auto& v : voices) if (v.isChanting()) v.tuneTo (cents[many++]);
+    }
+
     void releaseVoice (NoteKey key, float releaseVelocity01) noexcept
     {
         if (auto* v = findVoice (key, true))
@@ -652,6 +711,7 @@ public:
                 vp.chant = L.voiceChant;          vp.chantLength = L.voiceChantLength;
                 vp.chantBeat = chantBeats (L.voiceChantPace) * 60.0f / bpm;
                 chantTurns.advance (dt, std::any_of (voices.begin(), voices.end(), [] (const PerNoteVoice& v) { return v.isHeld(); }));
+                tuneChord();
             }
             vp.vibratoCents = expr.choirVibratoCents;   vp.vibratoRateHz = expr.choirVibratoRateHz;   vp.vibratoDelay = expr.choirVibratoDelay;
 
@@ -1087,6 +1147,7 @@ private:
     TranceGate gate;
     BowshotsPlayer bowshots;
     ChantTurns chantTurns;
+    uint64_t chordOf = 0;                  // see tuneChord
     BowshotsPlayer::Events bowEvents {};
     bool bowWasOn = false;
     fx::Effects effects;

@@ -243,6 +243,8 @@ public:
         plan.letGo (clock);
         for (auto& q : rows) for (auto& next : q.next) next = 0.0f;       // (they look again when to go on)
     }
+    /** How far this note goes to meet the others of its chord, in cents (see ChantChord). */
+    void tuneTo (float cents) noexcept { tunedTo = cents; }
     /** The syllable that is spoken now, or -1. */
     int syllableNow() const noexcept  { return chanting ? plan.syllableAt (clock) : -1; }
 
@@ -293,9 +295,10 @@ public:
         bright = first && ! joined ? brighter : bright + (brighter - bright) * gains;
         if (first && chanting)
         {
-            if (anew) beginEvenly (count);
+            if (anew) { beginEvenly (count); tuned = tunedTo; }
             spoken = asLoudAsAll (pitchIn);
         }
+        tuned += (tunedTo - tuned) * listens;
         const float effort = clampf (p.effort + (velocity01 - 0.7f) * 0.35f + kBrighter * bright, 0.0f, 1.0f);
         const float breath = clampf (p.breath, 0.0f, 1.0f);
 
@@ -373,10 +376,11 @@ public:
             auto& q = rows[(size_t) r];
             if (chanting && ! first && q.quiet > kRingsOut) continue;
             silent = false;
-            float wanted[kFour], hereTo[kFour], thereTo[kFour];
+            float wanted[kFour], hereTo[kFour], thereTo[kFour], further[kFour];
             for (int i = 0; i < kFour; ++i)
             {
                 const int who1 = r * kFour + i;
+                further[i] = who1 < front ? 0.0f : 1.0f;
                 wanted[i]  = who1 < count ? 1.0f : 0.0f;
                 hereTo[i]  = who1 < front ? here : 0.0f;
                 thereTo[i] = who1 < front ? there : kBehind;
@@ -430,14 +434,14 @@ public:
             Spoken word;
             if (chanting)
             {
-                chant (q, m, (first && anew) || (joins && ! first));
+                chant (q, m, further, (first && anew) || (joins && ! first));
                 word = utter (q, m, mouths[(size_t) r], r, clampf (p.mouth, 0.0f, 1.0f) * 2.0f - 1.0f - 0.5f * letGo, slow, loud, moved);
             }
 
             // ---- Pitch ----------------------------------------------------------------------------
-            Four cents = (count > 1 ? of (q.tune) * (kApart * loose) : Four (0.0f)) + loose * (kSlowCents * slow + (chanting ? kQuickChant : kQuickCents) * quick)
+            Four cents = (count > 1 ? of (q.tune) * ((chanting ? kApartInChant : kApart) * loose) : Four (0.0f)) + loose * (kSlowCents * slow + (chanting ? kQuickChant : kQuickCents) * quick)
                        + leaving + wave * p.vibratoCents * deep - (joined || chanting ? Four (0.0f) : of (q.scoop) * settle * (kScoop * loose));
-            if (chanting) cents = cents + word.cents;
+            if (chanting) cents = cents + word.cents + std::min (1.0f, loose) * tuned;
             const Four inc = lesser (0.45f, f0Now / sr * exp2Of (cents * (1.0f / 1200.0f)));
 
             // ---- The consonant, each in their own time ----------------------------------------------
@@ -471,7 +475,7 @@ public:
             g.shelf = (m.shelf + kWomanShelf * woman) * (1.0f - 0.6f * of (q.shut)) * (1.0f + 0.35f * loud);
             if (chanting)
             {
-                g.tilt  = between (0.001f, g.tilt * word.touch * exp2Of ((kTint * std::min (1.0f, loose)) * of (q.tint)), 0.99f);
+                g.tilt  = between (0.001f, g.tilt * word.touch * (1.0f - kDullerThere * of (further)) * exp2Of ((kTint * std::min (1.0f, loose)) * of (q.tint)), 0.99f);
                 g.shaky = kShaky * (1.0f - lowNote) * word.shaky;
                 g.pulsed = word.pulsed;
                 g.give  = ChantMouth::kFoldsGive - kApartSwallows * word.apart;
@@ -576,14 +580,17 @@ public:
     static constexpr float kSlowCents = 14.0f, kQuickCents = 22.0f;    // the unrest of a held pitch: about 5 cents below 1 Hz, 8 up to 3.5 Hz, 6 up to 8 Hz and 3 above (standard deviations, as recorded choristers have them)
     static constexpr float kScoop = 32.0f;                             // how far from the note a voice may begin, in cents: less than recorded singers do
     static constexpr float kLate = 0.15f, kLateTalking = 0.05f;        // the last one comes in at most this much after the first, in seconds: 45 ms apart (standard deviation), as four choristers are
-    // A chant is spoken together. How long after the first the last one may begin and how far apart they are later on
-    // (either way), in seconds; how much harder its first syllable is struck.
-    static constexpr float kLateChant = 0.018f, kApartChant = 0.013f;
+    // Nobody in a choir speaks at the same instant as the next one: a consonant begins up to 40 ms apart (standard deviation) in
+    // recorded choristers, the vowel behind it 33. That is what makes it a choir: while one mouth is shut another one still sings.
+    // How far apart they are in a chant, and how much longer than over() it may take until the last of them is through, in seconds.
+    static constexpr float kApartChant = 0.028f, kLateChant = 0.06f;
+    static constexpr float kAtTheBack = 0.008f, kDullerThere = 0.18f;      // whoever stands behind hears the front row first and is further away: so much later (seconds), and so much duller
     // How far a voice is from its note as it comes in, between two syllables and as it lets go, in cents: a third of what
     // sixteen recorded choristers do, or a word of a quarter of a second has no pitch.
     static constexpr float kComesIn = 18.0f, kStrays = 9.0f, kEnds = 16.0f, kComesInAt = 0.0f, kStraysAt = 4.0f, kEndsAt = -14.0f;
     static constexpr float kEvensOut = 0.6f;               // so much of the difference between the two vowels of a word they even out
     static constexpr float kOwnChant = 0.2f;               // how much louder one of them is than another, in octaves of level either way: less than in a held note, or a word that is said again would limp
+    static constexpr float kApartInChant = 15.0f;          // how far they stand from the pitch, in cents (see kApart): with their unrest 20 cents, as four recorded singers of a part do
     static constexpr float kQuickChant = 31.0f;            // the quicker part of the unrest of their pitch, in cents (see kQuickCents)
     // Nobody is like the next one, and nobody stays the same. How far the resonances of a throat are from the rule, in all vowels
     // and in each of them (either way), and by how many octaves its voice is brighter or duller; how much louder a voice gets and
@@ -741,6 +748,7 @@ private:
         controlDt = dt;
         slowly  = 1.0f - std::exp (-dt / 0.08f);
         slowBy  = 1.0f - std::exp (-dt / 0.25f);
+        listens = 1.0f - std::exp (-dt / 0.12f);         // (so long it takes to hear that the chord is another one now, and to go along)
         quickBy = 1.0f - std::exp (-dt / 0.010f);
         loudBy  = 1.0f - std::exp (-dt / 0.12f);
         comes   = 1.0f - std::exp (-dt / 0.02f);
@@ -906,7 +914,8 @@ private:
         leaning = lean[0];
         clock = call.ahead;
         anew = fresh;
-        const auto bell = [this] { return 1.225f * (dice.nextBipolar() + dice.nextBipolar()); };      // (standard deviation 1, never beyond 2.5)
+        const auto  bell   = [this] { return 1.225f * (dice.nextBipolar() + dice.nextBipolar()); };      // (standard deviation 1, never beyond 2.5)
+        const float spread = kApartChant * std::min (1.0f, 0.55f + 2.4f * ChantPlan::vowelSeconds (call.length));       // (short syllables are sung closer together)
         for (int r = 0; r < kRows; ++r)
         {
             auto& q = rows[(size_t) r];
@@ -914,15 +923,16 @@ private:
             q.quiet = 0.0f;
             for (int i = 0; i < kFour; ++i)
             {
-                const bool  leads = r == 0 && i == 0;                                    // (somebody is always on time)
-                const float late = leads ? 0.0f : dice.nextUnipolar(), own = 0.95f * dice.nextBipolar();       // (own: who is late with a consonant is late with its vowel too, or there would be nothing left of an S at times)
+                // (somebody is always on time. Who is late with a consonant is late with its vowel too, or there would be nothing left of an S at times)
+                const bool  leads = r == 0 && i == 0;
+                const float strays = (leads ? 0.35f : 1.0f) * spread, habit = strays * bell(), late = dice.nextUnipolar();
                 q.gesture[i] = -1;
                 q.next[i]    = 0.0f;
-                q.apart[ChantPlan::opening][i]     = kLateChant * (leads ? 0.0f : dice.nextUnipolar());
-                q.apart[ChantPlan::firstVowel][i]  = kLateChant * 0.6f * late;
-                q.apart[ChantPlan::middle][i]      = kApartChant * (own + 0.3f * dice.nextBipolar());
-                q.apart[ChantPlan::secondVowel][i] = kApartChant * (own + 0.3f * dice.nextBipolar());
-                q.apart[ChantPlan::ending][i]      = kApartChant * 1.6f * dice.nextBipolar();
+                q.apart[ChantPlan::opening][i]     = leads ? 0.0f : std::max (0.0f, 0.7f * (0.8f * spread + habit));
+                q.apart[ChantPlan::firstVowel][i]  = std::max (-0.025f, 0.6f * habit);
+                q.apart[ChantPlan::middle][i]      = 0.85f * habit + 0.5f * strays * bell();
+                q.apart[ChantPlan::secondVowel][i] = 0.72f * habit + 0.42f * strays * bell();
+                q.apart[ChantPlan::ending][i]      = 1.1f * strays * bell();
                 q.aside[ChantPlan::onNote][i]      = 0.0f;
                 q.aside[ChantPlan::comingIn][i]    = kComesInAt + kComesIn * bell();
                 q.aside[ChantPlan::onTheWay][i]    = kStraysAt + kStrays * bell();
@@ -980,18 +990,18 @@ private:
     }
 
     /** Four singers go on through the chant, each on their own clock. begins: they have done nothing yet. */
-    void chant (Row& q, const Moment& m, bool begins) noexcept
+    void chant (Row& q, const Moment& m, const float (&further)[kFour], bool begins) noexcept
     {
         const float loose = std::min (1.5f, m.loose);
         for (int i = 0; i < kFour; ++i)
         {
             if (clock < q.next[i]) continue;
-            const bool ready = begins || (anew && q.gesture[i] < 0);
+            const bool  ready = begins || (anew && q.gesture[i] < 0);
             bool went = false;
             for (;;)
             {
                 const int g = q.gesture[i] + 1;
-                q.next[i] = g < plan.size() ? plan.moment (g) + loose * q.apart[plan[g].clock][i] : ChantPlan::kNever;
+                q.next[i] = g < plan.size() ? plan.moment (g) + kAtTheBack * further[i] + loose * q.apart[plan[g].clock][i] : ChantPlan::kNever;
                 if (clock < q.next[i]) break;
                 q.gesture[i] = g;
                 take (q, i, plan[g], m.dt);
@@ -1533,7 +1543,7 @@ private:
 
     float sr = 48000.0f, controlDt = 0.0f, loudness = 1.0f;
     float lungsBy = 1.0f, foldsBy = 1.0f, dipsBy = 1.0f, asideBy = 1.0f, groovesBy = 1.0f, strayBy = 1.0f, strayUp = 1.0f, givesWay = 1.0f;
-    float slowly = 1.0f, slowBy = 1.0f, quickBy = 1.0f, loudBy = 1.0f, comes = 1.0f, gains = 1.0f, letsGo = 1.0f, settles = 1.0f, puffs = 1.0f, evens = 1.0f, speaks = 1.0f, parts = 1.0f, shutsBy = 1.0f, velumBy = 1.0f;
+    float slowly = 1.0f, listens = 1.0f, slowBy = 1.0f, quickBy = 1.0f, loudBy = 1.0f, comes = 1.0f, gains = 1.0f, letsGo = 1.0f, settles = 1.0f, puffs = 1.0f, evens = 1.0f, speaks = 1.0f, parts = 1.0f, shutsBy = 1.0f, velumBy = 1.0f;
     float shelfA = 0.1f, shineA = 0.5f, airHigh = 0.5f, airLow = 0.3f, whirlsTo = 0.4f, whirlsFrom = 0.3f, burstFalls = 0.99f, noiseRises = 0.01f;
     std::array<Row, (size_t) kRows> rows;
     std::array<ChantMouth, (size_t) kRows> mouths;        // (only a chant needs them)
@@ -1543,7 +1553,7 @@ private:
     ChantPlan plan;                    // what this note chants, if it does
     bool  chanting = false, anew = true, spent = false;      // spent: everybody has sung their last
     float clock = 0.0f;                // seconds since its key, or since the first key of its chord
-    float trimDb = 0.0f, spoken = 1.0f, lean[2] = { 1.0f, 1.0f }, leaning = 1.0f;
+    float trimDb = 0.0f, spoken = 1.0f, lean[2] = { 1.0f, 1.0f }, leaning = 1.0f, tuned = 0.0f, tunedTo = 0.0f;
     Random dice;
 };
 
