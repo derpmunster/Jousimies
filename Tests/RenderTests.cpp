@@ -4432,7 +4432,7 @@ int main (int argc, char** argv)
                             plan.make ({ i + 1, syllable, length, beat, 0.0f }, [&] { return chance.nextBipolar(); });
                             const bool held = plan.holds();
                             plan.letGo (0.4f);
-                            for (int g = 1; g < plan.size(); ++g) ordered = ordered && plan.moment (g) >= plan.moment (g - 1) - ChantPlan::kReach;
+                            for (int g = 1; g < plan.size(); ++g) ordered = ordered && plan.moment (g) >= plan.moment (g - 1) - 1.0e-4f;
                             ordered = ordered && held == (length > 0.99f) && plan.size() < ChantPlan::kMost && plan.over() > plan.moment (plan.size() - 1) && plan.over() < 2.5f && plan.firstVowelAt() <= ChantPlan::kFirstVowel + (float) std::max (0, before - 1) * ChantPlan::kFirstVowelMore + 0.001f;
                             most = std::max (most, plan.size());
                         }

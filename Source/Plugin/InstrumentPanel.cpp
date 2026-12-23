@@ -5,6 +5,7 @@
 */
 #include "InstrumentPanel.h"
 #include "AcousticView.h"
+#include "ChantView.h"
 #include "../DSP/StringBody.h"
 
 namespace jousimies
@@ -112,122 +113,6 @@ private:
     float lastSum = -1.0f;
 };
 
-/** The chant in large letters: what every note sings, and the syllable that sounds now in gold. Arrows lead to the one before
-    and after it, a click on the word opens the list. */
-class InstrumentPanel::ChantPicker : public juce::Component, public juce::SettableTooltipClient
-{
-public:
-    explicit ChantPicker (APVTS& s) : state (s), param (*s.getParameter (ParamIDs::voiceChant)),
-        attachment (param, [this] (float v) { current = juce::jlimit (0, dsp::kNumChants, juce::roundToInt (v)); repaint(); })
-    {
-        attachment.sendInitialUpdate();
-        setTitle ("Chant");
-        setTooltip ("A short Latin chant in place of the vowels. Every note sings it and is over at once, however long the key is held");
-    }
-
-    /** The syllable that sounds now (0 or 1), or -1. */
-    void setSung (int syllable)
-    {
-        if (syllable == sung) return;
-        sung = syllable;
-        repaint();
-    }
-
-    void paint (juce::Graphics& g) override
-    {
-        print (g, "Chant", 0.0f, 13.0f, letters (Size::small), Colours::soft);
-        const auto r = field();
-        g.setColour (Colours::well);
-        g.fillRect (r);
-        if (isMouseOver() && getMouseXYRelative().y >= r.getY())           // the part a click would use
-        {
-            const int x = getMouseXYRelative().x;
-            g.setColour (Colours::raised);
-            g.fillRect (x < arrow ? r.withWidth (arrow) : x >= r.getRight() - arrow ? r.withLeft (r.getRight() - arrow) : r.reduced (arrow, 0));
-        }
-        const auto middle = r.toFloat().getCentre();
-        chevron (g, { (float) arrow * 0.5f, middle.y }, 6.0f, Towards::left, Colours::print, 2.0f);
-        chevron (g, { (float) r.getRight() - (float) arrow * 0.5f, middle.y }, 6.0f, Towards::right, Colours::print, 2.0f);
-        if (current == 0)
-        {
-            print (g, "No chant", middle.x, middle.y + 7.7f, letters (Size::title), Colours::soft, Align::centre);
-            return;
-        }
-        const auto& chant = dsp::kChants[current - 1];
-        const juce::String name (chant.name), first = chant.split > 0 ? name.substring (0, chant.split) : name, second = name.substring (first.length());
-        const auto font = letters (Size::name, Weight::semibold);
-        const float x = middle.x - 0.5f * (widthOf (first, font) + widthOf (second, font));
-        print (g, first, x, middle.y + 14.0f, font, sung == 0 ? Colours::gold : Colours::print);
-        print (g, second, x + widthOf (first, font), middle.y + 14.0f, font, sung == 1 ? Colours::gold : Colours::print);
-    }
-
-    void mouseEnter (const juce::MouseEvent&) override  { repaint(); }
-    void mouseMove (const juce::MouseEvent&) override   { repaint(); }
-    void mouseExit (const juce::MouseEvent&) override   { repaint(); }
-    void mouseDown (const juce::MouseEvent& e) override
-    {
-        if (e.mods.isPopupMenu())                  showParameterMenu (*this, param);
-        else if (e.y < field().getY())             return;
-        else if (e.x < arrow)                      step (-1);
-        else if (e.x >= getWidth() - arrow)        step (1);
-        else                                       showMenu();
-    }
-    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) override
-    {
-        if (std::abs (wheel.deltaY) > 0.0f) step (wheel.deltaY > 0.0f ? -1 : 1);
-    }
-
-    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
-    {
-        struct Value : public juce::AccessibilityTextValueInterface
-        {
-            explicit Value (ChantPicker& p) : picker (p) {}
-            bool isReadOnly() const override                             { return true; }
-            juce::String getCurrentValueAsString() const override        { return picker.param.getCurrentValueAsText(); }
-            void setValueAsString (const juce::String&) override         {}
-            ChantPicker& picker;
-        };
-        return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::comboBox,
-            juce::AccessibilityActions().addAction (juce::AccessibilityActionType::press,    [this] { showMenu(); })
-                                        .addAction (juce::AccessibilityActionType::showMenu, [this] { showMenu(); }),
-            juce::AccessibilityHandler::Interfaces { std::make_unique<Value> (*this) });
-    }
-
-private:
-    static constexpr int arrow = 28;
-    juce::Rectangle<int> field() const                  { return getLocalBounds().withTrimmedTop (Grid::named - Grid::field); }
-    void step (int delta)                               { setParameterValue (state, ParamIDs::voiceChant, (float) ((current + delta + dsp::kNumChants + 1) % (dsp::kNumChants + 1))); }
-
-    /** The list, kind by kind. At the right of each chant stands the Latin word it is taken from. */
-    void showMenu()
-    {
-        juce::PopupMenu menu;
-        menu.addItem (1, "No chant", true, current == 0);
-        menu.addSeparator();
-        constexpr int kinds = (int) (sizeof (dsp::kChantKinds) / sizeof (dsp::kChantKinds[0]));
-        for (int k = 0; k < kinds; ++k)
-        {
-            juce::PopupMenu list;
-            const int from = dsp::kChantKinds[k].from, to = k + 1 < kinds ? dsp::kChantKinds[k + 1].from : dsp::kNumChants;
-            for (int i = from; i < to; ++i)
-            {
-                juce::PopupMenu::Item item (dsp::kChants[i].name);
-                item.setID (i + 2).setTicked (i + 1 == current);
-                item.shortcutKeyDescription = dsp::kChants[i].word;
-                list.addItem (std::move (item));
-            }
-            menu.addSubMenu (dsp::kChantKinds[k].name, list, true, nullptr, current > from && current <= to);
-        }
-        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withTargetScreenArea (localAreaToGlobal (field())),
-                            [safe = juce::Component::SafePointer<ChantPicker> (this)] (int id) { if (safe != nullptr && id > 0) setParameterValue (safe->state, ParamIDs::voiceChant, (float) (id - 1)); });
-    }
-
-    APVTS& state;
-    juce::RangedAudioParameter& param;
-    juce::ParameterAttachment attachment;
-    int current = 0, sung = -1;
-};
-
 //==============================================================================
 InstrumentPanel::InstrumentPanel (JousimiesProcessor& p) : processor (p), state (p.getState())
 {
@@ -273,8 +158,11 @@ InstrumentPanel::InstrumentPanel (JousimiesProcessor& p) : processor (p), state 
     chantLength = &singers.fine (state, { 344, 192, 96, Grid::named }, voiceChantLength, "Length", "How long a syllable lasts. At the top the last one lasts as long as the key");
     auto& keys = singers.add<Page> (kWindow);
     keys.word (240, 257, "Each key");
-    keys.choice (state, 304, 240, 136, voiceChantKeys, {}, "What a key sings: the whole chant, or one syllable, and the next key the next one. After a second of rest the chant starts again");
+    keys.choice (state, 304, 240, 136, voiceChantKeys, {}, "What a key sings: a whole chant, or one syllable of it. The next key sings the next one of the verse");
     chantKeys = &keys;
+    auto& speaks = singers.lamp (state, 0, 185, voiceRobot, "Robot", "A machine speaks the chants: every word exactly on its note, at the same moment and the same each time, with a hard, buzzing voice");
+    speaks.setTopLeftPosition (232 - speaks.getWidth(), 185);
+    robot = &speaks;
     singers.knob (state,  80, 304, voiceSingers, "Singers", "How many sing a note, from one to six. Each has a tuning, a vibrato and a timing of their own");
     singers.knob (state, 160, 304, voiceEffort,  "Effort",  "How hard they sing: from a breathy whisper to a bright shout. Playing harder adds to it");
     singers.knob (state, 240, 304, voiceBreath,  "Breath",  "The air in the voices, a little more of it at the start of every note");
@@ -368,13 +256,17 @@ void InstrumentPanel::tick()
 /** The syllable that sounds, and which of the settings beside the chant are heard. */
 void InstrumentPanel::showChant (bool singersPlay)
 {
-    chant->setSung (processor.getNumActiveVoices() > 0 ? processor.getEngine().getSyllableNow() : -1);
+    const auto& engine = processor.getEngine();
+    chant->setSung (processor.getNumActiveVoices() > 0 && engine.getTurnNow() == 0 ? engine.getSyllableNow() : -1);
     const int  which   = choiceOf (state, ParamIDs::voiceChant);
     const bool chants  = singersPlay && which > 0, takesTurns = choiceOf (state, ParamIDs::bowOn) == 1;      // (the notes of a phrase sing one syllable each)
-    const bool two     = chants && dsp::kChants[juce::jlimit (1, dsp::kNumChants, which) - 1].split > 0;
+    bool two = false;                                                                                      // (one of the words of the verse has two syllables)
+    for (int i = 0; chants && i < dsp::ChantVerse::kMost; ++i)
+        if (const int word = choiceOf (state, ParamIDs::voiceChantAt (i).toRawUTF8()); word > 0) two = two || dsp::kChants[juce::jmin (word, dsp::kNumChants) - 1].split > 0;
     grey (*chantLength, ! chants);
     grey (*chantKeys,   ! two || takesTurns);
     grey (*chantPace,   ! two || takesTurns || choiceOf (state, ParamIDs::voiceChantKeys) == 1);
+    grey (*robot, ! chants);
     for (auto* c : startsWith) grey (*c, chants || ! singersPlay);
 }
 

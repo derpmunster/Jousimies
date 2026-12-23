@@ -227,7 +227,7 @@ public:
         else if (section == FPN_VoiceLevelHint)
             text = index == 0 ? "Brightness of this note: the same as an MPE slide (CC74)"
                               : "Pressure of this note: opens its filter and adds vibrato, like aftertouch";
-        text.copyToUTF8 (name, 255);
+        inPlainLetters (text).copyToUTF8 (name, 255);
     }
 
     int _stdcall ProcessEvent (int id, int value, int) override
@@ -498,9 +498,12 @@ private:
         juce::String text = p->getName (100) + ": " + p->getCurrentValueAsText();
         if (p->getLabel().isNotEmpty() && ! text.endsWith (p->getLabel())) text << " " << p->getLabel();
         char buf[256];
-        text.copyToUTF8 (buf, sizeof buf);
+        inPlainLetters (text).copyToUTF8 (buf, sizeof buf);
         fl->OnHint (HostTag, buf);
     }
+
+    /** What FL Studio shows of a name is safe only without accents (the Elvish chants have some). */
+    static juce::String inPlainLetters (const juce::String& text) { return text.replaceCharacters (juce::String::fromUTF8 ("ÄÖÕŠČäöõšč"), "AOOSCaoosc"); }
 
     // Bowshots: the phrase into this channel's piano roll, at the start of the pattern
     bool toPianoRoll (const std::vector<jousimies::dsp::BowMidiEvent>& ev)

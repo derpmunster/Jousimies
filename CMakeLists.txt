@@ -102,6 +102,7 @@ if (JOUSIMIES_BUILD_PLUGIN)
         Source/Plugin/SynthPage.cpp
         Source/Plugin/InstrumentPanel.cpp
         Source/Plugin/AcousticView.cpp
+        Source/Plugin/ChantView.cpp
         Source/Plugin/EnvelopeEditor.cpp
         Source/Plugin/FxPage.cpp
         Source/Plugin/BowshotsPage.cpp

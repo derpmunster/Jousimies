@@ -26,6 +26,7 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <functional>
 
 namespace jousimies
 {
@@ -53,6 +54,7 @@ public:
     void refresh();
 
     bool loadPreset (int index);
+    std::function<void()> onLoaded;               // another sound has been chosen (message thread)
     bool loadPresetFromXml (const juce::XmlElement& xml);
     bool loadPresetFile (const juce::File& file);
     bool saveUserPreset (const Info& info);

@@ -746,6 +746,14 @@ void Page::paint (juce::Graphics& g)
             print (g, w.text, w.at.x, w.at.y, w.font, dimmed ? w.colour.withMultipliedAlpha (kDimmed) : w.colour, w.align);
 }
 
+void Page::nameSection (int which, const juce::String& name)
+{
+    auto& s = sections[(size_t) which];
+    if (s.name == name) return;
+    s.name = name;
+    repaint (s.x, s.y, s.width, 36);
+}
+
 void Page::word (int x, int baseline, const juce::String& text, Align align, juce::Font font, juce::Colour colour)
 {
     const int width = (int) std::ceil (widthOf (text, font)) + 2, height = (int) std::ceil (font.getHeight());

@@ -6,6 +6,7 @@
 #include "SynthPage.h"
 #include "EnvelopeEditor.h"
 #include "InstrumentPanel.h"
+#include "ChantView.h"
 
 namespace jousimies
 {
@@ -202,16 +203,17 @@ SynthPage::SynthPage (JousimiesProcessor& p) : processor (p), state (p.getState(
     envelopes = &add<EnvelopeEditor> (kWindow, processor);
 
     // ---- What shapes the tone -------------------------------------------------------------
-    section (40, 496, 640, "Vowels");
+    vowelSection = section (40, 496, 640, "Vowels");
     vowels = &add<Page> (kWindow);
-    chosenVowels = { &vowels->choice (state, 40, 532, 72, vowelA, "Vowel A", "The vowel at the left end of Vowel morph"),
-                     &vowels->choice (state, 120, 532, 72, vowelB, "Vowel B", "The vowel at the right end of Vowel morph"),
-                     &vowels->choice (state, 40, 584, 152, vowelEnvSrc, {}, "An envelope that moves the vowel from A towards B on every note. Envelope sets how far",
-                                      { "No envelope", "Filter envelope", "Volume envelope", "Mod envelope" }),
-                     &vowels->knob (state, 240, 564, vowelEnvAmt, "Envelope", "How far the envelope moves the vowel. Left of the middle it goes from B back towards A"),
-                     &vowels->knob (state, 320, 564, vowelLfoRate, "LFO speed", "The speed of a slow drift between the two vowels"),
-                     &vowels->knob (state, 400, 564, vowelLfoDepth, "LFO depth", "How far that drift goes"),
-                     vowelMorph };
+    chosenVowels = &add<Page> (kWindow);
+    chosenVowels->choice (state, 40, 532, 72, vowelA, "Vowel A", "The vowel at the left end of Vowel morph");
+    chosenVowels->choice (state, 120, 532, 72, vowelB, "Vowel B", "The vowel at the right end of Vowel morph");
+    chosenVowels->choice (state, 40, 584, 152, vowelEnvSrc, {}, "An envelope that moves the vowel from A towards B on every note. Envelope sets how far",
+                          { "No envelope", "Filter envelope", "Volume envelope", "Mod envelope" });
+    chosenVowels->knob (state, 240, 564, vowelEnvAmt, "Envelope", "How far the envelope moves the vowel. Left of the middle it goes from B back towards A");
+    chosenVowels->knob (state, 320, 564, vowelLfoRate, "LFO speed", "The speed of a slow drift between the two vowels");
+    chosenVowels->knob (state, 400, 564, vowelLfoDepth, "LFO depth", "How far that drift goes");
+    verse = &add<VerseView> (kWindow, state);
     vowels->knob (state, 480, 564, choirVibrato, "Vibrato", "How deep the vibrato of the voices is");
     vowels->knob (state, 560, 564, choirAir, "Air", "Breathy air above the voices");
     vowels->knob (state, 640, 564, choirTone, "Tone", "How bright the voices are");
@@ -333,7 +335,12 @@ void SynthPage::timerCallback()
     const bool voices = on (ParamIDs::choirOn) || on (ParamIDs::choirEngine);
     const bool chant = on (ParamIDs::choirEngine) && on (ParamIDs::voiceChant);       // (it brings its own vowels)
     vowels->setDimmed (! voices);
-    for (auto* c : chosenVowels) grey (*c, ! voices || chant);
+    chosenVowels->setDimmed (! voices);
+    chosenVowels->setVisible (! chant);
+    grey (*vowelMorph, ! voices || chant);
+    verse->setVisible (chant);
+    verse->setSung (processor.getEngine().getTurnNow(), processor.getNumActiveVoices() > 0 ? processor.getEngine().getSyllableNow() : -1);
+    nameSection (vowelSection, chant ? "Verse" : "Vowels");
     gate->setDimmed (! on (ParamIDs::gateOn));
     bowshots->setDimmed (! on (ParamIDs::bowOn));
     for (int i = 0; i < 2; ++i)

@@ -375,7 +375,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     auto addChoice = [&p] (const juce::String& id, const juce::String& name, const char* const* words, int count, int def)
     {
         juce::StringArray list;
-        for (int i = 0; i < count; ++i) list.add (words[i]);
+        for (int i = 0; i < count; ++i) list.add (juce::String::fromUTF8 (words[i]));
         p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { id, 1 }, name, list, def));
     };
     static const char* const engines[] = { "Classic", "Acoustic" };
@@ -421,7 +421,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     static const char* const models[] = { "0.6", "0.7" };
     addChoice (voiceModel, "Voices Model", models, 2, 0);
 
-    // ==== Added in 0.8.0: the short Latin chants of that choir (at None every older sound is as it was) ====
+    // ==== Added in 0.8.0: the short chants of that choir (at None every older sound is as it was) ====
     static const std::array<const char*, (size_t) dsp::kNumChants + 1> chants = []
     {
         std::array<const char*, (size_t) dsp::kNumChants + 1> names { "None" };
@@ -432,6 +432,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     addChoice (voiceChantPace, "Voices Chant Pace", dsp::kChantPaceNames, dsp::kNumChantPaces, 0);
     addFloat (voiceChantLength, "Voices Chant Length", Range (0.0f, 1.0f), 0.35f, named ({ { 0.15f, "Clipped" }, { 0.5f, "Short" }, { 0.75f, "Full" }, { 0.994f, "Long" }, { 1.0f, "With the key" } }));
     addChoice (voiceChantKeys, "Voices Each Key",   dsp::kChantKeyNames, 2, 0);
+    // (the verse: every key sings the next of these; and who speaks it)
+    for (int i = 1; i < dsp::ChantVerse::kMost; ++i) addChoice (voiceChantAt (i), "Voices Chant " + juce::String (i + 1), chants.data(), dsp::kNumChants + 1, 0);
+    p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { voiceRobot, 1 }, "Voices Robot", false));
 
     return { p.begin(), p.end() };
 }
@@ -481,6 +484,8 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     voiceNose = get (s, ParamIDs::voiceNose);           voiceModel = get (s, ParamIDs::voiceModel);
     voiceChant = get (s, ParamIDs::voiceChant);         voiceChantPace = get (s, ParamIDs::voiceChantPace);
     voiceChantLength = get (s, ParamIDs::voiceChantLength);   voiceChantKeys = get (s, ParamIDs::voiceChantKeys);
+    for (size_t i = 0; i < voiceVerse.size(); ++i) voiceVerse[i] = get (s, ParamIDs::voiceChantAt ((int) i + 1));
+    voiceRobot = get (s, ParamIDs::voiceRobot);
     for (int e = 0; e < 3; ++e)
         for (int g = 0; g < 3; ++g)
             envCurve[(size_t) e][(size_t) g] = get (s, ParamIDs::envCurve (e, g));
@@ -650,6 +655,8 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.voiceChantPace  = juce::jlimit (0, dsp::kNumChantPaces - 1, choice (voiceChantPace));
     L.voiceChantLength = voiceChantLength->load();
     L.voiceChantKeys  = juce::jlimit (0, 1, choice (voiceChantKeys));
+    for (size_t i = 0; i < voiceVerse.size(); ++i) L.voiceVerse[i] = juce::jlimit (0, dsp::kNumChants, choice (voiceVerse[i]));
+    L.voiceRobot      = voiceRobot->load() > 0.5f;
     L.xyX             = xyX->load();
     L.xyY             = xyY->load();
     e.choirVibratoCents = choirVibrato->load();

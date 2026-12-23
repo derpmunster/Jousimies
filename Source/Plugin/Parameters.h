@@ -175,11 +175,13 @@ namespace ParamIDs
     inline constexpr auto voiceStage     = "voiceStage";
     inline constexpr auto voiceNose      = "voiceNose";
     inline constexpr auto voiceModel     = "voiceModel";
-    // Its short Latin chants (0.8.0)
+    // Its short chants (0.8.0): the first of a verse (voiceChantAt (0)), then how they are sung, then the other seven
     inline constexpr auto voiceChant       = "voiceChant";
     inline constexpr auto voiceChantPace   = "voiceChantPace";
     inline constexpr auto voiceChantLength = "voiceChantLength";
     inline constexpr auto voiceChantKeys   = "voiceChantKeys";
+    inline juce::String voiceChantAt (int place) { return place == 0 ? juce::String (voiceChant) : "voiceChant" + juce::String (place + 1); }
+    inline constexpr auto voiceRobot       = "voiceRobot";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -213,7 +215,8 @@ private:
                        *stringEngine, *acPlayers, *acBow, *acPosition, *acVibrato, *acHuman, *acSize, *acMute, *acRosin, *acMachine,
                        *acArticulation, *acFrill, *acFrillAmount, *acInstrument, *acQuality, *acMovement, *acTexture, *acStrings, *acViolin, *acSolo, *acLength, *acKnock,
                        *acSection, *acStage, *voiceSection, *voiceStage, *voiceNose, *voiceModel,
-                       *voiceChant, *voiceChantPace, *voiceChantLength, *voiceChantKeys;
+                       *voiceChant, *voiceChantPace, *voiceChantLength, *voiceChantKeys, *voiceRobot;
+    std::array<std::atomic<float>*, dsp::ChantVerse::kMost - 1> voiceVerse {};
     std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};
     std::array<std::atomic<float>*, 2> lfoShape {}, lfoRate {}, lfoSync {}, lfoDiv {};
     std::array<std::atomic<float>*, dsp::kNumModSlots> modSrc {}, modDst {}, modAmt {};

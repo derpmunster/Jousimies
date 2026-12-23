@@ -364,8 +364,10 @@ public:
     Choice& choice (APVTS&, int x, int y, int width, const juce::String& paramID, const juce::String& name, const juce::String& tip, const juce::StringArray& words = {});
     Lamp& lamp (APVTS&, int x, int y, const juce::String& paramID, const juce::String& word, const juce::String& tip, Size = Size::body);
 
-    /** A section: a line from x, as wide as the section, and its name under it (none where a lamp carries the name). */
-    void section (int x, int y, int width, const juce::String& name = {}) { sections.push_back ({ x, y, width, name }); }
+    /** A section: a line from x, as wide as the section, and its name under it (none where a lamp carries the name). Its number,
+        for one that is called something else at times. */
+    int section (int x, int y, int width, const juce::String& name = {}) { sections.push_back ({ x, y, width, name }); return (int) sections.size() - 1; }
+    void nameSection (int which, const juce::String& name);
 
     /** A word that is printed on it, such as the name of a row in a table. */
     void word (int x, int baseline, const juce::String& text, Align = Align::left, juce::Font = letters (Size::small), juce::Colour = Colours::soft);

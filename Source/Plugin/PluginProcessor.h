@@ -130,7 +130,7 @@ private:
     dsp::EngineParameters engineParams;
     MidiExpressionRouter router { engine };
 
-    std::atomic<bool> panicRequested { false };
+    std::atomic<bool> panicRequested { false }, verseBegins { false };
     std::atomic<int>  activeVoices { 0 }, gateStep { 0 };
     std::atomic<float> vowelMorph { 0.5f }, outputPeak { 0.0f };
     std::atomic<int>  bowDeckRequest { -1 }, bowDeck { 0 }, bowRootPc { 9 }, bowMinor { -1 }, bowPass { -1 };

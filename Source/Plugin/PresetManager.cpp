@@ -174,6 +174,7 @@ bool PresetManager::loadPresetFromXml (const juce::XmlElement& xml)
         ranged->endChangeGesture();
     }
 
+    if (onLoaded) onLoaded();
     return true;
 }
 

@@ -17,6 +17,7 @@ JousimiesProcessor::JousimiesProcessor()
 {
     apvts.state.setProperty (kFxOrderProperty, (int) dsp::fx::packOrder (dsp::fx::kFxDefault), nullptr);
     apvts.state.addListener (this);
+    presetManager.onLoaded = [this] { verseBegins.store (true); };
 
     // Sound great out of the box: start on the first factory preset.
     {
@@ -85,6 +86,8 @@ void JousimiesProcessor::startBlock (double bpm, double ppq, bool isPlaying) noe
 
     if (panicRequested.exchange (false))
         router.panic();
+    if (verseBegins.exchange (false))
+        engine.beginVerse();
 
     if (const int deck = bowDeckRequest.exchange (-1); deck >= 0)
         engine.setBowshotsDeck (deck);

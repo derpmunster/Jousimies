@@ -23,6 +23,7 @@ namespace jousimies
 {
 
 class AcousticView;
+class ChantPicker;
 
 /** The word of an instrument and its lamp. The lamp switches it, the word shows its controls (and a second click on the
     word of one that is off switches it on). */
@@ -56,7 +57,6 @@ public:
 private:
     enum Side { strings = 0, acoustic, voices };
     class BodyPicture;
-    class ChantPicker;
     void showSide (int side);
     void switchSide (int side);
     int  sideThatPlays() const;                 // what the switches (and with two of them on, the pad) make heard
@@ -69,7 +69,7 @@ private:
     AcousticView* acousticView = nullptr;
     BodyPicture* body = nullptr;
     ChantPicker* chant = nullptr;
-    juce::Component *chantPace = nullptr, *chantLength = nullptr, *chantKeys = nullptr;
+    juce::Component *chantPace = nullptr, *chantLength = nullptr, *chantKeys = nullptr, *robot = nullptr;
     std::array<juce::Component*, 2> startsWith {};  // the consonant and its strength
     int shown = strings, lastStrings = -1, lastChoir = -1;
     bool singersBefore = false;                     // the voices of this sound have been switched off by hand

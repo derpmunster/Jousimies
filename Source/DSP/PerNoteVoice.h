@@ -249,27 +249,31 @@ public:
             playersEnv.stopWithin (0.03f);
     }
 
-    /** What this note is to sing of a chant (Chants.h), told right after it was started: one syllable or, with -1, all of
-        it; for how long the first note of its chord has been singing already, so that a chord speaks together; when the next word
-        may be expected, and how much of their breath the singers have used (see ChantCall). */
+    /** What this note is to sing of a chant (Chants.h), told right after it was started: which word of the verse, all of it or one
+        syllable; for how long the first note of its chord has been singing already, so that a chord speaks together; when the next
+        word may be expected, and how much of their breath the singers have used (see ChantCall). */
     void callChant (const ChantCall& call) noexcept { chantCall = call; }
 
-    /** Another word begins: this note ends its own, but does not breathe in for the next one any more. */
+    /** Another word begins: this note sings its own to the end, but does not breathe in for the next one any more. */
     void nextWordComes() noexcept
     {
         if (chantOut && ! hasPending && choir.nextWordComes (held)) chantEnv.stopWithin (0.03f);
     }
 
-    /** The same pitch is about to chant again: nobody speaks two words at once. (A chant whose key is still down goes on.) */
-    void chantedAgain (int midiNote) noexcept
+    /** It is in the middle of a word, and no word is cut off. */
+    bool isInAWord() const noexcept { return chantOut && ! hasPending && choir.isInAWord(); }
+    /** Its key belongs to another voice from now on: this one is let go, and goes on to the end of its word. */
+    void leaveKey() noexcept
     {
-        if (chantOut && ! held && ! hasPending && midiNote == note) chantEnv.stopWithin (0.03f);
+        if (held) release();
+        key = kInvalidNoteKey;
     }
     /** It is chanting, or about to; and how far it goes to meet the others of its chord (cents, see ChantChord). */
     bool isChanting() const noexcept        { return chantOut ? choir.syllableNow() >= 0 : choirStarts && engine.isActive(); }
     void tuneTo (float cents) noexcept      { choir.tuneTo (cents); }
-    /** The syllable of its chant that this note speaks now, or -1. */
+    /** The syllable of its chant that this note speaks now, or -1; and which word of the verse that is. */
     int getSyllable() const noexcept { return chantOut ? choir.syllableNow() : -1; }
+    int getTurn() const noexcept     { return chantCall.turn; }
 
     //==============================================================================
     // Per-note expression setters (called from MPE / VST3 / FL adapters).
@@ -530,11 +534,12 @@ private:
         {
             choirStarts = false;
             choirSings  = bus != nullptr && vp.asChoir;
-            chantOut    = choirSings && vp.chant > 0;
+            chantOut    = choirSings && vp.chants && chantCall.chant > 0;
             chants      = chantOut;
-            if (choirSings) {
+            if (choirSings)
+            {
                 ChantCall call = chantCall;
-                call.chant = chants ? vp.chant : 0;
+                if (! chants) call.chant = 0;
                 call.length = vp.chantLength;
                 call.beat = vp.chantBeat;
                 call.force = velocity;

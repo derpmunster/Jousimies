@@ -63,13 +63,13 @@ struct VoicesParams
     float nose         = 0.0f;    // 0..1: how much of the voice goes through the nose
     int   notes        = 1;       // how many notes sound now: a choir has only so many people to share out
 
-    // A short Latin chant (Chants.h) in place of a vowel. The choir sings it.
-    int   chant        = 0;       // 0 none, or which one
+    // Short chants (Chants.h) in place of a vowel. The choir sings them; which of them a note sings it is told as it starts.
+    bool  chants       = false;
     float chantLength  = 0.35f;   // 0..1: how long a syllable lasts. At the top the last one lasts as long as the key
     float chantBeat    = 0.0f;    // seconds from the key to the second vowel, 0: when nobody counts
 
     /** One or two singers breathe like one: notes that follow one another are one line. */
-    bool sharesOneBreath() const noexcept { return singers <= 2 && section <= 0 && consonant == 0 && chant == 0; }
+    bool sharesOneBreath() const noexcept { return singers <= 2 && section <= 0 && consonant == 0 && ! chants; }
 };
 
 /** Who sings. byKey: men at the bottom of the keyboard, women higher up (as up to now). mixed: half

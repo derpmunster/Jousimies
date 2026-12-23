@@ -145,6 +145,44 @@ struct ChantKind { const char* name; int from; };
 inline constexpr ChantKind kChantKinds[] = { { "Creed", 0 }, { "Triumph", 4 }, { "Light", 12 }, { "Dark", 20 }, { "Calm", 28 }, { "One syllable", 36 },
                                              { "Elvish, hard", 48 }, { "Elvish, bright", 72 }, { "Elvish, one syllable", 84 } };
 
+/** Verses that are ready to be sung, for the window's menu: the Latin ones follow the parts of a Mass, word by word; then the Elvish
+    ones, and what they tell of. The words are chosen, not stored: a sound keeps the chants, not the verse. */
+struct ReadyVerse { const char* name; const char* words; };
+inline constexpr ReadyVerse kReadyVerses[] = {
+    { "Kyrie", "Kyri Domi Mise Salve Libe Cor Pace Amen" },
+    { "Gloria", "Glori Caeli Pace Lauda Bene Magni Regna Amen" },
+    { "Credo", "Credo Omni Caeli Domi Lumi Incar Resu Amen" },
+    { "Sanctus", "Sanctu Domi Caeli Glori Hosa Bene Alle Amen" },
+    { "Agnus Dei", "Agnu Mise Dona Pace Lux Aeter Salve Amen" },
+    { "Requiem", "Requi Aeter Dona Domi Lux Lumi Libe Amen" },
+    { "Dies irae", "Dies Irae Lacri Mors Tene Crux Libe Requi" },
+    { "Short words", "Rex Lux Crux Nox Vox Cor Sol Pax" },
+    { "The storm", "Torrak Vihkar Hurrok Murrok Tahkur Skarro Rekkor Korr" },
+    { "The hunt", "Jahkur Tahkur Vihkar Hõrkan Verrak Uhkor Äkkär Rõkk" },
+    { "The forge", "Raskor Kettor Louhkan Rekkor Iskor Nahkor Särrök Šarr" },
+    { "The crown", "Tsarrik Tyrrek Drohkan Kauhtor Vihkar Nahkor Skarro Korr" },
+    { "The dawn", "Sielva Aurrin Väirel Sõina Meiru Yllen Tuivor Öirin" },
+    { "The snow", "Nievra Näiro Rahk Vierno Sielva Kõrrun Yllen Čahk" },
+    { "The road", "Vierno Kaivre Väirel Meiru Aurrin Sõina Tuivor Nesk" },
+    { "Short words", "Rahk Korr Nesk Murr Veihk Tsirr Järk Čahk" },
+};
+constexpr int kNumReadyVerses = (int) (sizeof (kReadyVerses) / sizeof (kReadyVerses[0])), kElvishVerses = 8;       // (the first Elvish one)
+
+/** The word-th chant of a verse that is written down: its number in the list, from 1 on, or 0 where there is none. */
+constexpr int chantIn (const char* words, int word) noexcept
+{
+    for (; word > 0 && *words != 0; ++words) if (*words == ' ') --word;
+    if (*words == 0) return 0;
+    for (int i = 0; i < kNumChants; ++i)
+    {
+        const char *a = words, *b = kChants[i].name;
+        while (*b != 0 && *a == *b) { ++a; ++b; }
+        if (*b == 0 && (*a == 0 || *a == ' ')) return i + 1;
+    }
+    return -1;
+}
+static_assert ([] { for (auto& v : kReadyVerses) for (int i = 0; i < 8; ++i) if (chantIn (v.words, i) < 1) return false; return true; }(), "a verse has a word that is not in the list");
+
 /** A chant, letter by letter. */
 struct ChantWord
 {
@@ -187,6 +225,22 @@ struct ChantCall
     float spent = 0.0f;        // 0..1: how much of their breath is sung away already
     float force = 0.8f;        // 0..1: how hard the key was struck
     int   place = 0;           // which note of its chord it is: the same people sing the next one in this place
+    int   turn = 0;            // where in the verse the chant stands (for the window)
+    bool  opens = false, closes = false;       // it is the first word of a verse, or its last
+};
+
+/** The chants that stand in a row: every key, or every chord, sings the next one. */
+struct ChantVerse
+{
+    static constexpr int kMost = 8;
+    int word[kMost] = {}, turn[kMost] = {}, count = 0;      // which chants (1..), and which place of the eight each of them has
+    void add (int chant, int place) noexcept
+    {
+        if (chant < 1 || chant > kNumChants || count >= kMost) return;
+        word[count] = chant;
+        turn[count++] = place;
+    }
+    int syllables (int which) const noexcept { return kChantWords[(size_t) word[which] - 1].syllables; }
 };
 
 /** What can move in a body that speaks. The first three shut the mouth. */
@@ -239,6 +293,10 @@ public:
     static constexpr float kDraws = 0.42f, kDrawsLeast = 0.26f, kHolds = 0.20f;                  // how long that takes, at least, and how long it is held (seconds)
     static constexpr float kRests = 0.30f, kRestsLeast = 0.10f;                                  // so long after a word when nobody knows what comes, and at least
     static constexpr float kPulls = 0.8f, kRushes = 2.6f;                                                         // how hard the lungs pull
+    /** Whoever knows when the next word is due sings this one in time for it: the vowels give way, down to so much of them, and the
+        word is out this long before (seconds). A word that is still not out by then is sung to its end all the same. */
+    static constexpr float kTightest = 0.5f, kOutBefore = 0.03f;
+    static constexpr float kLastLonger = 1.35f, kLastSinks = 0.86f;      // the last word of a verse: its vowel is longer, and the push under it dies away further
     static constexpr float kFoldsMeet = 0.026f;             // so long the folds take to meet
     static constexpr float kVoiceGrows = 0.008f;            // and so long after that there is a voice again
     static constexpr float kFoldsPart = 0.014f;             // so long before the mouth is shut for a T or an S the folds set out to part
@@ -305,9 +363,8 @@ public:
         if (found < 2) at[1] = at[0];
         for (int v = 0; v < 2; ++v) vowels[v] = (int) w.sound[at[v]];
 
-        const float quick = 1.0f + 0.07f * random(), pace = 1.0f + 0.035f * random(), length = vowelSeconds (call.length) * (1.0f + 0.06f * random());
-        jawBy = clampf (0.2f * length, 0.012f, 0.045f);
-        const float runsOut = clampf (0.35f * length, 0.026f, 0.050f);          // (a voice that is cut short stops sooner)
+        const float quick = 1.0f + 0.07f * random(), pace = 1.0f + 0.035f * random();
+        float length = vowelSeconds (call.length) * (1.0f + 0.06f * random());
         const auto  sound = [&] (int i) { return i < to ? w.sound[i] : Sound::count; };
 
         // ---- Before the first vowel: as quickly as it can be spoken ---------------------
@@ -329,15 +386,32 @@ public:
         }
         vowelAt[0] = vowelAt[1] = t;
 
-        // ---- The second vowel, and what stands between ----------------------------------------
-        int last = at[0];
+        // ---- How much time there is until the next word ----------------------------------------
+        int last = found == 2 ? at[1] : at[0];
+        const int between = last - at[0] - 1;
+        float wants = 0.0f, apart = 0.0f, behind = 0.0f;           // what stands between the vowels, from one to the other, and what follows the last one
         if (found == 2)
         {
-            const int between = at[1] - at[0] - 1;
-            float wants = 0.0f;
             int longOnes = 0;
             for (int i = at[0] + 1; i < at[1]; ++i) { wants += seconds (w.sound[i], sound (i + 1)); longOnes += isLong (w.sound[i]) ? 1 : 0; }
-            const float apart = call.beat > 0.0f ? std::max (kQuickest, call.beat - t) : (kSung + kSungMore * (float) std::max (0, between - 1) + kSungLong * (float) longOnes) * pace;
+            apart = call.beat > 0.0f ? std::max (kQuickest, call.beat - t) : (kSung + kSungMore * (float) std::max (0, between - 1) + kSungLong * (float) longOnes) * pace;
+        }
+        for (int i = last + 1; i < to; ++i) behind += i + 1 == to ? shapeOf (w.sound[i]).last : seconds (w.sound[i], sound (i + 1));
+        const float weight = found == 2 ? 1.1f : 1.2f;
+        if (call.closes) length *= kLastLonger;
+        if (call.next > 0.0f && ! lastsWithKey (call.length))
+        {
+            const float gives = weight * length + (call.beat > 0.0f ? 0.0f : apart), stays = t + behind + (call.beat > 0.0f ? apart : 0.0f);
+            const float tight = clampf ((call.next - kOutBefore - stays) / gives, kTightest, 1.0f);
+            length *= tight;
+            if (found == 2 && call.beat <= 0.0f) apart = std::max (kQuickest, tight * apart);
+        }
+        jawBy = clampf (0.2f * length, 0.012f, 0.045f);
+        const float runsOut = clampf (0.35f * length, 0.026f, 0.050f);          // (a voice that is cut short stops sooner)
+
+        // ---- The second vowel, and what stands between ----------------------------------------
+        if (found == 2)
+        {
             const float fit = wants > 0.0f ? std::min (quick, (apart - kLeast) / wants) : 1.0f;
             const float second = t + apart, shut = second - fit * wants;
             // (a long way to the next syllable: the breath stops this one before its consonants come)
@@ -366,19 +440,18 @@ public:
             if (stopped) breathe (second - 0.02f, kBegins * kSecond, secondVowel, 0.012f);
             pitch (second, 0.0f, onNote, secondVowel);
             vowelAt[1] = t = second;
-            last = at[1];
         }
         lastVowelAt = t;
 
         // ---- The end: the breath stops the voice, or what is still to be spoken does ---------------
-        const float push = found == 2 ? kSecond : 1.0f, lasts = std::max (kLeast, length * (found == 2 ? 1.1f : 1.2f) - (last + 1 == to ? 0.6f * runsOut : 0.0f));      // (what dies away is still heard for a while)
+        const float push = found == 2 ? kSecond : 1.0f, lasts = std::max (kLeast, length * weight - (last + 1 == to ? 0.6f * runsOut : 0.0f));      // (what dies away is still heard for a while)
         const bool  held = lastsWithKey (call.length);
         grow (t, push, held ? t + 0.25f : t + lasts, found == 2 ? secondVowel : firstVowel);
         const bool  sinks = last + 1 == to;
         const float dies = sinks ? clampf (kSinksFor * (held ? 0.25f : lasts), 0.03f, 0.16f) : 0.0f;
         if (held) { heldFrom = since = count; t = sinks ? dies : 0.05f; }
         else t += lasts;
-        if (sinks) breathe (t - dies, kSinks * push, ending, 0.5f * dies);
+        if (sinks) breathe (t - dies, kSinks * push * (call.closes ? kLastSinks : 1.0f), ending, 0.5f * dies);
         for (int i = last + 1; i < to; ++i)
         {
             const bool ends = i + 1 == to;

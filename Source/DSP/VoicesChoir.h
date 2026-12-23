@@ -255,9 +255,9 @@ public:
         plan.letGo (clock);
         for (auto& q : rows) for (auto& next : q.next) next = 0.0f;       // (they look again when to go on)
     }
-    /** The next word is about to be sung. Whoever still sings the last one does so to its end, but does not breathe for this one any more.
-        If it is only the next syllable of the same word, they are the same mouths: this one ends, or does so as soon as its key is up
-        (held: it is still down). True if this note has sung all it had to, and may fall silent. */
+    /** The next word is about to be sung. Whoever still sings the last one does so to its end, a little quicker and softer, but does not
+        breathe for this one any more. If it is only the next syllable, they are the same mouths: this one ends, or does so as soon as
+        its key is up (held: it is still down). True if this note has sung all it had to, and may fall silent. */
     bool nextWordComes (bool held) noexcept
     {
         if (! chanting) return false;
@@ -265,9 +265,12 @@ public:
         plan.noBreath();
         for (auto& q : rows) for (auto& next : q.next) next = 0.0f;       // (they look again when to go on)
         overtaken = plan.isAlone();
+        hurries = ! overtaken && ! plan.holds();
         if (overtaken && ! (held && plan.holds())) closeNow();
         return false;
     }
+    /** It is singing a word that is not out yet. (A single syllable is never waited for.) */
+    bool isInAWord() const noexcept { return chanting && ! spent && ! plan.isAlone() && clock < plan.wordOver(); }
     /** How far this note goes to meet the others of its chord, in cents (see ChantChord). */
     void tuneTo (float cents) noexcept { tunedTo = cents; }
     /** The syllable that is spoken now, or -1. */
@@ -309,7 +312,7 @@ public:
         if (dt != controlDt) learn (dt);
         const bool first = block == 0;
         seconds += dt;
-        clock += dt;
+        clock += hurries ? kHurries * dt : dt;
 
         // ---- Who sings -------------------------------------------------------------------
         const int front  = std::clamp (std::min (p.singers, p.quality <= 0 ? 3 : p.quality == 1 ? 4 : kMaxFront), 1, kMaxFront);
@@ -377,7 +380,8 @@ public:
         {
             const bool second = clock > plan.secondVowelAt() - 0.02f;
             leaning += (lean[second ? 1 : 0] - leaning) * gains;
-            m.norm *= spoken * leaning;
+            yields += ((hurries ? kYields : 1.0f) - yields) * yieldsBy;
+            m.norm *= spoken * leaning * yields;
             const auto& to = kManner[plan.secondVowelAt() <= plan.firstVowelAt() ? 2 : second ? 1 : 0];
             const float by = first ? 1.0f : letsGo;
             for (auto [now, goal] : { std::pair<float&, float> { manner.strays, to.strays }, { manner.swells, to.swells }, { manner.leaks, to.leaks }, { manner.quick[0], to.quick[0] }, { manner.quick[1], to.quick[1] },
@@ -683,6 +687,9 @@ public:
     // The breath for the next word: how loud, how far apart they draw it (seconds, standard deviation); and how much less the lungs
     // press at the end of a long breath.
     static constexpr float kDraws = 2.0f, kDrawsApart = 0.05f, kRunsLow = 0.1f;
+    // A word that is not out when the next one begins: so much quicker it goes on to its end, and so much softer.
+    static constexpr float kHurries = 1.35f, kYields = 0.75f;
+    static constexpr float kOpensVerse = 1.06f, kClosesVerse = 0.95f;       // the lungs press harder for the first word of a verse, and less for the last one
     static constexpr float kUnheard = 0.002f, kRingsOut = 0.03f;   // less breath than that is none, and so long after their last sound four throats are silent: then they are done, and cost nothing more
     // The throat: nobody's is ever still. How far the first resonances stray (standard deviations), and how quickly.
     static constexpr float kStray[ChantMouth::kSways] = { 0.066f, 0.066f, 0.055f }, kStraySeconds = 0.040f;
@@ -831,6 +838,7 @@ private:
         loudBy  = 1.0f - std::exp (-dt / 0.12f);
         comes   = 1.0f - std::exp (-dt / 0.02f);
         gains   = 1.0f - std::exp (-dt / 0.008f);
+        yieldsBy = 1.0f - std::exp (-dt / 0.06f);
         letsGo  = 1.0f - std::exp (-dt / 0.03f);
         settles = 1.0f - std::exp (-dt / 0.07f);
         puffs   = 1.0f - std::exp (-dt / VoicesNote::kBreathSeconds);
@@ -980,7 +988,8 @@ private:
     void learnBy (const ChantCall& call, bool fresh) noexcept
     {
         plan.make (call, [this] { return dice.nextBipolar(); });
-        spent = overtaken = false;
+        spent = overtaken = hurries = false;
+        yields = 1.0f;
         const int which = std::clamp (call.chant, 1, kNumChants) - 1;
         const auto& trims = ChantTrims::kDb[which];
         const int   syllables = kChantWords[(size_t) which].syllables;
@@ -993,7 +1002,7 @@ private:
         clock = call.ahead;
         anew = fresh;
         const auto  bell   = [this] { return 1.225f * (dice.nextBipolar() + dice.nextBipolar()); };      // (standard deviation 1, never beyond 2.5)
-        const float struck = clampf (call.force, 0.0f, 1.0f) - 0.8f, presses = 1.0f + struck * (struck > 0.0f ? kLouder1 : kSofter);
+        const float struck = clampf (call.force, 0.0f, 1.0f) - 0.8f, presses = (1.0f + struck * (struck > 0.0f ? kLouder1 : kSofter)) * (call.opens ? kOpensVerse : call.closes ? kClosesVerse : 1.0f);
         const float spread = kApartChant * std::min (1.0f, 0.55f + 2.4f * ChantPlan::vowelSeconds (call.length));       // (short syllables are sung closer together)
         for (int r = 0; r < kRows; ++r)
         {
@@ -1694,7 +1703,7 @@ private:
 
     float sr = 48000.0f, controlDt = 0.0f, loudness = 1.0f;
     float lungsBy = 1.0f, foldsBy = 1.0f, dipsBy = 1.0f, asideBy = 1.0f, groovesBy = 1.0f, strayBy = 1.0f, strayUp = 1.0f, givesWay = 1.0f;
-    float slowly = 1.0f, listens = 1.0f, slowBy = 1.0f, quickBy = 1.0f, loudBy = 1.0f, comes = 1.0f, gains = 1.0f, letsGo = 1.0f, settles = 1.0f, puffs = 1.0f, evens = 1.0f, speaks = 1.0f, parts = 1.0f, shutsBy = 1.0f, velumBy = 1.0f;
+    float slowly = 1.0f, listens = 1.0f, slowBy = 1.0f, quickBy = 1.0f, loudBy = 1.0f, comes = 1.0f, gains = 1.0f, yieldsBy = 1.0f, letsGo = 1.0f, settles = 1.0f, puffs = 1.0f, evens = 1.0f, speaks = 1.0f, parts = 1.0f, shutsBy = 1.0f, velumBy = 1.0f;
     float shelfA = 0.1f, shineA = 0.5f, airHigh = 0.5f, airLow = 0.3f, whirlsTo = 0.4f, whirlsFrom = 0.3f, burstFalls = 0.99f, noiseRises = 0.01f;
     std::array<Row, (size_t) kRows> rows;
     std::array<ChantMouth, (size_t) kRows> mouths;        // (only a chant needs them)
@@ -1702,10 +1711,10 @@ private:
     int   block = 0, live = 0, turn = 0, ownGroup = 0, seated = 0;       // (who sits here now, see seat)
     bool  joined = false, gone = false, talking = false;
     ChantPlan plan;                    // what this note chants, if it does
-    bool  chanting = false, anew = true, spent = false, overtaken = false;      // spent: everybody has sung their last; overtaken: the next syllable has begun
+    bool  chanting = false, anew = true, spent = false, overtaken = false, hurries = false;      // spent: everybody has sung their last; overtaken: the next syllable has begun; hurries: the next word has
     float clock = 0.0f;                // seconds since its key, or since the first key of its chord
     Manner manner = kManner[2];        // how it is sung now
-    float trimDb = 0.0f, spoken = 1.0f, lean[2] = { 1.0f, 1.0f }, leaning = 1.0f, tuned = 0.0f, tunedTo = 0.0f;
+    float trimDb = 0.0f, spoken = 1.0f, lean[2] = { 1.0f, 1.0f }, leaning = 1.0f, yields = 1.0f, tuned = 0.0f, tunedTo = 0.0f;
     Random dice;
 };
 
