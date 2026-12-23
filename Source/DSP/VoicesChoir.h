@@ -51,6 +51,7 @@
 #include "Voices.h"
 #include <array>
 #include <iterator>
+#include <utility>
 #include <vector>
 
 namespace jousimies::dsp
@@ -350,8 +351,14 @@ public:
         m.norm = kLevel / std::sqrt (std::max (1.0f, crowd)) * std::pow (std::max (40.0f, f0) * (1.0f / 220.0f), -0.45f);
         if (chanting)
         {
-            leaning += (lean[clock > plan.secondVowelAt() - 0.02f ? 1 : 0] - leaning) * gains;
+            const bool second = clock > plan.secondVowelAt() - 0.02f;
+            leaning += (lean[second ? 1 : 0] - leaning) * gains;
             m.norm *= spoken * leaning;
+            const auto& to = kManner[plan.secondVowelAt() <= plan.firstVowelAt() ? 2 : second ? 1 : 0];
+            const float by = first ? 1.0f : letsGo;
+            for (auto [now, goal] : { std::pair<float&, float> { manner.strays, to.strays }, { manner.swells, to.swells }, { manner.leaks, to.leaks }, { manner.quick[0], to.quick[0] }, { manner.quick[1], to.quick[1] },
+                                                                  { manner.bright[0], to.bright[0] }, { manner.bright[1], to.bright[1] } })
+                now += (goal - now) * by;
         }
         const float pace = first && ! joined ? 1.0f : gains;
         left  += (gainL - left) * pace;
@@ -362,7 +369,7 @@ public:
         // (up to the middle of the knob a voice with some air in it, from there on more and more of a whisper)
         const float whisper = std::max (0.0f, 2.0f * breath - 1.0f);
         const float breathBase = breath * (0.3f + 0.5f * (1.0f - effort)) * (1.0f + kWhisper * whisper * whisper);
-        m.leak = kLeaks * breathBase;
+        m.leak = manner.leaks * breathBase;
         const auto  who = (VoiceGender) std::clamp (p.gender, 0, (int) VoiceGender::count - 1);
         const float late = chanting ? 0.0f : (strength > 0.0f ? kLateTalking : kLate) * loose;      // (in a chant everybody has a clock of their own)
 
@@ -439,7 +446,8 @@ public:
             }
 
             // ---- Pitch ----------------------------------------------------------------------------
-            Four cents = (count > 1 ? of (q.tune) * ((chanting ? kApartInChant : kApart) * loose) : Four (0.0f)) + loose * (kSlowCents * slow + (chanting ? kQuickChant : kQuickCents) * quick)
+            const Four woman = of (q.woman), restless = chanting ? kQuickChant * (manner.quick[0] + (manner.quick[1] - manner.quick[0]) * woman) : Four (kQuickCents);
+            Four cents = (count > 1 ? of (q.tune) * ((chanting ? kApartInChant : kApart) * loose) : Four (0.0f)) + loose * (kSlowCents * slow + restless * quick)
                        + leaving + wave * p.vibratoCents * deep - (joined || chanting ? Four (0.0f) : of (q.scoop) * settle * (kScoop * loose));
             if (chanting) cents = cents + word.cents + std::min (1.0f, loose) * tuned;
             const Four inc = lesser (0.45f, f0Now / sr * exp2Of (cents * (1.0f / 1200.0f)));
@@ -464,7 +472,6 @@ public:
             if (talking) evenly = evenly + (of (q.evenShut) - evenly) * (of (q.closed) * of (q.closed));      // (an M or an N is as loud as a hum)
 
             // ---- What this row of folds and lungs does in this block ------------------------------------
-            const Four woman = of (q.woman);
             Folds g;
             g.inc  = inc;
             g.inv  = 1.0f / inc;
@@ -475,7 +482,8 @@ public:
             g.shelf = (m.shelf + kWomanShelf * woman) * (1.0f - 0.6f * of (q.shut)) * (1.0f + 0.35f * loud);
             if (chanting)
             {
-                g.tilt  = between (0.001f, g.tilt * word.touch * (1.0f - kDullerThere * of (further)) * exp2Of ((kTint * std::min (1.0f, loose)) * of (q.tint)), 0.99f);
+                const Four brighter1 = manner.bright[0] + (manner.bright[1] - manner.bright[0] - kHeadBy * std::max (0.0f, pitchSlow - kHeadFrom)) * woman;
+                g.tilt  = between (0.001f, g.tilt * word.touch * (1.0f - kDullerThere * of (further)) * exp2Of ((kTint * std::min (1.0f, loose)) * of (q.tint) + brighter1), 0.99f);
                 g.shaky = kShaky * (1.0f - lowNote) * word.shaky;
                 g.pulsed = word.pulsed;
                 g.give  = ChantMouth::kFoldsGive - kApartSwallows * word.apart;
@@ -487,7 +495,7 @@ public:
             // (one after the other: some let go a little sooner, some later)
             const Four levelNow = falls < 0.0f ? releasedAt * exp2Of (falls * (1.0f + 0.35f * std::min (1.5f, loose) * of (q.lets))) : Four (level);
             const Four base = levelNow * lighter * present * evenly * m.norm * exp2Of ((chanting ? kOwnChant : 0.5f) * of (q.own)) * (1.0f + 0.12f * mouthOpen);
-            const Four voiced = chanting ? base * word.voice * (1.0f + 0.07f * moved) * (1.0f + kSwells * loud + kFlutters * quick)
+            const Four voiced = chanting ? base * word.voice * (1.0f + 0.07f * moved) * (1.0f + manner.swells * loud + kFlutters * quick)
                                          : base * onset * of (q.voice) * of (q.mouth) * (1.0f + 0.07f * moved) * (1.0f + 0.42f * loud);
             const Four air  = (0.75f + 0.6f * woman) * (1.0f + 1.5f * gather + (strength > 0.0f ? 0.3f : 1.2f) * letGo) * (1.0f + 0.35f * moved);
             Four held = breathBase * (VoicesNote::kBreathHeld + (strength > 0.0f || joined ? Four (0.0f) : VoicesNote::kBreathStart * puffed)) * greater (0.1f, of (q.covered));
@@ -592,27 +600,44 @@ public:
     static constexpr float kOwnChant = 0.2f;               // how much louder one of them is than another, in octaves of level either way: less than in a held note, or a word that is said again would limp
     static constexpr float kApartInChant = 15.0f;          // how far they stand from the pitch, in cents (see kApart): with their unrest 20 cents, as four recorded singers of a part do
     static constexpr float kQuickChant = 31.0f;            // the quicker part of the unrest of their pitch, in cents (see kQuickCents)
+    // A word is not two held notes. Its first vowel is on its way to something: nothing in it is at rest. The second one has arrived:
+    // it is calmer and darker, with more air in it. One that stands alone is between the two. How far the resonances of a throat stray
+    // there, how much a voice swells and shrinks, how much breath gets by, how much of that quicker unrest there is and how much
+    // brighter it is (men, women: octaves of the slope of the folds). As recorded choristers sing the words of a motet. (That unrest is
+    // most of what tells a high voice from a machine: with half of it a soprano is one, with all of it her pitch is still clear.)
+    struct Manner { float strays, swells, leaks, quick[2], bright[2]; };
+    static constexpr Manner kManner[3] = { { 1.6f, 0.75f, 3.2f, { 2.2f, 1.4f }, { 0.0f, 0.48f } }, { 0.85f, 0.45f, 4.6f, { 1.1f, 1.0f }, { -0.6f, -0.12f } }, { 0.9f, 0.6f, 3.8f, { 1.9f, 1.4f }, { -0.3f, 0.18f } } };
+    // Nor is the mouth of a word that of a held note. How far the first four resonances of A, E, I, O and U are bent away from where that
+    // has them (men, women): fitted, overtone by overtone, to a hundred and fifty words of sixteen recorded choristers.
+    static constexpr float kInWords[2][5][4] = {
+        { { 0.09f, 0.0f, 0.06f, 0.03f }, { -0.06f, -0.18f, 0.12f, 0.0f }, { -0.12f, -0.06f, 0.06f, 0.0f }, { -0.06f, 0.0f, 0.0f, 0.0f }, { 0.06f, 0.12f, 0.06f, 0.12f } },
+        { { -0.21f, -0.06f, 0.0f, 0.0f }, { 0.03f, -0.06f, 0.0f, 0.0f }, { -0.12f, 0.06f, 0.0f, -0.06f }, { 0.18f, 0.06f, 0.18f, 0.09f }, { -0.18f, -0.21f, 0.21f, 0.06f } },
+    };
+    // High up a woman sings with less and less but the lowest overtones, and next to no breath gets by: from which note on, and by
+    // how many octaves for every semitone.
+    static constexpr float kHeadFrom = 74.0f, kHeadBy = 0.16f, kFirmFrom = 62.0f, kFirmBy = 0.11f;
     // Nobody is like the next one, and nobody stays the same. How far the resonances of a throat are from the rule, in all vowels
     // and in each of them (either way), and by how many octaves its voice is brighter or duller; how much louder a voice gets and
     // softer again by itself, slowly and as quickly as a vibrato; how far jaw and tongue drift along with that.
-    static constexpr float kOwnThroat = 0.1f, kOwnVowel = 0.04f, kTint = 0.8f, kSwells = 0.7f, kFlutters = 0.14f, kDriftsWide = 0.21f, kDriftsFar = 0.105f;
+    static constexpr float kOwnThroat = 0.1f, kOwnVowel = 0.04f, kTint = 0.8f, kFlutters = 0.14f, kDriftsWide = 0.21f, kDriftsFar = 0.105f;
     // Folds and lungs
     static constexpr float kStill = 0.01f;                 // folds are never quite still while air goes by: from here their swing grows
     static constexpr float kGapMan = 0.05f, kGapWoman = 0.1f;      // folds that meet leave a small gap, those of women a larger one
     static constexpr float kLoose = 0.16f;                 // folds that do not meet are open for longer
-    static constexpr float kShaky = 0.007f;                // how unlike the last one a cycle of the folds is: 0.13 % (standard deviation)
+    static constexpr float kShaky = 0.0015f;               // how unlike the last one a cycle of the folds is: 0.03 % (standard deviation). More makes a voice rough below 1 kHz
     static constexpr float kSwingsAlready = 0.3f;          // behind a D, an M or an L the voice is there at once
     static constexpr float kReady = 0.6f, kApartAtFirst = 0.1f;    // when the key comes the lungs press so hard already, and the folds are still so far apart
     static constexpr float kWayOpen = 1.3f;                // a mouth that is open so far is no hindrance (cm2)
     static constexpr float kOpenSwallows = 0.32f, kApartSwallows = 0.45f;  // how much less of a wave folds give back while they are open in a cycle, and when they are apart
-    static constexpr float kFlows = 1.0f, kLeaks = 2.5f;   // the breath that goes through open folds, and what of it finds its way through the small gap of folds that meet
+    static constexpr float kFlows = 1.0f;                   // the breath that goes through open folds (Manner has what finds its way through the small gap of folds that meet)
     // Where breath whirls behind the folds it is a hiss: next to nothing below a thousand Hertz, most of it between two and four thousand.
-    static constexpr float kWhirlsFrom = 2400.0f, kWhirlsTo = 4500.0f, kWhirls = 3.0f;
+    static constexpr float kWhirlsFrom = 2100.0f, kWhirlsTo = 3600.0f, kWhirls = 3.0f;
     static constexpr float kBrightens = 3.2f;              // the harder the lungs press the harder the folds slam shut: a voice that grows gets brighter sooner than louder
     // The pockets beside the larynx take a gap out of a voice, and the walls of the throat most of what lies above it (men, women):
-    // where the gap is and how wide, the slope that leads into it, and what is left of the top. So that a held vowel has every
-    // overtone as loud as twenty recorded soloists and sixteen choristers have it.
-    static constexpr float kPocketHz[2] = { 3500.0f, 4000.0f }, kPocketBw[2] = { 300.0f, 450.0f }, kSlopeHz[2] = { 2500.0f, 2800.0f }, kSlopeBw[2] = { 700.0f, 700.0f }, kTopLeft[2] = { 1.0f, 1.3f };
+    // where the gap is and how wide, the slope that leads into it, and what is left of the top. Fitted to the middle of all words
+    // that sixteen recorded choristers sang, from 1.5 to 9 kHz.
+    static constexpr float kPocketHz[2] = { 3420.0f, 4000.0f }, kPocketBw[2] = { 420.0f, 400.0f }, kSlopeHz[2] = { 3000.0f, 2900.0f }, kSlopeBw[2] = { 860.0f, 800.0f }, kTopLeft[2] = { 1.9f, 2.0f };
+    static constexpr float kTopHz[2] = { 14000.0f, 10000.0f }, kTopQ = 0.6f;      // and from there on nothing of a voice gets far
     static constexpr float kHisses = 1.0f;                 // what is pressed through a narrow place
     static constexpr float kUnheard = 0.002f, kRingsOut = 0.03f;   // less breath than that is none, and so long after their last sound four throats are silent: then they are done, and cost nothing more
     // The throat: nobody's is ever still. How far the first resonances stray (standard deviations), and how quickly.
@@ -721,6 +746,7 @@ private:
         float next[kFour] = {}, apart[ChantPlan::numApart][kFour] = {}, aside[ChantPlan::numAside][kFour] = {}, force[kFour] = {};
         float noiseG[kFour] = { 1, 1, 1, 1 }, noiseK[kFour] = { 1, 1, 1, 1 };      // the colour of their S and their puffs
         float pz1[kFour] = {}, pz2[kFour] = {}, pp1[kFour] = {}, pp2[kFour] = {}, pg[kFour] = { 1, 1, 1, 1 }, ps1[kFour] = {}, ps2[kFour] = {};      // the pockets beside the larynx
+        float tg[kFour] = {}, ta1[kFour] = {}, ta2[kFour] = {}, ts1[kFour] = {}, ts2[kFour] = {};      // where the top of a voice ends
         float sway[ChantMouth::kSways][kFour] = {}, swayTo[ChantMouth::kSways][kFour] = {};      // where the resonances of their throats are straying
         float sung[2][3][kFour] = {}, sungBw[2][3][kFour] = {};                     // the first three of either vowel, and how wide they are
         Body  body;
@@ -1102,7 +1128,8 @@ private:
                 float hz[5];
                 for (int f = 0; f < 5; ++f)
                 {
-                    const float own = person * (kOwnThroat * q.formantOff[f][i] + kOwnVowel * q.vowelOff[who.vowel[ab]][f][i]);
+                    const bool  bends = who.vowel[ab] < 5 && f < 4;
+                    const float own = person * (kOwnThroat * q.formantOff[f][i] + kOwnVowel * q.vowelOff[who.vowel[ab]][f][i]) + (bends ? mix (kInWords[0][who.vowel[ab]][f], kInWords[1][who.vowel[ab]][f], q.woman[i]) : 0.0f);
                     who.off[ab][f] = larger + own;
                     hz[f] = formants.hz[f] * q.scale[i] * (1.0f + own);
                 }
@@ -1113,7 +1140,9 @@ private:
                     const float a = measured (q.voiceKind[i], 0).hz[0] * q.scale[i];
                     who.opens[ab] = a > hz[0] + 1.0f ? clampf ((1.03f * m.f0 - hz[0]) / (a - hz[0]), 0.0f, 1.0f) : 0.0f;
                     hz[0] = std::max (hz[0], std::min (1.03f * m.f0, a));
-                    who.off[ab][0] += clampf (1.03f * m.f0 / hz[0] - 1.0f, 0.0f, 0.3f);
+                    const float more = clampf (1.03f * m.f0 / hz[0] - 1.0f, 0.0f, 0.3f);
+                    who.off[ab][0] += more;
+                    who.off[ab][1] += more;                 // (and takes the second one along)
                     hz[0] = std::max (hz[0], std::min (1.03f * m.f0, 1.3f * hz[0]));
                 }
                 for (int f = 0; f < 3; ++f) { q.sung[ab][f][i] = hz[f]; q.sungBw[ab][f][i] = std::max (formants.bw[f], m.f0 * (f == 0 ? 0.3f : 0.2f)); }
@@ -1132,6 +1161,11 @@ private:
             const float zeros = pair (mix (kPocketHz[0], kPocketHz[1], w) * own, mix (kPocketBw[0], kPocketBw[1], w), q.pz1[i], q.pz2[i]);
             const float poles = pair (mix (kSlopeHz[0], kSlopeHz[1], w) * own, mix (kSlopeBw[0], kSlopeBw[1], w), q.pp1[i], q.pp2[i]);
             q.pg[i] = poles / zeros;
+
+            const float k = std::tan (kPi * std::min (mix (kTopHz[0], kTopHz[1], w), 0.4f * sr) / sr), all = 1.0f / (1.0f + k / kTopQ + k * k);
+            q.tg[i]  = k * k * all;
+            q.ta1[i] = 2.0f * (k * k - 1.0f) * all;
+            q.ta2[i] = (1.0f - k / kTopQ + k * k) * all;
         }
     }
 
@@ -1191,7 +1225,7 @@ private:
             {
                 const Four now = of (q.sway[f]) + (begins ? 1.0f : 0.12f) * (of (q.swayTo[f]) - of (q.sway[f]));
                 now.to (q.sway[f]);
-                sway[f] = (m.loose * kStray[f] * strayUp) * now;
+                sway[f] = (m.loose * manner.strays * kStray[f] * strayUp) * now;
             }
             // (jaw and tongue drift, and move a little with the vibrato)
             sway[0] = sway[0] + person * (kDriftsWide * loud + 0.006f * moved);
@@ -1222,7 +1256,8 @@ private:
         w.loose  = loosely;
         w.apart  = lesser (1.0f, folds);
         w.pulsed = lesser (1.0f, 1.3f * a);
-        w.breath = greater (0.0f, across * (folds + m.leak * (gap - folds)) - kUnheard);      // (what gets by between folds that meet is up to Breath)
+        const Four firm = exp2Of (-kFirmBy * clampf (pitchSlow - kFirmFrom, 0.0f, 16.0f) * of (q.woman));
+        w.breath = greater (0.0f, across * (folds + m.leak * firm * (gap - folds)) - kUnheard);      // (what gets by between folds that meet is up to Breath)
         for (int l = 0; l < ChantMouth::numLimbs; ++l)
         {
             // (all of the stream goes through the narrowest place of all: only there it is quick enough to hiss)
@@ -1424,7 +1459,7 @@ private:
         const float* hissing = whiteNoise().data() + (dice.nextU32() >> 18);
         Four phase = of (q.phase), jit = of (q.jit), lp1 = of (q.lp1), lp2 = of (q.lp2), low = of (q.low), air1 = of (q.air1);
         Four amp = of (q.amp), air = of (q.air), s1 = of (q.s1), s2 = of (q.s2);
-        const Four round = g.tilt * (kTopLeft[0] + (kTopLeft[1] - kTopLeft[0]) * of (q.woman)), shelfBy = m.shelfA, shelf = g.shelf, shimmer = m.shimmer, softly = whirlsTo, from1 = whirlsFrom;
+        const Four round = lesser (1.0f, g.tilt * (kTopLeft[0] + (kTopLeft[1] - kTopLeft[0]) * of (q.woman))), shelfBy = m.shelfA, shelf = g.shelf, shimmer = m.shimmer, softly = whirlsTo, from1 = whirlsFrom;
         const Four z1 = of (q.pz1), z2 = of (q.pz2), p1 = of (q.pp1), p2 = of (q.pp2), pg = of (q.pg);
         Four ps1 = of (q.ps1), ps2 = of (q.ps2), air2 = of (q.air2), air3 = of (q.air3);
         const float each = 1.0f / (float) n;
@@ -1495,6 +1530,16 @@ private:
             }
             out[j] = previous + (last - previous) * ((float) (mouth.turn + 1) / (float) steps);
         }
+        const Four tg = of (q.tg), ta1 = of (q.ta1), ta2 = of (q.ta2);
+        Four ts1 = of (q.ts1), ts2 = of (q.ts2);
+        for (int j = 0; j < n; ++j)
+        {
+            const Four v = tg * out[j], y = v + ts1;
+            ts1 = 2.0f * v - ta1 * y + ts2;
+            ts2 = v - ta2 * y;
+            out[j] = y;
+        }
+        ts1.to (q.ts1); ts2.to (q.ts2);
         x.to (mouth.sent); blown.to (mouth.blown); last.to (mouth.out); previous.to (mouth.before);
         ps1.to (q.ps1); ps2.to (q.ps2);
         phase.to (q.phase); jit.to (q.jit); lp1.to (q.lp1); lp2.to (q.lp2); low.to (q.low); air1.to (q.air1); air2.to (q.air2); air3.to (q.air3);
@@ -1553,6 +1598,7 @@ private:
     ChantPlan plan;                    // what this note chants, if it does
     bool  chanting = false, anew = true, spent = false;      // spent: everybody has sung their last
     float clock = 0.0f;                // seconds since its key, or since the first key of its chord
+    Manner manner = kManner[2];        // how it is sung now
     float trimDb = 0.0f, spoken = 1.0f, lean[2] = { 1.0f, 1.0f }, leaning = 1.0f, tuned = 0.0f, tunedTo = 0.0f;
     Random dice;
 };

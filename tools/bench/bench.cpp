@@ -11,6 +11,7 @@
 
     Modes:
       phrase   plays PHRASE="start,length,note,velocity;..." (seconds, MIDI note, 0..1), SECS seconds in all.
+               (a velocity under 0.001 is a note nobody hears: it takes a voice, so that somebody else gets the next note)
                SETAT="seconds,id=value;..."   moves a control while it plays
                PRESS="seconds,value;..."      the pressure of every note, in straight lines from point to point
                BOW=1                          a held key plays the preset's Bowshots phrase, if it has one
@@ -164,7 +165,7 @@ int main (int argc, char** argv)
             for (; nextEvent < events.size() && events[nextEvent].at <= done; ++nextEvent)
             {
                 const auto& v = events[nextEvent];
-                if (v.on) e->noteOn ((NoteKey) v.key, v.note, v.velocity); else e->noteOff ((NoteKey) v.key);
+                if (v.on) { NoteExpression how; if (v.velocity < 0.001f) how.volume = 0.0f; e->noteOn ((NoteKey) v.key, v.note, v.velocity, how); } else e->noteOff ((NoteKey) v.key);
             }
             e->setTransport (bpm, beat, true);
             e->render (l, r, kBlock);
