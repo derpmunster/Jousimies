@@ -32,6 +32,7 @@
 #pragma once
 
 #include "Bowshots.h"
+#include "ChantDirections.h"
 #include "Ensemble.h"
 #include "Formant.h"
 #include "FxSuite.h"
@@ -151,6 +152,7 @@ public:
     static constexpr float kRest = 1.0f, kVerseRest = 4.0f;         // after so long a rest nobody goes on in the middle of a word; after so long a one the verse begins again
     static constexpr float kVerseBeats = 9.0f;                      // (in a song that runs a rest of two bars does not end it, however slow that is)
     static constexpr float kNobodyKnows = 6.0f;                     // two chords so far apart say nothing about the next one
+    static constexpr float kNoGap = 0.03f;                          // a key that goes down no later than this after the last one went up belongs to the same line
     static constexpr float kBreathLasts = 7.0f, kBreathes = 0.45f;  // so many seconds can be sung on one breath, and so long a silence is enough for the next
 
     /** The next key sings the first word: a song starts, or another sound has been chosen. */
@@ -171,10 +173,11 @@ public:
         that. beat: seconds, or 0 where no song runs. */
     bool keyDown (const ChantVerse& verse, bool oneSyllable, float beat) noexcept
     {
-        const bool begins = sinceKey > kChord || sinceChord > kChordMost;
+        const bool begins = sinceKey > kChord || sinceChord > kChordMost, standsAlone = rest > kRest;
         if (begins)
         {
-            if (rest > kRest) sung = 0;
+            inLine = rest <= kNoGap;
+            if (standsAlone) sung = 0;
             if (word < 0 || rest > std::max (kVerseRest, kVerseBeats * beat)) word = syllable = 0;
             else
             {
@@ -185,6 +188,11 @@ public:
             if (! oneSyllable || syllable == 0 || sung == 0) ++sung;
             learn (sinceChord);
             sinceChord = 0.0f;
+            if (syllable == 0 || ! oneSyllable || standsAlone)
+            {
+                const auto p = inPhrase (word, verse.count);
+                how = director.next (verse.word[std::min (word, std::max (0, verse.count - 1))], standsAlone ? 0.0f : ChantDirector::weightOf (p.which, p.words), verse.count > 1 && word == verse.count - 1);
+            }
         }
         place = begins ? 0 : place + 1;
         sinceKey = rest = 0.0f;
@@ -202,7 +210,10 @@ public:
         c.opens = verse.count > 1 && w == 0 && syllable == 0;
         c.closes = verse.count > 1 && w == verse.count - 1 && (! oneSyllable || syllable + 1 >= verse.syllables (w));
         c.sung = sung;
-        c.phraseEnds = endsPhrase (w, verse.count) && (! oneSyllable || syllable + 1 >= verse.syllables (w));
+        const auto p = inPhrase (w, verse.count);
+        c.phraseEnds = p.which + 1 == p.words && (! oneSyllable || syllable + 1 >= verse.syllables (w));
+        c.how = how;
+        c.goesOn = inLine && due > 0.0f && ! c.phraseEnds;
         c.ahead = sinceChord;
         c.next = due;
         c.spent = used;
@@ -215,11 +226,12 @@ private:
 
     /** Two to four words make a phrase. A verse falls into such parts, the longer ones first; one word or two that are sung again and
         again do so by fours and threes. */
-    bool endsPhrase (int which, int words) const noexcept
+    struct Place { int which, words; };                             // which word it is, of how many
+    Place inPhrase (int which, int words) const noexcept
     {
-        if (words < 3) return sung % 7 == 4 || sung % 7 == 0;
+        if (words < 3) { const int k = (sung + 6) % 7; return k < 4 ? Place { k, 4 } : Place { k - 4, 3 }; }
         const int first = words <= 4 ? words : (words + 1) / 2;
-        return which + 1 == first || which + 1 == words;
+        return which < first ? Place { which, first } : Place { which - first, words - first };
     }
 
     /** Another chord has come, so long after the last one. The next is due after as long as the last time through, if this is a rhythm
@@ -245,6 +257,9 @@ private:
     int   word = -1, syllable = 0, place = 0, sung = 0, known = 0;
     float gaps[kKnown] = {}, due = 0.0f;                            // the last times from chord to chord, the newest first; and when the next one may be expected (0: nobody knows)
     float sinceKey = 1.0e6f, sinceChord = 1.0e6f, rest = 1.0e6f, silence = 1.0e6f, used = 0.0f;
+    bool  inLine = false;                                           // this chord came without a gap
+    ChantDirector director;
+    ChantGesture  how;                                              // the hand of the director, for this chord
 };
 
 /** Singers without an instrument do not keep to the keys of a piano: a third that is a little lower, or a sixth that is a little
@@ -493,19 +508,24 @@ private:
         // A chant: the keys of a chord speak together, and one after the other they sing the words of the verse, or its syllables.
         // (The notes of a Bowshots phrase sing one syllable each, whatever Each key says: a phrase is quicker than a word.)
         ChantCall call;
+        const PerNoteVoice* sungBefore = nullptr;
         if (targets.layers.chants())
         {
             const auto verse = targets.layers.verse();
             const bool one = targets.layers.voiceChantKeys == 1 || targets.bowshots.on;
-            if (chantTurns.keyDown (verse, one, playing ? 60.0f / bpm : 0.0f)) for (auto& v : voices) v.nextWordComes();
+            const bool begins = chantTurns.keyDown (verse, one, playing ? 60.0f / bpm : 0.0f);
             call = chantTurns.call (verse, one);
+            if (begins) for (auto& v : voices) v.nextWordComes (call);
+            for (auto& v : voices)                                                                      // (each note goes on from the nearest one of the chord before)
+                if (v.isBefore (call) && (sungBefore == nullptr || std::abs (v.getNote() - midiNote) < std::abs (sungBefore->getNote() - midiNote))) sungBefore = &v;
+            call.joins = sungBefore != nullptr;
             if (auto* v = findVoice (key); v != nullptr && v->isInAWord()) v->leaveKey();      // (it sings its word to the end; the key has another voice now)
         }
 
         if (auto* v = findVoice (key))   // same key re-used: retrigger in place
         {
             v->start (key, midiNote, velocity01, expr, ageCounter);
-            v->callChant (call);
+            v->callChant (call, sungBefore);
             newestVoice = v;
             return;
         }
@@ -515,7 +535,7 @@ private:
             if (! v.isActive())
             {
                 v.start (key, midiNote, velocity01, expr, ageCounter);
-                v.callChant (call);
+                v.callChant (call, sungBefore);
                 if (before != nullptr) { if (targets.layers.choirEngine == 1) v.singOnFrom (*before); else v.goOnFrom (*before); }
                 newestVoice = &v;
                 return;
@@ -535,7 +555,7 @@ private:
                     victim = &v;
 
         victim->steal (key, midiNote, velocity01, expr, ageCounter);
-        victim->callChant (call);
+        victim->callChant (call, sungBefore);
         newestVoice = victim;
     }
 

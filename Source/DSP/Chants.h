@@ -213,6 +213,20 @@ inline constexpr auto kChantWords = []
 }();
 
 //==============================================================================
+/** How a word is sung this time: what the hand of the director shows to everybody who sings it (see ChantDirections.h). As it stands
+    here it shows nothing at all. */
+struct ChantGesture
+{
+    int   leads = 0;                    // which syllable leads
+    float time = 1.0f, lasts = 1.0f;    // how much time the word takes, and how much more of it the last vowel
+    float push = 1.0f, accent = 1.0f;   // how hard the lungs press, and how far the syllable that leads stands out
+    float swells = 0.0f;                // -1 it falls away from its first moment on .. 1 it grows to its end
+    float below = 0.0f;                 // 0 begun straight on the note .. 1 from well below it
+    float colour = 0.0f;                // darker (under nothing) or brighter: octaves of the slope of the folds
+    float ends = 0.0f;                  // -1 it dies away .. 1 it is cut off
+    float bites = 1.0f;                 // how strong its consonants are, against the usual
+};
+
 /** What a note is told to chant. */
 struct ChantCall
 {
@@ -230,6 +244,9 @@ struct ChantCall
     int   sung = 1;            // how many words have been sung without a rest, this one included
     bool  opens = false, closes = false;       // it is the first word of a verse, or its last
     bool  phraseEnds = false;                  // two to four words are sung on one breath: this is the last of them
+    bool  goesOn = false;      // whoever plays holds every key until the next one: so does this word, if it can
+    bool  joins = false;       // the word before this one is still being sung: it goes over into this one, without a new start
+    ChantGesture how;          // the hand of the director
 };
 
 /** The chants that stand in a row: every key, or every chord, sings the next one. */
@@ -277,7 +294,12 @@ public:
     enum Aside : unsigned char { onNote = 0, comingIn, onTheWay, lettingGo, numAside };
 
     static constexpr float kFirstVowel = 0.075f, kFirstVowelMore = 0.012f;      // so long the consonant before the first vowel takes at most, and so much longer each further one
-    static constexpr float kSung = 0.27f, kSungMore = 0.022f, kSungLong = 0.050f;     // from vowel to vowel when nobody counts, for each consonant more than one (spoken it would be 0.2), and for a long one
+    /** How long the first of two vowels lasts when nobody counts, against the usual: where its syllable leads it is broad, where it is
+        on its way to the one that leads it is light, and in both cases shorter where the syllable closes with a consonant, which takes
+        its share of the time. So a heavy syllable is longer than a light one, and no two words have the same rhythm. */
+    static constexpr float kLeads = 1.55f, kLeadsShut = 1.25f, kLight = 1.0f, kLightShut = 0.85f;
+    static constexpr float kLastLeads = 1.45f, kLastLight = 0.95f, kOnly = 1.2f;       // and the last vowel: where it leads, where it lets go, and where there is no other
+    static constexpr float kStandsBack = 0.035f, kLetsGoOf = 0.015f;                    // the push under a first syllable that does not lead gives way by so much, and under a second one, over kSecond
     static constexpr float kQuickest = 0.130f;              // nobody speaks two syllables faster than that
     static constexpr float kLeast = 0.060f;                 // so much of a vowel is always left
     /** The breath under a syllable. Trained singers do not strike a tone and let it fall: the belly pushes for every syllable, the
@@ -299,7 +321,12 @@ public:
     /** Whoever knows when the next word is due sings this one in time for it: the vowels give way, down to so much of them, and the
         word is out this long before (seconds). A word that is still not out by then is sung to its end all the same. */
     static constexpr float kTightest = 0.5f, kOutBefore = 0.03f;
-    static constexpr float kLastLonger = 1.35f, kLastSinks = 0.86f;      // the last word of a verse: its vowel is longer, and the push under it dies away further
+    /** A line without gaps: where whoever plays holds each key until the next one, the vowels last until then, up to so many times
+        longer than they would by themselves. A first vowel that leads has its share of that, one that does not has less. The word that
+        follows begins with so much of the push: the breath is there already. */
+    static constexpr float kFills = 1.0f, kFirstHas = 0.35f, kLightHas = 0.15f, kGoesOver = 0.02f, kCarries = 0.92f;
+    static constexpr float kCloses = 0.034f;                // so long after its key the mouth of the word before is shut for the next consonant
+    static constexpr float kLastSinks = 0.86f;              // the push under the last word of a verse dies away further
     static constexpr float kFoldsMeet = 0.026f;             // so long the folds take to meet
     static constexpr float kVoiceGrows = 0.008f;            // and so long after that there is a voice again
     static constexpr float kFoldsPart = 0.014f;             // so long before the mouth is shut for a T or an S the folds set out to part
@@ -313,6 +340,8 @@ public:
         const float x = clampf (length, 0.0f, 1.0f);
         return x <= 0.7f ? 0.075f + x * (0.11f / 0.7f) : 0.185f * std::exp2 ((x - 0.7f) * (2.0f / 0.3f));
     }
+    /** That of the first of two vowels: it does not go all the way with the last one. */
+    static float firstSeconds (float length) noexcept { return length <= 0.7f ? vowelSeconds (length) : 0.185f * std::exp2 ((std::min (length, 1.0f) - 0.7f) * (0.35f / 0.3f)); }
     /** Length at its top: the last syllable lasts as long as the key. */
     static bool lastsWithKey (float length) noexcept { return length >= 0.995f; }
 
@@ -324,6 +353,8 @@ public:
     /** The time from which on nothing is to be heard any more; and when the word was out. */
     float over() const noexcept                       { return holds() ? kNever : overAt + (heldFrom < kMost ? keyUp : 0.0f); }
     float wordOver() const noexcept                   { return holds() ? kNever : outAt + (heldFrom < kMost ? keyUp : 0.0f); }
+    /** The first of the things that are done when the last vowel ends. */
+    int   endFrom() const noexcept                    { return heldFrom; }
     /** From this gesture on it is the breath for the next word; and they do without it. */
     int   breathFrom() const noexcept                 { return drawsFrom; }
     void  noBreath() noexcept                         { count = std::min (count, drawsFrom); overAt = outAt; }
@@ -339,9 +370,45 @@ public:
         fold (at + 0.02f, 0.24f, ending, 0.020f);
         outAt = overAt = at + kFades;
     }
+    /** The next word is there while this one is still on its last vowel, or has only just begun to let it go. The same people sing both:
+        there is no end and no new start, the mouth goes straight on to what the next one begins with. (What follows this vowel is
+        still spoken.) False if there is nothing to go on from. */
+    bool  goesInto (float at, const ChantCall& next) noexcept
+    {
+        if (heldFrom >= kMost || at < lastVowelAt + kLeast || at > keyUp + 0.06f) return false;
+        noBreath();
+        if (! endsOnVowel)
+        {
+            if (at > keyUp) return false;
+            keyUp = at;
+            return true;
+        }
+        const auto& w = kChantWords[(size_t) std::clamp (next.chant - 1, 0, kNumChants - 1)];
+        const auto  first = w.sound[next.syllable >= 0 ? w.begins[next.syllable % w.syllables] : 0];
+        count = since = heldFrom;
+        keyUp = at;
+        for (auto& x : room) x = kAway;
+        float t = 0.0f;
+        if (! isVowel (first))
+        {
+            const auto& s = shapeOf (first);
+            t = kCloses;
+            if (s.limb >= 0) shut (s.limb, t, s.room, s.shuts, ending).least = std::max (0.0f, s.least);
+            if (s.folds > 0.3f) fold (t - kFoldsPart, s.folds, ending);
+        }
+        breathe (t, kLetsGo, ending, 0.016f, true);
+        fold (t + 0.02f, 0.24f, ending, 0.02f);
+        outAt = overAt = t + kFades;
+        return true;
+    }
     bool  holds() const noexcept                      { return heldFrom < kMost && keyUp >= kNever; }
-    /** The key is up: a syllable that lasted as long as it did comes to its end. */
-    void  letGo (float at) noexcept                   { if (holds()) keyUp = std::max (at, lastVowelAt + kLeast); }
+    /** The key is up: a syllable that lasted as long as it did comes to its end, and one that waited for the next word to the end it has by itself. */
+    bool  letGo (float at) noexcept
+    {
+        const float was = keyUp;
+        if (heldFrom < kMost && at < keyUp) keyUp = std::min (keyUp, std::max (at, holds() ? lastVowelAt + kLeast : byItself));
+        return keyUp != was;
+    }
     float firstVowelAt() const noexcept               { return vowelAt[0]; }
     float secondVowelAt() const noexcept              { return vowelAt[1]; }
     /** How quickly the jaw opens for a vowel (a time constant it passes twice): it has less time to do so in a short one. */
@@ -366,8 +433,11 @@ public:
         if (found < 2) at[1] = at[0];
         for (int v = 0; v < 2; ++v) vowels[v] = (int) w.sound[at[v]];
 
-        const float quick = 1.0f + 0.07f * random(), pace = takesTime * (1.0f + 0.035f * random());
-        float length = takesTime * vowelSeconds (call.length) * (1.0f + 0.06f * random());
+        const auto& how = call.how;
+        const bool  leadsLast = alone >= 0 ? alone == how.leads : how.leads == 1;
+        const float slowly = takesTime * how.time, quick = 1.0f + 0.5f * (slowly - 1.0f);      // (when there is more time or less, it is the vowels that have it)
+        const float first = slowly * firstSeconds (call.length) * (1.0f + 0.02f * random());
+        float length = slowly * vowelSeconds (call.length) * how.lasts * (1.0f + 0.02f * random());
         const auto  sound = [&] (int i) { return i < to ? w.sound[i] : Sound::count; };
 
         // ---- Before the first vowel: as quickly as it can be spoken ---------------------
@@ -375,7 +445,7 @@ public:
         float need = 0.0f;
         for (int i = from; i < at[0]; ++i) need += before (i);
         const float most = kFirstVowel + kFirstVowelMore * (float) std::max (0, at[0] - from - 1), squeeze = std::min (quick, need > 0.0f ? most / need : 1.0f);
-        breathe (0.0f, kBegins, opening);
+        breathe (0.0f, call.joins ? kCarries : kBegins, opening);
         say (0, 0.0f, 0.001f, opening);
         pitch (0.0f, 0.0f, onNote, opening);
         const bool hisses = at[0] > from && shapeOf (w.sound[from]).folds > 0.3f;
@@ -395,31 +465,38 @@ public:
         float wants = 0.0f, apart = 0.0f, behind = 0.0f;           // what stands between the vowels, from one to the other, and what follows the last one
         if (found == 2)
         {
-            int longOnes = 0;
-            for (int i = at[0] + 1; i < at[1]; ++i) { wants += seconds (w.sound[i], sound (i + 1)); longOnes += isLong (w.sound[i]) ? 1 : 0; }
-            apart = call.beat > 0.0f ? std::max (kQuickest, call.beat - kHeardAfter - t) : (kSung + kSungMore * (float) std::max (0, between - 1) + kSungLong * (float) longOnes) * pace;
+            for (int i = at[0] + 1; i < at[1]; ++i) wants += seconds (w.sound[i], sound (i + 1));
+            const bool shuts = w.begins[1] > at[0] + 1 || (between > 0 && isLong (w.sound[at[0] + 1]));      // (a long consonant closes the syllable before it)
+            const float stays = how.leads == 0 ? (shuts ? kLeadsShut : kLeads) : shuts ? kLightShut : kLight;
+            apart = call.beat > 0.0f ? std::max (kQuickest, call.beat - kHeardAfter - t) : std::max (kQuickest, quick * wants + stays * first);
         }
         for (int i = last + 1; i < to; ++i) behind += i + 1 == to ? shapeOf (w.sound[i]).last : seconds (w.sound[i], sound (i + 1));
-        const float weight = found == 2 ? 1.1f : 1.2f;
-        if (call.closes) length *= kLastLonger;
+        const float weight = found == 2 ? (leadsLast ? kLastLeads : kLastLight) : alone >= 0 ? kOnly * (leadsLast ? 1.1f : 0.9f) : kOnly;
+        float fills = 0.0f;
         if (call.next > 0.0f && ! lastsWithKey (call.length))
         {
             const float gives = weight * length + (call.beat > 0.0f ? 0.0f : apart), stays = t + behind + (call.beat > 0.0f ? apart : 0.0f);
-            const float tight = clampf ((call.next - kOutBefore - stays) / gives, kTightest, 1.0f);
+            const float left = call.next - (call.goesOn ? 0.0f : kOutBefore) - stays, tight = clampf (left / gives, kTightest, 1.0f);
             length *= tight;
             if (found == 2 && call.beat <= 0.0f) apart = std::max (kQuickest, tight * apart);
+            if (call.goesOn && left > gives && left - gives < kFills * gives)
+            {
+                const float ofFirst = found == 2 && call.beat <= 0.0f ? (how.leads == 0 ? kFirstHas : kLightHas) * (left - gives) : 0.0f;
+                apart += ofFirst;
+                fills = left - gives - ofFirst + kGoesOver;
+            }
         }
         jawBy = clampf (0.2f * length, 0.012f, 0.045f);
-        const float runsOut = clampf (0.35f * length, 0.026f, 0.050f);          // (a voice that is cut short stops sooner)
+        const float runsOut = clampf (0.35f * length, 0.026f, 0.050f) * std::exp2 (-0.5f * how.ends);          // (a voice that is cut short stops sooner)
 
         // ---- The second vowel, and what stands between ----------------------------------------
         if (found == 2)
         {
             const float fit = wants > 0.0f ? std::min (quick, (apart - kLeast) / wants) : 1.0f;
             const float second = t + apart, shut = second - fit * wants;
-            // (a long way to the next syllable: the breath stops this one before its consonants come)
-            const bool stopped = t + length + 0.10f < shut;
-            grow (t, 1.0f, stopped ? t + length : shut, firstVowel);
+            // (a long way to the next syllable, because somebody counts: the breath stops this one before its consonants come)
+            const bool stopped = call.beat > 0.0f && ! call.goesOn && t + length + 0.10f < shut;
+            grow (t, (how.leads == 0 ? 1.0f : 1.0f - kStandsBack * how.accent) * (1.0f - 0.012f * how.swells), how.swells, stopped ? t + length : shut, firstVowel);
             if (stopped)
             {
                 breathe (t + length, kSpent, middle, 0.018f);
@@ -447,18 +524,23 @@ public:
         lastVowelAt = t;
 
         // ---- The end: the breath stops the voice, or what is still to be spoken does ---------------
-        const float push = found == 2 ? kSecond : 1.0f, lasts = std::max (kLeast, length * weight - (last + 1 == to ? 0.6f * runsOut : 0.0f));      // (what dies away is still heard for a while)
-        const bool  held = lastsWithKey (call.length);
-        grow (t, push, held ? t + 0.25f : t + lasts, found == 2 ? secondVowel : firstVowel);
-        const bool  sinks = last + 1 == to;
-        const float dies = sinks ? clampf (kSinksFor * (held ? 0.25f : lasts), 0.03f, 0.16f) : 0.0f;
-        if (held) { heldFrom = since = count; t = sinks ? dies : 0.05f; }
-        else t += lasts;
-        if (sinks) breathe (t - dies, kSinks * push * (call.closes ? kLastSinks : 1.0f), ending, 0.5f * dies);
+        const float yields = leadsLast || (alone < 0 && found < 2) ? 1.0f : 1.0f - kLetsGoOf * how.accent;
+        const float push = (found == 2 ? (leadsLast ? 1.0f : kSecond) * (1.0f + 0.025f * how.swells) : 1.0f) * yields, lasts = std::max (kLeast, length * weight - (last + 1 == to ? 0.6f * runsOut : 0.0f));      // (what dies away is still heard for a while)
+        const bool  held = lastsWithKey (call.length), sinks = last + 1 == to;
+        grow (t, push, how.swells, held ? t + 0.25f : t + lasts, found == 2 ? secondVowel : firstVowel);
+        const float dies = sinks ? clampf (kSinksFor * (1.0f - 0.45f * how.ends) * (held ? 0.25f : lasts), 0.03f, 0.18f) : 0.0f;
+        // (from here on everything waits for the last vowel to end: when its time has come, with the key, or because the next word is there)
+        const float early = sinks ? dies : std::min (0.05f, 0.8f * lasts);
+        heldFrom = since = count;
+        endsOnVowel = sinks;
+        byItself = t + lasts - early;
+        keyUp = held ? kNever : byItself + fills;
+        t = early;
+        if (sinks) breathe (t - dies, kSinks * (1.0f + 0.12f * how.ends) * push * (call.closes ? kLastSinks : 1.0f), ending, 0.5f * dies);
         for (int i = last + 1; i < to; ++i)
         {
             const bool ends = i + 1 == to;
-            const float d = quick * (ends ? shapeOf (w.sound[i]).last : seconds (w.sound[i], sound (i + 1)));
+            const float d = quick * (ends ? shapeOf (w.sound[i]).last * (shapeOf (w.sound[i]).folds < 0.3f ? 1.0f - 0.35f * std::min (0.0f, how.ends) : 1.0f) : seconds (w.sound[i], sound (i + 1)));      // (an N hums away)
             speak (w.sound[i], t, d, { ends ? Place::last : Place::between, w.sound[i - 1], sound (i + 1), Sound::A, quick, ending, ending });
             t += d;
         }
@@ -472,9 +554,9 @@ public:
         // ---- And the breath for the next word --------------------------------------------------
         drawsFrom = since = count;
         float draws = kDraws * (1.0f + 0.15f * random()), in = t + kRests;
-        if (call.next > 0.0f)
+        if (call.next > 0.0f && ! held)
         {
-            const float until = call.next - kHolds;
+            const float until = call.next - kHolds - keyUp;
             if (until - t < kRestsLeast + kDrawsLeast) return;
             draws = std::min (draws, until - t - kRestsLeast);
             in = until - draws;
@@ -541,12 +623,13 @@ private:
     void say (int vowel, float at, float by, unsigned char clock) noexcept                                  { add (Part::tongue, at, (float) vowel, by, clock); }
     void pitch (float at, float dip, Aside aside, unsigned char clock) noexcept                             { add (Part::note, at, dip, 0.011f, clock).aside = aside; }
 
-    /** The push of the lungs grows under a vowel, for as long as that lasts. */
-    void grow (float from, float push, float until, unsigned char clock) noexcept
+    /** The push of the lungs grows under a vowel, for as long as that lasts: a little more where the word swells. Where it falls away
+        the vowel is there with more of it at once, and then it gives way. */
+    void grow (float from, float push, float swells, float until, unsigned char clock) noexcept
     {
-        const float comes = clampf (kComes * (until - from), kComesLeast, kComesMost);
-        breathe (from - comes, kThere * push, clock, comes);
-        breathe (from + 2.5f * comes, kGrows * push, clock, clampf (kGrowsBy * (until - from), 0.02f, 0.09f));
+        const float comes = clampf (kComes * (until - from), kComesLeast, kComesMost), falls = std::max (0.0f, -swells), rises = std::max (0.0f, swells);
+        breathe (from - comes, (kThere + 0.06f * falls - 0.035f * rises) * push, clock, comes);
+        breathe (from + 2.5f * comes, (kGrows - 0.16f * falls + 0.045f * rises) * push, clock, clampf (kGrowsBy * (until - from), 0.02f, 0.09f));
     }
 
     /** Lips or tongue come down so that they touch at this moment. */
@@ -662,7 +745,9 @@ private:
 
     std::array<Gesture, (size_t) kMost> row {};
     float room[3] = { kAway, kAway, kAway };                // where lips and tongue are, while the plan is made
-    int   count = 0, since = 0, heldFrom = kMost, drawsFrom = kMost, alone = -1, vowels[2] = { 0, 0 };
+    int   count = 0, since = 0, heldFrom = kMost, drawsFrom = kMost, alone = -1, vowels[2] = { 0, 0 };      // heldFrom: the first of the things that are done when the last vowel ends. Their times count from there
+    bool  endsOnVowel = false;                              // nothing is spoken behind that vowel
+    float byItself = 0.0f;                                  // when it ends if nobody holds it any longer
     float keyUp = kNever, overAt = 0.0f, outAt = 0.0f, lastVowelAt = 0.0f, secondFrom = kNever, vowelAt[2] = { 0.0f, 0.0f }, jawBy = 0.02f;
 };
 

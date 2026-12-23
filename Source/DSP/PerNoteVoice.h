@@ -253,14 +253,17 @@ public:
 
     /** What this note is to sing of a chant (Chants.h), told right after it was started: which word of the verse, all of it or one
         syllable; for how long the first note of its chord has been singing already, so that a chord speaks together; when the next
-        word may be expected, and how much of their breath the singers have used (see ChantCall). */
-    void callChant (const ChantCall& call) noexcept { chantCall = call; }
+        word may be expected, and how much of their breath the singers have used (see ChantCall). from: the note of the word before
+        that goes over into this one, if there is one. */
+    void callChant (const ChantCall& call, const PerNoteVoice* from = nullptr) noexcept { chantCall = call; sungFrom = from == this ? nullptr : from; }
 
-    /** Another word begins: this note sings its own to the end, but does not breathe in for the next one any more. */
-    void nextWordComes() noexcept
+    /** Another word begins: this note goes over into it, or sings its own to the end, but does not breathe in for the next one any more. */
+    void nextWordComes (const ChantCall& next) noexcept
     {
-        if (chantOut && ! hasPending && (byRobot ? robot.nextWordComes (held) : choir.nextWordComes (held))) chantEnv.stopWithin (0.03f);
+        if (chantOut && ! hasPending && (byRobot ? robot.nextWordComes (held) : choir.nextWordComes (held, next))) chantEnv.stopWithin (0.03f);
     }
+    /** This note is one that goes over into that word. */
+    bool isBefore (const ChantCall& next) const noexcept { return chantOut && ! hasPending && ! byRobot && choir.isBefore (next); }
 
     /** It is in the middle of a word, and no word is cut off. */
     bool isInAWord() const noexcept { return chantOut && ! hasPending && (byRobot ? robot.isInAWord() : choir.isInAWord()); }
@@ -551,6 +554,8 @@ private:
                 call.singer = vp.character;
                 if (byRobot) robot.start (choirFresh || ! wasRobot, call);
                 else         choir.start (choirFresh || wasRobot, call);
+                if (chants && ! byRobot && sungFrom != nullptr) choir.carryOn (sungFrom->choir, (float) (sungFrom->note - note));
+                sungFrom = nullptr;
             }
             if (chants) { chantEnv.setParameters (p.ampAttack, p.ampDecay, p.ampSustain, p.ampRelease, p.ampCurveA, p.ampCurveD, p.ampCurveR); chantEnv.startAtPeak(); }
         }
@@ -580,6 +585,7 @@ private:
     bool  chants = false, chantOut = false, byRobot = false;             // it is one; it is still to be heard, whatever the key does; a machine speaks it
     float exactPitch = 60.0f;          // the note as it is played, without any vibrato
     ChantCall chantCall;               // see callChant
+    const PerNoteVoice* sungFrom = nullptr;
     AcousticNote players;
     AdsrEnvelope playersEnv;           // the volume of a note that starts itself (see render)
     int   articulation = 0, frill = 0; // AcousticArticulation and AcousticFrill of this note

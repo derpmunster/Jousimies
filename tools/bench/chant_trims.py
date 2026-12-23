@@ -14,6 +14,9 @@ if "--new" in sys.argv:
     text = HEADER.read_text(encoding="utf-8"); have = len(re.findall(r"^        \{", text, re.M))
     HEADER.write_text(text.replace("\n    };\n};", "".join(f"\n        {{ 0.0f, 0.0f, 0.0f }},     // {name}" for name, _ in CHANTS[have:]) + "\n    };\n};"), encoding="utf-8")
     raise SystemExit(f"{len(CHANTS) - have} new rows")
+LEADS  = [int(k) for k in re.findall(r'^    \{ "[^"]+",\s+(\d),', (REPO / "Source/DSP/ChantDirections.h").read_text(encoding="utf-8"), re.M)]      # which syllable of each chant leads
+LIGHT  = float(re.search(r"kLightAlone = ([\d.]+)f", (REPO / "Source/DSP/VoicesChoir.h").read_text(encoding="utf-8"))[1])      # ... and how much softer the other one is meant to be, alone
+assert len(LEADS) == len(CHANTS)
 NOTES  = [40, 48, 56, 64, 72, 80]                       # the notes of the curve in the header
 LEVEL  = -23.0                                          # where the middle of all chants stands, sung by the group
 TIMES, GAP, SR = 2, .62, 48000
@@ -31,7 +34,7 @@ def measure(job):
     order = [n for _ in range(1 if alone else TIMES) for n in NOTES for _ in range(1 + alone)]
     x = play([(.05 + GAP * k, .1, n, .8) for k, n in enumerate(order)], .1 + GAP * len(order), dict(CHOIR, **WHO[who], voiceChant=chant + 1, voiceChantKeys=int(alone)), sr=SR)
     v = np.array([loudest(x[int((.05 + GAP * k) * SR):int((.03 + GAP * (k + 1)) * SR)]) for k in range(len(order))])
-    return [v[0::2], v[1::2]] if alone else [v.reshape(TIMES, -1).mean(0)]
+    return [v[k::2] + (LIGHT if k != LEADS[chant] else 0) for k in (0, 1)] if alone else [v.reshape(TIMES, -1).mean(0)]
 
 got = {}                                                # (who, chant, 0 the whole of it, 1 its first syllable, 2 the second): a level for every note
 for (who, n, alone), v in zip(JOBS, side_by_side(measure, JOBS)): got.update({(who, n, k + alone): row for k, row in enumerate(v)})
