@@ -63,7 +63,7 @@ And never a team's logo or artwork: the colours are inspired by those of Jukurit
 | `JousimiesLookAndFeel.h` | The rules, the lamp, the arrows, the name, the Sagittarius sign; JUCE's own menus, lists, dialogs, tool tips and the title bar of the standalone app. |
 | `Widgets.h`, `.cpp` | The controls every page is made of: knobs, values, choices, lamps, words that are buttons, lists, text fields, and `Page`, which places them. |
 | `PluginEditor` | The header, the four pages, About, the computer keyboard, the scaling. |
-| `SynthPage`, `InstrumentPanel`, `AcousticView`, `EnvelopeEditor` | The Synth page. |
+| `SynthPage`, `InstrumentPanel`, `AcousticView`, `ChantView`, `EnvelopeEditor` | The Synth page. |
 | `FxPage`, `BowshotsPage`, `PresetsPage` | The other three. |
 
 The window is laid out once, at 1840 x 880, and scaled as a whole (60 to 150 %, 90 % to begin with).

@@ -64,7 +64,7 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
 
 PRESETS, PACKS AND YOUR OWN SOUNDS
 ----------------------------------
-  The Presets page lists the 1,160 factory presets by category, genre and
+  The Presets page lists the 1,180 factory presets by category, genre and
   character. Click one to load it; the star marks a favourite; the arrows
   beside the name of the preset walk the list as it is filtered.
 
@@ -82,26 +82,38 @@ PRESETS, PACKS AND YOUR OWN SOUNDS
 
 WHAT IS NEW IN 0.8.0
 --------------------
-  The choir chants
-    - 48 short Latin chants of one or two syllables: Resu, Domi, Incar,
-      Lumi, Glori, Sanctu, Dies, Kyri, Rex, Lux and 38 more. One key, one
-      word, spoken by everybody together and over by itself. It is all
-      synthesis, like the rest.
-    - They are at the bottom of the Voices panel on the Synth page: click
-      the word for the list. While it is sung, the syllable you hear is
-      gold.
-    - Pace: the second syllable comes as it is spoken, or on the beat, from
-      a 1/32 to a 1/8 after the key.
+  The choir chants, in Latin and in Elvish
+    - 96 short words of one or two syllables. One key, one word. 48 are
+      Latin: Resu, Domi, Incar, Lumi, Glori, Sanctu, Kyri, Rex and 40 more.
+      48 are Elvish, a language of our own with the hard sounds of Finnish,
+      Estonian and Sami: Torrak, Vihkar, Tsarrik, Sielva, Korr and 43 more.
+      It is all synthesis, like the rest.
+    - A verse of up to eight words: every key, or every chord, sings the
+      next one. After four seconds of rest the verse starts again. 16
+      verses are there to begin with ("Verses").
+    - No word is cut off, however short the key is. Hold each key until the
+      next one comes, and the words go over into each other as one line.
+    - Character: who sings. Whoever the key suits, or a deep, warm, bright,
+      pure or heroic voice, as a trained man or woman alone or as a whole
+      choir.
+    - Robot: a machine says the same words, always exact and always the
+      same. Section brings in a deeper voice below it.
+    - Pace: the second syllable comes as a choir would sing it, or on the
+      beat, from a 1/32 to a 1/8 after the key.
     - Length: from clipped to long. With the knob at its top the last vowel
       lasts as long as the key.
-    - Each key: every key says the whole chant, or the keys take turns with
-      the syllables, for a melody. A Bowshots phrase always does.
-    - A slide note in FL Studio bends the pitch and says nothing new.
-    - 40 new presets, eight for every genre, with the chant in their names:
-      large choirs, monks, women, children, small groups, chants over short
-      strings, and five that a Bowshots phrase sings from one held key.
+    - Each key: the whole word, or one syllable of it, for a melody. A
+      Bowshots phrase always sings one syllable a note.
+    - A slide note in FL Studio bends the pitch and sings nothing new.
+    - The words are at the bottom of the Voices panel on the Synth page:
+      click one for the list. The syllable you hear is gold.
+    - 60 new presets in a category of their own, Chants: 20 single Latin
+      words, 12 Latin verses, 16 in Elvish and 12 for the robot.
 
   A Mac installer, beside the one for Windows.
+
+  Presets that only sing need less computing power: the string machine rests
+  while nobody hears it.
 
   In FL Studio's hint bar a value names its unit once ("55 %  Natural").
 

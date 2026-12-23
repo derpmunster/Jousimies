@@ -15,11 +15,13 @@ g++ -std=c++20 -O2 -I. tools/bench/hash_presets.cpp -o build/hash_presets -lpthr
 | `bench.cpp` | Plays notes through a factory preset with any control changed (a WAV), or prints levels along the keyboard, or the load. The scripts below all go through it. |
 | `benchlib.py` | What they share: `play()`, `DRY` (everything after the strings off), `ACOUSTIC` and `CHOIR` (their controls in the middle), `CHANTS`, spectrum, loudness, noise under a tone. |
 | `hash_presets.cpp` | One hash for each preset of a bank. Equal before and after a change: not one sample is different. |
+| `diff_presets.cpp` | Two engines, preset by preset: how far apart they are, in dB, where the hashes differ. |
 | `compare.py` | Two benches, old and new, note for note: the same samples, a rounding, or a real difference. |
 | `noise.py` | The hiss of the bow under one steady player, for every instrument. |
 | `evenness.py` | How even each instrument is along its range, for every way of playing. |
 | `stroke_trims.py` | Evens out the notes of the short strokes: measures every second note and writes `Source/DSP/AcousticStrokeTrims.h`. |
-| `chant_trims.py` | Makes the chants equally loud: sings all 48 by one singer and by a group along the keyboard and writes `Source/DSP/ChantTrims.h`. `--check` only says how far they are apart. |
+| `chant_trims.py` | Makes the chants equally loud: sings all 96 by one singer and by a group along the keyboard and writes `Source/DSP/ChantTrims.h`. `--check` only says how far they are apart, `--new` adds a row for each word that has none. |
+| `chant_shapes.py` | Looks for the throats of the chants, the shapes whose resonances are those of recorded choristers and of trained singers, and writes `Source/DSP/ChantShapes.h`. |
 | `cost.py` | What eight notes cost next to the string machine. |
 | `likeness.py` | The pairs of Acoustic Strings presets that sound most alike. `--short` for short bows and plucks. |
 | `as_played.py` | Every Acoustic Strings preset in the kind of phrase it is made for: loudness, peaks, brightness, tail. |

@@ -1,7 +1,7 @@
 # Jousimies presets (0.8.0)
 
-1,160 factory presets, all made with the synth alone (no samples): 900 for the string machine, its
-choir and the singers, 180 for the Acoustic engine, 40 more choirs and 40 that chant. They are one bank,
+1,180 factory presets, all made with the synth alone (no samples): 900 for the string machine, its
+choir and the singers, 180 for the Acoustic engine, 40 more choirs and 60 that chant. They are one bank,
 `Presets/Factory.jbank`, compiled into the plug-in and written by `tools/make_presets.py`.
 Change a sound there, never in the bank.
 
@@ -9,9 +9,9 @@ Change a sound there, never in the bank.
 
 | | |
 |---|---|
-| Genre (232 each) | Trance, House, Ambient, Cinematic, Pop |
-| Category (per genre) | Strings 40, Pads 36, Choirs 44, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10, Acoustic Strings 36 |
-| Character | Classic 388, Morphing 383, Unique 197, Experimental 192 |
+| Genre (236 each) | Trance, House, Ambient, Cinematic, Pop |
+| Category (per genre) | Strings 40, Pads 36, Choirs 36, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10, Acoustic Strings 36, Chants 12 |
+| Character | Classic 393, Morphing 393, Unique 197, Experimental 197 |
 
 - **Classic**: the sound itself, with the mod wheel, velocity and pressure doing what you expect.
 - **Morphing**: a classic sound that moves by itself: a slow LFO on the XY pad (strings to choir,
@@ -109,23 +109,26 @@ The mod wheel opens the mouth. The solo singers join the notes of a line, so pla
 
 ## The chants (0.8.0)
 
-Forty presets say a short Latin word on every key ([V08_CHANT_NOTES.md](V08_CHANT_NOTES.md)). They are rows of code as
-well (`CHANTS` in the script), eight for each genre, at the very end of the bank and in the category Choirs. The word is in
-the name.
+Sixty presets sing words ([V08_CHANT_NOTES.md](V08_CHANT_NOTES.md)), in a category of their own, Chants, at the very end of
+the bank. They are rows of code as well (`CHANTS` in the script), twelve for each genre.
 
 | Kind | | |
 |---|---|---|
-| Large choirs | 8 | Resu Anthem, Incar Gate, Lauda Club Choir, Lumi Far Away, Noctu Whispers, Incar Storm, Resu Rising, Credo Crowd |
-| Men | 5 | Domi Monks, Resu Basement, Pace in the Nave, Domi Catacombs, Dom Doo-wop |
-| Women | 5 | Lumi Uplift, Alle Sisters, Ave from the Tower, Irae Sopranos, Lumi Hook |
-| Children | 5 | Hosa Treble, Bene Kids, Stella Trebles, Mise Children, Salve Playground |
-| Small groups | 3 | Domi Dub, Dona Drift, Resu Backing |
-| With strings | 5 | Sanctu Spiccato, Incar Staccato, Amen Pizzicato, Dies Ostinato, Omni Pizzicato: the players strike or pluck the same notes |
-| A phrase | 5 | Regna Sequence, Glori Loft, Kyri Procession, Victo March, Domi Two-Step: hold one key, and Bowshots says the syllables in turn |
-| One syllable | 4 | Rex Impact, Lux Chop, Mors Hammer, Vox Robot |
+| One man | 6 | Tenor Fortu, Baritone Mise, Cantor Pace, Basso Mors, Hero Victo, Omni Solo |
+| One woman | 6 | Soprano Stella, Mezzo Lauda, Chapel Ave, Contralto Lacri, Prima Donna Glori, Dona Solo |
+| Choirs, one Latin word | 8 | Resu Anthem, Lumi Far Away, Regna Crowd, Domi Monks, Incar Sisters, Magni Kids, Amen Quartet, Hosa Foursome |
+| Latin verses | 12 | Gloria Mainstage, Lux et Nox, Kyrie Club, Soul Creed, Agnus at Dusk, Requiem for Women, Compline, Day of Wrath, Basilica Sanctus, Lone Penitent, Sunday Gloria, Latin Duet |
+| One Elvish word | 8 | Aurrin Sunrise, Raskor Strike, Sielva Spring, Sõina Drift, Vihkar Horde, Louhkan Under the Hill, Tsarrik Playground, Tuivor Chamber |
+| Elvish verses | 8 | Elven Dawn, Elven Forge, Elven Snow, Elven Wanderer, Gathering Storm, Night Hunt, Hall of the Crown, Elven Lullaby |
+| The robot | 12 | Stella Machine, Torrak Machine, Vox Robot, Domi Android, Toy Robot, Näiro Robot; verses: Machine Mass, Machine Storm, Triumph Machine, Short Circuit, Machine at Rest, Kyrie Machine |
 
-Lumi Uplift and Lumi Hook say one syllable a key, for a melody. In Incar Gate, Ave from the Tower and Resu Rising the last
-vowel lasts as long as the key; the others end by themselves. The mod wheel makes them louder and brighter.
+Three rules hold for all of them. A word stands alone: nothing says it again, no echo, no gate and no phrase, and nothing cuts
+it off. The voice is that of the engine, in a room, with next to nothing done to it afterwards. And the twelve presets of a
+single singer show all six characters, as a man and as a woman.
+
+A verse sings its next word with every key or chord. Lone Penitent, Elven Wanderer and Latin Duet are made for melodies. In
+Soprano Stella, Baritone Mise, Cantor Pace, Chapel Ave, Basso Mors, Hero Victo, Prima Donna Glori, Omni Solo and Elven Lullaby
+the last vowel lasts as long as the key; the others end by themselves. The mod wheel makes everybody sing harder and brighter.
 
 ## Levels
 
@@ -145,7 +148,7 @@ each plays a chord clean and in level, and plays every 30th through a four-chord
 are in the `test-renders` artifact). Test 25 checks that the 943 presets of 0.6.0 that do not sing with
 the new choir are the old ones, value for value, and that the 180 of Acoustic Strings are spread evenly,
 sound, keep clear of clipping and sit at -20 dB within 1 dB. Test 30 does the same for every preset with
-the choir, test 31 looks at the ones that chant.
+the choir, test 31 looks at the 60 that chant.
 
 ## Your own presets and packs
 

@@ -1,4 +1,4 @@
-Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of the string machines of the 1970s and 80s, crossed with a granular layer and a formant choir. Bowed and plucked players and a choir on a stage, which can also chant, can take the place of the machine and its choir. Everything is synthesis, there are no samples. No activation, no account, and it never goes online.
+Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of the string machines of the 1970s and 80s, crossed with a granular layer and a formant choir. Bowed and plucked players and a choir on a stage, which also chants in Latin and Elvish, can take the place of the machine and its choir. Everything is synthesis, there are no samples. No activation, no account, and it never goes online.
 
 ## Download and install
 
@@ -15,19 +15,23 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 
 ## New in 0.8.0
 
-**The choir chants**
-- One key, one word: 48 short Latin chants of one or two syllables, spoken by everybody together and over by themselves a moment later. Resu, Domi, Incar, Lumi, Glori, Victo, Sanctu, Dies, Irae, Kyri, Pace, Amen, Rex, Lux, Vox and 33 more. One singer can say them, or a small group, monks, women, children or a large choir on its stage: every control of Voices still shapes who is speaking.
-- It is synthesis like everything else in Jousimies. How long a consonant lasts, what it leaves of the voice and how a vowel opens after it is set against recordings of a Latin motet (they were only measured; nothing of them is in the synth).
-- The chant is at the bottom of the Voices panel, in large letters. Click it for the list. While it is sung, the syllable you hear is gold.
-- **Pace** puts the second syllable where a speaker would, or on the beat: a 1/32 to a 1/8 after the key, in the tempo of the song.
-- **Length** goes from clipped to long. With the knob at its top the last vowel lasts as long as the key.
-- **Each key** says the whole chant, or the keys take turns with the syllables: play a melody and the choir sings it word for word. A Bowshots phrase always takes turns, and a slide note in FL Studio bends the pitch and says nothing new.
-- 40 new presets, which makes 1,160: eight for every genre, with the chant in their names. Large choirs, monks, women, children and small groups, chants over staccato and plucked strings, and five that a phrase sings from one held key.
+**The choir chants, in Latin and in Elvish**
+- One key, one word: 96 short chants of one or two syllables. 48 are Latin: Resu, Domi, Incar, Lumi, Glori, Sanctu, Dies, Kyri, Amen, Rex, Lux and 37 more. The other 48 are Elvish, a language of our own that nobody speaks, with the hard sounds of Finnish, Estonian and Sámi: Torrak, Vihkar, Skarro, Tsarrik, Drohkan, Sielva, Aurrin, Korr and 40 more.
+- **A verse of up to eight words.** Every key, or every chord, sings the next one, and after four seconds of rest the verse starts again. 16 verses are there to begin with, from the Kyrie to The crown.
+- **No word is cut off.** However short the key is, its word is sung to the end. Hold each key until the next one comes, and the words go over into each other as one line.
+- **People, not a filter.** Lungs, vocal folds, a throat, tongue, lips and nose are worked out for every singer. They were set against recordings of nineteen professional singers and sixteen members of a choir (which were only measured; nothing of them is in the synth).
+- **Every word is a performance.** Each has a stress and a pace of its own, the whole choir shares one gesture, and no two times are the same. A soloist breathes where a phrase ends, a choir takes turns.
+- **Character** chooses who sings: whoever the key suits, or a deep, warm, bright, pure or heroic voice, as a trained man or woman alone or as a whole choir.
+- **Robot** lets a machine say the same words: hard, buzzing, always exact and always the same.
+- **Pace** puts the second syllable where a choir would sing it, or on the beat: a 1/32 to a 1/8 after the key, in the tempo of the song. **Length** goes from clipped to long; with the knob at its top the last vowel lasts as long as the key. **Each key** sings the whole word or one syllable of it.
+- The words are at the bottom of the Voices panel, in large letters. The syllable you hear is gold.
+- 60 new presets in a category of their own, **Chants**, which makes 1,180: 20 single Latin words, 12 Latin verses, 16 in Elvish and 12 for the robot.
 
 **Everything else**
 - **A Mac installer.** It asks which parts you want and whether they are for everybody or only for you.
+- Presets that only sing need less computing power: the string machine rests while nobody hears it.
 - In FL Studio's hint bar a value names its unit once.
-- Projects made with 0.7 and earlier load and sound as before: the four new parameters are added at the end.
+- Projects made with 0.7 and earlier load and sound as before: the thirteen new parameters are added at the end.
 
 ## New in 0.7.1
 
