@@ -269,6 +269,50 @@ struct ChantMouth
     static Four lipsBack (Four area) noexcept                               { return 0.05f + 0.55f * area / (area + 2.0f); }
 
     //==============================================================================
+    /** How much of a steady tone gets out of the mouths (its power, against what the folds send up) as they stand for this vowel (0 or 1)
+        with nothing in the way. Worked out backwards: from one tone at the lips, piece by piece, to what the folds have to send for it. */
+    Four passes (int vowel, float hz, float sampleRate) const noexcept
+    {
+        struct Tone { Four re, im; };
+        const float turn = kTwoPi * hz * (float) steps / sampleRate, c = std::cos (turn), s = std::sin (turn);
+        const auto later  = [c, s] (Tone x) { return Tone { x.re * c + x.im * s, x.im * c - x.re * s }; };           // (one step of the pipes)
+        const auto sooner = [c, s] (Tone x) { return Tone { x.re * c - x.im * s, x.im * c + x.re * s }; };
+        const auto dull   = [c, s] (Tone x, Four keeps)                                                              // (the high of it is gone sooner)
+        {
+            const Four a = 1.0f - keeps * c, b = keeps * s, all = (1.0f - keeps) / (a * a + b * b);
+            return Tone { (x.re * a + x.im * b) * all, (x.im * a - x.re * b) * all };
+        };
+        const auto area   = [&] (int i) { const Four w = Four::from (wide[vowel][i]); return w * w; };
+        const auto needed = [&] (Tone up, Tone down)
+        {
+            const Tone sent = sooner (up), back = dull (down, kFoldsHigh);
+            const Four re = sent.re - kFoldsGive * back.re, im = sent.im - kFoldsGive * back.im;
+            return re * re + im * im;
+        };
+
+        Four now = area (pieces - 1), needs = 1.0f;
+        Tone up { 1.0f, 0.0f }, gone = dull (up, lipsBack (now)), sounds { 1.0f + 0.95f * gone.re, 0.95f * gone.im }, down = later ({ -0.95f * gone.re, -0.95f * gone.im });
+        for (int i = pieces - 1; i > 0; --i)
+        {
+            if (i == fork - 2)
+            {
+                const Tone w = dull ({ up.re + down.re, up.im + down.im }, 1.0f - wallsBy);
+                sounds = { sounds.re + kWalls * w.re, sounds.im + kWalls * w.im };
+            }
+            if (i == start) needs = needed (up, down);                      // (here are the folds of the shorter ones)
+            const Four next = area (i - 1), t = (next - now) / (next + now), less = 1.0f / (1.0f - t);
+            const float soft = i == pieces - 3 ? kCheeks : 1.0f;
+            const Tone was = sooner (up);
+            up   = { (was.re * (1.0f / soft) + t * down.re) * less, (was.im * (1.0f / soft) + t * down.im) * less };
+            down = later ({ soft * ((1.0f + t) * down.re + t * up.re), soft * ((1.0f + t) * down.im + t * up.im) });
+            now  = next;
+        }
+        const Four lead = Four::from (first);
+        needs = needs + lead * (needed (up, down) - needs);
+        return (sounds.re * sounds.re + sounds.im * sounds.im) / needs;
+    }
+
+    //==============================================================================
     /** One step of sound. voice: what the folds send up. breath: what the lungs send up below them, and open: how much of that gets by.
         give: what the folds give back of what comes down. hiss: what begins in front of the lips, the
         tip and the back of the tongue, wherever `hisses` says so. What leaves the mouth and the nose comes back. */

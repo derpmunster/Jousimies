@@ -161,6 +161,7 @@ public:
             every = sinceChord < kNobodyKnows ? sinceChord : 0.0f;
             sinceChord = 0.0f;
         }
+        place = begins ? 0 : place + 1;
         rest = 0.0f;
         return begins;
     }
@@ -172,12 +173,13 @@ public:
         c.ahead = sinceChord;
         c.next = every;
         c.spent = used;
+        c.place = place;
         return c;
     }
     int   syllable (int of) const noexcept { return turn % std::max (1, of); }
 
 private:
-    int   turn = -1;
+    int   turn = -1, place = 0;
     float sinceChord = 1.0e6f, rest = 1.0e6f, silence = 1.0e6f, every = 0.0f, used = 0.0f;
 };
 

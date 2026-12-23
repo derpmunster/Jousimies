@@ -151,12 +151,20 @@ public:
         (void) whiteNoise();
         loudness = std::sqrt (sr / 48000.0f);       // (white noise is spread over everything up to half the sample rate: this keeps the breath the same at any rate)
         learn ((float) kControlBlock / sr);
+        ownGroup = index;
+        seat (ownGroup);
+        hardReset();
+    }
+
+    /** Who sits here. No two throats have the same shape, and every group has other people in it. */
+    void seat (int group) noexcept
+    {
+        seated = group;
         for (int r = 0; r < kRows; ++r)
             for (int i = 0; i < kFour; ++i)
             {
-                // The person in this place: no two throats have the same shape.
                 auto& q = rows[(size_t) r];
-                Random person ((0x9E3779B9u * (uint32_t) (index * kRows * kFour + r * kFour + i + 1) ^ 0xB5297A4Du) | 1u);
+                Random person ((0x9E3779B9u * (uint32_t) (group * kRows * kFour + r * kFour + i + 1) ^ 0xB5297A4Du) | 1u);
                 q.throat[i] = person.nextBipolar();
                 q.kind[i]   = person.nextBipolar();
                 for (int f = 0; f < kFormants; ++f)
@@ -168,7 +176,6 @@ public:
                 q.tint[i] = person.nextBipolar();
                 for (auto& vowel : q.vowelOff) for (auto& f : vowel) f[i] = person.nextBipolar();
             }
-        hardReset();
     }
 
     void hardReset() noexcept
@@ -186,6 +193,9 @@ public:
     void start (bool fresh, const ChantCall& call = {}) noexcept
     {
         if (fresh) hardReset();
+        // (a melody is chanted by the same people from its first note to the last, whichever voice of the engine plays them)
+        const int group = call.chant > 0 ? call.place : ownGroup;
+        if (group != seated) seat (group);
         for (int r = 0; r < kRows; ++r)
         {
             auto& q = rows[(size_t) r];
@@ -241,17 +251,21 @@ public:
     void keyIsUp() noexcept
     {
         if (! chanting || ! plan.holds()) return;
+        if (overtaken) { closeNow(); return; }
         plan.letGo (clock);
         for (auto& q : rows) for (auto& next : q.next) next = 0.0f;       // (they look again when to go on)
     }
     /** The next word is about to be sung. Whoever still sings the last one does so to its end, but does not breathe for this one any more.
-        True if that word is out already, and this note may fall silent. */
-    bool nextWordComes() noexcept
+        If it is only the next syllable of the same word, they are the same mouths: this one ends, or does so as soon as its key is up
+        (held: it is still down). True if this note has sung all it had to, and may fall silent. */
+    bool nextWordComes (bool held) noexcept
     {
         if (! chanting) return false;
         if (clock >= plan.wordOver()) return true;
         plan.noBreath();
         for (auto& q : rows) for (auto& next : q.next) next = 0.0f;       // (they look again when to go on)
+        overtaken = plan.isAlone();
+        if (overtaken && ! (held && plan.holds())) closeNow();
         return false;
     }
     /** How far this note goes to meet the others of its chord, in cents (see ChantChord). */
@@ -488,7 +502,7 @@ public:
                 (at0 + speed * dt).to (q.vowel);
                 if (joins || talking || ((block + r) & 3) == 0) tune (q, m, mouthOpen, slow, loud, moved);
             }
-            if (joins || ((block + r) & 7) == 0) even (q, m, joins && ! joined);
+            if (joins || ((block + r) & 7) == 0) even (q, m, mouths[(size_t) r], joins && ! joined);
             Four evenly = of (q.even) + (of (q.evenTo) - of (q.even)) * evens;
             evenly.to (q.even);
             if (talking) evenly = evenly + (of (q.evenShut) - evenly) * (of (q.closed) * of (q.closed));      // (an M or an N is as loud as a hum)
@@ -618,6 +632,7 @@ public:
     // How far a voice is from its note as it comes in, between two syllables and as it lets go, in cents: a third of what
     // sixteen recorded choristers do, or a word of a quarter of a second has no pitch.
     static constexpr float kComesIn = 18.0f, kStrays = 9.0f, kEnds = 16.0f, kComesInAt = 0.0f, kStraysAt = 4.0f, kEndsAt = -14.0f;
+    static constexpr int   kOpensMore = 4;                 // so many times a mouth opens a little further for a high note
     static constexpr float kEvensOut = 0.6f;               // so much of the difference between the two vowels of a word they even out
     static constexpr float kOwnChant = 0.2f;               // how much louder one of them is than another, in octaves of level either way: less than in a held note, or a word that is said again would limp
     static constexpr float kApartInChant = 15.0f;          // how far they stand from the pitch, in cents (see kApart): with their unrest 20 cents, as four recorded singers of a part do
@@ -676,6 +691,13 @@ public:
     static constexpr float kSoftHz = 1500.0f, kLouder = 3.0f;          // where the folds begin to round off, sung as softly as can be, and by how many octaves that rises to the loudest (choristers: 3,000 to 6,000 Hz)
 
 private:
+    void closeNow() noexcept
+    {
+        plan.endNow (clock);
+        anew = false;
+        for (auto& q : rows) for (int i = 0; i < kFour; ++i) { q.gesture[i] = -1; q.next[i] = 0.0f; }
+    }
+
     static Four of (const float* row) noexcept { return Four::from (row); }
     static float mix (float a, float b, float t) noexcept { return a + (b - a) * t; }
     static Four  mix (Four a, Four b, Four t) noexcept { return a + (b - a) * t; }
@@ -773,7 +795,8 @@ private:
         float pz1[kFour] = {}, pz2[kFour] = {}, pp1[kFour] = {}, pp2[kFour] = {}, pg[kFour] = { 1, 1, 1, 1 }, ps1[kFour] = {}, ps2[kFour] = {};      // the pockets beside the larynx
         float tg[kFour] = {}, ta1[kFour] = {}, ta2[kFour] = {}, ts1[kFour] = {}, ts2[kFour] = {};      // where the top of a voice ends
         float sway[ChantMouth::kSways][kFour] = {}, swayTo[ChantMouth::kSways][kFour] = {};      // where the resonances of their throats are straying
-        float sung[2][3][kFour] = {}, sungBw[2][3][kFour] = {};                     // the first three of either vowel, and how wide they are
+        float sinks[2][kFour] = {};                                                 // how far the first resonance may sink before it lies below the note
+        float evenFor[2][kFour] = {}, evenAt = 0.0f;                                // what makes this note as loud as others with either vowel, and the note this was worked out for
         Body  body;
         bool  idleMouth = true;                    // nobody has looked at these mouths yet
         int   noseRests = 0;                       // how long the way to the nose has been shut
@@ -953,7 +976,7 @@ private:
     void learnBy (const ChantCall& call, bool fresh) noexcept
     {
         plan.make (call, [this] { return dice.nextBipolar(); });
-        spent = false;
+        spent = overtaken = false;
         const int which = std::clamp (call.chant, 1, kNumChants) - 1;
         const auto& trims = ChantTrims::kDb[which];
         const int   syllables = kChantWords[(size_t) which].syllables;
@@ -1143,10 +1166,13 @@ private:
         mouth.measure (sr, group[0], group[1]);
         if (silent) mouth.silence();
 
+        q.evenAt = 0.0f;
+        ChantMouth::Person whose[kFour];
+        float above[2][kFour] = {};                                 // 1: the note lies near or above the first resonance of this vowel
         const float person = std::min (1.0f, m.loose);
         for (int i = 0; i < kFour; ++i)
         {
-            ChantMouth::Person who;
+            auto& who = whose[i];
             who.kind   = q.voiceKind[i];
             who.second = two && cm[i] < middle;
             const float has = (float) (who.second ? mouth.pieces - mouth.start : mouth.pieces) * mouth.piece, larger = has / cm[i] - 1.0f;
@@ -1173,9 +1199,10 @@ private:
                     const float more = clampf (1.03f * m.f0 / hz[0] - 1.0f, 0.0f, 0.3f);
                     who.off[ab][0] += more;
                     who.off[ab][1] += more;                 // (and takes the second one along)
-                    hz[0] = std::max (hz[0], std::min (1.03f * m.f0, 1.3f * hz[0]));
+                    hz[0] *= 1.0f + more;
                 }
-                for (int f = 0; f < 3; ++f) { q.sung[ab][f][i] = hz[f]; q.sungBw[ab][f][i] = std::max (formants.bw[f], m.f0 * (f == 0 ? 0.3f : 0.2f)); }
+                above[ab][i] = wants > 0.85f ? 1.0f : 0.0f;
+                q.sinks[ab][i] = forBreath ? 1.0f : clampf (1.0f - m.f0 / hz[0], 0.02f, 1.0f);
             }
             mouth.shapeFor (i, who);
 
@@ -1197,6 +1224,20 @@ private:
             q.ta1[i] = 2.0f * (k * k - 1.0f) * all;
             q.ta2[i] = (1.0f - k / kTopQ + k * k) * all;
         }
+
+        // Is it really above the note? Whoever hears that it is not opens a little further.
+        for (int ab = 0; ab < 2; ++ab)
+            for (int tries = 0; tries < kOpensMore && of (above[ab]).sum() > 0.0f; ++tries)
+            {
+                whereUnder (mouth.passes (ab, 1.02f * m.f0, sr), mouth.passes (ab, 0.99f * m.f0, sr), of (above[ab])).to (above[ab]);
+                for (int i = 0; i < kFour; ++i)
+                {
+                    if (above[ab][i] <= 0.0f) continue;
+                    whose[i].opens[ab] = std::min (1.0f, whose[i].opens[ab] + 0.12f);
+                    whose[i].off[ab][0] += 0.03f;
+                    mouth.shapeFor (i, whose[i]);
+                }
+            }
     }
 
     /** Where this kind of voice has the formants of a chanted vowel (in the order of ChantShapes.h; the last one is not in the table above). */
@@ -1258,10 +1299,10 @@ private:
                 sway[f] = (m.loose * manner.strays * kStray[f] * strayUp) * now;
             }
             // (jaw and tongue drift, and move a little with the vibrato)
-            sway[0] = sway[0] + person * (kDriftsWide * loud + 0.006f * moved);
+            sway[0] = greater (sway[0] + person * (kDriftsWide * loud * (1.0f - 0.35f * loud * loud) + 0.006f * moved), 0.0f - mix (of (q.sinks[0]), of (q.sinks[1]), between (0.0f, tongue, 1.0f)));      // (but the first one never sinks below the note)
             sway[1] = sway[1] + person * (kDriftsFar * (slow - 1.17f * loud) + 0.004f * moved);
             mouth.stand (tongue, finger, nose, 0.7f * wider - (0.8f - 0.4f * of (q.woman)) * jaw, sway);
-            if (nose.sum() > -4.0f * 0.34f) { if (! mouth.nasal) mouth.quietNose(); mouth.nasal = true; q.noseRests = 0; }
+            if (greater (nose, of (b.nose.to)).sum() > 0.0f && greater (0.0f, greater (nose, of (b.nose.to))).sum() > 0.0f) { if (! mouth.nasal) mouth.quietNose(); mouth.nasal = true; q.noseRests = 0; }
         }
         if (mouth.nasal && greater (nose, 0.0f).sum() <= 0.0f && ++q.noseRests > 120) mouth.nasal = false;
 
@@ -1301,7 +1342,8 @@ private:
         w.cents  = m.loose * aside - dip - 90.0f * pressed + 10.0f * (push - 1.0f) + 60.0f * folds;
 
         q.sounds = (w.voice + w.breath + w.rush[0] + w.rush[1] + w.rush[2]).sum() > 0.0f;
-        const bool waits = ! q.sounds && *std::min_element (q.next, q.next + kFour) > clock + 0.02f && abs (of (b.push.to) - push).sum() < 0.05f;
+        const bool waits = ! q.sounds && *std::min_element (q.gesture, q.gesture + kFour) + 1 >= std::min (plan.size(), plan.breathFrom())      // (never behind a T: a body that waits stands still)
+                        && *std::min_element (q.next, q.next + kFour) > clock + 0.02f && abs (of (b.push.to) - push).sum() < 0.05f;
         q.quiet = waits ? q.quiet + m.dt : 0.0f;
         return w;
     }
@@ -1397,12 +1439,11 @@ private:
             const Four x = widths[f] * inv[f];
             broad[f] = x * x;
         }
-        const Four top = 1.0f + m.shelf + kWomanShelf * of (q.woman), lifted = top * top;
         for (int h = 1; h <= 12; ++h)
         {
-            const float hz = m.f0 * (float) h, t1 = hz / m.tiltHz, t2 = hz / m.roundHz, t3 = hz * 0.001f;
+            const float hz = m.f0 * (float) h;
             if (hz > 5000.0f) break;
-            Four through = (h == 1 ? 0.45f : 1.0f) * (1.0f + lifted * (t3 * t3)) / ((float) (h * h) * (1.0f + t1 * t1) * (1.0f + t2 * t2) * (1.0f + t3 * t3));
+            Four through = sentUp (q, m, h);
             for (int f = 0; f < 3; ++f)
             {
                 const Four x = hz * inv[f], x2 = x * x, d = 1.0f - x2;
@@ -1410,17 +1451,44 @@ private:
             }
             power = power + through;
         }
+        return evenedOut (power);
+    }
+    /** The power their folds put into one overtone. */
+    static Four sentUp (const Row& q, const Moment& m, int h) noexcept
+    {
+        const float hz = m.f0 * (float) h, t1 = hz / m.tiltHz, t2 = hz / m.roundHz, t3 = hz * 0.001f;
+        const Four  top = 1.0f + m.shelf + kWomanShelf * of (q.woman);
+        return (h == 1 ? 0.45f : 1.0f) * (1.0f + top * top * (t3 * t3)) / ((float) (h * h) * (1.0f + t1 * t1) * (1.0f + t2 * t2) * (1.0f + t3 * t3));
+    }
+    static Four evenedOut (Four power) noexcept
+    {
         float is[kFour];
         power.to (is);
         for (auto& x : is) x = clampf (std::pow (std::max (x, 1.0e-6f), -0.5f * VoicesNote::kEvenOut), 0.05f, 5.0f);
         return of (is);
     }
-    void even (Row& q, const Moment& m, bool begins) noexcept
+    /** The same for a chant, for either vowel. What a mouth really lets through decides it, not where its resonances were meant to be:
+        on a high note the first overtone alone is nearly all there is, and it matters a lot how near to it a resonance has come. */
+    void evenWords (Row& q, const Moment& m, const ChantMouth& mouth) noexcept
+    {
+        const int vowels = plan.vowel (0) == plan.vowel (1) ? 1 : 2;
+        Four power[2] = { 0.0f, 0.0f };
+        for (int h = 1; h <= 8 && m.f0 * (float) h < 5000.0f; ++h)
+        {
+            const Four sent = sentUp (q, m, h);
+            for (int ab = 0; ab < vowels; ++ab) power[ab] = power[ab] + sent * mouth.passes (ab, m.f0 * (float) h, sr);
+        }
+        for (int ab = 0; ab < 2; ++ab) evenedOut (power[ab % vowels]).to (q.evenFor[ab]);
+        q.evenAt = m.f0;
+    }
+    void even (Row& q, const Moment& m, const ChantMouth& mouth, bool begins) noexcept
     {
         if (chanting)
         {
-            const Four t = between (0.0f, of (q.body.tongue.at), 1.0f);
-            for (int f = 0; f < 3; ++f) { mix (of (q.sung[0][f]), of (q.sung[1][f]), t).to (q.nowHz[f]); mix (of (q.sungBw[0][f]), of (q.sungBw[1][f]), t).to (q.nowBw[f]); }
+            if (std::abs (m.f0 - q.evenAt) > 0.03f * q.evenAt) evenWords (q, m, mouth);
+            mix (of (q.evenFor[0]), of (q.evenFor[1]), between (0.0f, of (q.body.tongue.at), 1.0f)).to (q.evenTo);
+            if (begins) of (q.evenTo).to (q.even);
+            return;
         }
         const Four hz[3] = { of (q.nowHz[0]), of (q.nowHz[1]), of (q.nowHz[2]) }, bw[3] = { of (q.nowBw[0]), of (q.nowBw[1]), of (q.nowBw[2]) };
         evenGain (q, m, hz, bw).to (q.evenTo);
@@ -1626,10 +1694,10 @@ private:
     std::array<Row, (size_t) kRows> rows;
     std::array<ChantMouth, (size_t) kRows> mouths;        // (only a chant needs them)
     float seconds = 0.0f, pitchSlow = 60.0f, crowd = 0.0f, left = 1.0f, right = 1.0f, letGo = 0.0f, wasLevel = 0.0f, releasedAt = 0.0f, glide = 0.0f, bright = 0.0f;
-    int   block = 0, live = 0, turn = 0;
+    int   block = 0, live = 0, turn = 0, ownGroup = 0, seated = 0;       // (who sits here now, see seat)
     bool  joined = false, gone = false, talking = false;
     ChantPlan plan;                    // what this note chants, if it does
-    bool  chanting = false, anew = true, spent = false;      // spent: everybody has sung their last
+    bool  chanting = false, anew = true, spent = false, overtaken = false;      // spent: everybody has sung their last; overtaken: the next syllable has begun
     float clock = 0.0f;                // seconds since its key, or since the first key of its chord
     Manner manner = kManner[2];        // how it is sung now
     float trimDb = 0.0f, spoken = 1.0f, lean[2] = { 1.0f, 1.0f }, leaning = 1.0f, tuned = 0.0f, tunedTo = 0.0f;

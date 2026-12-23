@@ -70,12 +70,12 @@ inline constexpr SoundShape kSounds[(size_t) Sound::count - kNumChantVowels] = {
     { 0.004f, 0.056f, 0.065f,  2, -1.4f, 0.00f, 5.8f, 0.0f, 0.42f, 1.30f, 2200.0f, 0.8f, 0.030f, 0.0060f, 0.0160f,  0.0f },    // K (where the tongue touches is up to the vowel that follows, see ChantPlan::touches)
     { 0.004f, 0.058f, 0.060f,  0, -1.6f, 0.00f, 0.0f, 0.0f, 0.42f, 0.70f, 1200.0f, 0.6f, 0.018f, 0.0050f, 0.0110f,  0.0f },    // P
     { 0.064f, 0.080f, 0.105f,  1, -0.3f, 0.09f, 1.9f, 0.0f, 0.85f, 4.00f, 7000.0f, 2.4f, 0.000f, 0.0065f, 0.0110f,  0.0f },    // S
-    { 0.056f, 0.072f, 0.090f,  0, -1.4f, 0.00f, 0.0f, 1.4f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0055f, 0.0130f, 20.0f },    // M
+    { 0.056f, 0.072f, 0.090f,  0, -1.4f, 0.00f, 0.0f, 0.4f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0055f, 0.0130f, 20.0f },    // M
     { 0.054f, 0.062f, 0.095f,  1, -1.2f, 0.00f, 1.5f, 1.4f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0055f, 0.0130f, 25.0f },    // N
-    { 0.052f, 0.060f, 0.090f,  1, -0.4f, 0.35f, 1.7f, 0.0f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0060f, 0.0120f, 40.0f },    // L
+    { 0.052f, 0.060f, 0.090f,  1, -0.4f, 0.13f, 1.7f, 0.0f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0060f, 0.0120f, 40.0f },    // L
     { 0.042f, 0.054f, 0.065f,  0, 0.25f, 0.00f, 0.0f, 0.0f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0130f, 0.0170f, 10.0f },    // W
     { 0.040f, 0.050f, 0.065f,  2, 0.22f, 0.00f, 4.2f, 0.0f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0120f, 0.0170f, 15.0f },    // Y
-    { 0.060f, 0.030f, 0.070f,  1, -0.6f, 0.00f, 1.5f, 0.0f, 0.00f, 0.48f, 2500.0f, 0.7f, 0.000f, 0.0033f, 0.0045f, 40.0f },    // R (one tap between two sounds, two at either end)
+    { 0.060f, 0.036f, 0.070f,  1, -0.6f, 0.00f, 1.5f, 0.0f, 0.00f, 0.48f, 2500.0f, 0.7f, 0.000f, 0.0033f, 0.0045f, 40.0f },    // R (one tap between two sounds, two at either end)
     { 0.046f, 0.056f, 0.080f,  0, -0.3f, 0.12f, 0.6f, 0.0f, 0.08f, 1.15f, 5000.0f, 0.3f, 0.000f, 0.0065f, 0.0110f, 40.0f },    // V
     { 0.060f, 0.074f, 0.095f,  0, -0.3f, 0.08f, 0.6f, 0.0f, 0.85f, 2.10f, 6000.0f, 0.3f, 0.000f, 0.0065f, 0.0110f,  0.0f },    // F
     { 0.046f, 0.056f, 0.080f,  2, -1.2f, 0.00f, 5.8f, 1.4f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0070f, 0.0170f, 20.0f },    // Ng, the N before a K
@@ -88,7 +88,7 @@ inline constexpr SoundShape kSounds[(size_t) Sound::count - kNumChantVowels] = {
     { 0.004f, 0.128f, 0.095f,  2, -1.6f, 0.00f, 5.8f, 0.0f, 0.35f, 1.50f, 2200.0f, 0.8f, 0.020f, 0.0060f, 0.0145f,  0.0f },    // Kk
     { 0.004f, 0.128f, 0.090f,  0, -1.8f, 0.00f, 0.0f, 0.0f, 0.35f, 0.80f, 1200.0f, 0.6f, 0.014f, 0.0050f, 0.0100f,  0.0f },    // Pp
     { 0.090f, 0.140f, 0.150f,  1, -0.3f, 0.09f, 1.9f, 0.0f, 0.85f, 4.00f, 7000.0f, 2.4f, 0.000f, 0.0065f, 0.0110f,  0.0f },    // Ss
-    { 0.060f, 0.070f, 0.090f,  2, -0.4f, 0.13f, 5.8f, 0.0f, 0.75f, 3.00f, 1900.0f, 0.4f, 0.000f, 0.0075f, 0.0130f,  0.0f },    // Kh: the H before a K or a T, rough, with the back of the tongue nearly where a K touches
+    { 0.060f, 0.070f, 0.090f,  2, -0.4f, 0.13f, 5.8f, 0.0f, 0.75f, 1.00f, 1900.0f, 0.4f, 0.000f, 0.0075f, 0.0130f,  0.0f },    // Kh: the H before a K or a T, rough, with the back of the tongue nearly where a K touches
 };
 constexpr const SoundShape& shapeOf (Sound s) noexcept { return kSounds[(size_t) s - (size_t) kNumChantVowels]; }
 
@@ -185,6 +185,7 @@ struct ChantCall
     float ahead = 0.0f;        // how long the first note of the same chord has been chanting already
     float next = 0.0f;         // seconds from the key to where the next word may be expected, or 0: nobody knows
     float spent = 0.0f;        // 0..1: how much of their breath is sung away already
+    int   place = 0;           // which note of its chord it is: the same people sing the next one in this place
 };
 
 /** What can move in a body that speaks. The first three shut the mouth. */
@@ -224,7 +225,7 @@ public:
     /** The breath under a syllable. Trained singers do not strike a tone and let it fall: the belly pushes for every syllable, the
         push grows as long as the vowel lasts, and then it lets go at once. (Recorded choristers: the middle of a voice takes 40 to
         80 ms behind a consonant until it is all there, and after 100 ms it is still a little darker than later on.) */
-    static constexpr float kBegins = 0.78f, kThere = 0.88f, kGrows = 1.07f, kGrowsBy = 0.30f;    // how hard the lungs press as a vowel begins, once it is there, and what they are on their way to for as long as it lasts, and how quickly (time constant, for each second of it)
+    static constexpr float kBegins = 0.78f, kThere = 0.93f, kGrows = 1.07f, kGrowsBy = 0.30f;    // how hard the lungs press as a vowel begins, once it is there, and what they are on their way to for as long as it lasts, and how quickly (time constant, for each second of it)
     static constexpr float kComes = 0.18f, kComesLeast = 0.008f, kComesMost = 0.022f;            // how quickly it is there (the same, and between which bounds)
     static constexpr float kBetween = 0.78f;                // one breath carries the whole word: so much of the push is left behind the consonants between
     static constexpr float kSecond = 0.94f;                 // the second syllable is lighter
@@ -264,6 +265,18 @@ public:
     /** From this gesture on it is the breath for the next word; and they do without it. */
     int   breathFrom() const noexcept                 { return drawsFrom; }
     void  noBreath() noexcept                         { count = std::min (count, drawsFrom); overAt = outAt; }
+    /** It is one syllable of the word. */
+    bool  isAlone() const noexcept                    { return alone >= 0; }
+    /** The same mouths are about to sing the next syllable: this one ends here, whatever was still to come. */
+    void  endNow (float at) noexcept
+    {
+        count = since = 0;
+        heldFrom = drawsFrom = kMost;
+        keyUp = kNever;
+        breathe (at, kLetsGo, ending, 0.010f, true);
+        fold (at + 0.02f, 0.24f, ending, 0.020f);
+        outAt = overAt = at + kFades;
+    }
     bool  holds() const noexcept                      { return heldFrom < kMost && keyUp >= kNever; }
     /** The key is up: a syllable that lasted as long as it did comes to its end. */
     void  letGo (float at) noexcept                   { if (holds()) keyUp = std::max (at, lastVowelAt + kLeast); }
@@ -372,7 +385,7 @@ public:
             speak (w.sound[i], t, d, { ends ? Place::last : Place::between, w.sound[i - 1], sound (i + 1), Sound::A, quick, ending, ending });
             t += d;
         }
-        if (last + 1 < to) t -= shapeOf (w.sound[to - 1]).folds > 0.3f ? 0.02f : w.sound[to - 1] == Sound::R ? 0.065f : 0.045f;      // (a voice takes its time to die away, a hiss does not)
+        if (last + 1 < to) t -= shapeOf (w.sound[to - 1]).folds > 0.3f ? 0.02f : w.sound[to - 1] == Sound::R || w.sound[to - 1] == Sound::Rr ? 0.100f : 0.045f;      // (a voice takes its time to die away, a hiss does not. A rolled R ends with its last tap: what still sounds behind it is another vowel)
         const bool voiced = sinks || shapeOf (w.sound[to - 1]).folds < 0.3f;
         breathe (t, kLetsGo, ending, voiced ? runsOut : 0.012f, true);
         fold (t + (voiced ? 1.3f * runsOut : 0.0f), voiced ? 0.24f : 0.5f, ending, voiced ? runsOut : 0.012f);
@@ -389,7 +402,7 @@ public:
             else in = std::max (in, call.next + kHolds);
         }
         fold (in - 0.04f, 1.0f, drawing, 0.030f);
-        auto& back = add (Part::back, in - 0.04f, 0.7f, 0.030f, drawing);      // (it rushes between the tongue and the roof of the mouth)
+        auto& back = add (Part::back, in - 0.12f, 0.7f, 0.020f, drawing);      // (it rushes between the tongue and the roof of the mouth)
         back.where = 6.8f;
         back.bite = kRushes;
         back.hz = 1400.0f;
@@ -414,6 +427,7 @@ public:
 private:
     static constexpr float kAway = 6.0f;                    // lips or tongue are out of the way (ChantMouth::kOpenWide)
     static constexpr float kSlit = 0.20f;                   // a tongue that begins to let go
+    static constexpr float kStaysShut = 0.14f;              // an M, an N or an L at the end stays shut until the voice has died away: a mouth that opens before that says another vowel
     static constexpr float kFades = 0.20f;                  // so long after the last sound the last of it is gone
     static constexpr float kLetsGo = -0.15f;                // when the last word is out the belly springs back: the stream ends, it does not fade for ever
     static constexpr float kSpent = 0.15f;                  // what the lungs still press between two syllables that are far apart
@@ -452,7 +466,7 @@ private:
     {
         const float comes = clampf (kComes * (until - from), kComesLeast, kComesMost);
         breathe (from - comes, kThere * push, clock, comes);
-        breathe (from + 2.5f * comes, kGrows * push, clock, std::max (0.02f, kGrowsBy * (until - from)));
+        breathe (from + 2.5f * comes, kGrows * push, clock, clampf (kGrowsBy * (until - from), 0.02f, 0.09f));
     }
 
     /** Lips or tongue come down so that they touch at this moment. */
@@ -506,12 +520,12 @@ private:
             // The tongue taps: once between two sounds, twice at either end, and for as long as there is time when it is rolled.
             // It flutters in the stream of breath, and the voice goes on behind it.
             const int   taps = sound == Sound::Rr ? std::max (2, (int) std::lround (d / kFlutter)) : spot.place == Place::between ? 1 : 2;
-            const float each = d / (float) taps, stays = std::min (0.016f, 0.45f * each);
+            const float each = d / (float) taps, stays = std::min (0.022f, 0.6f * each);
             for (int i = 0; i < taps; ++i)
             {
                 const float at = t + (float) i * each + (taps == 1 ? 0.5f * (each - stays) : 0.0f);
                 breath (shut (kTip, at, s.room, s.shuts, spot.clock), 1.0f);
-                if (i + 1 < taps || goesOn) open (kTip, at + stays, s.opens, spot.clock, 1.1f);      // (a T that follows is spoken with the same tip: it does not go far)
+                if (i + 1 < taps || goesOn) open (kTip, at + stays, s.opens, spot.clock, i + 1 < taps ? 3.0f : 1.1f);      // (a T that follows is spoken with the same tip: it does not go far)
                 else open (kTip, at + stays, 0.008f, late);
             }
         }
@@ -536,7 +550,7 @@ private:
                 room[s.limb] = kSlit;
                 open (s.limb, opensAt + 0.45f * s.air * std::min (1.0f, spot.pace), s.opens, late);
             }
-            else open (s.limb, gone ? opensAt + 0.012f : opensAt, s.opens, late);
+            else open (s.limb, opensAt + (gone ? 0.012f : last && s.air <= 0.0f && s.folds < 0.3f ? kStaysShut : 0.0f), s.opens, late);
         }
 
         // ---- The way to the nose --------------------------------------------------------------------

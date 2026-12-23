@@ -257,7 +257,7 @@ public:
     /** Another word begins: this note ends its own, but does not breathe in for the next one any more. */
     void nextWordComes() noexcept
     {
-        if (chantOut && ! hasPending && choir.nextWordComes()) chantEnv.stopWithin (0.03f);
+        if (chantOut && ! hasPending && choir.nextWordComes (held)) chantEnv.stopWithin (0.03f);
     }
 
     /** The same pitch is about to chant again: nobody speaks two words at once. (A chant whose key is still down goes on.) */
