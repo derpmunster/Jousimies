@@ -4459,7 +4459,7 @@ int main (int argc, char** argv)
                 }
             std::printf ("  the voice is there after %.0f ms at the latest (%s), with two consonants before it after %.0f ms (%s); a chant is over after %.0f to %.0f ms (%s); what is left at 0.8 s: %.0f dB\n", 1000.0 * latest[0], late[0].c_str(), 1000.0 * latest[1], late[1].c_str(), 1000.0 * shortest, 1000.0 * longest, slow.c_str(), rest);
             check (recoveries == 0 && latest[0] < 0.08 && latest[1] < 0.115, "Chants: the voice is there within 80 ms, within 115 where two consonants stand before the vowel");
-            check (longest < 0.6 && shortest > 0.12 && rest < -60.0, "Chants: over by themselves in six tenths of a second, though the key is held");
+            check (longest < 0.7 && shortest > 0.12 && rest < -60.0, "Chants: over by themselves in seven tenths of a second, though the key is held");
         }
 
         // c) All of them are equally loud, low and high.
@@ -4483,8 +4483,8 @@ int main (int argc, char** argv)
             check (sorted.back() - sorted.front() < 4.0 && hi - lo < 9.0, "Chants: all equally loud, low and high");
         }
 
-        // d) Pace. On the beat the second vowel stands where the beat is, faster than anybody speaks it does not go; as
-        //    spoken it does not ask what time it is. (The chant is Pace: before its "che" there is a moment of silence.)
+        // d) Pace. On the beat the second vowel stands where the beat is, faster than anybody speaks it does not go; free
+        //    it does not ask what time it is. (The chant is Pace: before its "che" there is a moment of silence.)
         {
             auto second = [&] (int pace, double bpm)
             {
@@ -4517,10 +4517,10 @@ int main (int argc, char** argv)
                 off = std::max (off, std::abs (is - beat));
                 char text[64]; std::snprintf (text, sizeof text, " %s at %.0f: %.0f of %.0f ms,", kChantPaceNames[pace], bpm, 1000.0 * is, 1000.0 * beat); line += text;
             }
-            const double spoken = second (0, 120.0), again = second (0, 70.0), fastest = second (1, 174.0);
-            std::printf ("  the second vowel comes on the beat:%s as spoken after %.0f and %.0f ms, at the fastest %.0f ms\n", line.c_str(), 1000.0 * spoken, 1000.0 * again, 1000.0 * fastest);
+            const double free = second (0, 120.0), again = second (0, 70.0), fastest = second (1, 174.0);
+            std::printf ("  the second vowel comes on the beat:%s free after %.0f and %.0f ms, at the fastest %.0f ms\n", line.c_str(), 1000.0 * free, 1000.0 * again, 1000.0 * fastest);
             check (off < 0.02, "Chants, Pace: the second vowel stands on the beat");
-            check (std::abs (spoken - again) < 0.012 && spoken > 0.17 && spoken < 0.27 && fastest > 0.11 && fastest < spoken, "Chants, Pace: as spoken it does not hang on the tempo, and nobody has to speak faster than they can");
+            check (std::abs (free - again) < 0.012 && free > 0.22 && free < 0.33 && fastest > 0.11 && fastest < free, "Chants, Pace: free it does not hang on the tempo, and nobody has to speak faster than they can");
         }
 
         // e) Length: from clipped to long, and at the top the last syllable lasts as long as the key, its last consonants
@@ -4553,7 +4553,7 @@ int main (int argc, char** argv)
             std::printf ("  Domi lasts%s ms from clipped to long; held for 2 s with Length at the top it ends after %.2f s, Rex with its X after %.2f s (the vowel %.1f dB down by then); tapped it lasts %.0f ms\n", line.c_str(), end[1], end[0], sounding, 1000.0 * tapped);
             check (longer, "Chants, Length: a syllable lasts longer from clipped to long");
             check (end[1] > 1.98 && end[1] < 2.2 && end[0] > 2.05 && end[0] < 2.4 && sounding > -4.0, "Chants, Length: at the top the last syllable lasts as long as the key");
-            check (tapped > 0.22 && tapped < 0.45, "Chants, Length: a key that is only tapped still sings the whole chant");
+            check (tapped > 0.27 && tapped < 0.55, "Chants, Length: a key that is only tapped still sings the whole chant");
         }
 
         // f) Whose turn it is. A key sings the whole chant or, with One syllable, the next one of it: the keys of a chord the
@@ -4715,7 +4715,8 @@ int main (int argc, char** argv)
         }
 
         // k) What a chant costs, against the same choir on a vowel. (Eight notes every half second: for as long as they
-        //    sound. A computer that is busy counts double, so this is wide: by the instructions a chant takes it is about a quarter.)
+        //    sound. By the instructions it takes, a chant costs a sixth more; by the clock a fifth to two fifths, depending
+        //    on the processor, so this is wide.)
         {
             auto vowel = choir (0, 4, 4, 0.6f), chant = choir (numberOf ("Credo"), 4, 4, 0.6f);
             chant.layers.voiceChantLength = 1.0f;
@@ -4725,7 +4726,7 @@ int main (int argc, char** argv)
             };
             const auto loads = costs ({ vowel, chant }, 4.0, again, [] (const std::vector<double>& c) { return c[1] < 1.15 * c[0]; });
             std::printf ("  8 notes twice a second: on a vowel %.2f %%, chanting %.2f %% of one core: %.2f times\n", loads[0], loads[1], loads[1] / loads[0]);
-            check (loads[1] < 1.5 * loads[0], "Chants: they cost little more than the same choir on a vowel");
+            check (loads[1] < 1.8 * loads[0], "Chants: they cost little more than the same choir on a vowel");
         }
 
         // l) The presets: forty at the end of the bank, eight for each genre, and no chant before them. (That each of

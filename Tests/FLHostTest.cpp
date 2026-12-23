@@ -300,7 +300,7 @@ int main (int argc, char** argv)
             { "Acoustic Violin", "Full" }, { "Acoustic Solo", "0 %" },
             { "Acoustic Length", "50 %" }, { "Acoustic Knock", "50 %" }, { "Acoustic Section", "Off" }, { "Acoustic Stage", "0 %" },
             { "Voices Section", "Off" }, { "Voices Stage", "0 %" }, { "Voices Nose", "0 %" }, { "Voices Model", "0.6" },
-            { "Voices Chant", "None" }, { "Voices Chant Pace", "Spoken" }, { "Voices Chant Length", "35 %  Short" }, { "Voices Each Key", "Whole chant" } };
+            { "Voices Chant", "None" }, { "Voices Chant Pace", "Free" }, { "Voices Chant Length", "35 %  Short" }, { "Voices Each Key", "Whole chant" } };
         bool right = true;
         for (int k = 0; k < (int) std::size (start); ++k)
         {

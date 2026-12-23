@@ -269,7 +269,7 @@ InstrumentPanel::InstrumentPanel (JousimiesProcessor& p) : processor (p), state 
     singers.choice (state, 240, 136, 96, voiceGender, "Voices", "Who sings: men, women, both on every note, or men at the bottom of the keyboard and women higher up");
     singers.choice (state, 344, 136, 96, voiceQuality, "Quality", "How much of the computer the singers may use: up to three on a note, up to four, or up to six with denser air");
     chant = &singers.add<ChantPicker> ({ 40, 192, 192, 74 }, state);
-    chantPace   = &singers.choice (state, 240, 192, 96, voiceChantPace, "Pace", "When the second syllable comes: as fast as the word is spoken, or on the beat, in time with the song");
+    chantPace   = &singers.choice (state, 240, 192, 96, voiceChantPace, "Pace", "When the second syllable comes: freely, as a choir sings the word, or on the beat, in time with the song");
     chantLength = &singers.fine (state, { 344, 192, 96, Grid::named }, voiceChantLength, "Length", "How long a syllable lasts. At the top the last one lasts as long as the key");
     auto& keys = singers.add<Page> (kWindow);
     keys.word (240, 257, "Each key");

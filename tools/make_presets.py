@@ -2113,10 +2113,10 @@ def build_choirs(taken):
 # A row each, as above; the word is one of the chants in Source/DSP/Chants.h. The mod wheel makes them sing harder and
 # brighter unless a row gives it something else.
 CHANT_NUMBERS = {name: i + 1 for i, name in enumerate(re.findall(r'\{ "(\w+)", "[\w-]+", \d, "\w+" \}', open(os.path.join(ROOT, "Source/DSP/Chants.h"), encoding="utf-8").read()))}
-SPOKEN, P32, P16T, P16, P8T, P16D, P8 = range(7)                    # voiceChantPace: when the second syllable comes
+FREE, P32, P16T, P16, P8T, P16D, P8 = range(7)                      # voiceChantPace: when the second syllable comes
 WHOLE, SYLLABLE = range(2)                                         # voiceChantKeys: what one key sings
 CHANTED = dict(CHOIR, voiceEffort=.64, voiceBreath=.16, voiceMouth=.56, voiceSection=12, voiceStage=.9, voiceHuman=.35, choirVibrato=3.0, vowelLfoDepth=0.0,
-               ampAttack=.005, ampDecay=.3, ampSustain=1.0, ampRelease=.15, velSens=.5, voiceChantPace=SPOKEN, voiceChantLength=.35, voiceChantKeys=WHOLE)
+               ampAttack=.005, ampDecay=.3, ampSustain=1.0, ampRelease=.15, velSens=.5, voiceChantPace=FREE, voiceChantLength=.35, voiceChantKeys=WHOLE)
 CHILDREN = dict(voiceGender=FEMALE, voiceSize=.65, voiceSection=8, voiceEffort=.54, choirVibrato=0.0)
 MONKS    = dict(voiceGender=MALE, voiceSize=-.3, voiceSection=12, voiceEffort=.5, voiceMouth=.46, choirVibrato=0.0)
 

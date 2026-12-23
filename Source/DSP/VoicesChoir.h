@@ -558,7 +558,7 @@ public:
     static constexpr float kLate = 0.15f, kLateTalking = 0.05f;        // the last one comes in at most this much after the first, in seconds: 45 ms apart (standard deviation), as four choristers are
     // A chant is spoken together. How long after the first the last one may begin and how far apart they are later on
     // (either way), in seconds; how much harder its first syllable is struck; how quickly the tongue gets from vowel to vowel.
-    static constexpr float kLateChant = 0.026f, kApartChant = 0.012f, kStruck = 0.08f, kChantPull = 75.0f;
+    static constexpr float kLateChant = 0.034f, kApartChant = 0.026f, kStruck = 0.08f, kChantPull = 75.0f;
     // How far a voice is from its note as it comes in, between two syllables and as it lets go, in cents: where the middle
     // of a choir is, and how far they are from each other (standard deviations of sixteen choristers).
     static constexpr float kComesIn = 62.0f, kStrays = 28.0f, kEnds = 45.0f, kComesInAt = -38.0f, kStraysAt = -5.0f, kEndsAt = -35.0f;

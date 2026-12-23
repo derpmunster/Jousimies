@@ -20,12 +20,14 @@
 
     A choir on a stage sings its consonants ahead of the beat. A key cannot be known in
     advance, so the consonants before the first vowel are as quick as they can be spoken
-    (the vowel is there within 60 ms), and those before the second vowel come early
-    enough for that vowel to stand on the beat.
+    (the vowel begins within 75 ms, behind two of them within 82), and those before the
+    second vowel come early enough for that vowel to stand on the beat.
 
-    The figures are those of sixteen recorded singers of a Latin motet, sound by sound,
-    at the speed of a word that is spoken. V, G and the two taps of an R at the start of a
-    word are from print. docs/V08_CHANT_NOTES.md has the table.
+    The consonants are those of sixteen recorded singers of a Latin motet, sound by sound,
+    as quick as in speech; the vowels between them are sung, not spoken: a word that goes
+    by on one pitch as quickly as it is said sounds like a machine that talks. V, G and the
+    two taps of an R at the start of a word are from print. docs/V08_CHANT_NOTES.md has the
+    table.
   ==============================================================================
 */
 #pragma once
@@ -102,11 +104,11 @@ inline constexpr Chant kChants[] = {
 };
 constexpr int kNumChants = (int) (sizeof (kChants) / sizeof (kChants[0]));
 
-/** When the second syllable comes: as the word is spoken, or on a beat (its vowel, with the consonants just before it). New
-    ones only ever go at the end. */
-inline constexpr const char* kChantPaceNames[] = { "Spoken", "1/32", "1/16 T", "1/16", "1/8 T", "1/16 D", "1/8" };
+/** When the second syllable comes: freely, as a choir sings the word when nobody counts, or on a beat (its vowel, with the
+    consonants just before it). New ones only ever go at the end. */
+inline constexpr const char* kChantPaceNames[] = { "Free", "1/32", "1/16 T", "1/16", "1/8 T", "1/16 D", "1/8" };
 constexpr int kNumChantPaces = (int) (sizeof (kChantPaceNames) / sizeof (kChantPaceNames[0]));
-/** That time in quarter notes, 0 as it is spoken. */
+/** That time in quarter notes, 0 where nobody counts. */
 constexpr float chantBeats (int pace) noexcept
 {
     constexpr float quarters[kNumChantPaces] = { 0.0f, 0.125f, 1.0f / 6.0f, 0.25f, 1.0f / 3.0f, 0.375f, 0.5f };
@@ -155,7 +157,7 @@ struct ChantCall
     int   chant = 0;           // 1.. : which one (0: none)
     int   syllable = -1;       // one syllable alone, or -1: the whole chant
     float length = 0.35f;      // 0..1: how long a syllable lasts. At the top the last one lasts as long as the key
-    float beat = 0.0f;         // seconds from the key to the second vowel, or 0: as it is spoken
+    float beat = 0.0f;         // seconds from the key to the second vowel, or 0: as it is sung when nobody counts
     float ahead = 0.0f;        // how long the first note of the same chord has been chanting already
 };
 
@@ -186,7 +188,7 @@ public:
     enum Aside : unsigned char { onNote = 0, comingIn, onTheWay, lettingGo, numAside };
 
     static constexpr float kFirstVowel = 0.075f, kFirstVowelMore = 0.007f;      // so long the consonant before the first vowel takes at most, and so much longer each further one
-    static constexpr float kSpoken = 0.196f, kSpokenMore = 0.016f;              // from vowel to vowel as it is spoken, and for each consonant more than one
+    static constexpr float kSung = 0.25f, kSungMore = 0.018f;                   // from vowel to vowel when nobody counts, and for each consonant more than one (spoken it would be 0.2)
     static constexpr float kQuickest = 0.130f;              // nobody speaks two syllables faster than that
     static constexpr float kLeast = 0.055f;                 // so much of a vowel is always left
     static constexpr float kStruck = 1.12f, kSettled = 0.94f, kSettles = 0.075f;     // a syllable begins with a push, which is spent so long after
@@ -197,11 +199,11 @@ public:
     static constexpr float kVoiceGrows = 0.010f;            // and so long after that there is a voice again
     static constexpr float kNever = 1.0e9f;
 
-    /** How long a syllable's vowel lasts, in seconds: 60 to 150 ms over most of the knob, then longer. */
+    /** How long a syllable's vowel lasts, in seconds: 75 to 185 ms over most of the knob, then longer. */
     static float vowelSeconds (float length) noexcept
     {
         const float x = clampf (length, 0.0f, 1.0f);
-        return x <= 0.7f ? 0.06f + x * (0.09f / 0.7f) : 0.15f * std::exp2 ((x - 0.7f) * (2.0f / 0.3f));
+        return x <= 0.7f ? 0.075f + x * (0.11f / 0.7f) : 0.185f * std::exp2 ((x - 0.7f) * (2.0f / 0.3f));
     }
     /** Length at its top: the last syllable lasts as long as the key. */
     static bool lastsWithKey (float length) noexcept { return length >= 0.995f; }
@@ -266,7 +268,7 @@ public:
             const int between = at[1] - at[0] - 1;
             float wants = 0.0f;
             for (int i = at[0] + 1; i < at[1]; ++i) wants += seconds (w.sound[i], w.sound[i + 1], shapeOf (w.sound[i]).between);
-            const float apart = call.beat > 0.0f ? std::max (kQuickest, call.beat - t) : (kSpoken + kSpokenMore * (float) std::max (0, between - 1)) * pace;
+            const float apart = call.beat > 0.0f ? std::max (kQuickest, call.beat - t) : (kSung + kSungMore * (float) std::max (0, between - 1)) * pace;
             const float fit = wants > 0.0f ? std::min (quick, (apart - kLeast) / wants) : 1.0f;
             const float second = t + apart, shut = second - fit * wants;
             // (a long way to the next syllable: the breath stops this one before its consonants come)
