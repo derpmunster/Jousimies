@@ -33,7 +33,7 @@ struct ChantVoice
     float air       = 1.0f;                 // how much breath gets by, against the usual
     float unrest    = 1.0f;                 // how restless pitch, loudness and throat are, against the usual
     float swing[2]  = { 0.0f, 0.0f };       // the vibrato of a vowel that lasts: how far (cents either way) ..
-    float speed     = 5.2f;                 // .. and how quick (Hz)
+    float speed[2]  = { 5.2f, 5.2f };       // .. and how quick (Hz)
     float bites     = 1.0f;                 // how strong the consonants are, against the usual
     float louder[2] = { 0.0f, 0.0f };       // what makes them as loud as the first of them (dB)
 
@@ -43,8 +43,8 @@ struct ChantVoice
         const auto mix = [t] (float x, float y) { return x + (y - x) * t; };
         ChantVoice v = t < 0.5f ? a : b;
         v.large = mix (a.large, b.large);   v.ring  = mix (a.ring, b.ring);     v.air   = mix (a.air, b.air);     v.unrest = mix (a.unrest, b.unrest);
-        v.speed = mix (a.speed, b.speed);   v.bites = mix (a.bites, b.bites);
-        for (int i = 0; i < 2; ++i) { v.bright[i] = mix (a.bright[i], b.bright[i]); v.open[i] = mix (a.open[i], b.open[i]); v.swing[i] = mix (a.swing[i], b.swing[i]); v.louder[i] = mix (a.louder[i], b.louder[i]); }
+        v.bites = mix (a.bites, b.bites);
+        for (int i = 0; i < 2; ++i) { v.bright[i] = mix (a.bright[i], b.bright[i]); v.open[i] = mix (a.open[i], b.open[i]); v.swing[i] = mix (a.swing[i], b.swing[i]); v.speed[i] = mix (a.speed[i], b.speed[i]); v.louder[i] = mix (a.louder[i], b.louder[i]); }
         return v;
     }
 };
@@ -59,19 +59,19 @@ struct ChantSinger
 /** New ones only ever go at the end: presets and automation store the index. ("By note" has nothing to say about a choir: that one is the measured
     choir as it is.) */
 inline constexpr ChantSinger kChantSingers[] = {
-    //              presses, time      kind           large   ring    bright             open              air    unrest  swing               speed  bites  louder
-    { "By note", 1.0f,  1.0f,  { { -1.0f, -1.0f },  0.00f,  1.00f, {  0.0f,   0.0f  }, {  0.00f, 0.09f }, 1.00f, 0.75f, {  58.0f,  78.0f }, 5.4f, 1.00f, {  0.0f,  0.0f } },
+    //              presses, time      kind           large   ring    bright             open              air    unrest  swing               speed           bites  louder
+    { "By note", 1.0f,  1.0f,  { { -1.0f, -1.0f },  0.00f,  1.00f, {  0.0f,   0.0f  }, {  0.00f, 0.09f }, 1.00f, 0.75f, {  58.0f,  78.0f }, { 5.0f, 5.4f }, 1.00f, {  0.0f,  0.0f } },
                                {} },
-    { "Deep",    1.0f,  1.15f, { {  0.0f,  2.0f  },  0.08f,  0.80f, { -0.45f, -0.60f }, { -0.02f, 0.03f }, 0.90f, 0.70f, {  50.0f,  64.0f }, 4.9f, 0.90f, {  1.7f,  1.5f } },
-                               { {  0.0f,  2.0f  },  0.07f,  0.25f, { -0.40f, -0.40f }, {  0.00f, 0.00f }, 0.90f, 0.95f, {  12.0f,  15.0f }, 4.9f, 0.90f, {  0.4f,  1.1f } } },
-    { "Warm",    1.0f,  1.05f, { {  0.5f,  2.5f  },  0.03f,  0.70f, { -0.30f, -0.30f }, {  0.05f, 0.12f }, 1.20f, 0.75f, {  55.0f,  72.0f }, 5.2f, 0.80f, {  2.0f,  0.4f } },
-                               { {  0.5f,  2.5f  },  0.03f,  0.20f, { -0.20f, -0.20f }, {  0.03f, 0.04f }, 1.20f, 1.00f, {  15.0f,  18.0f }, 5.2f, 0.80f, {  0.7f,  0.5f } } },
-    { "Bright",  1.0f,  0.95f, { {  1.0f,  3.0f  }, -0.04f,  1.00f, {  0.55f,  0.60f }, { -0.05f, 0.00f }, 0.75f, 0.75f, {  52.0f,  70.0f }, 5.8f, 1.40f, { -2.4f, -1.9f } },
-                               { {  1.0f,  3.0f  }, -0.04f,  0.35f, {  0.45f,  0.45f }, { -0.03f, 0.00f }, 0.75f, 0.95f, {  12.0f,  15.0f }, 5.8f, 1.40f, { -1.4f, -1.6f } } },
-    { "Pure",    0.92f, 1.0f,  { {  0.8f,  3.0f  }, -0.02f,  0.50f, { -0.25f, -0.70f }, {  0.07f, 0.16f }, 0.40f, 1.00f, {   8.0f,  12.0f }, 5.2f, 0.85f, {  3.8f,  3.6f } },
-                               { {  0.8f,  3.0f  }, -0.02f,  0.00f, { -0.20f, -0.40f }, {  0.05f, 0.08f }, 0.40f, 0.90f, {   0.0f,   0.0f }, 5.2f, 0.85f, {  2.6f,  3.1f } } },
-    { "Heroic",  1.22f, 1.08f, { {  0.4f,  2.3f  },  0.04f,  1.00f, {  0.60f,  0.60f }, { -0.06f, 0.00f }, 0.70f, 0.75f, {  80.0f, 100.0f }, 5.5f, 1.55f, { -4.2f, -4.6f } },
-                               { {  0.4f,  2.3f  },  0.04f,  0.60f, {  0.45f,  0.45f }, { -0.03f, 0.00f }, 0.70f, 0.95f, {  45.0f,  55.0f }, 5.5f, 1.50f, { -4.0f, -3.9f } } },
+    { "Deep",    1.0f,  1.15f, { {  0.0f,  2.0f  },  0.08f,  0.80f, { -0.45f, -0.60f }, { -0.02f, 0.03f }, 0.90f, 0.70f, {  50.0f,  64.0f }, { 4.7f, 5.0f }, 0.90f, {  1.7f,  1.7f } },
+                               { {  0.0f,  2.0f  },  0.07f,  0.25f, { -0.40f, -0.40f }, {  0.00f, 0.00f }, 0.90f, 0.95f, {  12.0f,  15.0f }, { 4.7f, 5.0f }, 0.90f, {  0.5f,  1.1f } } },
+    { "Warm",    1.0f,  1.05f, { {  0.5f,  2.5f  },  0.03f,  0.70f, { -0.30f, -0.30f }, {  0.05f, 0.12f }, 1.20f, 0.75f, {  55.0f,  72.0f }, { 4.9f, 5.2f }, 0.80f, {  1.1f,  0.6f } },
+                               { {  0.5f,  2.5f  },  0.03f,  0.20f, { -0.20f, -0.20f }, {  0.03f, 0.04f }, 1.20f, 1.00f, {  15.0f,  18.0f }, { 4.9f, 5.2f }, 0.80f, {  0.1f,  0.6f } } },
+    { "Bright",  1.0f,  0.95f, { {  1.0f,  3.0f  }, -0.04f,  1.00f, {  0.55f,  0.60f }, { -0.05f, 0.00f }, 0.75f, 0.75f, {  52.0f,  70.0f }, { 5.3f, 5.7f }, 1.40f, { -2.6f, -1.8f } },
+                               { {  1.0f,  3.0f  }, -0.04f,  0.35f, {  0.45f,  0.45f }, { -0.03f, 0.00f }, 0.75f, 0.95f, {  12.0f,  15.0f }, { 5.3f, 5.7f }, 1.40f, { -3.2f, -1.9f } } },
+    { "Pure",    0.92f, 1.0f,  { {  0.8f,  3.0f  }, -0.02f,  0.50f, { -0.25f, -0.70f }, {  0.07f, 0.16f }, 0.40f, 1.00f, {   8.0f,  12.0f }, { 5.0f, 5.3f }, 0.85f, {  2.7f,  4.1f } },
+                               { {  0.8f,  3.0f  }, -0.02f,  0.00f, { -0.20f, -0.40f }, {  0.05f, 0.08f }, 0.40f, 0.90f, {   0.0f,   0.0f }, { 5.0f, 5.3f }, 0.85f, {  2.5f,  3.1f } } },
+    { "Heroic",  1.22f, 1.08f, { {  0.4f,  2.3f  },  0.04f,  1.00f, {  0.60f,  0.60f }, { -0.06f, 0.00f }, 0.70f, 0.75f, {  80.0f, 100.0f }, { 5.1f, 5.5f }, 1.55f, { -4.4f, -4.4f } },
+                               { {  0.4f,  2.3f  },  0.04f,  0.60f, {  0.45f,  0.45f }, { -0.03f, 0.00f }, 0.70f, 0.95f, {  45.0f,  55.0f }, { 5.1f, 5.5f }, 1.50f, { -5.0f, -3.5f } } },
 };
 constexpr int kNumChantSingers = (int) (sizeof (kChantSingers) / sizeof (kChantSingers[0]));
 
