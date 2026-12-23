@@ -42,9 +42,10 @@ namespace jousimies::dsp
 {
 
 /** What a chant is made of: the vowels (in the order of ChantShapes.h; Oo is the O with a tilde of Estonian), then the consonants. */
-enum class Sound : unsigned char { A, E, I, O, U, Ae, Oe, Ue, Oo, D, B, G, T, K, P, S, M, N, L, W, Y, R, V, F, Ng, Ny, Ch, H, Sh, Rr, Tt, Kk, Pp, Ss, count };
+enum class Sound : unsigned char { A, E, I, O, U, Ae, Oe, Ue, Oo, D, B, G, T, K, P, S, M, N, L, W, Y, R, V, F, Ng, Ny, Ch, H, Sh, Rr, Tt, Kk, Pp, Ss, Kh, count };
 constexpr bool isVowel (Sound s) noexcept { return s <= Sound::Oo; }
 constexpr int  kNumChantVowels = (int) Sound::D;
+constexpr bool isLong (Sound s) noexcept { return s >= Sound::Rr && s <= Sound::Ss; }
 
 /** What lungs, folds and mouth do for a consonant. */
 struct SoundShape
@@ -62,31 +63,32 @@ struct SoundShape
 
 inline constexpr SoundShape kSounds[(size_t) Sound::count - kNumChantVowels] = {
     // first   between last    limb room   least  where nose   folds  bite   Hz       Q     air     shuts    opens   dip
-    { 0.036f, 0.046f, 0.055f,  1, -1.2f, 0.00f, 1.5f, 0.0f, 0.00f, 1.60f, 3000.0f, 0.5f, 0.000f, 0.0050f, 0.0130f, 15.0f },    // D
-    { 0.036f, 0.050f, 0.055f,  0, -1.4f, 0.00f, 0.0f, 0.0f, 0.00f, 0.60f, 1200.0f, 0.6f, 0.000f, 0.0055f, 0.0130f, 50.0f },    // B
-    { 0.036f, 0.046f, 0.055f,  2, -1.2f, 0.00f, 5.8f, 0.0f, 0.00f, 1.00f, 2000.0f, 0.8f, 0.000f, 0.0070f, 0.0180f, 40.0f },    // G
+    { 0.036f, 0.046f, 0.055f,  1, -1.2f, 0.00f, 1.5f, 0.0f, 0.00f, 3.00f, 3000.0f, 0.5f, 0.000f, 0.0050f, 0.0130f, 15.0f },    // D
+    { 0.036f, 0.050f, 0.055f,  0, -1.4f, 0.00f, 0.0f, 0.0f, 0.00f, 1.15f, 1200.0f, 0.6f, 0.000f, 0.0055f, 0.0130f, 50.0f },    // B
+    { 0.036f, 0.046f, 0.055f,  2, -1.2f, 0.00f, 5.8f, 0.0f, 0.00f, 1.90f, 2000.0f, 0.8f, 0.000f, 0.0070f, 0.0180f, 40.0f },    // G
     { 0.004f, 0.056f, 0.060f,  1, -1.4f, 0.00f, 1.5f, 0.0f, 0.42f, 3.40f, 3200.0f, 0.5f, 0.022f, 0.0045f, 0.0120f,  0.0f },    // T
     { 0.004f, 0.056f, 0.065f,  2, -1.4f, 0.00f, 5.8f, 0.0f, 0.42f, 1.30f, 2200.0f, 0.8f, 0.030f, 0.0060f, 0.0160f,  0.0f },    // K (where the tongue touches is up to the vowel that follows, see ChantPlan::touches)
     { 0.004f, 0.058f, 0.060f,  0, -1.6f, 0.00f, 0.0f, 0.0f, 0.42f, 0.70f, 1200.0f, 0.6f, 0.018f, 0.0050f, 0.0110f,  0.0f },    // P
-    { 0.064f, 0.080f, 0.105f,  1, -0.3f, 0.09f, 1.9f, 0.0f, 0.85f, 3.20f, 7000.0f, 2.4f, 0.000f, 0.0065f, 0.0110f,  0.0f },    // S
+    { 0.064f, 0.080f, 0.105f,  1, -0.3f, 0.09f, 1.9f, 0.0f, 0.85f, 6.10f, 7000.0f, 2.4f, 0.000f, 0.0065f, 0.0110f,  0.0f },    // S
     { 0.056f, 0.072f, 0.090f,  0, -1.4f, 0.00f, 0.0f, 1.4f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0055f, 0.0130f, 20.0f },    // M
     { 0.054f, 0.062f, 0.095f,  1, -1.2f, 0.00f, 1.5f, 1.4f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0055f, 0.0130f, 25.0f },    // N
     { 0.052f, 0.060f, 0.090f,  1, -0.4f, 0.35f, 1.7f, 0.0f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0060f, 0.0120f, 40.0f },    // L
     { 0.042f, 0.054f, 0.065f,  0, 0.25f, 0.00f, 0.0f, 0.0f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0130f, 0.0170f, 10.0f },    // W
     { 0.040f, 0.050f, 0.065f,  2, 0.22f, 0.00f, 4.2f, 0.0f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0120f, 0.0170f, 15.0f },    // Y
-    { 0.060f, 0.030f, 0.070f,  1, -0.6f, 0.00f, 1.5f, 0.0f, 0.00f, 0.25f, 2500.0f, 0.7f, 0.000f, 0.0033f, 0.0045f, 40.0f },    // R (one tap between two sounds, two at either end)
-    { 0.046f, 0.056f, 0.080f,  0, -0.3f, 0.12f, 0.6f, 0.0f, 0.08f, 0.60f, 5000.0f, 0.3f, 0.000f, 0.0065f, 0.0110f, 40.0f },    // V
-    { 0.060f, 0.074f, 0.095f,  0, -0.3f, 0.08f, 0.6f, 0.0f, 0.85f, 1.10f, 6000.0f, 0.3f, 0.000f, 0.0065f, 0.0110f,  0.0f },    // F
+    { 0.060f, 0.030f, 0.070f,  1, -0.6f, 0.00f, 1.5f, 0.0f, 0.00f, 0.48f, 2500.0f, 0.7f, 0.000f, 0.0033f, 0.0045f, 40.0f },    // R (one tap between two sounds, two at either end)
+    { 0.046f, 0.056f, 0.080f,  0, -0.3f, 0.12f, 0.6f, 0.0f, 0.08f, 1.15f, 5000.0f, 0.3f, 0.000f, 0.0065f, 0.0110f, 40.0f },    // V
+    { 0.060f, 0.074f, 0.095f,  0, -0.3f, 0.08f, 0.6f, 0.0f, 0.85f, 2.10f, 6000.0f, 0.3f, 0.000f, 0.0065f, 0.0110f,  0.0f },    // F
     { 0.046f, 0.056f, 0.080f,  2, -1.2f, 0.00f, 5.8f, 1.4f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0070f, 0.0170f, 20.0f },    // Ng, the N before a K
     { 0.052f, 0.072f, 0.090f,  2, -1.2f, 0.00f, 3.8f, 1.4f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0080f, 0.0190f, 25.0f },    // Ny
-    { 0.058f, 0.092f, 0.110f,  1, -0.5f, 0.10f, 2.6f, 0.0f, 0.75f, 4.00f, 3400.0f, 1.2f, 0.000f, 0.0055f, 0.0120f,  0.0f },    // Ch: a T that opens into a Sh
+    { 0.058f, 0.092f, 0.110f,  1, -0.5f, 0.10f, 2.6f, 0.0f, 0.75f, 7.60f, 3400.0f, 1.2f, 0.000f, 0.0055f, 0.0120f,  0.0f },    // Ch: a T that opens into a Sh
     { 0.050f, 0.066f, 0.080f, -1,  6.0f, 0.00f, 0.0f, 0.0f, 0.80f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0100f, 0.0100f,  0.0f },    // H
-    { 0.064f, 0.084f, 0.110f,  1, -0.4f, 0.11f, 2.6f, 0.0f, 0.85f, 4.00f, 3000.0f, 1.2f, 0.000f, 0.0070f, 0.0120f,  0.0f },    // Sh
-    { 0.098f, 0.124f, 0.130f,  1, -0.7f, 0.00f, 1.5f, 0.0f, 0.00f, 0.35f, 2500.0f, 0.7f, 0.000f, 0.0033f, 0.0045f, 40.0f },    // Rr, rolled: the tongue flutters as long as there is time for it
+    { 0.064f, 0.084f, 0.110f,  1, -0.4f, 0.11f, 2.6f, 0.0f, 0.85f, 7.60f, 3000.0f, 1.2f, 0.000f, 0.0070f, 0.0120f,  0.0f },    // Sh
+    { 0.098f, 0.148f, 0.120f,  1, -0.7f, 0.00f, 1.5f, 0.0f, 0.00f, 0.66f, 2500.0f, 0.7f, 0.000f, 0.0033f, 0.0045f, 40.0f },    // Rr, rolled: the tongue flutters as long as there is time for it
     { 0.004f, 0.128f, 0.090f,  1, -1.6f, 0.00f, 1.5f, 0.0f, 0.35f, 3.80f, 3400.0f, 0.5f, 0.016f, 0.0045f, 0.0110f,  0.0f },    // Tt, Kk, Pp: the breath is held behind them for longer, and it breaks out harder
     { 0.004f, 0.128f, 0.095f,  2, -1.6f, 0.00f, 5.8f, 0.0f, 0.35f, 1.50f, 2200.0f, 0.8f, 0.020f, 0.0060f, 0.0145f,  0.0f },    // Kk
     { 0.004f, 0.128f, 0.090f,  0, -1.8f, 0.00f, 0.0f, 0.0f, 0.35f, 0.80f, 1200.0f, 0.6f, 0.014f, 0.0050f, 0.0100f,  0.0f },    // Pp
-    { 0.090f, 0.140f, 0.150f,  1, -0.3f, 0.09f, 1.9f, 0.0f, 0.85f, 3.20f, 7000.0f, 2.4f, 0.000f, 0.0065f, 0.0110f,  0.0f },    // Ss
+    { 0.090f, 0.140f, 0.150f,  1, -0.3f, 0.09f, 1.9f, 0.0f, 0.85f, 6.10f, 7000.0f, 2.4f, 0.000f, 0.0065f, 0.0110f,  0.0f },    // Ss
+    { 0.060f, 0.070f, 0.090f,  2, -0.4f, 0.13f, 5.8f, 0.0f, 0.75f, 3.00f, 1900.0f, 0.4f, 0.000f, 0.0075f, 0.0130f,  0.0f },    // Kh: the H before a K or a T, rough, with the back of the tongue nearly where a K touches
 };
 constexpr const SoundShape& shapeOf (Sound s) noexcept { return kSounds[(size_t) s - (size_t) kNumChantVowels]; }
 
@@ -108,6 +110,20 @@ inline constexpr Chant kChants[] = {
     { "Rex", "reks", 0, "rex" }, { "Lux", "luks", 0, "lux" }, { "Pax", "paks", 0, "pax" }, { "Nox", "noks", 0, "nox" },
     { "Vox", "voks", 0, "vox" }, { "Crux", "kruks", 0, "crux" }, { "Sol", "sol", 0, "sol" }, { "Mors", "mors", 0, "mors" },
     { "Cor", "kor", 0, "cor" }, { "Sanc", "saNk", 0, "sanctus" }, { "Glo", "glo", 0, "gloria" }, { "Dom", "dom", 0, "Dominus" },
+    // Elvish: a language of our own that nobody speaks. Its hard sounds are those of Finnish, Estonian and Sámi: rolled R, long K
+    // and T, a rough H before them, TS and SK, and their vowels.
+    { "Torrak", "to-Rak", 3, "thunder" }, { "Vihkar", "viH-kar", 3, "oath" }, { "Skarro", "ska-Ro", 4, "cliff" }, { "Rekkor", "re-Kor", 3, "stone" },
+    { "Tahkur", "taH-kur", 3, "wolf" }, { "Murrok", "mu-Rok", 3, "mountain" }, { "Verrak", "ve-Rak", 3, "blood" }, { "Kettor", "ke-Tor", 3, "ember" },
+    { "Raskor", "ras-kor", 3, "iron" }, { "Tsarrik", "tsa-Rik", 4, "crown" }, { "Jahkur", "yaH-kur", 3, "hunter" }, { "Sõrrak", "sQ-Rak", 3, "ash" },
+    { "Hurrok", "hu-Rok", 3, "storm" }, { "Kõrrun", "kQ-Run", 3, "hail" }, { "Nahkor", "naH-kor", 3, "armour" }, { "Äkkär", "x-Kxr", 2, "anger" },
+    { "Iskor", "is-kor", 2, "strike" }, { "Uhkor", "uH-kor", 2, "threat" }, { "Tyrrek", "tz-Rek", 3, "tower" }, { "Hõrkan", "hQr-kan", 3, "owl" },
+    { "Kauhtor", "kawH-tor", 4, "dread" }, { "Särrök", "sx-Rqk", 3, "shard" }, { "Louhkan", "lowH-kan", 4, "rock" }, { "Drohkan", "droH-kan", 4, "dragon" },
+    { "Sielva", "syel-va", 4, "clear" }, { "Aurrin", "aw-Rin", 3, "sun" }, { "Nievra", "nye-vra", 4, "snow" }, { "Näiro", "nxy-ro", 3, "mist" },
+    { "Yllen", "z-len", 2, "sky" }, { "Väirel", "vxy-rel", 3, "river" }, { "Sõina", "sQy-na", 3, "song" }, { "Meiru", "mey-ru", 3, "sea" },
+    { "Vierno", "vyer-no", 4, "road" }, { "Kaivre", "kay-vre", 4, "spring" }, { "Öirin", "qy-rin", 2, "night" }, { "Tuivor", "tuy-vor", 4, "hope" },
+    { "Rahk", "raHk", 0, "frost" }, { "Korr", "koR", 0, "horn" }, { "Ruohk", "rwoHk", 0, "reed" }, { "Veihk", "veyHk", 0, "brother" },
+    { "Tsirr", "tsiR", 0, "spark" }, { "Murr", "muR", 0, "earth" }, { "Rõkk", "rQK", 0, "roar" }, { "Nesk", "nesk", 0, "nettle" },
+    { "Hyrr", "hzR", 0, "whirl" }, { "Järk", "yxrk", 0, "mind" }, { "Šarr", "XaR", 0, "blade" }, { "Čahk", "CaHk", 0, "ice" },
 };
 constexpr int kNumChants = (int) (sizeof (kChants) / sizeof (kChants[0]));
 
@@ -126,7 +142,8 @@ inline constexpr const char* kChantKeyNames[] = { "Whole chant", "One syllable" 
 
 /** Where a new kind of chant begins in the list, for the window's menu. The first four are words of the Creed. */
 struct ChantKind { const char* name; int from; };
-inline constexpr ChantKind kChantKinds[] = { { "Creed", 0 }, { "Triumph", 4 }, { "Light", 12 }, { "Dark", 20 }, { "Calm", 28 }, { "One syllable", 36 } };
+inline constexpr ChantKind kChantKinds[] = { { "Creed", 0 }, { "Triumph", 4 }, { "Light", 12 }, { "Dark", 20 }, { "Calm", 28 }, { "One syllable", 36 },
+                                             { "Elvish, hard", 48 }, { "Elvish, bright", 72 }, { "Elvish, one syllable", 84 } };
 
 /** A chant, letter by letter. */
 struct ChantWord
@@ -137,7 +154,7 @@ struct ChantWord
 
     static constexpr ChantWord read (const char* text) noexcept
     {
-        constexpr const char* letters = "aeiouxqzQdbgtkpsmnlwyrvfNJChXRTKPS";      // (in the order of Sound)
+        constexpr const char* letters = "aeiouxqzQdbgtkpsmnlwyrvfNJChXRTKPSH";      // (in the order of Sound)
         ChantWord w;
         for (; *text != 0; ++text)
         {
@@ -199,14 +216,15 @@ public:
     enum Aside : unsigned char { onNote = 0, comingIn, onTheWay, lettingGo, numAside };
 
     static constexpr float kFirstVowel = 0.075f, kFirstVowelMore = 0.012f;      // so long the consonant before the first vowel takes at most, and so much longer each further one
-    static constexpr float kSung = 0.27f, kSungMore = 0.022f;                   // from vowel to vowel when nobody counts, and for each consonant more than one (spoken it would be 0.2)
+    static constexpr float kSung = 0.27f, kSungMore = 0.022f, kSungLong = 0.050f;     // from vowel to vowel when nobody counts, for each consonant more than one (spoken it would be 0.2), and for a long one
     static constexpr float kQuickest = 0.130f;              // nobody speaks two syllables faster than that
     static constexpr float kLeast = 0.060f;                 // so much of a vowel is always left
     /** The breath under a syllable. Trained singers do not strike a tone and let it fall: the belly pushes for every syllable, the
-        push grows as long as the vowel lasts, and then it lets go at once. (Recorded choristers: from the start of a vowel to its end
-        nearly as loud, and brighter all the time.) */
-    static constexpr float kBegins = 0.94f, kGrows = 1.07f, kGrowsBy = 0.30f;        // how hard the lungs press as a vowel begins, what they are on their way to, and how quickly (time constant, for each second the vowel lasts)
-    static constexpr float kBetween = 0.95f;                // one breath carries the whole word: so much of the push is left behind the consonants between
+        push grows as long as the vowel lasts, and then it lets go at once. (Recorded choristers: the middle of a voice takes 40 to
+        80 ms behind a consonant until it is all there, and after 100 ms it is still a little darker than later on.) */
+    static constexpr float kBegins = 0.78f, kThere = 0.88f, kGrows = 1.07f, kGrowsBy = 0.30f;    // how hard the lungs press as a vowel begins, once it is there, and what they are on their way to for as long as it lasts, and how quickly (time constant, for each second of it)
+    static constexpr float kComes = 0.18f, kComesLeast = 0.008f, kComesMost = 0.022f;            // how quickly it is there (the same, and between which bounds)
+    static constexpr float kBetween = 0.78f;                // one breath carries the whole word: so much of the push is left behind the consonants between
     static constexpr float kSecond = 0.94f;                 // the second syllable is lighter
     static constexpr float kFoldsMeet = 0.026f;             // so long the folds take to meet
     static constexpr float kVoiceGrows = 0.008f;            // and so long after that there is a voice again
@@ -236,6 +254,8 @@ public:
     void  letGo (float at) noexcept                   { if (holds()) keyUp = std::max (at, lastVowelAt + kLeast); }
     float firstVowelAt() const noexcept               { return vowelAt[0]; }
     float secondVowelAt() const noexcept              { return vowelAt[1]; }
+    /** How quickly the jaw opens for a vowel (a time constant it passes twice): it has less time to do so in a short one. */
+    float jawOpensBy() const noexcept                 { return jawBy; }
     /** Which syllable is being spoken: 0 or 1 (or the one that is sung alone), -1 when it is over. */
     int   syllableAt (float at) const noexcept        { return at >= over() - kFades ? -1 : alone >= 0 ? alone : at >= secondFrom ? 1 : 0; }
 
@@ -257,6 +277,7 @@ public:
         for (int v = 0; v < 2; ++v) vowels[v] = (int) w.sound[at[v]];
 
         const float quick = 1.0f + 0.07f * random(), pace = 1.0f + 0.035f * random(), length = vowelSeconds (call.length) * (1.0f + 0.06f * random());
+        jawBy = clampf (0.2f * length, 0.012f, 0.045f);
         const float runsOut = clampf (0.35f * length, 0.026f, 0.050f);          // (a voice that is cut short stops sooner)
         const auto  sound = [&] (int i) { return i < to ? w.sound[i] : Sound::count; };
 
@@ -285,8 +306,9 @@ public:
         {
             const int between = at[1] - at[0] - 1;
             float wants = 0.0f;
-            for (int i = at[0] + 1; i < at[1]; ++i) wants += seconds (w.sound[i], sound (i + 1));
-            const float apart = call.beat > 0.0f ? std::max (kQuickest, call.beat - t) : (kSung + kSungMore * (float) std::max (0, between - 1)) * pace;
+            int longOnes = 0;
+            for (int i = at[0] + 1; i < at[1]; ++i) { wants += seconds (w.sound[i], sound (i + 1)); longOnes += isLong (w.sound[i]) ? 1 : 0; }
+            const float apart = call.beat > 0.0f ? std::max (kQuickest, call.beat - t) : (kSung + kSungMore * (float) std::max (0, between - 1) + kSungLong * (float) longOnes) * pace;
             const float fit = wants > 0.0f ? std::min (quick, (apart - kLeast) / wants) : 1.0f;
             const float second = t + apart, shut = second - fit * wants;
             // (a long way to the next syllable: the breath stops this one before its consonants come)
@@ -389,7 +411,9 @@ private:
     /** The push of the lungs grows under a vowel, for as long as that lasts. */
     void grow (float from, float push, float until, unsigned char clock) noexcept
     {
-        breathe (from, kGrows * push, clock, std::max (0.02f, kGrowsBy * (until - from)));
+        const float comes = clampf (kComes * (until - from), kComesLeast, kComesMost);
+        breathe (from - comes, kThere * push, clock, comes);
+        breathe (from + 2.5f * comes, kGrows * push, clock, std::max (0.02f, kGrowsBy * (until - from)));
     }
 
     /** Lips or tongue come down so that they touch at this moment. */
@@ -506,7 +530,7 @@ private:
     std::array<Gesture, (size_t) kMost> row {};
     float room[3] = { kAway, kAway, kAway };                // where lips and tongue are, while the plan is made
     int   count = 0, since = 0, heldFrom = kMost, alone = -1, vowels[2] = { 0, 0 };
-    float keyUp = kNever, overAt = 0.0f, lastVowelAt = 0.0f, secondFrom = kNever, vowelAt[2] = { 0.0f, 0.0f };
+    float keyUp = kNever, overAt = 0.0f, lastVowelAt = 0.0f, secondFrom = kNever, vowelAt[2] = { 0.0f, 0.0f }, jawBy = 0.02f;
 };
 
 } // namespace jousimies::dsp

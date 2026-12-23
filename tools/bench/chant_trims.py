@@ -3,12 +3,17 @@
 # Source/DSP/ChantTrims.h.
 #   JOUSIMIES_BENCH=build/bench python3 tools/bench/chant_trims.py            measures and writes
 #   JOUSIMIES_BENCH=build/bench python3 tools/bench/chant_trims.py --check    only measures: how far they are apart
+#   python3 tools/bench/chant_trims.py --new                                  a row of noughts for every chant that has none yet (nothing builds without)
 # Run it after a change to the chants or their sounds; build the bench again; run it once more (what it finds comes on top of
 # what the header holds). It takes about a minute.
 import re, sys
 from benchlib import *
 
 HEADER = REPO / "Source" / "DSP" / "ChantTrims.h"
+if "--new" in sys.argv:
+    text = HEADER.read_text(encoding="utf-8"); have = len(re.findall(r"^        \{", text, re.M))
+    HEADER.write_text(text.replace("\n    };\n};", "".join(f"\n        {{ 0.0f, 0.0f, 0.0f }},     // {name}" for name, _ in CHANTS[have:]) + "\n    };\n};"), encoding="utf-8")
+    raise SystemExit(f"{len(CHANTS) - have} new rows")
 NOTES  = [40, 48, 56, 64, 72, 80]                       # the notes of the curve in the header
 LEVEL  = -23.0                                          # where the middle of all chants stands, sung by the group
 TIMES, GAP, SR = 2, .62, 48000
