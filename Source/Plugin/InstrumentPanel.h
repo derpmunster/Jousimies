@@ -71,6 +71,7 @@ private:
     ChantPicker* chant = nullptr;
     juce::Component *chantPace = nullptr, *chantLength = nullptr, *chantKeys = nullptr, *robot = nullptr;
     std::array<juce::Component*, 2> startsWith {};  // the consonant and its strength
+    std::array<juce::Component*, 5> people {};      // what only people have: breath, a loose group, vibratos of their own, a nose, and how many of them the computer can bear
     int shown = strings, lastStrings = -1, lastChoir = -1;
     bool singersBefore = false;                     // the voices of this sound have been switched off by hand
 

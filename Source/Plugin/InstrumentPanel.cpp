@@ -152,7 +152,7 @@ InstrumentPanel::InstrumentPanel (JousimiesProcessor& p) : processor (p), state 
     startsWith[0] = &singers.choice (state,  40, 136, 96, voiceConsonant, "Starts with", "A consonant at the start of every note: D and a short O make \"Doh\", H and E to I \"Hey\". A chant has its own");
     startsWith[1] = &singers.fine (state,  { 144, 136, 88, Grid::named }, voiceConStrength, "Strength", "How hard that consonant is spoken");
     singers.choice (state, 240, 136, 96, voiceGender, "Voices", "Who sings: men, women, both on every note, or men at the bottom of the keyboard and women higher up");
-    singers.choice (state, 344, 136, 96, voiceQuality, "Quality", "How much of the computer the singers may use: up to three on a note, up to four, or up to six with denser air");
+    people[4] = &singers.choice (state, 344, 136, 96, voiceQuality, "Quality", "How much of the computer the singers may use: up to three on a note, up to four, or up to six with denser air");
     chant = &singers.add<ChantPicker> ({ 40, 192, 192, 74 }, state);
     chantPace   = &singers.choice (state, 240, 192, 96, voiceChantPace, "Pace", "When the second syllable comes: freely, as a choir sings the word, or on the beat, in time with the song");
     chantLength = &singers.fine (state, { 344, 192, 96, Grid::named }, voiceChantLength, "Length", "How long a syllable lasts. At the top the last one lasts as long as the key");
@@ -160,19 +160,19 @@ InstrumentPanel::InstrumentPanel (JousimiesProcessor& p) : processor (p), state 
     keys.word (240, 257, "Each key");
     keys.choice (state, 304, 240, 136, voiceChantKeys, {}, "What a key sings: a whole chant, or one syllable of it. The next key sings the next one of the verse");
     chantKeys = &keys;
-    auto& speaks = singers.lamp (state, 0, 185, voiceRobot, "Robot", "A machine speaks the chants: every word exactly on its note, at the same moment and the same each time, with a hard, buzzing voice");
+    auto& speaks = singers.lamp (state, 0, 185, voiceRobot, "Robot", "A machine speaks the chants, hard and buzzing: always exact, always the same. Section brings in a deeper voice below it");
     speaks.setTopLeftPosition (232 - speaks.getWidth(), 185);
     robot = &speaks;
     singers.knob (state,  80, 304, voiceSingers, "Singers", "How many sing a note, from one to six. Each has a tuning, a vibrato and a timing of their own");
     singers.knob (state, 160, 304, voiceEffort,  "Effort",  "How hard they sing: from a breathy whisper to a bright shout. Playing harder adds to it");
-    singers.knob (state, 240, 304, voiceBreath,  "Breath",  "The air in the voices, a little more of it at the start of every note");
-    singers.knob (state, 320, 304, voiceHuman,   "Human",   "How loose the group is: its tuning, who comes in early or late, the scoop up into a note");
-    singers.knob (state, 400, 304, voiceVibVar,  "Variety", "How unlike each other the vibratos of the singers are. At zero they all share one");
+    people[0] = &singers.knob (state, 240, 304, voiceBreath,  "Breath",  "The air in the voices, a little more of it at the start of every note");
+    people[1] = &singers.knob (state, 320, 304, voiceHuman,   "Human",   "How loose the group is: its tuning, who comes in early or late, the scoop up into a note");
+    people[2] = &singers.knob (state, 400, 304, voiceVibVar,  "Variety", "How unlike each other the vibratos of the singers are. At zero they all share one");
     singers.knob (state,  80, 408, voiceSize,    "Size",    "The size of the singers: large and dark, men, mixed, women, children");
     singers.knob (state, 160, 408, voiceMouth,   "Mouth",   "How far the mouths are open: covered, natural, or wide open, louder and clearer");
     singers.knob (state, 240, 408, voiceSection, "Section", "How many more singers stand behind the others. No two of them quite agree, and that is what makes a choir");
     singers.knob (state, 320, 408, voiceStage,   "Stage",   "Where you hear the singers from. Close by, or at their places on a stage, wide and with the room around them");
-    singers.knob (state, 400, 408, voiceNose,    "Nose",    "How much of the voice comes through the nose. The vowel MM and a note that starts with M or N go there by themselves");
+    people[3] = &singers.knob (state, 400, 408, voiceNose,    "Nose",    "How much of the voice comes through the nose. The vowel MM and a note that starts with M or N go there by themselves");
 
     sides = { &machine, acousticView, &singers };
     showSide (strings);
@@ -267,6 +267,7 @@ void InstrumentPanel::showChant (bool singersPlay)
     grey (*chantKeys,   ! two || takesTurns);
     grey (*chantPace,   ! two || takesTurns || choiceOf (state, ParamIDs::voiceChantKeys) == 1);
     grey (*robot, ! chants);
+    for (auto* c : people) grey (*c, ! singersPlay || (chants && choiceOf (state, ParamIDs::voiceRobot) == 1));
     for (auto* c : startsWith) grey (*c, chants || ! singersPlay);
 }
 

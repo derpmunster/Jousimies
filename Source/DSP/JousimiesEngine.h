@@ -783,6 +783,14 @@ public:
             {
                 vp.chants = true;                 vp.chantLength = L.voiceChantLength;
                 vp.chantBeat = chantBeats (L.voiceChantPace) * 60.0f / bpm;
+                vp.robot     = L.voiceRobot;
+                if (vp.robot && vp.chantBeat <= 0.0f)
+                {
+                    // (a machine always counts: the note value of the song's tempo that is nearest to how people speak)
+                    vp.chantBeat = 60.0f / bpm;
+                    while (vp.chantBeat > 0.354f) vp.chantBeat *= 0.5f;
+                    while (vp.chantBeat < 0.177f) vp.chantBeat *= 2.0f;
+                }
                 bool held = false, sings = false;
                 for (const auto& v : voices) { held = held || v.isHeld(); sings = sings || v.isChanting(); }
                 chantTurns.advance (dt, held, sings);

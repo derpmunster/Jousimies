@@ -394,7 +394,7 @@ public:
         {
             int longOnes = 0;
             for (int i = at[0] + 1; i < at[1]; ++i) { wants += seconds (w.sound[i], sound (i + 1)); longOnes += isLong (w.sound[i]) ? 1 : 0; }
-            apart = call.beat > 0.0f ? std::max (kQuickest, call.beat - t) : (kSung + kSungMore * (float) std::max (0, between - 1) + kSungLong * (float) longOnes) * pace;
+            apart = call.beat > 0.0f ? std::max (kQuickest, call.beat - kHeardAfter - t) : (kSung + kSungMore * (float) std::max (0, between - 1) + kSungLong * (float) longOnes) * pace;
         }
         for (int i = last + 1; i < to; ++i) behind += i + 1 == to ? shapeOf (w.sound[i]).last : seconds (w.sound[i], sound (i + 1));
         const float weight = found == 2 ? 1.1f : 1.2f;
@@ -504,6 +504,7 @@ private:
     static constexpr float kStaysShut = 0.14f;              // an M, an N or an L at the end stays shut until the voice has died away: a mouth that opens before that says another vowel
     static constexpr float kFades = 0.20f;                  // so long after the last sound the last of it is gone
     static constexpr float kLetsGo = -0.15f;                // when the last word is out the belly springs back: the stream ends, it does not fade for ever
+    static constexpr float kHeardAfter = 0.022f;            // a vowel that is to be heard on the beat begins so much before it: it grows
     static constexpr float kSpent = 0.15f;                  // what the lungs still press between two syllables that are far apart
     enum class Place { first, between, last };
 
