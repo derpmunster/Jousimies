@@ -178,6 +178,7 @@ public:
         if (begins)
         {
             inLine = rest <= kNoGap;
+            apart = rest;
             if (standsAlone) sung = 0;
             if (word < 0 || rest > std::max (kVerseRest, kVerseBeats * beat)) word = syllable = 0;
             else
@@ -191,8 +192,14 @@ public:
             sinceChord = 0.0f;
             if (syllable == 0 || ! oneSyllable || standsAlone)
             {
+                // (whoever sings a word after a rest may be about to sing no other)
                 const auto p = inPhrase (word, verse.count);
-                how = director.next (verse.word[std::min (word, std::max (0, verse.count - 1))], standsAlone ? 0.0f : ChantDirector::weightOf (p.which, p.words), verse.count > 1 && word == verse.count - 1);
+                const int  many = std::max (1, verse.count);
+                int words[4] = {};
+                for (int i = 0; i < p.words; ++i) words[i] = verse.word[(((word - p.which + i) % many) + many) % many];
+                auto stands = standsAlone && verse.count < 2 ? ChantPlace {} : ChantDirector::placeOf (words, p.which, p.words);
+                if (standsAlone) stands.level *= 0.5f;
+                how = director.next (verse.word[std::min (word, many - 1)], stands, verse.count > 1 && word == verse.count - 1);
             }
         }
         place = begins ? 0 : place + 1;
@@ -208,15 +215,16 @@ public:
         c.chant = verse.word[w];
         c.turn = verse.turn[w];
         c.syllable = oneSyllable ? syllable : -1;
-        c.opens = verse.count > 1 && w == 0 && syllable == 0;
+        c.inVerse = verse.count > 1;
         c.closes = verse.count > 1 && w == verse.count - 1 && (! oneSyllable || syllable + 1 >= verse.syllables (w));
         c.sung = sung;
         const auto p = inPhrase (w, verse.count);
         c.phraseEnds = p.which + 1 == p.words && (! oneSyllable || syllable + 1 >= verse.syllables (w));
         c.how = how;
-        c.goesOn = inLine && due > 0.0f && ! c.phraseEnds;
+        c.goesOn = inLine && due > 0.0f;
         c.ahead = sinceChord;
         c.next = due;
+        c.likely = std::max (0.0f, due - apart);
         c.spent = used;
         c.place = place;
         return c;
@@ -258,6 +266,7 @@ private:
     int   word = -1, syllable = 0, place = 0, sung = 0, known = 0;
     float gaps[kKnown] = {}, due = 0.0f;                            // the last times from chord to chord, the newest first; and when the next one may be expected (0: nobody knows)
     float sinceKey = 1.0e6f, sinceChord = 1.0e6f, rest = 1.0e6f, silence = 1.0e6f, used = 0.0f;
+    float apart = 0.0f;                                             // how long no key was down before this chord
     bool  inLine = false;                                           // this chord came without a gap
     ChantDirector director;
     ChantGesture  how;                                              // the hand of the director, for this chord
@@ -270,7 +279,7 @@ class ChantChord
 {
 public:
     static constexpr int   kMost = 32;
-    static constexpr float kGoes = 0.6f;       // so much of the way: recorded choirs do not go all of it either
+    static constexpr float kGoes = 0.5f;       // so much of the way: recorded choirs do not go all of it either
 
     /** note: the keys that sound, many of them. cents: how far each of them goes. */
     static void tune (const int* note, int many, float* cents) noexcept

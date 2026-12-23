@@ -159,22 +159,31 @@ static_assert ([]
     return true;
 }(), "the directions do not stand in the order of the chants");
 
+/** Where a word stands in its phrase. */
+struct ChantPlace
+{
+    float weight = 0.0f;    // -1 a light word, on its way to the next one .. 1 the main word
+    float level  = 0.0f;    // how much louder than the others (dB)
+    float grows  = 0.0f;    // 1 the line grows here .. -1 it eases
+};
+
 /** The hand of the director: how the next chord is to be sung. */
 class ChantDirector
 {
 public:
-    /** chant: 1 .. weight: -1 a light word, on its way to the next one .. 1 a heavy one, where a phrase arrives. closes: the last of a verse. */
-    ChantGesture next (int chant, float weight, bool closes) noexcept
+    /** chant: 1 .. closes: the last of a verse. */
+    ChantGesture next (int chant, const ChantPlace& place, bool closes) noexcept
     {
-        const auto& d = kChantDirections[(size_t) std::clamp (chant - 1, 0, kNumChants - 1)];
+        const auto& d = directionsOf (chant);
+        const float weight = place.weight;
         const auto  bell = [this] { return 0.5f * (dice.nextBipolar() + dice.nextBipolar()); };      // -1..1, mostly in the middle
         ChantGesture g;
         g.leads  = d.leads;
         g.time   = d.broad * (1.0f + kTimes * bell()) * (1.0f + kHeavier * weight) * (closes ? kBroadens : 1.0f);
         g.lasts  = (1.0f + kTimes * bell()) * (weight > 0.0f ? 1.0f + kArrives * weight : 1.0f) * (closes ? kClosing : 1.0f);
-        g.push   = (1.0f + kPushes * bell()) * (1.0f + kLeans * weight);
+        g.push   = (1.0f + kPushes * bell()) * (1.0f + kPushFor * place.level);
         g.accent = 1.0f + 0.35f * bell();
-        g.swells = clampf (d.swells + 0.3f * bell(), -1.0f, 1.0f);
+        g.swells = clampf (d.swells + 0.3f * bell() + kGrowsOn * place.grows, -1.0f, 1.0f);
         g.below  = clampf (d.below + 0.4f * bell(), 0.0f, 1.0f);
         g.colour = d.colour + kTints * bell();
         g.ends   = clampf (d.ends + 0.3f * bell(), -1.0f, 1.0f);
@@ -182,16 +191,31 @@ public:
         return g;
     }
 
-    /** How much a word weighs: a phrase ends on a heavy one, and before a heavy one stands a light one. which: 0 the first of so many. */
-    static float weightOf (int which, int words) noexcept
+    /** One breath carries two to four words, and it has one goal: the main word. That is the last one, or the one before it if that is
+        written to swell more. The line grows towards it and eases behind it, and before a heavy word stands a light one. chants: the
+        words of the phrase (1 ..), which: 0 the first of them. (256 phrases of sixteen recorded choristers: they grow for a third of
+        their time, are loudest a little before or behind the middle, and ease by 3 to 5 dB at the end.) */
+    static ChantPlace placeOf (const int* chants, int which, int words) noexcept
     {
-        const int left = words - 1 - which;
-        return left <= 0 ? 1.0f : (left & 1) != 0 ? -1.0f : 0.0f;
+        if (words < 2) return {};
+        const int  goal  = words > 2 && directionsOf (chants[words - 2]).swells > directionsOf (chants[words - 1]).swells ? words - 2 : words - 1;
+        const auto level = [goal] (int i) { return i <= goal ? -kRisesBy * (float) (goal - i) : -kEasesBy * (float) (i - goal); };
+        float mean = 0.0f;
+        for (int i = 0; i < words; ++i) mean += level (i) / (float) words;
+        ChantPlace p;
+        p.level  = level (which) - mean;
+        p.weight = which == goal ? 1.0f : which > goal ? kBehind : ((goal - which) & 1) != 0 ? -1.0f : 0.0f;
+        p.grows  = which == goal ? 0.0f : which < goal ? 1.0f : -1.0f;
+        return p;
     }
 
 private:
+    static const ChantDirection& directionsOf (int chant) noexcept { return kChantDirections[(size_t) std::clamp (chant - 1, 0, kNumChants - 1)]; }
+
+    static constexpr float kRisesBy = 1.4f, kEasesBy = 1.6f, kBehind = 0.3f;    // from word to word towards the main one, and behind it (dB); and what a word behind it weighs
+    static constexpr float kPushFor = 0.02f, kGrowsOn = 0.5f;                   // the push of the lungs for a dB; and how much more a word swells that is on its way there
     static constexpr float kTimes = 0.09f, kPushes = 0.02f, kTints = 0.16f;     // how far two performances of a word may be apart: its time, the push of the lungs (1.02: 1 dB louder), its colour
-    static constexpr float kHeavier = 0.06f, kLeans = 0.022f, kArrives = 0.10f; // what a heavy word has more than the usual, and a light one less: time, push; and the vowel where a phrase arrives is longer
+    static constexpr float kHeavier = 0.06f, kArrives = 0.10f;                  // what a heavy word has more of the time than the usual, and a light one less; and the vowel where a phrase arrives is longer
     static constexpr float kBroadens = 1.12f, kClosing = 1.20f;                 // a verse broadens before it rests: its last word, and the vowel at the end of that
     Random dice { 0x51C7E11Bu };
 };

@@ -290,7 +290,7 @@ public:
     bool canHandOver (const ChantCall& next, bool held) noexcept
     {
         if (! chanting || gone || spent || comesNext.chant <= 0 || comesNext.sung != next.sung || comesNext.turn != next.turn || comesNext.syllable != next.syllable) return false;
-        if (! wentOver && ((held && plan.holds()) || ! goInto (comesNext))) return false;      // (its key may have gone up in the same moment)
+        if (! wentOver && ((held && plan.waits (clock)) || ! goInto (comesNext))) return false;      // (its key may have gone up in the same moment)
         return clock < cameAt + kHandsOver;
     }
     /** What stands behind the vowel it is on. */
@@ -304,8 +304,8 @@ public:
     void keyIsUp() noexcept
     {
         if (! chanting) return;
-        if (plan.holds() && comesNext.chant > 0 && clock < cameAt + kStillJoins && goInto (comesNext)) return;      // (a line on a keyboard: the next key was down a moment before this one was up)
-        if (plan.holds() && overtaken) { closeNow(); return; }
+        if (plan.waits (clock) && comesNext.chant > 0 && clock < cameAt + kStillJoins && goInto (comesNext)) return;      // (a line on a keyboard: the next key was down a moment before this one was up)
+        if (plan.waits (clock) && overtaken) { closeNow(); return; }
         if (plan.letGo (clock)) lookAgain();
     }
     /** The next word is about to be sung. If this one is on its last vowel it goes over into that. Otherwise it is sung to its end, a
@@ -317,16 +317,17 @@ public:
         if (! chanting) return false;
         if (clock >= plan.wordOver()) return true;
         if (comesNext.chant == 0) { comesNext = next; cameAt = clock; }      // (a note that is held under a melody is not what the melody goes on from)
-        if (! (held && plan.holds()) && goInto (next)) return false;
+        const bool stays = held && plan.waits (clock);
+        if (! stays && goInto (next)) return false;
         plan.noBreath();
         lookAgain();
         overtaken = plan.isAlone();
-        hurries = ! overtaken && ! plan.holds();
-        if (overtaken && ! (held && plan.holds())) closeNow();
+        hurries = ! overtaken && ! plan.holds() && ! stays;
+        if (overtaken && ! stays) closeNow();
         return false;
     }
     /** This note sings the last vowel of the word before the one that comes now: whoever sings that goes on from here. */
-    bool isBefore (const ChantCall& next) const noexcept { return chanting && comesNext.chant > 0 && comesNext.sung == next.sung && comesNext.turn == next.turn && comesNext.syllable == next.syllable && (wentOver || plan.holds()); }
+    bool isBefore (const ChantCall& next) const noexcept { return chanting && comesNext.chant > 0 && comesNext.sung == next.sung && comesNext.turn == next.turn && comesNext.syllable == next.syllable && (wentOver || plan.waits (clock)); }
     /** Told right after start: the same people have just sung another note, so many semitones away, and it is still in their throats.
         Nothing starts anew: their vibrato swings on, and the pitch gets here while the mouth is shut. */
     void carryOn (const ChoirNote& before, float semitonesAway) noexcept
@@ -683,6 +684,7 @@ private:
             Four evenly = of (q.even) + (of (q.evenTo) - of (q.even)) * evens;
             evenly.to (q.even);
             if (talking) evenly = evenly + (of (q.evenShut) - evenly) * (of (q.closed) * of (q.closed));      // (an M or an N is as loud as a hum)
+            if (chanting) evenly = evenly + (of (q.evenShut) - evenly) * word.hums;
 
             // ---- What this row of folds and lungs does in this block ------------------------------------
             Folds g;
@@ -829,7 +831,7 @@ public:
         it goes (as a body on a spring, radians a second), what part of the way it swings past the note, and how far at most (semitones). */
     static constexpr float kLeaps = 30.0f, kPasses = 0.13f, kPassesMost = 0.35f, kFarthest = 12.0f;
     static constexpr float kCalmAlone = 0.55f;             // somebody who sings alone has so much less unrest than one of a choir
-    static constexpr float kLightAlone = 2.5f;            // a syllable that does not lead is so much softer when a key sings nothing else (dB)
+    static constexpr float kLightAlone = 1.5f;            // a syllable that does not lead is so much softer when a key sings nothing else (dB)
     // The vibrato of professionals: how unevenly it goes on, how far one swing is from the next, how far it leans to one side, and how much of what a held
     // vowel does with it there is in a chant. And the slow drift of their pitch in cents.
     static constexpr float kUnevenPace = 0.15f, kUnevenDepth = 0.5f, kLeansOver = 0.15f, kGoesAlong = 0.2f, kSlowChant = 26.0f;
@@ -891,6 +893,7 @@ public:
     static constexpr float kMeetsSoftly = 0.6f;             // (and so much of that there is behind a T or an S in the middle of a word)
     static constexpr float kNeverTwice = 0.35f;            // how much more or less room a tongue leaves from one time to the next
     static constexpr float kWayOpen = 1.3f;                // a mouth that is open so far is no hindrance (cm2)
+    static constexpr float kHumsUnder = 0.5f, kHumsBelow = 0.55f;      // with less room than that and an open nose it hums (cm2); a hum is so loud beside a vowel
     static constexpr float kOpenSwallows = 0.32f, kApartSwallows = 0.45f;  // how much less of a wave folds give back while they are open in a cycle, and when they are apart
     static constexpr float kFlows = 0.85f;                  // the breath that goes through open folds (Manner has what finds its way through the small gap of folds that meet)
     // Where breath whirls behind the folds it is a hiss: next to nothing below a thousand Hertz, most of it between two and four thousand.
@@ -914,10 +917,10 @@ public:
     static constexpr float kHisses = 1.0f;                 // what is pressed through a narrow place
     // The breath for the next word: how loud (men, women), how far apart they draw it (seconds, standard deviation); and how much less
     // the lungs press at the end of a long breath. A trained breath is low and silent: it is there, and hardly anybody notices it.
-    static constexpr float kDraws[2] = { 0.5f, 0.65f }, kDrawsApart = 0.05f, kRunsLow = 0.1f;
+    static constexpr float kDraws[2] = { 0.5f, 0.65f }, kDrawsApart = 0.05f, kRunsLow = 0.03f;
     // A word that is not out when the next one begins: so much quicker it goes on to its end, and so much softer.
     static constexpr float kHurries = 1.35f, kYields = 0.75f;
-    static constexpr float kOpensVerse = 1.06f, kClosesVerse = 0.95f;       // the lungs press harder for the first word of a verse, and less for the last one
+    static constexpr float kClosesVerse = 0.98f;           // the lungs press less for the last word of a verse
     static constexpr float kUnheard = 0.002f, kRingsOut = 0.03f;   // less breath than that is none, and so long after their last sound four throats are silent: then they are done, and cost nothing more
     static constexpr int   kDriftTicks = 4;                // (so many blocks from one step of a slow drift to the next, 5 ms)
     static constexpr int   kNoseRings = 30;                // (so many blocks after the way to it is shut there is nothing left in a nose: 20 ms, 170 dB)
@@ -1013,7 +1016,7 @@ private:
         float softly[kFour] = {};                  // 1: this word has just begun, with a vowel
     };
     /** What they sound like in one block. */
-    struct Spoken { Four voice, touch, loose, pulsed, apart, breath, rush[ChantMouth::numLimbs], cents, shaky, creak; };
+    struct Spoken { Four voice, touch, loose, pulsed, apart, breath, rush[ChantMouth::numLimbs], cents, shaky, creak, hums; };
 
     /** Four singers. */
     struct Row
@@ -1298,7 +1301,7 @@ private:
         clock = call.ahead;
         anew = fresh;
         const auto  bell   = [this] { return 1.225f * (dice.nextBipolar() + dice.nextBipolar()); };      // (standard deviation 1, never beyond 2.5)
-        const float struck = clampf (call.force, 0.0f, 1.0f) - 0.8f, presses = (1.0f + struck * (struck > 0.0f ? kLouder1 : kSofter)) * (call.opens ? kOpensVerse : call.closes ? kClosesVerse : 1.0f) * call.how.push;
+        const float struck = clampf (call.force, 0.0f, 1.0f) - 0.8f, presses = (1.0f + struck * (struck > 0.0f ? kLouder1 : kSofter)) * (call.closes ? kClosesVerse : 1.0f) * call.how.push;
         const float spread = kApartChant * std::min (1.0f, 0.55f + 2.4f * ChantPlan::vowelSeconds (call.length));       // (short syllables are sung closer together)
         for (int r = 0; r < kRows; ++r)
         {
@@ -1618,6 +1621,7 @@ private:
         const Four a = (root (s) - 0.1f) * (1.0f / 0.9f), loosely = lesser (1.0f, gap / (a + 0.05f));      // (0.1: the root of kStill)
 
         Spoken w;
+        w.hums   = 0.0f;
         w.voice  = a * root (across) * (1.0f - 0.3f * loosely);
         const Four full = lesser (1.0f, 1.1f * a);
         w.touch  = (0.08f + 0.92f * full * root (full)) * (1.0f - 0.45f * loosely) * between (0.3f, 1.0f + kBrightens * (across - 1.0f), 1.5f);
@@ -1632,7 +1636,9 @@ private:
             // (all of the stream goes through the narrowest place of all: only there it is quick enough to hiss)
             const Four left = (finger[l].least + greater (0.0f, finger[l].room)) * (1.0f / kWayOpen), quick = lesser (1.0f, (way + 1.0e-3f) / (left + 1.0e-3f));
             w.rush[l] = greater (0.0f, of (b.bite[l]) * louder * held * root (held * lesser (1.0f, left)) * (quick * quick) - kUnheard);
+            w.hums    = greater (w.hums, 1.0f - left * (kWayOpen / kHumsUnder));
         }
+        w.hums = w.hums * lesser (1.0f, 2.0f * velum);
         w.shaky  = 1.0f + 2.0f * greater (0.0f, 0.8f - a);
         // (a singer hears that the note is not right only while there is a voice to hear)
         const Four aside = move (b.aside, asideBy * lesser (1.0f, 3.0f * a));
@@ -1820,6 +1826,14 @@ private:
         return of (pulse) * (kPulsesAre * (1.0f + top * top * (t3 * t3)) / ((1.0f + t1 * t1) * (1.0f + t2 * t2) * (1.0f + t3 * t3)));
     }
 
+    /** How much of a steady tone gets out through the nose while the mouth is shut (its power). It is next to the same in all of these throats, whatever
+        vowel the mouth behind the lips is shaped for: a broad resonance at 330 Hz, and hardly anything above it. */
+    static float throughNose (float hz) noexcept
+    {
+        const float x = hz * (1.0f / 330.0f), a = 1.0f - x * x;
+        return 0.5f + 17.8f / (a * a + 0.44f * x * x);
+    }
+
     /** How loud a chant will be, for either vowel. What a mouth really lets through decides it, not where its resonances were meant to be:
         on a high note the first overtone alone is nearly all there is, and it matters a lot how near to it a resonance has come. And
         what counts is the ear, which hears less of a ground tone at 250 Hz than of one at a thousand: a soprano's low U is hardly more. */
@@ -1827,7 +1841,7 @@ private:
     {
         const int   vowels = plan.vowel (0) == plan.vowel (1) ? 1 : 2;
         const Swing w = swingsNow (q, m);
-        Four power[2] = { 0.0f, 0.0f };
+        Four power[2] = { 0.0f, 0.0f }, hummed = 0.0f;
         for (int h = 1; h <= 28 && m.f0 * (float) h < 4500.0f; ++h)
         {
             const float hz = m.f0 * (float) h;
@@ -1839,9 +1853,11 @@ private:
                 if (h == 1) through = 0.7f * through + 0.15f * (mouth.passes (ab, hz * 0.955f, sr) + mouth.passes (ab, hz * 1.047f, sr));
                 power[ab] = power[ab] + sent * through;
             }
+            hummed = hummed + sent * throughNose (hz);
         }
         // (at the top of a soprano's voice the note stands right on the first resonance: that lifts it by more than 26 dB)
         for (int ab = 0; ab < 2; ++ab) (evenedOut (power[ab % vowels], 0.01f) * of (q.keeps)).to (q.evenFor[ab]);
+        (evenedOut (hummed, 0.01f) * of (q.keeps) * kHumsBelow).to (q.evenShut);
         q.evenAt = m.f0;
     }
     void even (Row& q, const Moment& m, const ChantMouth& mouth, bool begins, float sungHz) noexcept
