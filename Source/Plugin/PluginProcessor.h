@@ -12,6 +12,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "../DSP/JousimiesEngine.h"
 #include "../DSP/BowshotsMidi.h"
+#include "../DSP/ChantScore.h"
 #include <functional>
 #include "../Midi/MidiExpressionRouter.h"
 #include "Parameters.h"
@@ -82,6 +83,24 @@ public:
     /** Current parameter values (thread-safe: atomics only), e.g. for Save as MIDI. */
     void  readParameters (dsp::EngineParameters& out) const noexcept { params.read (out); }
 
+    // ---- The words of the chants ---------------------------------------------------
+    /** What notes of that colour (0..15, or that MIDI channel, counted from 1), or notes after that low key, sing: "3 Caeli". Nothing
+        where the words are not chosen that way. */
+    juce::String getWordFor (dsp::WordsBy, int place) const;
+    /** Another number whenever one of these names has changed, for a host that shows them. */
+    int  getWordsStamp() const noexcept;
+    /** The host is FL Studio, where every note has a colour (its VST wrapper hands it on as a MIDI channel). */
+    bool hasNoteColours() const                                 { return sendToPianoRoll != nullptr || hostType.isFruityLoops(); }
+    /** A key by the name the host calls it: middle C is C5 in FL Studio, C3 in Ableton Live or Cubase, C4 elsewhere. */
+    juce::String getNoteName (int note) const;
+    /** Four bars for four voices with these words, to begin an arrangement with (see ChantScore.h). */
+    std::vector<dsp::BowMidiEvent> getChantScore() const;
+    /** Lets the word in that place be heard, on the key that was played last (thread-safe). */
+    void hearWord (int place) noexcept                          { wordToHear.store (place); }
+    /** Which syllables of the word in that place sound now (0 none, 1, 2, or 3 both), and the place that a low key has called for. */
+    int  getSungNow (int place) const noexcept                  { return engine.getSungNow (place); }
+    int  getWordCalled() const noexcept                         { return engine.getWordCalled(); }
+
     // ---- FX suite ------------------------------------------------------------------
     /** The effect order, packed (dsp::fx::packOrder). Stored in the project and in presets. */
     uint32_t getFxOrder() const noexcept                        { return fxOrder.load(); }
@@ -126,6 +145,7 @@ private:
     ParameterReader params;
     PresetManager presetManager;
 
+    const juce::PluginHostType hostType;
     dsp::JousimiesEngine engine;
     dsp::EngineParameters engineParams;
     MidiExpressionRouter router { engine };
@@ -133,7 +153,7 @@ private:
     std::atomic<bool> panicRequested { false }, verseBegins { false };
     std::atomic<int>  activeVoices { 0 }, gateStep { 0 };
     std::atomic<float> vowelMorph { 0.5f }, outputPeak { 0.0f };
-    std::atomic<int>  bowDeckRequest { -1 }, bowDeck { 0 }, bowRootPc { 9 }, bowMinor { -1 }, bowPass { -1 };
+    std::atomic<int>  bowDeckRequest { -1 }, bowDeck { 0 }, bowRootPc { 9 }, bowMinor { -1 }, bowPass { -1 }, wordToHear { -1 };
     std::atomic<float> bowPosition { -1.0f };
     std::atomic<double> hostBpm { 120.0 };
     std::atomic<uint32_t> fxOrder { dsp::fx::packOrder (dsp::fx::kFxDefault) };

@@ -43,6 +43,8 @@ jobs:
         run: cmake --build build --config Release --parallel
       - name: Render tests
         run: build\Release\JousimiesRenderTests.exe renders
+      - name: MIDI test
+        run: build\Release\JousimiesMidiTest.exe
       - name: FL Studio stand-in host test
         shell: pwsh
         run: |
@@ -123,6 +125,8 @@ jobs:
         run: cmake --build build --config Release --parallel
       - name: Render tests
         run: build/Release/JousimiesRenderTests renders
+      - name: MIDI test
+        run: build/Release/JousimiesMidiTest
       - name: Package
         run: |
           v=$(sed -n 's/^project (Jousimies VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)

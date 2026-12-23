@@ -37,6 +37,8 @@ struct NoteExpression
     float timbre         = 0.5f;   // 0..1, 0.5 = neutral (MPE CC74 "slide", VST3 NE brightness)
     float pan            = 0.0f;   // -1..1 (FL per-note pan, VST3 NE pan)
     float volume         = 1.0f;   // linear gain, 1 = unity (FL per-note volume, VST3 NE volume)
+    int   colour         = -1;     // 0..15: the note's colour in FL Studio, or its MIDI channel (-1: nobody has said). It chooses the word where the words go by colour
+    float lasts          = 0.0f;   // seconds the note will be held, where the host knows it when the note starts (0: it does not)
 };
 
 /** Global parameters that shape how per-note expression is applied. */
@@ -260,6 +262,8 @@ public:
     /** The people who sing this note can go on to another one, of that word. */
     bool canHandOver (const ChantCall& next) noexcept { return chantOut && ! hasPending && ! byRobot && choir.canHandOver (next, held); }
     bool reaches (int midiNote) const noexcept { return choir.reaches (midiNote); }
+    /** It is known that its key stays down for a while yet. */
+    bool holdsOn() const noexcept { return held && chantOut && ! byRobot && choir.holdsOn(); }
     /** The people of that note go on to this one, on the same breath and with the same mouths. That one is over. */
     void takeOver (PerNoteVoice& before) noexcept
     {
@@ -278,6 +282,7 @@ public:
         sungFrom = &before;
     }
     int getPlace() const noexcept { return chantCall.place; }
+    void takePlace (int place) noexcept { chantCall.place = place; }
     const ChantCall& getChantCall() const noexcept { return chantCall; }
 
     /** Another word begins: this note goes over into it, or sings its own to the end, but does not breathe in for the next one any more. */

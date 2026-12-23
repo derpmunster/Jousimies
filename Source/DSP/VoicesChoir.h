@@ -360,10 +360,14 @@ public:
     /** This note may be handed over to one of that word: it is on its last vowel, or was a moment ago. held: its key is still down. */
     bool canHandOver (const ChantCall& next, bool held) noexcept
     {
-        if (! chanting || gone || spent || comesNext.chant <= 0 || comesNext.sung != next.sung || comesNext.turn != next.turn || comesNext.syllable != next.syllable) return false;
+        if (! chanting || gone || spent) return false;
+        if (next.free) return ! held && plan.canGoOn (clock);      // (nothing is settled by asking: if its part has a rest now, it ends by itself)
+        if (comesNext.chant <= 0 || comesNext.chord != next.chord) return false;
         if (! wentOver && ((held && plan.waits (clock)) || ! goInto (comesNext))) return false;      // (its key may have gone up in the same moment)
         return clock < cameAt + kHandsOver;
     }
+    /** It is known that the key of this note stays down for a while yet. */
+    bool holdsOn() const noexcept { return chanting && lasts > clock + kStillJoins; }
     /** What stands behind the vowel it is on. */
     int leaves (Sound (&sounds)[ChantCall::kMostLeft]) const noexcept { return plan.behindIt (sounds); }
     /** These people can sing that note too. (Whoever was asked for by name can: there is always somebody next to them. By note it is a man or a woman.) */
@@ -387,7 +391,7 @@ public:
     {
         if (! chanting) return false;
         if (clock >= plan.wordOver()) return true;
-        if (comesNext.chant == 0) { comesNext = next; cameAt = clock; }      // (a note that is held under a melody is not what the melody goes on from)
+        if (comesNext.chant == 0 || next.free) { comesNext = next; cameAt = clock; }      // (a note that is held under a melody is not what the melody goes on from)
         const bool stays = held && plan.waits (clock);
         if (! stays && goInto (next)) return false;
         plan.noBreath();
@@ -398,7 +402,7 @@ public:
         return false;
     }
     /** This note sings the last vowel of the word before the one that comes now: whoever sings that goes on from here. */
-    bool isBefore (const ChantCall& next) const noexcept { return chanting && comesNext.chant > 0 && comesNext.sung == next.sung && comesNext.turn == next.turn && comesNext.syllable == next.syllable && (wentOver || plan.waits (clock)); }
+    bool isBefore (const ChantCall& next) const noexcept { return chanting && comesNext.chant > 0 && comesNext.chord == next.chord && (wentOver || plan.waits (clock)); }
     /** Told right after start: the same people have just sung another note, so many semitones away, and it is still in their throats.
         Nothing starts anew: their vibrato swings on, and the pitch gets here while the mouth is shut. */
     void carryOn (const ChoirNote& before, float semitonesAway) noexcept
@@ -1362,6 +1366,7 @@ private:
         joinsOn = call.joins || call.carries;
         if (! carries) yields = 1.0f;
         sung = call.sung;
+        lasts = call.lasts;
         place = call.place;
         phraseEnds = call.phraseEnds;
         verseEnds = call.closes;
@@ -2186,7 +2191,7 @@ private:
     ChantPlan plan;                    // what this note chants, if it does
     bool  chanting = false, anew = true, spent = false, overtaken = false, hurries = false;      // spent: everybody has sung their last; overtaken: the next syllable has begun; hurries: the next word has
     ChantCall comesNext;               // the word that came while this one was sung (chant 0: none), and when that was on this clock
-    float cameAt = 0.0f, carried = 0.0f, comesToRest = 0.7f;      // carried: how far the note before is away that is still in their throats, in semitones; comesToRest: how soon they come to rest on this one
+    float cameAt = 0.0f, lasts = 0.0f, carried = 0.0f, comesToRest = 0.7f;      // lasts: when its key will go up, if that is known (0: it is not); carried: how far the note before is away that is still in their throats, in semitones; comesToRest: how soon they come to rest on this one
     bool  underWay = false;                                // they are still on their way from it
     bool  wentOver = false, joinsOn = false;      // this word has gone over into the next one; it has come from the one before
     bool  carries = false, byNote = false;             // .. and it is the same mouths that go on (see takeOver); nobody was asked for by name

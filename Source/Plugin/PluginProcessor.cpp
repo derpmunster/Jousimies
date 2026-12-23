@@ -77,17 +77,23 @@ bool JousimiesProcessor::isBusesLayoutSupported (const BusesLayout& layouts) con
 
 void JousimiesProcessor::startBlock (double bpm, double ppq, bool isPlaying) noexcept
 {
+    const int hears = wordToHear.exchange (-1);            // (asked before the settings are read, so that it is the word that has just been chosen)
+
     // ---- Parameters ----------------------------------------------------------------
     params.read (engineParams);
     engineParams.fx.order = fxOrder.load();
     engine.setParameters (engineParams, snapParameters);
     snapParameters = false;
-    router.configure (params.mpeEnabled(), params.perNoteBendRange(), params.masterBendRange());
+    // (where the MIDI channel of a note says which word it sings, the channels have no other meaning: MPE rests)
+    const bool byChannel = params.wordsBy() == dsp::WordsBy::colour && params.verse().count > 0;
+    router.configure (params.mpeEnabled() && ! byChannel, params.perNoteBendRange(), params.masterBendRange());
 
     if (panicRequested.exchange (false))
         router.panic();
     if (verseBegins.exchange (false))
         engine.beginVerse();
+    if (hears >= 0)
+        engine.hearWord (hears);
 
     if (const int deck = bowDeckRequest.exchange (-1); deck >= 0)
         engine.setBowshotsDeck (deck);
@@ -95,6 +101,36 @@ void JousimiesProcessor::startBlock (double bpm, double ppq, bool isPlaying) noe
     // ---- Host tempo / position (LFO sync, trance gate, Bowshots) -------------------
     engine.setTransport (bpm, ppq, isPlaying);
     hostBpm.store (bpm);
+}
+
+juce::String JousimiesProcessor::getWordFor (dsp::WordsBy by, int place) const
+{
+    const auto verse = params.verse();
+    if (verse.count == 0 || by != params.wordsBy() || place < 0 || place >= dsp::ChantVerse::kMost) return {};
+    return juce::String (place + 1) + " " + juce::String::fromUTF8 (dsp::kChants[verse.word[verse.in (place)] - 1].name);
+}
+
+std::vector<dsp::BowMidiEvent> JousimiesProcessor::getChantScore() const
+{
+    return dsp::chantScore (params.verse(), params.wordsBy(), apvts.getRawParameterValue (ParamIDs::voiceChantKeys)->load() > 0.5f);
+}
+
+juce::String JousimiesProcessor::getNoteName (int note) const
+{
+    const auto& h = hostType;
+    const int octave = hasNoteColours() ? 5
+                     : h.isAbletonLive() || h.isBitwigStudio() || h.isSteinberg() || h.isLogic() || h.isGarageBand() || h.isMainStage() || h.isStudioOne() || h.isProTools() ? 3 : 4;
+    return juce::MidiMessage::getMidiNoteName (note, true, true, octave);
+}
+
+int JousimiesProcessor::getWordsStamp() const noexcept
+{
+    const auto verse = params.verse();
+    const auto by = params.wordsBy();
+    if (verse.count == 0 || by == dsp::WordsBy::turn) return 0;
+    int stamp = (int) by;
+    for (int i = 0; i < verse.count; ++i) stamp = stamp * 31 + verse.word[i] * 16 + verse.turn[i] + 1;
+    return stamp;
 }
 
 void JousimiesProcessor::finishBlock (const float* left, const float* right, int numSamples) noexcept

@@ -10,6 +10,7 @@
       Choice        a list that opens
       Lamp          a switch: a lamp that is on or off, and its word
       WordButton    something to do, or a page to turn to: a plain word
+      MidiDragButton  the same, to drag into the host as a MIDI file
       PhrasePicker  the Bowshots phrase where there is no room for the browser
       TextField     a line to type in
       RowList       a long list to look through and choose from
@@ -250,6 +251,21 @@ private:
     const Kind kind;
     const Size size;
     Align align = Align::centre;
+};
+
+/** A word that is dragged into the host, where it lands as a MIDI file: in FL Studio's playlist or piano roll, on a track of a DAW. */
+class MidiDragButton : public WordButton
+{
+public:
+    struct Music { juce::String name; std::vector<uint8_t> bytes; };
+    /** made: asked for the music when the dragging begins. */
+    explicit MidiDragButton (std::function<Music()> made);
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent& e) override    { dragging = false; WordButton::mouseUp (e); }
+
+private:
+    std::function<Music()> make;
+    bool dragging = false;
 };
 
 /** The Bowshots phrase: its name, arrows to the one before and after it, and a click on the name opens the library

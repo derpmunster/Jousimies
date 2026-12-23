@@ -153,12 +153,12 @@ InstrumentPanel::InstrumentPanel (JousimiesProcessor& p) : processor (p), state 
     heldOnly[1] = &singers.fine (state,  { 144, 136, 88, Grid::named }, voiceConStrength, "Strength", "How hard that consonant is spoken");
     menOrWomen = &singers.choice (state, 240, 136, 96, voiceGender, "Voices", "Who sings: men, women, both on every note, or men at the bottom of the keyboard and women higher up");
     people[3] = &singers.choice (state, 344, 136, 96, voiceQuality, "Quality", "How much of the computer the singers may use: up to three on a note, up to four, or up to six with denser air");
-    chant = &singers.add<ChantPicker> ({ 40, 192, 192, 74 }, state);
+    chant = &singers.add<ChantPicker> ({ 40, 192, 192, 74 }, processor);
     chantPace   = &singers.choice (state, 240, 192, 96, voiceChantPace, "Pace", "When the second syllable comes: freely, as a choir sings the word, or on the beat, in time with the song");
     chantLength = &singers.fine (state, { 344, 192, 96, Grid::named }, voiceChantLength, "Length", "How long a syllable lasts. At the top the last one lasts as long as the key");
     auto& keys = singers.add<Page> (kWindow);
     keys.word (240, 257, "Each key");
-    keys.choice (state, 304, 240, 136, voiceChantKeys, {}, "What a key sings: a whole chant, or one syllable of it. The next key sings the next one of the verse");
+    keys.choice (state, 304, 240, 136, voiceChantKeys, {}, "What a key sings: a whole word, or one syllable of it, and the next key the next one");
     chantKeys = &keys;
     auto& speaks = singers.lamp (state, 0, 185, voiceRobot, "Robot", "A machine speaks the chants, hard and buzzing: always exact, always the same. Section brings in a deeper voice below it");
     speaks.setTopLeftPosition (232 - speaks.getWidth(), 185);
@@ -258,8 +258,7 @@ void InstrumentPanel::tick()
 /** The syllable that sounds, and which of the settings beside the chant are heard. */
 void InstrumentPanel::showChant (bool singersPlay)
 {
-    const auto& engine = processor.getEngine();
-    chant->setSung (processor.getNumActiveVoices() > 0 && engine.getTurnNow() == 0 ? engine.getSyllableNow() : -1);
+    chant->setSung (processor.getSungNow (0));
     const int  which   = choiceOf (state, ParamIDs::voiceChant);
     const bool chants  = singersPlay && which > 0, takesTurns = choiceOf (state, ParamIDs::bowOn) == 1;      // (the notes of a phrase sing one syllable each)
     bool two = false, ends = false;                                                                        // (one of the words of the verse has two syllables; one of them is a word, and not a vowel that lasts as long as its key)

@@ -92,7 +92,8 @@ struct LayerParams
     float voiceNose        = 0.0f;    // 0..1: how much of the voice goes through the nose
     int   voiceModel       = 0;       // 0 the singers of Voices.h unless one of these three asks for the choir, 1 the choir
     int   voiceChant       = 0;       // 0 none, or which short chant a note sings (kChants in Chants.h, from 1): the first of the verse
-    int   voiceVerse[ChantVerse::kMost - 1] = {};      // the chants after it in the verse: every key, or every chord, sings the next one (0: nothing stands there)
+    int   voiceVerse[ChantVerse::kMost - 1] = {};      // the chants in the places after it (0: nothing stands there)
+    int   voiceWordsBy     = 0;       // which of them a key sings, see WordsBy: the next one, the one its colour says, or the one a low key has called for
     int   voiceChantPace   = 0;       // when the second syllable comes, see kChantPaceNames
     float voiceChantLength = 0.75f;   // 0..1: how long a syllable lasts. At the top the last one lasts as long as the key
     int   voiceChantKeys   = 0;       // 0 every key sings the whole chant, 1 the next syllable
@@ -145,10 +146,14 @@ struct LayerParams
 
 /** Whose turn it is. Every key sings the next word of the verse, or the next syllable of it; the keys of a chord sing the same
     one. After a rest the verse begins again. And when a choir can breathe: whoever has heard a rhythm once knows when the next
-    key is due. */
+    key is due.
+    Or whoever writes the notes says which word they sing. By colour: every colour of note is a part of its own, with its own
+    word, and where a key sings one syllable, with its own place in it; four colours in a chord sing four words at once. By low
+    keys: a key below all voices calls for a word, and whatever is played after it sings that one. */
 class ChantTurns
 {
 public:
+    static constexpr int   kColours = ChantVerse::kMost;            // 0..15, as in FL Studio, or as there are MIDI channels
     static constexpr float kChord = 0.05f, kChordMost = 0.15f;      // keys that follow each other as quickly as this are one chord, a strummed one too, up to so long after its first
     static constexpr float kRest = 1.0f, kVerseRest = 4.0f;         // after so long a rest nobody goes on in the middle of a word; after so long a one the verse begins again
     static constexpr float kVerseBeats = 9.0f;                      // (in a song that runs a rest of two bars does not end it, however slow that is)
@@ -156,31 +161,58 @@ public:
     static constexpr float kNoGap = 0.03f;                          // a key that goes down no later than this after the last one went up belongs to the same line
     static constexpr float kBreathLasts = 7.0f, kBreathes = 0.45f;  // so many seconds can be sung on one breath, and so long a silence is enough for the next
 
-    /** The next key sings the first word: a song starts, or another sound has been chosen. */
-    void beginVerse() noexcept { word = -1; }
+    /** The next key sings the first word, or the first syllable of its own: a song starts, or another sound has been chosen. */
+    void beginVerse() noexcept
+    {
+        word = -1;
+        for (auto& p : parts) { p.chord = -1; p.lasted = p.before = 0.0f; }
+    }
 
-    /** Time goes on. held: a key is down. sings: somebody sings a word. */
-    void advance (float dt, bool held, bool sings) noexcept
+    /** A low key has called for the word in that place. Whatever is played from now on sings it, from its first syllable; and so does the
+        chord that has begun in the same moment (hasBegun), whichever of them came first. */
+    void callFor (int place, const ChantVerse& verse, bool hasBegun) noexcept
+    {
+        called = std::clamp (place, 0, ChantVerse::kMost - 1);
+        syllable = hasBegun ? 0 : -1;
+        if (! hasBegun) return;
+        word = verse.in (called);
+        how = director.next (verse.word[word], {}, false);
+    }
+
+    /** Time goes on. held: the colours of the keys that are down, a bit for each. sings: somebody sings a word. */
+    void advance (float dt, uint32_t held, bool sings) noexcept
     {
         sinceKey += dt;
         sinceChord += dt;
-        rest = held ? 0.0f : rest + dt;
+        for (int c = 0; c < kColours; ++c)
+        {
+            auto& p = parts[c];
+            if (((held >> c) & 1u) != 0) { p.rest = 0.0f; p.down += dt; }
+            else { p.keyUp(); p.rest += dt; }
+        }
+        rest = held != 0 ? 0.0f : rest + dt;
         silence = sings ? 0.0f : silence + dt;
         if (sings) used = std::min (1.0f, used + dt * (1.0f / kBreathLasts));
         else if (silence > kBreathes) used = 0.0f;
     }
 
     /** A key goes down: the first one of a chord has the next turn. True if it is that one. oneSyllable: a key sings no more than
-        that. beat: seconds, or 0 where no song runs. */
-    bool keyDown (const ChantVerse& verse, bool oneSyllable, float beat) noexcept
+        that. beat: seconds, or 0 where no song runs. isCalled: a low key says which word it is (see callFor). */
+    bool keyDown (const ChantVerse& verse, bool oneSyllable, float beat, bool isCalled = false) noexcept
     {
         const bool begins = sinceKey > kChord || sinceChord > kChordMost, standsAlone = rest > kRest;
         if (begins)
         {
+            ++chord;
             inLine = rest <= kNoGap;
             apart = rest;
             if (standsAlone) sung = 0;
-            if (word < 0 || rest > std::max (kVerseRest, kVerseBeats * beat)) word = syllable = 0;
+            if (isCalled)
+            {
+                word = verse.in (called);
+                if (! oneSyllable || rest > kRest || ++syllable >= verse.syllables (word)) syllable = 0;
+            }
+            else if (word < 0 || rest > std::max (kVerseRest, kVerseBeats * beat)) word = syllable = 0;
             else
             {
                 word %= std::max (1, verse.count);                                                  // (it may be shorter now)
@@ -193,13 +225,13 @@ public:
             if (syllable == 0 || ! oneSyllable || standsAlone)
             {
                 // (whoever sings a word after a rest may be about to sing no other)
-                const auto p = inPhrase (word, verse.count);
-                const int  many = std::max (1, verse.count);
-                int words[4] = {};
-                for (int i = 0; i < p.words; ++i) words[i] = verse.word[(((word - p.which + i) % many) + many) % many];
-                auto stands = standsAlone && verse.count < 2 ? ChantPlace {} : ChantDirector::placeOf (words, p.which, p.words);
+                const int  many = isCalled ? 1 : std::max (1, verse.count);
+                const auto p = inPhrase (isCalled ? 0 : word, many);
+                int words[kPhrase] = {};
+                for (int i = 0; i < p.words; ++i) words[i] = verse.word[isCalled ? word : (((word - p.which + i) % many) + many) % many];
+                auto stands = standsAlone && many < 2 ? ChantPlace {} : ChantDirector::placeOf (words, p.which, p.words);
                 if (standsAlone) stands.level *= 0.5f;
-                how = director.next (verse.word[std::min (word, many - 1)], stands, verse.count > 1 && word == verse.count - 1);
+                how = director.next (verse.word[std::min (word, std::max (1, verse.count) - 1)], stands, ! isCalled && verse.count > 1 && word == verse.count - 1);
             }
         }
         place = begins ? 0 : place + 1;
@@ -207,8 +239,84 @@ public:
         return begins;
     }
 
+    /** The same where the colour of a note says what it sings. The parts of a chord swell and ease together, but where the phrases of
+        an arrangement begin and end nobody can know: they do so by half of what a verse does. */
+    bool colourDown (const ChantVerse& verse, bool oneSyllable, int colour) noexcept
+    {
+        const bool begins = sinceKey > kChord || sinceChord > kChordMost;
+        if (begins)
+        {
+            ++chord;
+            inLine = rest <= kNoGap;
+            apart = rest;
+            sung = rest > kRest ? 1 : sung + 1;
+            learn (sinceChord);
+            sinceChord = 0.0f;
+        }
+        auto& p = parts[colour];
+        if (p.chord != chord)
+        {
+            const int  w = verse.in (colour);
+            p.syllable = ! oneSyllable || p.chord < 0 || p.rest > kRest || p.syllable + 1 >= verse.syllables (w) ? 0 : p.syllable + 1;
+            p.keys = 0;
+            p.keyUp();
+            if (p.syllable == 0)
+            {
+                const auto in = inPhrase (0, 1);
+                int words[kPhrase] = {};
+                std::fill (words, words + kPhrase, verse.word[w]);
+                auto stands = sung == 1 ? ChantPlace {} : ChantDirector::placeOf (words, in.which, in.words);
+                stands.level *= 0.5f;
+                p.how = director.next (verse.word[w], stands, false);
+            }
+            p.chord = chord;
+        }
+        else ++p.keys;
+        sinceKey = rest = p.rest = 0.0f;
+        return begins;
+    }
+
+    /** What a note of that colour is to sing. */
+    ChantCall callOf (const ChantVerse& verse, bool oneSyllable, int colour) const noexcept
+    {
+        const int   w = verse.in (colour);
+        const auto& p = parts[colour];
+        ChantCall c;
+        c.chant = verse.word[w];
+        c.turn = verse.turn[w];
+        c.colour = colour;
+        c.syllable = oneSyllable ? p.syllable : -1;
+        c.inVerse = c.free = true;
+        c.chord = chord;
+        c.sung = sung;
+        c.phraseEnds = used > kBreathesIn;
+        c.likely = std::min (p.lasted, p.before);
+        c.how = p.how;
+        c.ahead = sinceChord;
+        c.spent = used;
+        c.place = colour + kColours * p.keys;      // (every colour has people of its own: see settleParts)
+        return c;
+    }
+
+    /** The place of the word that a low key has called for. */
+    int getCalled() const noexcept { return called; }
+
+    /** One word by itself, whatever the verse and the colours are about to sing: they go on where they were. */
+    ChantCall alone (const ChantVerse& verse, int at) noexcept
+    {
+        const int w = verse.in (at);
+        ChantCall c;
+        c.chant = verse.word[w];
+        c.turn = verse.turn[w];
+        c.colour = kColours;                        // (that of nobody else)
+        c.inVerse = c.free = true;
+        c.chord = ++chord;
+        c.how = director.next (verse.word[w], {}, false);
+        return c;
+    }
+
     /** What a note of this chord is to sing. */
-    ChantCall call (const ChantVerse& verse, bool oneSyllable) const noexcept
+    ChantCall call (const ChantVerse& verse, bool oneSyllable, bool isCalled = false) const noexcept
     {
         const int w = std::clamp (word, 0, std::max (0, verse.count - 1));
         ChantCall c;
@@ -216,9 +324,10 @@ public:
         c.turn = verse.turn[w];
         c.syllable = oneSyllable ? syllable : -1;
         c.inVerse = verse.count > 1;
-        c.closes = verse.count > 1 && w == verse.count - 1 && (! oneSyllable || syllable + 1 >= verse.syllables (w));
+        c.closes = verse.count > 1 && ! isCalled && w == verse.count - 1 && (! oneSyllable || syllable + 1 >= verse.syllables (w));
+        c.chord = chord;
         c.sung = sung;
-        const auto p = inPhrase (w, verse.count);
+        const auto p = inPhrase (isCalled ? 0 : w, isCalled ? 1 : verse.count);
         c.phraseEnds = p.which + 1 == p.words && (! oneSyllable || syllable + 1 >= verse.syllables (w));
         c.how = how;
         c.goesOn = inLine && due > 0.0f;
@@ -231,7 +340,8 @@ public:
     }
 
 private:
-    static constexpr int kKnown = 16, kLongest = 8;
+    static constexpr int   kKnown = 16, kLongest = 8, kPhrase = 4;
+    static constexpr float kBreathesIn = 0.5f;                      // parts with words of their own: once so much of the breath is used, they breathe in the next rest
 
     /** Two to four words make a phrase. A verse falls into such parts, the longer ones first; one word or two that are sung again and
         again do so by fours and threes. */
@@ -239,9 +349,25 @@ private:
     Place inPhrase (int which, int words) const noexcept
     {
         if (words < 3) { const int k = (sung + 6) % 7; return k < 4 ? Place { k, 4 } : Place { k - 4, 3 }; }
-        const int first = words <= 4 ? words : (words + 1) / 2;
-        return which < first ? Place { which, first } : Place { which - first, words - first };
+        const int phrases = (words + kPhrase - 1) / kPhrase, more = words % phrases;
+        for (int i = 0; i + 1 < phrases; ++i)
+        {
+            const int here = words / phrases + (i < more ? 1 : 0);
+            if (which < here) return { which, here };
+            which -= here;
+        }
+        return { which, words / phrases };
     }
+
+    /** What one colour sings: which syllable of its word, in which chord it did so last (-1: not yet), how many more keys of that chord have
+        its colour; how long none has been down, how long one has, and how long the last two were (seconds, 0: there was none). */
+    struct Part
+    {
+        int   syllable = 0, chord = -1, keys = 0;
+        float rest = 1.0e6f, down = 0.0f, lasted = 0.0f, before = 0.0f;
+        ChantGesture how;
+        void keyUp() noexcept { if (down > 0.0f) { before = lasted; lasted = down; down = 0.0f; } }
+    };
 
     /** Another chord has come, so long after the last one. The next is due after as long as the last time through, if this is a rhythm
         that has been heard before (of up to eight notes); otherwise nobody knows. */
@@ -263,7 +389,8 @@ private:
         }
     }
 
-    int   word = -1, syllable = 0, place = 0, sung = 0, known = 0;
+    int   word = -1, syllable = 0, place = 0, sung = 0, known = 0, chord = 0, called = 0;      // chord: how many there have been; called: the word a low key has called for
+    Part  parts[kColours];
     float gaps[kKnown] = {}, due = 0.0f;                            // the last times from chord to chord, the newest first; and when the next one may be expected (0: nobody knows)
     float sinceKey = 1.0e6f, sinceChord = 1.0e6f, rest = 1.0e6f, silence = 1.0e6f, used = 0.0f;
     float apart = 0.0f;                                             // how long no key was down before this chord
@@ -467,8 +594,11 @@ public:
         if (! playing && getNumActiveVoices() == 0)
             freeBeats = 0.0;   // gate starts from step 1 when playing into silence
 
+        if (callsForWord (midiNote)) return;
+        lastNote = midiNote;
         if (targets.bowshots.on)
         {
+            if (expr.colour >= 0) phraseColour = expr.colour;       // (a phrase sings the word of the key that was played last)
             bowshots.keyDown (key, midiNote, velocity01, targets.bowshots.hold != 0);
             return;
         }
@@ -482,6 +612,23 @@ public:
         if (bowshots.keyUp (key, targets.bowshots.hold != 0))
             return;
         releaseVoice (key, releaseVelocity01);
+    }
+
+    /** Lets the word in one of the sixteen places be heard, as if a key was held for a moment: for whoever chooses it in the window. It is
+        sung on the note that was played last. */
+    void hearWord (int place) noexcept
+    {
+        const auto& L = targets.layers;
+        if (! L.chants()) return;
+        if (! playing && getNumActiveVoices() == 0) freeBeats = 0.0;
+        releaseVoice (kHearKey, 0.5f);                                          // (the word before may go over into this one)
+        const auto call = chantTurns.alone (L.verse(), place);
+        // Nobody has played yet: a note in the middle of the voice that has been asked for
+        const auto* voice = L.voiceType > 0 ? &kChantVoices[L.voiceType - 1] : nullptr;
+        const int note = lastNote > 0 ? lastNote : voice != nullptr ? (int) (0.55f * voice->from + 0.45f * voice->to) : 62;
+        NoteExpression e;
+        e.lasts = heard = kHears;
+        startVoice (kHearKey, note, 0.8f, e, &call);
     }
 
     // Per-note expression. The key that leads Bowshots (the lowest held key)
@@ -504,7 +651,32 @@ private:
         if (auto* v = findVoice (key)) fn (*v);
     }
 
-    void startVoice (NoteKey key, int midiNote, float velocity01, const NoteExpression& expr) noexcept
+    /** Is it one of the low keys that call for a word? It sounds nothing itself. */
+    bool callsForWord (int midiNote) noexcept
+    {
+        const int place = midiNote - ChantVerse::kLowKeys;
+        const auto& L = targets.layers;
+        if (! L.chants() || L.voiceWordsBy != (int) WordsBy::lowKeys || place < 0 || place >= ChantVerse::kMost) return false;
+        const auto verse = L.verse();
+        bool begins = false;
+        for (const auto& v : voices) begins = begins || v.waitsForSingers();
+        chantTurns.callFor (place, verse, begins);
+        for (auto& v : voices)
+        {
+            if (! v.waitsForSingers()) continue;
+            auto call = chantTurns.call (verse, L.voiceChantKeys == 1 || targets.bowshots.on, true);
+            call.place = v.getPlace();
+            call.lasts = v.getChantCall().lasts;
+            v.callChant (call);
+        }
+        return true;
+    }
+
+    static constexpr NoteKey kHearKey = -2;             // (the key of a word that is only to be heard: no host has such a one)
+    static constexpr float   kHears   = 1.2f;           // and how long it is held
+
+    /** own: what it sings, where that is settled already. */
+    void startVoice (NoteKey key, int midiNote, float velocity01, const NoteExpression& expr, const ChantCall* own = nullptr) noexcept
     {
         ++ageCounter;
 
@@ -521,10 +693,23 @@ private:
         if (targets.layers.chants())
         {
             const auto verse = targets.layers.verse();
+            const auto by = (WordsBy) targets.layers.voiceWordsBy;
             const bool one = targets.layers.voiceChantKeys == 1 || targets.bowshots.on;
-            const bool begins = chantTurns.keyDown (verse, one, playing ? 60.0f / bpm : 0.0f);
-            call = chantTurns.call (verse, one);
-            if (begins) for (auto& v : voices) v.nextWordComes (call);
+            if (own != nullptr) call = *own;
+            else if (by == WordsBy::colour)
+            {
+                const int colour = std::clamp (expr.colour, 0, ChantTurns::kColours - 1);
+                chantTurns.colourDown (verse, one, colour);
+                call = chantTurns.callOf (verse, one, colour);                                           // (what that means for whoever sings already: see settleParts)
+            }
+            else
+            {
+                const bool isCalled = by == WordsBy::lowKeys;
+                const bool begins = chantTurns.keyDown (verse, one, playing ? 60.0f / bpm : 0.0f, isCalled);
+                call = chantTurns.call (verse, one, isCalled);
+                if (begins) for (auto& v : voices) v.nextWordComes (call);
+            }
+            call.lasts = expr.lasts;
             linesOpen = true;                                                                           // (who goes on to it is settled when the whole chord is there)
             if (auto* v = findVoice (key); v != nullptr && (v->isInAWord() || v->isBefore (call))) v->leaveKey();      // (it sings its word to the end; the key has another voice now)
         }
@@ -608,11 +793,18 @@ private:
         // The way they all have to go, as short as it can be: cost[i][j] for the first i notes and the first j parts.
         bool used[kNumVoices] = {}, settled[kNumVoices] = {};
         const PerNoteVoice* const* parts = from;
+        const bool free = call->free;
+        const auto sameColour = [] (const PerNoteVoice& a, const PerNoteVoice& b) { return a.getChantCall().colour == b.getChantCall().colour; };
         if (had > 0)
         {
             constexpr float kNever = 1.0e9f, kAlone = 24.0f;                 // (nobody goes on to it: worse than any step, but better than a leap that no line has)
             auto& cost = lineCost;
-            const auto step = [&] (int i, int j) { const int away = std::abs (to[i]->getNote() - from[j]->getNote()); return away <= kFarthest && from[j]->reaches (to[i]->getNote()) ? (float) away : kNever; };
+            const auto step = [&] (int i, int j)
+            {
+                const int  away  = std::abs (to[i]->getNote() - from[j]->getNote());
+                const bool other = free && ! sameColour (*to[i], *from[j]);              // (another word may be the next one of this line, or another part)
+                return away <= (other ? kFarthestOther : kFarthest) && from[j]->reaches (to[i]->getNote()) ? (float) away + (other ? kOther : 0.0f) : kNever;
+            };
             for (int i = 0; i <= many; ++i)
                 for (int j = 0; j <= had; ++j)
                     cost[i][j] = i == 0 ? 0.0f : j == 0 ? kAlone * (float) i : std::min ({ cost[i][j - 1], cost[i - 1][j] + kAlone, cost[i - 1][j - 1] + step (i - 1, j - 1) });
@@ -623,22 +815,38 @@ private:
                 --i;
             }
         }
+        // Where every colour is a part of its own, the others sing on, whatever comes. Only the next note of its own colour tells one of them that its
+        // next word is there. (And it keeps its people for itself.)
+        if (free)
+            for (auto& v : voices)
+            {
+                if (! v.isChanting() || v.waitsForSingers()) continue;
+                used[v.getPlace() % kNumVoices] = true;
+                if (v.getChantCall().chord == call->chord || v.holdsOn()) continue;
+                const PerNoteVoice* next = nullptr;
+                for (int i = 0; i < many; ++i)
+                    if (sameColour (*to[i], v) && (next == nullptr || std::abs (to[i]->getNote() - v.getNote()) < std::abs (next->getNote() - v.getNote()))) next = to[i];
+                if (next != nullptr) v.nextWordComes (next->getChantCall());
+            }
         // The others: next to somebody who goes on they come in without a new start
         for (int i = 0; i < many; ++i)
         {
             if (settled[i]) continue;
             const PerNoteVoice* near = nullptr;
-            for (int j = 0; j < had; ++j) if (near == nullptr || std::abs (parts[j]->getNote() - to[i]->getNote()) < std::abs (near->getNote() - to[i]->getNote())) near = parts[j];
+            const auto nearer = [&] (const PerNoteVoice& v) { return (! free || sameColour (v, *to[i])) && (near == nullptr || std::abs (v.getNote() - to[i]->getNote()) < std::abs (near->getNote() - to[i]->getNote())); };
+            for (int j = 0; j < had; ++j) if (nearer (*parts[j])) near = parts[j];
             if (near == nullptr)
                 for (auto& v : voices)                                       // (a line that is played on a keyboard: the key before is still down for a moment)
-                    if (v.isBefore (*call) && (near == nullptr || std::abs (v.getNote() - to[i]->getNote()) < std::abs (near->getNote() - to[i]->getNote()))) near = &v;
+                    if (v.isBefore (*call) && nearer (v)) near = &v;
             int place = to[i]->getPlace();
             for (int p = 0; used[place % kNumVoices] && p < kNumVoices; ++p) place = p;
             used[place % kNumVoices] = true;
+            if (free) to[i]->takePlace (place);
             if (near != nullptr) to[i]->joinIn (*near, place);
         }
     }
-    static constexpr int kFarthest = 12;                    // no line leaps further than an octave
+    static constexpr int   kFarthest = 12, kFarthestOther = 7;      // no line leaps further than an octave, and further than a fifth it is more likely another part that comes in with another word
+    static constexpr float kOther = 2.0f;                           // so many semitones nearer a note of the same colour seems
 
     /** The notes that chant now listen to each other (see ChantChord). Only when another one has come or gone is there anything to do. */
     void tuneChord() noexcept
@@ -760,6 +968,8 @@ public:
             };
             auto startClean = [&] { recover(); std::fill (l, l + n, 0.0f); std::fill (r, r + n, 0.0f); };
 
+            if (heard > 0.0f && (heard -= dt) <= 0.0f) releaseVoice (kHearKey, 0.5f);
+
             // ---- Global modulation -----------------------------------------------
             GlobalModState g;
             for (size_t i = 0; i < 2; ++i)
@@ -790,7 +1000,7 @@ public:
                     }
                     else         // keys still down play as plain notes again
                     {
-                        bowshots.forEachDownKey ([this] (int32_t k, int note, float vel) { startVoice (k, note, vel, {}); });
+                        bowshots.forEachDownKey ([this] (int32_t k, int note, float vel) { startVoice (k, note, vel, ofPhrase()); });
                         int count = 0;
                         bowshots.keysOff (bowEvents, count);
                         performBowEvents (count);
@@ -884,8 +1094,9 @@ public:
                     while (vp.chantBeat > 0.354f) vp.chantBeat *= 0.5f;
                     while (vp.chantBeat < 0.177f) vp.chantBeat *= 2.0f;
                 }
-                bool held = false, sings = false;
-                for (const auto& v : voices) { held = held || v.isHeld(); sings = sings || v.isChanting(); }
+                uint32_t held = 0;
+                bool sings = false;
+                for (const auto& v : voices) { if (v.isHeld()) held |= 1u << (v.getChantCall().colour & 31); sings = sings || v.isChanting(); }
                 chantTurns.advance (dt, held, sings);
                 settleLines();
                 tuneChord();
@@ -1152,9 +1363,13 @@ public:
                 playersView.bow[(size_t) i].store (desk->bowPlace (i), std::memory_order_relaxed);
         }
 
-        // The syllable it sings, for the chant in the window.
-        syllableNow.store (sounding && targets.layers.chants() ? newestVoice->getSyllable() : -1, std::memory_order_relaxed);
-        turnNow.store (sounding ? newestVoice->getTurn() : 0, std::memory_order_relaxed);
+        // The words that are being sung, for the window.
+        uint32_t words = 0;
+        if (targets.layers.chants())
+            for (const auto& v : voices)
+                if (const int syllable = v.getSyllable(); syllable >= 0) words |= (1u + (uint32_t) (syllable & 1)) << (2 * (v.getTurn() & 15));
+        wordsNow.store (words, std::memory_order_relaxed);
+        wordCalled.store (chantTurns.getCalled(), std::memory_order_relaxed);
 
         // What modulation adds to the knobs, for the arcs around them.
         ModDestValues added = addedToAll;
@@ -1174,10 +1389,10 @@ public:
     /** The newest note's players and their bows (any thread may read it). */
     const PlayersView& getPlayersView() const noexcept { return playersView; }
 
-    /** The syllable of its chant that the newest note sings now, 0 or 1, or -1; and which of the eight places of the verse that
-        chant stands in (any thread may read them). */
-    int getSyllableNow() const noexcept { return syllableNow.load (std::memory_order_relaxed); }
-    int getTurnNow() const noexcept     { return turnNow.load (std::memory_order_relaxed); }
+    /** What is being sung now of the word in one of the sixteen places: 0 nothing, 1 its first syllable, 2 its second one, 3 both (by
+        different notes). And the place of the word that a low key has called for last. (Any thread may read them.) */
+    int getSungNow (int place) const noexcept { return (int) (wordsNow.load (std::memory_order_relaxed) >> (2 * (place & 15))) & 3; }
+    int getWordCalled() const noexcept        { return wordCalled.load (std::memory_order_relaxed); }
 
     /** What modulation adds to the knobs now (any thread may read it). */
     const ModView& getModView() const noexcept { return modView; }
@@ -1226,12 +1441,14 @@ public:
     void setCompressorSolo (int band) noexcept { effects.comp.solo.store (band); }
 
 private:
+    NoteExpression ofPhrase() const noexcept { NoteExpression e; e.colour = phraseColour; return e; }
+
     void performBowEvents (int numEvents) noexcept
     {
         for (int e = 0; e < numEvents; ++e)
         {
             const auto& ev = bowEvents[(size_t) e];
-            if (ev.type == BowEvent::Type::noteOn)       startVoice (ev.key, ev.note, ev.value, {});
+            if (ev.type == BowEvent::Type::noteOn)       startVoice (ev.key, ev.note, ev.value, ofPhrase());
             else if (ev.type == BowEvent::Type::noteOff) releaseVoice (ev.key, ev.value);
             else if (auto* v = findVoice (ev.key))       v->setVolume (ev.value);
         }
@@ -1318,7 +1535,8 @@ private:
     StringBody stringBody;
     std::array<EnvelopeView, 3> envelopeViews;
     PlayersView playersView;
-    std::atomic<int> syllableNow { -1 }, turnNow { 0 };
+    std::atomic<uint32_t> wordsNow { 0 };                                   // (two bits for each place, see getSungNow)
+    std::atomic<int> wordCalled { 0 };
     ModView modView;
     float choirTone[2] = { 0.0f, 0.0f };
     TapeSaturation saturation;
@@ -1327,6 +1545,9 @@ private:
     TranceGate gate;
     BowshotsPlayer bowshots;
     ChantTurns chantTurns;
+    int  phraseColour = -1;                  // the colour of the notes of a Bowshots phrase (see NoteExpression)
+    int  lastNote = 0;                       // the key that was played last (0: none yet) ..
+    float heard = 0.0f;                      // .. and for how much longer a word is held that sounds on it, only to be heard (see hearWord)
     bool linesOpen = false;                                                  // a chord has been struck, and who sings which note of it is not settled yet
     float lineCost[kNumVoices + 1][kNumVoices + 1] = {};                    // (see settleLines)
     uint64_t chordOf = 0;                  // see tuneChord

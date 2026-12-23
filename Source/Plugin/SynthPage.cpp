@@ -213,7 +213,7 @@ SynthPage::SynthPage (JousimiesProcessor& p) : processor (p), state (p.getState(
     chosenVowels->knob (state, 240, 564, vowelEnvAmt, "Envelope", "How far the envelope moves the vowel. Left of the middle it goes from B back towards A");
     chosenVowels->knob (state, 320, 564, vowelLfoRate, "LFO speed", "The speed of a slow drift between the two vowels");
     chosenVowels->knob (state, 400, 564, vowelLfoDepth, "LFO depth", "How far that drift goes");
-    verse = &add<VerseView> (kWindow, state);
+    chantWords = &add<WordsView> (kWindow, processor);
     vowels->knob (state, 480, 564, choirVibrato, "Vibrato", "How deep the vibrato of the voices is");
     vowels->knob (state, 560, 564, choirAir, "Air", "Breathy air above the voices");
     vowels->knob (state, 640, 564, choirTone, "Tone", "How bright the voices are");
@@ -338,9 +338,9 @@ void SynthPage::timerCallback()
     chosenVowels->setDimmed (! voices);
     chosenVowels->setVisible (! chant);
     grey (*vowelMorph, ! voices || chant);
-    verse->setVisible (chant);
-    verse->setSung (processor.getEngine().getTurnNow(), processor.getNumActiveVoices() > 0 ? processor.getEngine().getSyllableNow() : -1);
-    nameSection (vowelSection, chant ? "Verse" : "Vowels");
+    chantWords->setVisible (chant);
+    if (chant) chantWords->tick();
+    nameSection (vowelSection, chant ? "Words" : "Vowels");
     gate->setDimmed (! on (ParamIDs::gateOn));
     bowshots->setDimmed (! on (ParamIDs::bowOn));
     for (int i = 0; i < 2; ++i)

@@ -32,7 +32,6 @@ public:
     class PhraseList;
     class PhraseName;
     class PhraseRoll;
-    class MidiDragButton;
 
     /** The phrase as a Standard MIDI File, as it plays now (Flair on: four passes). */
     static std::vector<uint8_t> currentPhraseAsMidi (JousimiesProcessor&, juce::String& nameOut);

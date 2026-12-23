@@ -178,6 +178,13 @@ if (JOUSIMIES_BUILD_PLUGIN AND JOUSIMIES_BUILD_FL)
     add_dependencies (JousimiesFLHostTest Jousimies_FL)
 endif()
 
+# ---- MIDI into the processor, as the hosts of the VST3 and the Audio Unit send it -----
+if (JOUSIMIES_BUILD_PLUGIN AND JOUSIMIES_BUILD_TESTS)
+    add_executable (JousimiesMidiTest Tests/MidiTest.cpp)
+    target_include_directories (JousimiesMidiTest PRIVATE Source $<TARGET_PROPERTY:Jousimies,INCLUDE_DIRECTORIES>)
+    target_link_libraries (JousimiesMidiTest PRIVATE Jousimies)
+endif()
+
 # ---- Headless test-bench (DSP only, no JUCE) -----------------------------------
 if (JOUSIMIES_BUILD_TESTS)
     add_executable (JousimiesRenderTests Tests/RenderTests.cpp)

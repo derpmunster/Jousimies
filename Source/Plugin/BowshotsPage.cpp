@@ -173,31 +173,6 @@ private:
 };
 
 //==============================================================================
-/** Dragged into the host (FL Studio's playlist or piano roll, a track in a DAW), it drops the phrase there as MIDI. */
-class BowshotsPage::MidiDragButton : public WordButton
-{
-public:
-    explicit MidiDragButton (JousimiesProcessor& p) : WordButton ("Drag as MIDI"), proc (p) { setMouseCursor (juce::MouseCursor::DraggingHandCursor); }
-
-    void mouseDrag (const juce::MouseEvent& e) override
-    {
-        if (dragging || e.getDistanceFromDragStart() < 6) return;
-        juce::String name;
-        const auto bytes = currentPhraseAsMidi (proc, name);
-        const auto file = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Jousimies Bowshots").getChildFile (juce::File::createLegalFileName (name) + ".mid");
-        file.getParentDirectory().createDirectory();
-        if (! file.replaceWithData (bytes.data(), bytes.size())) return;
-        dragging = true;
-        juce::DragAndDropContainer::performExternalDragDropOfFiles ({ file.getFullPathName() }, false, this, [this] { dragging = false; });
-    }
-    void mouseUp (const juce::MouseEvent& e) override { dragging = false; WordButton::mouseUp (e); }
-
-private:
-    JousimiesProcessor& proc;
-    bool dragging = false;
-};
-
-//==============================================================================
 BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.getState())
 {
     using namespace ParamIDs;
@@ -267,7 +242,12 @@ BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.get
             [this] { processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckStop); });
     phraseName = &add<PhraseName> ({ 976, 128, 440, 28 });
 
-    auto& drag = add<MidiDragButton> ({ 1684, 128, 116, 28 }, processor);
+    auto& drag = add<MidiDragButton> ({ 1684, 128, 116, 28 }, [this]
+    {
+        MidiDragButton::Music music;
+        music.bytes = currentPhraseAsMidi (processor, music.name);
+        return music;
+    });
     drag.setTooltip ("Drag this into your song: the phrase lands there as MIDI, as it plays now (key, scale, swing, speed; with Flair four passes)");
     button (1560, 128, 116, "Save as MIDI", "Saves the phrase as a MIDI file, as it plays now: key, scale, swing, speed, and with Flair four passes of it", [this] { saveMidi(); });
     if (processor.sendToPianoRoll)                             // only where the host takes notes (FL Studio's native plugin)

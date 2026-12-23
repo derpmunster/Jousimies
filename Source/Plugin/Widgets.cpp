@@ -523,6 +523,24 @@ void WordButton::paintButton (juce::Graphics& g, bool over, bool down)
 }
 
 //==============================================================================
+MidiDragButton::MidiDragButton (std::function<Music()> made) : WordButton ("Drag as MIDI"), make (std::move (made))
+{
+    setMouseCursor (juce::MouseCursor::DraggingHandCursor);
+}
+
+void MidiDragButton::mouseDrag (const juce::MouseEvent& e)
+{
+    if (dragging || e.getDistanceFromDragStart() < 6) return;
+    const auto music = make();
+    if (music.bytes.empty()) return;
+    const auto file = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("Jousimies MIDI").getChildFile (juce::File::createLegalFileName (music.name) + ".mid");
+    file.getParentDirectory().createDirectory();
+    if (! file.replaceWithData (music.bytes.data(), music.bytes.size())) return;
+    dragging = true;
+    juce::DragAndDropContainer::performExternalDragDropOfFiles ({ file.getFullPathName() }, false, this, [this] { dragging = false; });
+}
+
+//==============================================================================
 PhrasePicker::PhrasePicker (APVTS& s)
     : state (s), param (*s.getParameter (ParamIDs::bowPhrase)),
       attachment (param, [this] (float v) { current = juce::jlimit (0, dsp::kNumBowPhrases - 1, juce::roundToInt (v)); repaint(); })

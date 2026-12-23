@@ -175,6 +175,19 @@ inline constexpr ReadyVerse kReadyVerses[] = {
 };
 constexpr int kNumReadyVerses = (int) (sizeof (kReadyVerses) / sizeof (kReadyVerses[0])), kElvishVerses = 8;       // (the first Elvish one)
 
+/** Sixteen words that belong together, for an arrangement of several voices. The first eight can be sung as a verse and the eighth closes
+    it; four more answer them; and the last four are held vowels, for whoever sings the chords under the words. (The set of vowels has them first.) */
+inline constexpr ReadyVerse kReadySets[] = {
+    { "A Mass",          "Sanctu Domi Caeli Glori Hosa Bene Alle Amen Kyri Pace Dona Lumi Ah Eh Oh Oo" },
+    { "A requiem",       "Requi Aeter Dona Domi Lux Lumi Libe Amen Dies Irae Lacri Morti Ah Eh Oh Oo" },
+    { "A feast",         "Glori Lauda Exul Victo Magni Regna Alle Amen Stella Salve Omni Sol Ah Eh Oh Oo" },
+    { "The storm",       "Torrak Vihkar Hurrok Murrok Tahkur Skarro Rekkor Korr Raskor Kettor Rõkk Murr Ah Eh Oh Oo" },
+    { "The hunt",        "Jahkur Tahkur Vihkar Hõrkan Verrak Uhkor Äkkär Rõkk Särrök Nahkor Järk Veihk Ah Eh Oh Oo" },
+    { "The dawn",        "Sielva Aurrin Väirel Sõina Meiru Yllen Tuivor Öirin Nievra Näiro Vierno Kaivre Ah Eh Oh Oo" },
+    { "Vowels and Amen", "Ah Eh Ee Oh Oo Ave Alle Amen Dona Pace Lumi Salve Sol Lux Cor Pax" },
+};
+constexpr int kNumReadySets = (int) (sizeof (kReadySets) / sizeof (kReadySets[0]));
+
 /** The word-th chant of a verse that is written down: its number in the list, from 1 on, or 0 where there is none. */
 constexpr int chantIn (const char* words, int word) noexcept
 {
@@ -189,6 +202,7 @@ constexpr int chantIn (const char* words, int word) noexcept
     return -1;
 }
 static_assert ([] { for (auto& v : kReadyVerses) for (int i = 0; i < 8; ++i) if (chantIn (v.words, i) < 1) return false; return true; }(), "a verse has a word that is not in the list");
+static_assert ([] { for (auto& v : kReadySets) for (int i = 0; i < 16; ++i) if (chantIn (v.words, i) < 1) return false; return true; }(), "a set has a word that is not in the list, or too few");
 
 /** A chant, letter by letter. */
 struct ChantWord
@@ -249,8 +263,11 @@ struct ChantCall
     float force = 0.8f;        // 0..1: how hard the key was struck
     int   singer = 0;          // who sings it (ChantSingers.h)
     int   place = 0;           // which note of its chord it is: the same people sing the next one in this place
-    int   turn = 0;            // where in the verse the chant stands (for the window)
+    int   turn = 0;            // in which of the sixteen places the chant stands (for the window)
+    int   colour = 0;          // the colour of its note, where every colour has a word of its own
+    int   chord = 0;           // the number of its chord: whoever sang before that one may go on to it
     int   sung = 1;            // how many words have been sung without a rest, this one included
+    bool  free = false;        // every colour is a part of its own: nobody is hurried on by what the others sing
     bool  inVerse = false, closes = false;     // it is one word of a verse, and the last one
     bool  phraseEnds = false;                  // two to four words are sung on one breath: this is the last of them
     float lasts = 0.0f;        // how long the key will be held, in seconds from then on (0: nobody knows)
@@ -264,11 +281,18 @@ struct ChantCall
     ChantGesture how;          // the hand of the director
 };
 
-/** The chants that stand in a row: every key, or every chord, sings the next one. */
+/** How it is settled which of the chants a key sings. The choice is stored as a number: new ones at the end only. */
+enum class WordsBy : int { turn = 0, colour, lowKeys };
+inline constexpr const char* kWordsByNames[] = { "In turn", "Note colour", "Low keys" };       // (outside FL Studio a colour is a MIDI channel)
+inline constexpr int kNumWordsBy = 3;
+
+/** The chants of a sound, up to sixteen in numbered places. Every key, or every chord, sings the next one; or the colour of a note
+    says which, or a low key (see WordsBy). */
 struct ChantVerse
 {
-    static constexpr int kMost = 8;
-    int word[kMost] = {}, turn[kMost] = {}, count = 0;      // which chants (1..), and which place of the eight each of them has
+    static constexpr int kMost = 16;
+    static constexpr int kLowKeys = 24;                     // the key that calls for the first of them; the others follow it, and none of them sounds (the lowest note of a bass is well above)
+    int word[kMost] = {}, turn[kMost] = {}, count = 0;      // which chants (1..), and which of the places each of them has
     void add (int chant, int place) noexcept
     {
         if (chant < 1 || chant > kNumChants || count >= kMost) return;
@@ -276,6 +300,12 @@ struct ChantVerse
         turn[count++] = place;
     }
     int syllables (int which) const noexcept { return kChantWords[(size_t) word[which] - 1].syllables; }
+    /** Which of them stands in that place. Where there is none it is the first one: no note is silent for want of a word. */
+    int in (int place) const noexcept
+    {
+        for (int i = 0; i < count; ++i) if (turn[i] == place) return i;
+        return 0;
+    }
 };
 
 /** What can move in a body that speaks. The first three shut the mouth. */
@@ -343,7 +373,7 @@ public:
         A verse sings on: its last vowels last for as long as they can, and where nobody knows what comes, as long as the key is held.
         A first vowel that leads has its share of that, one that does not has less. At the end of a phrase so many seconds are left for
         the breath. The word that follows begins with so much of the push: the breath is there already. */
-    static constexpr float kFills = 1.0f, kFillsMore = 5.0f, kShort = 0.60f, kFromShort = 0.20f, kBreathHas = 0.56f, kFirstHas = 0.55f, kLightHas = 0.25f, kGoesOver = 0.02f, kCarries = 0.92f;
+    static constexpr float kFills = 1.0f, kFillsMore = 5.0f, kUsual = 0.75f, kShort = 0.60f, kFromShort = 0.20f, kBreathHas = 0.56f, kFirstHas = 0.55f, kLightHas = 0.25f, kGoesOver = 0.02f, kCarries = 0.92f;
     /** Where the same mouths sing both: the lips or the tongue are there so long after the key, and the vowel begins; every further consonant on the
         way takes so much longer; and from vowel to vowel it is as long as this, with a new push of the breath behind it (seconds). */
     static constexpr float kReaches = 0.030f, kGoesOverAll = 0.082f, kGoesOverMore = 0.022f, kVowelToVowel = 0.050f, kNewVowel = 0.80f;
@@ -362,6 +392,7 @@ public:
     static constexpr float kNoseOpens = 0.045f, kNoseShuts = 0.012f;    // so long before an M the way to the nose opens, and so long before the lips let go it begins to shut
     static constexpr float kFlutter = 0.038f, kFlutters = 0.12f;               // from one tap of a rolled R to the next: 26 in a second; and how far a tap comes sooner or later than that
     static constexpr int   kMostTaps = 6;
+    static constexpr float kSetsOut = 0.12f;                // so long before a second syllable begins nothing is on its way to it yet
     static constexpr float kNever = 1.0e9f;
 
     /** How long a syllable's vowel lasts, in seconds: 75 to 185 ms over most of the knob, then longer. */
@@ -403,9 +434,12 @@ public:
         fold (at + 0.02f, 0.24f, ending, 0.020f);
         outAt = overAt = at + kFades;
     }
-    /** The next word is there while this one is still on its last vowel, or has only just begun to let it go. The same people sing both:
-        there is no end and no new start, the mouth goes straight on to what the next one begins with. (What follows this vowel is
-        still spoken.) False if there is nothing to go on from. */
+    /** It is on its last vowel, or has only just begun to let it go: the same people can go on to another word from here. (With what
+        follows that vowel they are not done until they have spoken it.) */
+    bool  canGoOn (float at) const noexcept           { return heldFrom < kMost && at >= lastVowelAt + kLeast && at <= keyUp + (endsOnVowel ? 0.06f : 0.0f); }
+    /** The next word is there while this one can still go on to it. The same people sing both: there is no end and no new start, the
+        mouth goes straight on to what the next one begins with. (What follows this vowel is still spoken.) False if there is nothing
+        to go on from. */
     bool  goesInto (float at, const ChantCall& next) noexcept
     {
         if (heldFrom >= kMost || at < lastVowelAt + kLeast || at > keyUp + 0.06f) return false;
@@ -437,10 +471,18 @@ public:
     bool  holds() const noexcept                      { return heldFrom < kMost && keyUp >= kNever; }
     /** The last vowel goes on because the key is held, or will. */
     bool  waits (float at) const noexcept             { return heldFrom < kMost && waitsForKey && at < keyUp; }
-    /** The key is up: a syllable that lasted as long as it did comes to its end, and one that waited for the next word to the end it has by itself. */
+    /** The key is up: a syllable that lasted as long as it did comes to its end, and one that waited for the next word to the end it has by itself.
+        And where it comes sooner than anybody thought, what was added to the first vowel is not sung any more: the rest of the word follows now. */
     bool  letGo (float at) noexcept
     {
-        const float was = keyUp;
+        const float was = keyUp, sets = secondFrom - kSetsOut, sooner = heldFrom < kMost ? std::min (stretched, sets - at) : 0.0f;
+        if (sooner > 0.0f)
+        {
+            for (int g = 0; g < heldFrom; ++g) if (row[(size_t) g].at >= sets) row[(size_t) g].at -= sooner;
+            for (float* x : { &secondFrom, &vowelAt[1], &lastVowelAt, &byItself }) *x -= sooner;
+            if (! holds()) keyUp -= sooner;
+            stretched = 0.0f;
+        }
         if (heldFrom < kMost && at < keyUp) keyUp = std::min (keyUp, std::max (at, holds() ? lastVowelAt + kLeast : byItself));
         return keyUp != was;
     }
@@ -460,6 +502,7 @@ public:
         count = since = 0;
         heldFrom = kMost;
         keyUp = secondFrom = kNever;
+        stretched = 0.0f;
         for (auto& x : room) x = kAway;
         for (auto& x : flutters) x = random();
 
@@ -515,9 +558,17 @@ public:
             apart = call.beat > 0.0f ? std::max (kQuickest, call.beat - kHeardAfter - t) : std::max (kQuickest, quick * wants + stays * first);
         }
         for (int i = last + 1; i < to; ++i) behind += i + 1 == to ? shapeOf (w.sound[i]).last : seconds (w.sound[i], sound (i + 1));
-        const float weight = found == 2 ? (leadsLast ? kLastLeads : kLastLight) : alone >= 0 ? kOnly * (leadsLast ? 1.1f : 0.9f) : kOnly;
+        const float weight = found == 2 ? (leadsLast ? kLastLeads : kLastLight) : alone >= 0 ? kOnly * (leadsLast ? 1.1f : 0.9f) : kOnly, usual = apart;
         float fills = 0.0f;
         waitsForKey = lastsWithKey (call.length);
+        // (where it is known how long the key will be down, the first vowel has its share of that; and whoever sings a part of its own has said the word by then)
+        const float known = found == 2 && call.beat <= 0.0f && call.inVerse ? (call.lasts > 0.0f ? call.lasts : call.likely) : 0.0f, share = how.leads == 0 ? kFirstHas : kLightHas;
+        if (waitsForKey && known > 0.0f)
+        {
+            const float gives = weight * slowly * vowelSeconds (kUsual) + apart, left = known - t - behind;
+            if (left >= gives) apart += share * std::min (left - gives, (kFills + kFillsMore) * gives);
+            else if (call.free) apart = std::max (kQuickest, clampf (left / gives, kTightest, 1.0f) * apart);
+        }
         if (! waitsForKey)
         {
             const float gives = weight * length + (call.beat > 0.0f ? 0.0f : apart), stays = t + behind + (call.beat > 0.0f ? apart : 0.0f);
@@ -532,15 +583,25 @@ public:
             }
             if (call.goesOn && spare > 0.0f && (spare < most || lasting > 0.0f))
             {
-                const float more = std::min (spare, most), ofFirst = found == 2 && call.beat <= 0.0f ? (how.leads == 0 ? kFirstHas : kLightHas) * more : 0.0f;
+                const float more = std::min (spare, most), ofFirst = found == 2 && call.beat <= 0.0f ? share * more : 0.0f;
                 apart += ofFirst;
                 fills = more - ofFirst + (call.phraseEnds || more < spare ? 0.0f : kGoesOver);
             }
-            else if (found == 2 && call.beat <= 0.0f && lasting > 0.0f)      // (the key will be held for so long: the first vowel has its share of that)
-                apart += lasting * (how.leads == 0 ? kFirstHas : kLightHas) * clampf ((call.lasts > 0.0f ? call.lasts : call.likely) - stays - gives, 0.0f, most);
+            else if (known > 0.0f && lasting > 0.0f)
+            {
+                const float left = known - stays;
+                if (left >= gives) apart += lasting * share * std::min (left - gives, most);
+                else if (call.free)
+                {
+                    const float tight = 1.0f - lasting * (1.0f - clampf (left / gives, kTightest, 1.0f));
+                    length *= tight;
+                    apart = std::max (kQuickest, tight * apart);
+                }
+            }
             waitsForKey = lasting > 0.0f && ! (call.goesOn && call.phraseEnds);
             if (waitsForKey) fills = std::max (fills, lasting * most);       // (for so long at most: until the key goes up)
         }
+        stretched = std::max (0.0f, apart - usual);
         jawBy = clampf (0.2f * length, 0.012f, 0.045f);
         const float runsOut = clampf (0.35f * length, 0.026f, 0.050f) * std::exp2 (-0.5f * how.ends);          // (a voice that is cut short stops sooner)
 
@@ -606,8 +667,8 @@ public:
         fold (t + (voiced ? 1.3f * runsOut : 0.0f), voiced ? kOpensAtEnd : 0.5f, ending, voiced ? runsOut : 0.012f);
         pitch (t, 0.0f, lettingGo, ending);
         outAt = overAt = t + kFades;
-        // (where the length of the note is known, a word that ends in an S or a K is out when the note is)
-        if (call.lasts > 0.0f && last + 1 < to && shapeOf (w.sound[last + 1]).folds > 0.3f) keyUp = std::min (keyUp, std::max (lastVowelAt + kLeast, call.lasts - t));
+        // (where the length of the note is known, a held word that ends in an S or a K is out when the note is)
+        if (waitsForKey && call.lasts > 0.0f && last + 1 < to && shapeOf (w.sound[last + 1]).folds > 0.3f) keyUp = std::min (keyUp, std::max (lastVowelAt + kLeast, call.lasts - t));
 
         // ---- And the breath for the next word --------------------------------------------------
         drawsFrom = since = count;
@@ -851,7 +912,7 @@ private:
     int   tails = 0;
     float flutters[kMostTaps] = {};                         // no roll is as even as another
     float softly = 1.0f;                                    // how much one syllable goes over into the next: less in a hard word
-    float byItself = 0.0f;                                  // when it ends if nobody holds it any longer
+    float byItself = 0.0f, stretched = 0.0f;                // when it ends if nobody holds it any longer; how much longer than usual the first of two vowels is, because the key was thought to stay down
     float keyUp = kNever, overAt = 0.0f, outAt = 0.0f, lastVowelAt = 0.0f, secondFrom = kNever, vowelAt[2] = { 0.0f, 0.0f }, jawBy = 0.02f;
 };
 

@@ -175,12 +175,14 @@ namespace ParamIDs
     inline constexpr auto voiceStage     = "voiceStage";
     inline constexpr auto voiceNose      = "voiceNose";
     inline constexpr auto voiceModel     = "voiceModel";
-    // Its short chants (0.8.0): the first of a verse (voiceChantAt (0)), then how they are sung, then the other seven, and who sings them in which register
+    // Its short chants (0.8.0): the word in the first place (voiceChantAt (0)), then how they are sung, the words in the places 2 to 16, how it is
+    // settled which of them a key sings, and who sings them in which register
     inline constexpr auto voiceChant       = "voiceChant";
     inline constexpr auto voiceChantPace   = "voiceChantPace";
     inline constexpr auto voiceChantLength = "voiceChantLength";
     inline constexpr auto voiceChantKeys   = "voiceChantKeys";
     inline juce::String voiceChantAt (int place) { return place == 0 ? juce::String (voiceChant) : "voiceChant" + juce::String (place + 1); }
+    inline constexpr auto voiceWordsBy     = "voiceWordsBy";
     inline constexpr auto voiceRobot       = "voiceRobot";
     inline constexpr auto voiceType        = "voiceType";
     inline constexpr auto voiceRegister    = "voiceRegister";
@@ -200,6 +202,9 @@ public:
     bool mpeEnabled() const noexcept       { return mpe->load() > 0.5f; }
     int  perNoteBendRange() const noexcept { return (int) std::lround (bend->load()); }
     int  masterBendRange() const noexcept  { return (int) std::lround (masterBendRaw->load()); }
+    /** The words of the chants (none where nobody chants), and how it is settled which of them a key sings. */
+    dsp::ChantVerse verse() const noexcept;
+    dsp::WordsBy wordsBy() const noexcept  { return (dsp::WordsBy) (int) std::lround (voiceWordsBy->load()); }
 
 private:
     std::atomic<float>* get (juce::AudioProcessorValueTreeState& s, const juce::String& id);
@@ -217,7 +222,7 @@ private:
                        *stringEngine, *acPlayers, *acBow, *acPosition, *acVibrato, *acHuman, *acSize, *acMute, *acRosin, *acMachine,
                        *acArticulation, *acFrill, *acFrillAmount, *acInstrument, *acQuality, *acMovement, *acTexture, *acStrings, *acViolin, *acSolo, *acLength, *acKnock,
                        *acSection, *acStage, *voiceSection, *voiceStage, *voiceNose, *voiceModel,
-                       *voiceChant, *voiceChantPace, *voiceChantLength, *voiceChantKeys, *voiceRobot, *voiceType, *voiceRegister;
+                       *voiceChant, *voiceChantPace, *voiceChantLength, *voiceChantKeys, *voiceRobot, *voiceType, *voiceRegister, *voiceWordsBy;
     std::array<std::atomic<float>*, dsp::ChantVerse::kMost - 1> voiceVerse {};
     std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};
     std::array<std::atomic<float>*, 2> lfoShape {}, lfoRate {}, lfoSync {}, lfoDiv {};

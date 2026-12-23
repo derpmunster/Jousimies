@@ -42,6 +42,7 @@
       0.8.0:
      31. The chants of that choir: when they speak and end, their levels, Pace, Length, whose turn it is, verses and lines,
          the six singers, the robot, and the sixty presets that chant.
+     32. Which of sixteen words a note sings: by its colour, by low keys or in turn; the sets, and four bars for four voices.
 
     Usage: JousimiesRenderTests [outputDir [section ...]]
            (JousimiesRenderTests /tmp/renders 9b 21 runs those two sections only)
@@ -50,6 +51,7 @@
 
 #include "../Source/DSP/JousimiesEngine.h"
 #include "../Source/DSP/BowshotsMidi.h"
+#include "../Source/DSP/ChantScore.h"
 #include "PresetStats.h"
 
 #include <algorithm>
@@ -4381,6 +4383,13 @@ int main (int argc, char** argv)
             return p;
         };
         auto numberOf = [] (const std::string& name) { int n = 0; while (n < kNumChants && name != kChants[n].name) ++n; return n + 1; };
+        // What the newest note sings at this moment: its first syllable (0), its second one (1) or nothing (-1).
+        auto syllableNow = [] (const JousimiesEngine& engine)
+        {
+            const PerNoteVoice* newest = nullptr;
+            for (auto& v : engine.getVoices()) if (v.isActive() && (newest == nullptr || v.getAge() > newest->getAge())) newest = &v;
+            return newest != nullptr ? newest->getSyllable() : -1;
+        };
         // The words of a verse, in a row.
         auto verse = [&] (EngineParameters p, const std::vector<std::string>& words)
         {
@@ -4625,7 +4634,7 @@ int main (int argc, char** argv)
                 render (e, seconds, L, R, [&] (double t)
                 {
                     if (n < notes.size() && t >= next) { e.noteOn (key++, notes[n++], 0.8f); next += 0.01; }       // (the keys of a chord, a hundredth of a second apart)
-                    const int s = e.getSyllableNow();
+                    const int s = syllableNow (e);
                     if (s >= 0 && (said.empty() || said.back() != (char) ('0' + s))) said += (char) ('0' + s);
                 });
                 while (key > 1000) e.noteOff (--key);
@@ -4665,7 +4674,7 @@ int main (int argc, char** argv)
             f->noteOn (1, 48, 0.9f);
             render (*f, 6.0, L, R, [&] (double)
             {
-                const int s = f->getSyllableNow();
+                const int s = syllableNow (*f);
                 if (s >= 0 && s != lastOne) phrase += (char) ('0' + s);
                 lastOne = s;
                 std::set<int> now;
@@ -4765,7 +4774,7 @@ int main (int argc, char** argv)
             render (*e, 3.0, L, R, [&] (double t)
             {
                 if (t > 1.0) e->setNotePitchBend (2, (float) std::min (4.0, 20.0 * (t - 1.0)));
-                const int s = e->getSyllableNow();
+                const int s = syllableNow (*e);
                 if (t > 0.9 && s != was) ++changes;
                 was = s;
             });
@@ -5248,6 +5257,320 @@ int main (int argc, char** argv)
             check (types.size() == (size_t) kNumChantVoices && least (types) >= 2 && registers.size() == (size_t) kNumChantRegisters - 1 && least (registers) >= 2 && vowels.size() == 5, "every voice type, every register and every held vowel has presets of its own");
             check (single.size() == 23 && different.size() == 23 && verses == 12 && own == 11 && robots == 7 && named, "twenty-three Latin words, twelve verses, eleven in our own language, seven robots");
             check (alone && different.count ("Resu") + different.count ("Domi") + different.count ("Incar") + different.count ("Lumi") == 4, "Resu, Domi, Incar and Lumi are among them, and nothing repeats a word or cuts it off");
+        }
+    }
+    // =========================================================================
+    // 32. Which of sixteen words a note sings (0.8.0): the next one, the one of its colour (in FL Studio; elsewhere of its
+    //     MIDI channel) or the one a low key calls for; the word that is heard when it is chosen; the sets, and four bars
+    //     for four voices.
+    // =========================================================================
+    if (section ("32", "Words by note colour and by low keys"))
+    {
+        auto numberOf = [] (const std::string& name) { int n = 0; while (n < kNumChants && name != kChants[n].name) ++n; return n + 1; };
+        auto choir = [&] (const std::vector<std::string>& words, WordsBy by, bool oneSyllable = false, float length = 1.0f, int singers = 4)
+        {
+            EngineParameters p;
+            auto& a = p.engineA;
+            a.cutoffHz = 16000.0f; a.filterEnvOctaves = 0.0f; a.velocitySens = 0.0f; a.driftAmount = 0.0f;
+            a.ampAttack = 0.005f; a.ampDecay = 0.3f; a.ampSustain = 1.0f; a.ampRelease = 0.12f;
+            p.ensemble.mix = 0.0f; p.layers.granularMix = 0.0f; p.master.driveDb = 0.0f; p.expression.voiceSpread = 0.6f;
+            p.layers.choirEngine = 1; p.layers.voiceModel = 1; p.layers.xyY = 1.0f; p.layers.xyX = 0.0f; p.layers.choirAir = 0.0f; p.layers.voiceBreath = 0.2f;
+            p.layers.voiceSingers = singers; p.layers.voiceChantLength = length; p.layers.voiceChantKeys = oneSyllable ? 1 : 0; p.layers.voiceWordsBy = (int) by;
+            p.layers.voiceChant = numberOf (words[0]);
+            for (size_t i = 1; i < words.size(); ++i) p.layers.voiceVerse[i - 1] = words[i].empty() ? 0 : numberOf (words[i]);
+            return p;
+        };
+        const std::vector<std::string> mass { "Sanctu", "Domi", "Caeli", "Glori", "Hosa", "Bene", "Alle", "Amen", "Kyri", "Pace", "Dona", "Lumi", "Ah", "Eh", "Oh", "Oo" };
+
+        // Keys with a colour. What every place sings is written down at every moment: 0 nothing, 1 the first syllable, 2 the second, 3 both.
+        struct Key { double at, lasts; int note, colour = -1; float tells = 0.0f; };        // (tells: how long it will be, as FL Studio says it)
+        using Sung = std::vector<std::array<int, 16>>;
+        auto engineFor = [] (const EngineParameters& p)
+        {
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (kSampleRate); e->setParameters (p, true); e->setTransport (120.0, 0.0, false);
+            return e;
+        };
+        auto play = [] (JousimiesEngine& e, const std::vector<Key>& keys, double seconds, std::vector<float>& L, std::vector<float>& R, bool upFirst = true)
+        {
+            struct Event { double at; bool down; size_t key; };
+            std::vector<Event> events;
+            for (size_t k = 0; k < keys.size(); ++k) { events.push_back ({ keys[k].at, true, k }); events.push_back ({ keys[k].at + keys[k].lasts, false, k }); }
+            std::stable_sort (events.begin(), events.end(), [&] (const Event& a, const Event& b) { return std::abs (a.at - b.at) > 1e-6 ? a.at < b.at : a.down != b.down && a.down != upFirst; });
+            size_t next = 0; const double start = (double) L.size() / kSampleRate;
+            Sung sung;
+            render (e, seconds, L, R, [&] (double t)
+            {
+                for (; next < events.size() && events[next].at <= t - start + 1e-9; ++next)
+                {
+                    const auto& k = keys[events[next].key]; const NoteKey id = (NoteKey) (7000 + events[next].key);
+                    NoteExpression x; x.colour = k.colour; x.lasts = k.tells;
+                    if (events[next].down) e.noteOn (id, k.note, 0.8f, x); else e.noteOff (id);
+                }
+                std::array<int, 16> now {};
+                for (int i = 0; i < 16; ++i) now[(size_t) i] = e.getSungNow (i);
+                sung.push_back (now);
+            });
+            return sung;
+        };
+        const auto at = [] (const Sung& s, double t) { return s[std::min (s.size() - 1, (size_t) (t * kSampleRate / kControlBlock) + 1)]; };
+        const auto places = [&] (const Sung& s, double t) { std::set<int> which; const auto now = at (s, t); for (int i = 0; i < 16; ++i) if (now[(size_t) i] != 0) which.insert (i); return which; };
+        const auto course = [] (const Sung& s, int place)          // (which syllables of a place begin, one after the other: "1212")
+        {
+            std::string c; int was = 0;
+            for (const auto& now : s) { const int is = now[(size_t) place]; for (const int bit : { 1, 2 }) if ((is & bit) != 0 && (was & bit) == 0) c += (char) ('0' + bit); was = is; }
+            return c;
+        };
+        using Set = std::set<int>;
+
+        // a) A chord of four colours sings four words at once, one of one colour a single word, a colour without a word the first
+        //    one. A note that has no colour is of the first.
+        {
+            std::vector<std::string> some { "Sanctu", "Domi", "Caeli", "Amen", "", "", "", "", "", "", "", "", "", "", "", "Lumi" };
+            std::vector<float> L, R;
+            auto e = engineFor (choir (some, WordsBy::colour));
+            const auto s = play (*e, { { 0.0, 1.0, 50, 3 }, { 0.0, 1.0, 57, 2 }, { 0.0, 1.0, 62, 1 }, { 0.0, 1.0, 69, 0 }, { 2.0, 1.0, 62, 15 }, { 2.0, 1.0, 57, 15 }, { 4.0, 1.0, 60, 7 }, { 6.0, 1.0, 60, -1 } }, 8.0, L, R);
+            check (places (s, 0.4) == Set { 0, 1, 2, 3 } && places (s, 2.4) == Set { 15 } && places (s, 4.4) == Set { 0 } && places (s, 6.4) == Set { 0 }, "Words by colour: four colours in a chord sing four words, a colour without a word the first one");
+            check (course (s, 1) == "12" && course (s, 2) == "12" && course (s, 15) == "12" && places (s, 1.95).empty() && e->getNumActiveVoices() == 0, "Words by colour: every word is sung once, and to its end");
+        }
+
+        // b) With one syllable a key every colour goes through its own word, at its own pace, and begins it again after a rest.
+        {
+            std::vector<float> L, R;
+            auto e = engineFor (choir ({ "Sanctu", "Domi" }, WordsBy::colour, true));
+            const auto s = play (*e, { { 0.0, 0.5, 69, 0 }, { 0.5, 0.5, 67, 0 }, { 1.0, 0.5, 65, 0 }, { 0.0, 1.0, 57, 1 }, { 1.0, 1.0, 55, 1 }, { 4.0, 0.5, 57, 1 }, { 4.0, 0.5, 60, 1 } }, 5.0, L, R);
+            std::printf ("  one syllable a key: the first colour sings %s, the second one %s\n", course (s, 0).c_str(), course (s, 1).c_str());
+            check (course (s, 0) == "121" && course (s, 1) == "121", "Words by colour: one syllable a key, and every colour has its own turn");
+        }
+
+        // c) A colour that is held sings on while others move: the same word, as loud as it would be alone. And from note to note a
+        //    colour goes on without a hole, whether the old key goes up first or the new one down.
+        {
+            double alone[4] = {}, among[4] = {};
+            for (const bool others : { false, true })
+            {
+                std::vector<Key> keys { { 0.0, 4.0, 74, 0, 4.0f } };
+                if (others) for (int i = 0; i < 7; ++i) keys.push_back ({ 0.5 * i, 0.5, i % 2 == 0 ? 54 : 56, 1 + i % 3 });
+                std::vector<float> L, R;
+                auto e = engineFor (choir ({ "Amen", "Domi", "Caeli", "Bene" }, WordsBy::colour));
+                const auto s = play (*e, keys, 5.0, L, R);
+                for (int k = 0; k < 4; ++k) (others ? among : alone)[k] = 10.0 * std::log10 (power (L, 0.6 + 0.8 * k, 0.6, hzOf (74), 12) + power (R, 0.6 + 0.8 * k, 0.6, hzOf (74), 12));
+                if (others) check (course (s, 0) == "12", "Words by colour: a colour that is held is not hurried on by the others");
+            }
+            double most = 0.0;
+            for (int k = 0; k < 4; ++k) most = std::max (most, std::abs (among[k] - alone[k]));
+            std::printf ("  a soprano who holds her note while three others move: never more than %.1f dB off what she sings alone\n", most);
+            check (most < 1.5, "Words by colour: a colour that is held sings on as if nobody else was there");
+
+            double joined[2], apart = 0.0;
+            for (int order = 0; order < 3; ++order)
+            {
+                std::vector<Key> keys;
+                for (int i = 0; i < 6; ++i) { keys.push_back ({ 0.6 * i, order == 2 ? 0.35 : 0.6, std::array<int, 6> { 60, 62, 64, 62, 60, 59 }[(size_t) i], 0 }); keys.push_back ({ 0.6 * i, order == 2 ? 0.35 : 0.6, std::array<int, 6> { 55, 55, 57, 57, 55, 55 }[(size_t) i], 4 }); }
+                std::vector<float> L, R;
+                auto e = engineFor (choir ({ "Dona", "", "", "", "Alle" }, WordsBy::colour));
+                play (*e, keys, 4.0, L, R, order == 0);
+                double deepest = 0.0; const double loud = levelDb (L, R, 0.3, 3.3);
+                for (double t = 0.4; t < 3.4; t += 0.005) deepest = std::min (deepest, levelDb (L, R, t, t + 0.03) - loud);
+                (order == 2 ? apart : joined[order]) = deepest;
+            }
+            std::printf ("  two lines side by side: from key to key the level falls by %.0f dB (up first) and %.0f (down first), with gaps by %.0f\n", -joined[0], -joined[1], -apart);
+            check (joined[0] > -15.0 && joined[1] > -15.0 && std::abs (joined[0] - joined[1]) < 3.0 && apart < -30.0, "Words by colour: a line goes on from note to note without a hole, whichever key moves first");
+        }
+
+        // d) Low keys sound nothing. What is played after one of them sings its word until another one is played, and so does what
+        //    has begun in the same moment.
+        {
+            std::vector<float> L, R;
+            auto e = engineFor (choir (mass, WordsBy::lowKeys));
+            constexpr int low = ChantVerse::kLowKeys;
+            play (*e, { { 0.0, 0.5, low }, { 0.1, 0.5, low + 15 } }, 1.0, L, R);
+            check (levelDb (L, R, 0.0, 1.0) < -120.0 && e->getNumActiveVoices() == 0 && e->getWordCalled() == 15, "Words by low keys: the keys that call for a word are silent");
+            L.clear(); R.clear();
+            const auto s = play (*e, { { 0.0, 0.2, low + 2 }, { 0.1, 0.7, 62 }, { 0.8, 0.7, 64 }, { 1.5, 0.2, low + 7 }, { 1.5, 0.7, 60 }, { 2.2, 0.7, 62 }, { 2.2, 0.2, low + 4 }, { 2.9, 0.7, 64 } }, 5.0, L, R);
+            check (places (s, 0.5) == Set { 2 } && places (s, 1.2) == Set { 2 } && places (s, 1.9) == Set { 7 } && places (s, 2.6) == Set { 4 } && places (s, 3.4) == Set { 4 }, "Words by low keys: a key calls for a word until another one is played, and for the notes of its own moment");
+            check (course (s, 1).empty() && course (s, 2).size() == 4 && course (s, 7) == "12", "Words by low keys: and for nothing else");
+        }
+
+        // e) FL Studio says how long a note will be. Then the first vowel of a word has its share of it, and a key that goes up sooner
+        //    than that brings the second syllable at once.
+        {
+            const auto second = [&] (double lasts, float tells, double& ends)
+            {
+                std::vector<float> L, R;
+                auto e = engineFor (choir ({ "Dona" }, WordsBy::colour));
+                const auto s = play (*e, { { 0.0, lasts, 57, 0, tells } }, 5.0, L, R);
+                double comes = -1.0; ends = -1.0;
+                for (size_t i = 0; i < s.size(); ++i) { const double t = (double) i * kControlBlock / kSampleRate; if (s[i][0] == 2 && comes < 0.0) comes = t; if (s[i][0] != 0) ends = t; }
+                return comes;
+            };
+            double end[4];
+            const double unknown = second (3.0, 0.0f, end[0]), known = second (3.0, 3.0f, end[1]), sooner = second (0.8, 3.0f, end[2]), quick = second (0.5, 0.5f, end[3]);
+            std::printf ("  Dona for 3 s: its second syllable comes after %.2f s, with its length known after %.2f; let go after 0.8 s after %.2f; for half a second after %.2f, and it ends after %.2f\n", unknown, known, sooner, quick, end[3]);
+            check (known > 1.0 && known < 2.2 && unknown < 0.6, "Words by colour: where the length of a note is known, both syllables have their share of it");
+            check (sooner > 0.8 && sooner < 1.0 && end[2] < 1.6, "Words by colour: and a key that goes up sooner brings the second one");
+            check (quick < 0.35 && end[3] < 0.85, "Words by colour: and a word fits into a short note");
+        }
+
+        // f) In turn there may be sixteen words too, and then the verse begins again.
+        {
+            std::vector<Key> keys; std::vector<float> L, R;
+            for (int i = 0; i < 18; ++i) keys.push_back ({ 0.6 * i, 0.6, 55 + i % 5 });
+            auto e = engineFor (choir (mass, WordsBy::turn));
+            const auto s = play (*e, keys, 12.0, L, R);
+            bool right = true;
+            for (int i = 0; i < 18; ++i) right = right && places (s, 0.6 * i + 0.45) == Set { i % 16 };
+            check (right, "Words in turn: sixteen of them, and then the first one again");
+        }
+
+        // g) A word that is chosen in the window is heard once, on the key that was played last, and is over by itself. The verse goes on
+        //    where it was, and so do the parts of the colours. It passes by Bowshots, and is silent where nobody chants.
+        for (const WordsBy by : { WordsBy::turn, WordsBy::colour, WordsBy::lowKeys })
+        {
+            std::vector<float> L, R;
+            auto e = engineFor (choir (mass, by, by == WordsBy::colour));
+            auto s = play (*e, { { 0.0, 0.5, 62, 1 } }, 0.6, L, R);
+            e->hearWord (12);
+            const auto one = play (*e, {}, 0.5, L, R);
+            int note = 0;
+            for (auto& v : e->getVoices()) if (v.isActive() && v.isHeld()) note = v.getNote();
+            e->hearWord (4);
+            const auto two = play (*e, {}, 1.0, L, R);
+            const auto after = play (*e, { { 2.0, 0.5, 62, 1 }, { 5.0, 0.1, 60, 1 } }, 7.0, L, R);
+            const int next = by == WordsBy::turn ? 1 : by == WordsBy::colour ? 1 : 0;
+            const std::string syllable = by == WordsBy::colour ? course (after, 1).substr (0, 1) : "1";
+            check (note == 62 && places (one, 0.3) == Set { 12 } && places (two, 0.5) == Set { 4 } && places (after, 1.8).empty() && places (after, 2.3) == Set { next } && syllable == "1" && e->getNumActiveVoices() == 0,
+                   std::string ("Words, ") + kWordsByNames[(int) by] + ": a chosen word is heard at once, and nothing else is changed by it");
+        }
+        {
+            auto p = choir (mass, WordsBy::colour); p.bowshots.on = 1;
+            std::vector<float> L, R;
+            auto e = engineFor (p);
+            e->hearWord (12);
+            const auto s = play (*e, {}, 3.0, L, R);
+            const bool once = places (s, 0.5) == Set { 12 } && places (s, 2.5).empty();
+            p.layers.choirEngine = 0; p.layers.voiceChant = 0;
+            e = engineFor (p); L.clear(); R.clear();
+            e->hearWord (0);
+            render (*e, 1.0, L, R);
+            check (once && levelDb (L, R, 0.0, 1.0) < -120.0, "Words: with Bowshots on it is one word too, and where nobody chants there is none");
+        }
+
+        // h) The sets have sixteen different words. The last four, or the first five, are held vowels.
+        {
+            bool right = kNumReadySets == 7;
+            for (const auto& set : kReadySets)
+            {
+                std::set<int> words; int vowels = 0;
+                for (int i = 0; i < 16; ++i) { words.insert (chantIn (set.words, i)); vowels += isHeldVowel (chantIn (set.words, i)) ? 1 : 0; }
+                right = right && words.size() == 16 && chantIn (set.words, 16) == 0 && (vowels == 4 ? isHeldVowel (chantIn (set.words, 12)) : vowels == 5 && isHeldVowel (chantIn (set.words, 0)));
+            }
+            check (right, "Words: seven sets of sixteen different words, each with its held vowels");
+        }
+
+        // i) Four bars for four voices. By colour they sing four words in four parts, otherwise one word after the other together; every word
+        //    is there when its bar says so. The music leads by step, in four parts that never cross, and its last bar leaves room to breathe.
+        {
+            const auto bars = [&] (const std::vector<std::string>& words, WordsBy by, bool one)
+            {
+                const auto p = choir (words, by, one);
+                std::vector<Key> keys; std::vector<float> L, R;
+                for (const auto& n : chantScore (p.layers.verse(), by, one)) keys.push_back ({ 0.5 * n.at, 0.5 * n.len, n.note, n.colour, (float) (0.5 * n.len) });      // (120 beats a minute)
+                auto e = engineFor (p);
+                return play (*e, keys, 9.0, L, R);
+            };
+            for (const bool one : { false, true })
+            {
+                const auto colours = bars (mass, WordsBy::colour, one), low = bars (mass, WordsBy::lowKeys, one), turn = bars (mass, WordsBy::turn, one);
+                const auto who = [&] (const Sung& s) { std::vector<Set> v; for (const double t : { 0.7, 2.7, 4.7, 5.7, 6.7 }) v.push_back (places (s, t)); return v; };
+                check (who (colours) == std::vector<Set> { { 0 }, { 1, 15 }, { 2, 12, 15 }, { 2, 12, 15 }, { 7 } }, one ? "Four bars by colour, a syllable a key: every word is in its place" : "Four bars by colour: every word is in its place");
+                check (who (low) == std::vector<Set> { { 0 }, { 1 }, { 2 }, { 2 }, { 7 } } && who (turn) == std::vector<Set> { { 0 }, { 1 }, { 2 }, { 3 }, { 4 } }, one ? "Four bars by low keys and in turn, a syllable a key: the same" : "Four bars by low keys and in turn: the same");
+                check (course (colours, 0) == "12" && course (colours, 7) == "12" && course (colours, 2) == "1212" && course (colours, 15) == "1" && course (colours, 12) == "1", "Four bars: every word is sung to its end, and the vowels are held");
+            }
+            // (other words: a verse of eight without vowels, one word alone, the vowels first)
+            const auto roles = [&] (const std::vector<std::string>& words)
+            {
+                std::set<int> colours; double last = 0.0;
+                for (const auto& n : chantScore (choir (words, WordsBy::colour).layers.verse(), WordsBy::colour, false)) { colours.insert (n.colour); last = std::max (last, n.at + n.len); }
+                return last == 15.5 ? colours : Set {};
+            };
+            check (roles ({ "Kyri", "Domi", "Mise", "Salve", "Libe", "Cor", "Pace", "Amen" }) == Set { 0, 1, 2, 3, 4, 7 } && roles ({ "Lux" }) == Set { 0 } && roles ({ "Ah", "Eh", "Ee", "Oh", "Oo", "Ave", "Alle", "Amen", "Dona" }) == Set { 0, 1, 2, 4, 7 }
+                   && roles ({ "Rex", "", "", "Oo" }) == Set { 0, 3 } && chantScore ({}, WordsBy::colour, false).empty(), "Four bars: they are there for any words");
+
+            std::array<std::map<double, int>, 4> part;         // (basses to sopranos: the note at every beat)
+            for (double beat = 0.0; beat < 15.5; beat += 1.0)
+            {
+                std::vector<int> now;
+                for (const auto& n : chantScore (choir (mass, WordsBy::colour).layers.verse(), WordsBy::colour, false)) if (n.at <= beat && beat < n.at + n.len) now.push_back (n.note);
+                std::sort (now.begin(), now.end());
+                if (now.size() == 4) for (size_t v = 0; v < 4; ++v) part[v][beat] = now[v];
+            }
+            bool full = true, apartToo = true, noFifths = true; int widest = 0;
+            for (size_t v = 0; v < 4; ++v) full = full && part[v].size() == 16;
+            for (double beat = 1.0; full && beat < 15.5; beat += 1.0)
+                for (size_t v = 0; v < 4; ++v)
+                {
+                    const int step = part[v][beat] - part[v][beat - 1.0];
+                    if (v > 0) widest = std::max (widest, std::abs (step));
+                    for (size_t w = v + 1; w < 4; ++w)
+                    {
+                        apartToo = apartToo && part[w][beat] > part[v][beat];
+                        const int was = part[w][beat - 1.0] - part[v][beat - 1.0], is = part[w][beat] - part[v][beat];
+                        if (step != 0 && was == is) noFifths = noFifths && is % 12 != 7 && is % 12 != 0;      // (no two parts move side by side in fifths or octaves)
+                    }
+                }
+            check (full && apartToo && noFifths && widest <= 4, "Four bars: four parts that never cross, go by small steps, and never side by side in fifths");
+
+            const auto file = bowMidiFile (chantScore (choir (mass, WordsBy::colour).layers.verse(), WordsBy::colour, false), 120.0, "Sanctu for four voices");
+            Set channels; int notes = 0;
+            for (size_t i = 22; i + 3 < file.size(); ++i) if ((file[i] & 0xf0) == 0x90 && file[i + 1] >= 40 && file[i + 1] <= 74 && (file[i + 2] == 102 || file[i + 2] == 89)) { channels.insert (file[i] & 15); ++notes; }
+            check (channels == Set { 0, 1, 2, 7, 12, 15 } && notes == 15, "Four bars: in the MIDI file every colour is a channel");
+        }
+
+        // j) Whatever is played and whatever is changed meanwhile: it stays in bounds, nothing hangs, and nothing had to be started anew.
+        {
+            uint32_t seed = 0x5EEDu;
+            const auto rnd = [&seed] { seed = seed * 1664525u + 1013904223u; return (float) (seed >> 8) / 16777216.0f; };
+            auto e = engineFor (choir (mass, WordsBy::colour));
+            std::vector<float> L, R; std::vector<NoteKey> held; NoteKey id = 100; bool finite = true; double peak = 0.0;
+            for (int step = 0; step < 240; ++step)
+            {
+                if (step % 24 == 0)
+                {
+                    auto p = choir (mass, (WordsBy) (int) (rnd() * 2.99f), rnd() < 0.4f, rnd(), 1 + (int) (rnd() * 5.0f));
+                    p.layers.voiceSection = rnd() < 0.5f ? 0 : 6; p.layers.voiceStage = rnd() < 0.5f ? 0.0f : 0.8f; p.layers.voiceRobot = rnd() < 0.15f; p.layers.voiceType = (int) (rnd() * 7.99f); p.layers.voiceRegister = (int) (rnd() * 6.99f);
+                    p.bowshots.on = rnd() < 0.15f ? 1 : 0;
+                    e->setParameters (p);
+                }
+                for (int n = (int) (rnd() * 3.5f); n > 0; --n)
+                {
+                    NoteExpression x; x.colour = (int) (rnd() * 17.0f) - 1; x.lasts = rnd() < 0.5f ? 0.0f : 3.0f * rnd();
+                    e->noteOn (++id, rnd() < 0.1f ? ChantVerse::kLowKeys + (int) (rnd() * 15.9f) : 43 + (int) (rnd() * 40.0f), 0.2f + 0.8f * rnd(), x);
+                    held.push_back (id);
+                }
+                while (! held.empty() && (rnd() < 0.45f || held.size() > 9)) { const size_t k = (size_t) (rnd() * 0.999f * (float) held.size()); e->noteOff (held[k]); held.erase (held.begin() + (long) k); }
+                if (rnd() < 0.05f) e->hearWord ((int) (rnd() * 15.9f));
+                L.clear(); R.clear();
+                render (*e, 0.02 + 0.2 * rnd(), L, R);
+                for (size_t i = 0; i < L.size(); ++i) { finite = finite && std::isfinite (L[i]) && std::isfinite (R[i]); peak = std::max (peak, (double) std::max (std::abs (L[i]), std::abs (R[i]))); }
+            }
+            for (const NoteKey k : held) e->noteOff (k);
+            render (*e, 4.0, L, R);
+            check (finite && peak < 1.01 && e->getNumActiveVoices() == 0 && e->getRecoveryCount() == 0, "Words: whatever is played and changed, it stays in bounds and nothing hangs");
+        }
+
+        // k) Eight notes in eight colours cost hardly more than eight notes of one word.
+        {
+            auto p = choir (mass, WordsBy::colour); p.layers.voiceSection = 4; p.layers.voiceStage = 0.6f;
+            auto one = p; one.layers.voiceWordsBy = (int) WordsBy::turn; for (int& v : one.layers.voiceVerse) v = 0;
+            auto again = [] (JousimiesEngine& e, int block)
+            {
+                if (block % 47 != 0) return;
+                for (int i = 0; i < 8; ++i) { NoteExpression x; x.colour = i; e.noteOn ((NoteKey) (i + 1), 48 + 3 * i, 0.8f, x); }
+            };
+            const auto loads = costs ({ one, p }, 4.0, again, [] (const std::vector<double>& c) { return c[1] < 1.15 * c[0]; });
+            std::printf ("  8 notes twice a second: of one word %.2f %%, in eight colours %.2f %% of one core\n", loads[0], loads[1]);
+            check (loads[1] < 1.3 * loads[0], "Words by colour: eight words cost hardly more than one");
         }
     }
 

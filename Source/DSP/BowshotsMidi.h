@@ -33,7 +33,7 @@
 namespace jousimies::dsp
 {
 
-struct BowMidiEvent { double at, len; int note; float vel; };   // beats, MIDI note, 0..1
+struct BowMidiEvent { double at, len; int note; float vel; int colour = 0; };   // beats, MIDI note, 0..1, the note's colour in FL Studio or its MIDI channel (0..15)
 
 // `passes` passes of the chosen phrase from the start of the song, as Bowshots would play them from a key of pitch class
 // rootPc (with a held chord of the other kind if chordMinor is 0 or 1). Flair, swing, speed, octave and Length included.
@@ -68,7 +68,7 @@ inline std::vector<BowMidiEvent> bowPassNotes (const BowSettings& s, int rootPc,
     return out;
 }
 
-// A type 0 file at 96 ticks a beat on channel 1, with the tempo and the phrase's name.
+// A type 0 file at 96 ticks a beat, with the tempo and the phrase's name. A phrase is on channel 1.
 inline std::vector<uint8_t> bowMidiFile (const std::vector<BowMidiEvent>& ev, double bpm, const std::string& name)
 {
     struct E { long t; int order; uint8_t a, b, c; }; std::vector<E> es; const int q = 96;
@@ -76,7 +76,8 @@ inline std::vector<uint8_t> bowMidiFile (const std::vector<BowMidiEvent>& ev, do
     {
         const long on = std::lround (e.at * q), off = std::max (on + 1, std::lround ((e.at + e.len) * q));
         const uint8_t v = (uint8_t) std::clamp ((int) std::lround (e.vel * 127), 1, 127);
-        es.push_back ({ on, 1, 0x90, (uint8_t) e.note, v }); es.push_back ({ off, 0, 0x80, (uint8_t) e.note, 0 });
+        const uint8_t channel = (uint8_t) std::clamp (e.colour, 0, 15);
+        es.push_back ({ on, 1, (uint8_t) (0x90 | channel), (uint8_t) e.note, v }); es.push_back ({ off, 0, (uint8_t) (0x80 | channel), (uint8_t) e.note, 0 });
     }
     std::stable_sort (es.begin(), es.end(), [] (const E& x, const E& y) { return x.t != y.t ? x.t < y.t : x.order < y.order; });   // a note ends before the same note starts again
     std::vector<uint8_t> trk;

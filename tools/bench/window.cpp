@@ -7,6 +7,7 @@
 
       python3 tools/bench/build_window.py build/window       (needs a finished build of the plugin on Linux)
       build/window <commands ...>                            (needs an X server: Xvfb with a screen of 2000 x 1100 will do)
+      JOUSIMIES_IN_FL=1 build/window <commands ...>          (as it looks in FL Studio's own plugin: note colours, To piano roll)
 
     Commands, one after the other. Places are those of the 1840 x 880 design:
       preset <name>                     a factory preset
@@ -45,6 +46,8 @@ struct Runner final : Timer
     {
         proc.setPlayConfigDetails (0, 2, 48000.0, 480);
         proc.prepareToPlay (48000.0, 480);
+        if (SystemStats::getEnvironmentVariable ("JOUSIMIES_IN_FL", {}).isNotEmpty())
+            proc.sendToPianoRoll = [] (const std::vector<jousimies::dsp::BowMidiEvent>&) { return true; };
         editor.reset (proc.createEditor());
         editor->setBounds (0, 0, 1840, 880);
         editor->setVisible (true);

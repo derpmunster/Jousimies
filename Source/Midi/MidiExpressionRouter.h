@@ -12,6 +12,8 @@
                          controller are honoured by juce::MPEInstrument.
       MPE OFF          : classic MIDI. Pitch bend / channel pressure apply per
                          MIDI channel (that is what the MIDI spec defines).
+                         So it is too while the MIDI channel of a note says
+                         which word of a chant it sings.
 
     Polyphonic aftertouch is always routed to the pressure of that one note
     (this is how FL Studio's "Send MOD X as polyphonic aftertouch" option and
@@ -111,6 +113,7 @@ private:
         ex.pitchBendSemis = (float) n.totalPitchbendInSemitones;
         ex.pressure       = n.pressure.asUnsignedFloat();
         ex.timbre         = n.timbre.asUnsignedFloat();
+        ex.colour         = n.midiChannel - 1;      // (one word of a chant for each channel, where the words go by them)
         engine.noteOn (keyFor (n), n.initialNote, n.noteOnVelocity.asUnsignedFloat(), ex);
     }
 

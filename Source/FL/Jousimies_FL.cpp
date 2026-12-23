@@ -59,6 +59,7 @@ constexpr float kC5     = 6000.0f;   // FL sends pitch in cents relative to C5 (
 constexpr int   kSlots  = 128;       // FL notes followed at once; the engine plays 32 of them and steals
 constexpr double kReclaimSeconds = 2.0;   // a note handed back that FL never lets go of is taken back after this long
 constexpr int   kChunk  = 256;       // samples per engine call
+constexpr float kLongest = 300.0f;   // a note that FL says is longer than that (seconds) is one whose end it does not know
 constexpr NoteKey kKeyBase = 0x10000000;   // FL voice keys; below Bowshots' own (0x40000000)
 
 // The SDK packs this struct, so it is filled in at run time, as TapparSAW does.
@@ -182,6 +183,12 @@ public:
 
         if (dirty.exchange (false))
             fl->Dispatcher (HostTag, FHD_SetDirty, 0, 0);
+
+        if (const int stamp = proc->getWordsStamp(); stamp != wordsTold)       // other words: FL asks for the names of its colours and keys again
+        {
+            wordsTold = stamp;
+            for (const int names : { FPN_VoiceColor, FPN_Semitone }) fl->Dispatcher (HostTag, FHD_NamesChanged, 0, names);
+        }
     }
 
     void _stdcall SaveRestoreState (IStream* s, BOOL save) override
@@ -227,6 +234,10 @@ public:
         else if (section == FPN_VoiceLevelHint)
             text = index == 0 ? "Brightness of this note: the same as an MPE slide (CC74)"
                               : "Pressure of this note: opens its filter and adds vibrato, like aftertouch";
+        else if (section == FPN_VoiceColor)                                    // the words of the chants, by note colour ..
+            text = proc->getWordFor (jousimies::dsp::WordsBy::colour, index);
+        else if (section == FPN_Semitone)                                      // .. or by low keys
+            text = proc->getWordFor (jousimies::dsp::WordsBy::lowKeys, index - jousimies::dsp::ChantVerse::kLowKeys);
         inPlainLetters (text).copyToUTF8 (name, 255);
     }
 
@@ -340,6 +351,11 @@ public:
         if (! (velocity > 0.0f && velocity <= 1.0f))
             velocity = juce::jlimit (0.0f, 1.0f, p->InitLevels.Vol);
 
+        // Its colour in the piano roll, and how long it will be. (FL counts that in ticks, and calls it "not reliable": the engine gets by with a wrong one.)
+        const int colour = juce::jlimit (0, 15, (int) fl->Voice_ProcessEvent (tag, FPV_GetColor, 0, 0));
+        const int ticks  = (int) fl->Voice_ProcessEvent (tag, FPV_GetLength, 0, 0);
+        const float lasts = ticks > 0 ? (float) ticks * 60.0f / (bpm.load() * (float) ppq.load()) : 0.0f;
+
         for (int attempt = 0; attempt < 2; ++attempt)
         {
             intptr_t steal = 0;
@@ -359,6 +375,8 @@ public:
 
                     jousimies::dsp::NoteExpression e;
                     read (s, e.pitchBendSemis, e.pan, e.volume, e.timbre, e.pressure);
+                    e.colour = colour;
+                    e.lasts  = lasts < kLongest ? lasts : 0.0f;
                     s.bend = e.pitchBendSemis; s.pan = e.pan; s.gain = e.volume; s.timbre = e.timbre; s.pressure = e.pressure;
                     proc->getEngine().noteOn (s.key, s.note, velocity, e);
                     return (TVoiceHandle) (((intptr_t) s.serial << 8) | (intptr_t) (i + 1));   // a handle from an earlier note in this slot no longer fits
@@ -428,6 +446,9 @@ public:
     void _stdcall MsgIn (intptr_t) override {}
     int  _stdcall OutputVoice_ProcessEvent (TOutVoiceHandle, int, int, int) override { return 0; }
     void _stdcall OutputVoice_Kill (TVoiceHandle) override {}
+
+    /** What "To piano roll" does on the Words panel. */
+    bool writeFourBars()                                                     { return toPianoRoll (proc->getChantScore()); }
 
 private:
     using Lock = std::lock_guard<std::recursive_mutex>;
@@ -505,7 +526,7 @@ private:
     /** What FL Studio shows of a name is safe only without accents (the Elvish chants have some). */
     static juce::String inPlainLetters (const juce::String& text) { return text.replaceCharacters (juce::String::fromUTF8 ("ÄÖÕŠČäöõšč"), "AOOSCaoosc"); }
 
-    // Bowshots: the phrase into this channel's piano roll, at the start of the pattern
+    // A phrase of Bowshots, or four bars of the choir, into this channel's piano roll, at the start of the pattern
     bool toPianoRoll (const std::vector<jousimies::dsp::BowMidiEvent>& ev)
     {
         if (ev.empty()) return false;
@@ -521,6 +542,7 @@ private:
             n.Length   = std::max (1, (int) std::lround (ev[i].len * q));
             n.Vol      = juce::jlimit (1, 128, (int) std::lround (ev[i].vel * 128.0f));
             n.Note     = (short) juce::jlimit (0, 127, ev[i].note);
+            n.Color    = (short) juce::jlimit (0, 15, ev[i].colour);
         }
         fl->Dispatcher (HostTag, FHD_AddNotesToPR, 0, (intptr_t) np);
         return true;
@@ -579,6 +601,7 @@ private:
     std::atomic<bool> dirty { false }, playing { false };
     std::atomic<float> bpm { 120.0f };
     std::atomic<int> ppq { 96 };
+    int wordsTold = 0;                          // which words FL has been told of (see Idle_Public)
 
     std::recursive_mutex m;
     std::array<Slot, kSlots> slots {};
@@ -600,6 +623,16 @@ extern "C" __attribute__ ((visibility ("default"))) int JousimiesSafetyNetCount 
 #endif
 {
     return which == 0 ? jousimies::dsp::engineRecoveryTotal().load() : slotsReclaimed.load();
+}
+
+// And "To piano roll" on the Words panel, without a window.
+#if JUCE_WINDOWS
+extern "C" __declspec (dllexport) bool JousimiesWriteFourBars (TFruityPlug* plugin)
+#else
+extern "C" __attribute__ ((visibility ("default"))) bool JousimiesWriteFourBars (TFruityPlug* plugin)
+#endif
+{
+    return static_cast<FLPlugin*> (plugin)->writeFourBars();
 }
 
 #if JUCE_WINDOWS

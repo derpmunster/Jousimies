@@ -12,6 +12,7 @@
     Modes:
       phrase   plays PHRASE="start,length,note,velocity;..." (seconds, MIDI note, 0..1), SECS seconds in all.
                (a velocity under 0.001 is a note nobody hears: it takes a voice, so that somebody else gets the next note)
+               A fifth number is the colour of the note, 0..15; LASTS=1 tells the engine how long each note will be, as FL Studio does
                SETAT="seconds,id=value;..."   moves a control while it plays
                PRESS="seconds,value;..."      the pressure of every note, in straight lines from point to point
                BOW=1                          a held key plays the preset's Bowshots phrase, if it has one
@@ -108,14 +109,14 @@ int main (int argc, char** argv)
     if (mode == "phrase")
     {
         auto sample = [&] (double seconds) { return std::lround (seconds * sampleRate); };
-        struct Event { long at; int key, note; float velocity; bool on; };
+        struct Event { long at; int key, note; float velocity; bool on; int colour = -1; float lasts = 0.0f; };
         std::vector<Event> events;
         int key = 1;
         for (const auto& text : pieces ("PHRASE"))
         {
-            double at, length; int note; float v;
-            if (std::sscanf (text.c_str(), "%lf,%lf,%d,%f", &at, &length, &note, &v) != 4) continue;
-            events.push_back ({ sample (at), key, note, v, true });
+            double at, length; int note, colour = -1; float v;
+            if (std::sscanf (text.c_str(), "%lf,%lf,%d,%f,%d", &at, &length, &note, &v, &colour) < 4) continue;
+            events.push_back ({ sample (at), key, note, v, true, colour, std::getenv ("LASTS") != nullptr ? (float) length : 0.0f });
             events.push_back ({ sample (at + length), key, note, v, false });
             ++key;
         }
@@ -165,7 +166,7 @@ int main (int argc, char** argv)
             for (; nextEvent < events.size() && events[nextEvent].at <= done; ++nextEvent)
             {
                 const auto& v = events[nextEvent];
-                if (v.on) { NoteExpression how; if (v.velocity < 0.001f) how.volume = 0.0f; e->noteOn ((NoteKey) v.key, v.note, v.velocity, how); } else e->noteOff ((NoteKey) v.key);
+                if (v.on) { NoteExpression how; how.colour = v.colour; how.lasts = v.lasts; if (v.velocity < 0.001f) how.volume = 0.0f; e->noteOn ((NoteKey) v.key, v.note, v.velocity, how); } else e->noteOff ((NoteKey) v.key);
             }
             e->setTransport (bpm, beat, true);
             e->render (l, r, kBlock);
