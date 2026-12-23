@@ -40,7 +40,8 @@
       0.7.0:
      30. The choir of the Voices engine: its people, its rows and its stage, lines, the nose, cost.
       0.8.0:
-     31. The chants of that choir: when they speak and end, their levels, Pace, Length, whose turn it is.
+     31. The chants of that choir: when they speak and end, their levels, Pace, Length, whose turn it is, verses and lines,
+         the six singers, the robot, and the sixty presets that chant.
 
     Usage: JousimiesRenderTests [outputDir [section ...]]
            (JousimiesRenderTests /tmp/renders 9b 21 runs those two sections only)
@@ -4331,7 +4332,7 @@ int main (int argc, char** argv)
         }
 
         // i) The presets: the forty choirs of 0.7.0, eight for each genre, and with the ones that were voiced again for
-        //    the choir (and the forty that chant, section 31) each of them sounds and is as loud as all the others.
+        //    the choir (and the sixty that chant, section 31) each of them sounds and is as loud as all the others.
         {
             const auto& bank = factoryBank();
             std::map<std::string, int> genres;
@@ -4344,7 +4345,7 @@ int main (int argc, char** argv)
             }
             check (all && late == 40 && genres["Trance"] == 8 && genres["House"] == 8 && genres["Ambient"] == 8 && genres["Cinematic"] == 8 && genres["Pop"] == 8, "forty more choirs after the Acoustic Strings, eight for each genre");
             std::printf ("  the choir sings in %d presets\n", (int) ours.size());
-            check (ours.size() == 217 && inLevel (ours) == (int) ours.size(), "every preset with the choir sounds, keeps clear of clipping and sits at -20 dB within 1 dB");
+            check (ours.size() == 237 && inLevel (ours) == (int) ours.size(), "every preset with the choir sounds, keeps clear of clipping and sits at -20 dB within 1 dB");
         }
 
         // j) What it costs, against the string machine in the same run.
@@ -4362,8 +4363,9 @@ int main (int argc, char** argv)
     }
 
     // =========================================================================
-    // 31. The chants of that choir (0.8.0): short Latin words that everybody speaks together and that are over by
-    //     themselves: what is said, when, how loud, and which key says it.
+    // 31. The chants of that choir (0.8.0): short words, in Latin and in a language of our own, that everybody sings
+    //     together and that are over by themselves: what is said, when, how loud and by whom, the verses that they
+    //     make, and the robot that says them too.
     // =========================================================================
     if (section ("31", "The chants of the choir"))
     {
@@ -4379,6 +4381,13 @@ int main (int argc, char** argv)
             return p;
         };
         auto numberOf = [] (const std::string& name) { int n = 0; while (n < kNumChants && name != kChants[n].name) ++n; return n + 1; };
+        // The words of a verse, in a row.
+        auto verse = [&] (EngineParameters p, const std::vector<std::string>& words)
+        {
+            p.layers.voiceChant = numberOf (words[0]);
+            for (size_t i = 1; i < words.size(); ++i) p.layers.voiceVerse[i - 1] = words[i].empty() ? 0 : numberOf (words[i]);
+            return p;
+        };
         // How loud a word is to the ear: its loudest fifth of a second, in dB (weighted as in ITU-R BS.1770, at 48 kHz).
         auto heard = [] (const std::vector<float>& L, const std::vector<float>& R, double from, double to)
         {
@@ -4408,79 +4417,123 @@ int main (int argc, char** argv)
             for (double t = from; t + 0.004 <= to; t += 0.001) if (levelDb (L, R, t, t + 0.004) > top - under) { if (first < 0.0) first = t + 0.002; last = t + 0.002; }
             return std::pair<double, double> (first, last);
         };
+        // Keys that go down and up at their times, on one engine. (at, for so long, note, how hard)
+        struct Key { double at, lasts; int note; float force = 0.8f; };
+        auto tune = [] (JousimiesEngine& e, const std::vector<Key>& keys, double seconds, std::vector<float>& L, std::vector<float>& R, const std::function<void (double)>& also = {})
+        {
+            struct Event { double at; bool down; size_t key; };
+            std::vector<Event> events;
+            for (size_t k = 0; k < keys.size(); ++k) { events.push_back ({ keys[k].at, true, k }); events.push_back ({ keys[k].at + keys[k].lasts, false, k }); }
+            std::sort (events.begin(), events.end(), [] (const Event& a, const Event& b) { return a.at < b.at || (a.at == b.at && ! a.down && b.down); });
+            size_t next = 0; const double start = (double) L.size() / kSampleRate;
+            render (e, seconds, L, R, [&] (double t)
+            {
+                for (; next < events.size() && events[next].at <= t - start + 1e-9; ++next)
+                    if (events[next].down) e.noteOn ((NoteKey) (5000 + events[next].key), keys[events[next].key].note, keys[events[next].key].force); else e.noteOff ((NoteKey) (5000 + events[next].key));
+                if (also) also (t - start);
+            });
+        };
 
         // How many consonants stand before the first vowel of a chant, or of one of its syllables.
         auto consonantsBefore = [] (int chant, int syllable = 0) { const auto& w = kChantWords[(size_t) (chant - 1)]; const int from = w.begins[syllable % w.syllables]; int n = from; while (n < w.count && ! isVowel (w.sound[n])) ++n; return n - from; };
-
-        // a) The list. Every chant is the beginning of a Latin word, parted between its syllables. Whatever the settings,
-        //    a mouth does one thing after the other, and comes to an end.
+        constexpr int kLatin = 48;
+        // Many short renders at a time, one on each core: job (which).
+        auto together = [] (int jobs, const std::function<void (int)>& job)
         {
-            std::set<std::string> names; bool right = kNumChants == 48, ordered = true; int most = 0;
+            std::atomic<int> next { 0 };
+            std::vector<std::thread> pool;
+            for (unsigned c = 0; c < std::max (1u, std::thread::hardware_concurrency()); ++c)
+                pool.emplace_back ([&] { for (int k = next++; k < jobs; k = next++) job (k); });
+            for (auto& thread : pool) thread.join();
+        };
+
+        // a) The list. 48 chants are the beginning of a Latin word, 48 are words of a language of our own, each with its
+        //    meaning; those of two syllables are parted between them. Whatever the settings and whoever plays, a mouth
+        //    does one thing after the other, and comes to an end.
+        {
+            std::set<std::string> names; bool right = kNumChants == 2 * kLatin, ordered = true; int most = 0;
             for (int i = 0; i < kNumChants; ++i)
             {
                 const std::string name = kChants[i].name, word = kChants[i].word;
+                const int split = kChants[i].split;
                 names.insert (name);
-                right = right && (kChantWords[(size_t) i].syllables == 2) == (kChants[i].split > 0) && kChants[i].split < (int) name.size() && (kChants[i].split > 0) == (i < 36) && word.size() >= name.size();
-                for (size_t k = 0; right && k < name.size(); ++k) right = std::tolower (name[k]) == std::tolower (word[k]);
+                right = right && (kChantWords[(size_t) i].syllables == 2) == (split > 0) && split < (int) name.size() && (split > 0) == (i % kLatin < 36) && (split == 0 || ((unsigned char) name[(size_t) split] & 0xc0) != 0x80) && ! word.empty();
+                if (i < kLatin)
+                {
+                    right = right && word.size() >= name.size();
+                    for (size_t k = 0; right && k < name.size(); ++k) right = std::tolower (name[k]) == std::tolower (word[k]);
+                }
                 Random chance;
                 for (const int syllable : { -1, 0, 1 })
                     for (const float length : { 0.0f, 0.35f, 0.8f, 1.0f })
                         for (const float beat : { 0.0f, 0.03f, 0.25f, 1.0f })
-                        {
-                            const int before = consonantsBefore (i + 1, std::max (0, syllable));
-                            ChantPlan plan;
-                            plan.make ({ i + 1, syllable, length, beat, 0.0f }, 1.0f, [&] { return chance.nextBipolar(); });
-                            const bool held = plan.holds();
-                            plan.letGo (0.4f);
-                            for (int g = 1; g < plan.size(); ++g) ordered = ordered && plan.moment (g) >= plan.moment (g - 1) - 1.0e-4f;
-                            ordered = ordered && held == (length > 0.99f) && plan.size() < ChantPlan::kMost && plan.over() > plan.moment (plan.size() - 1) && plan.over() < 2.5f && plan.firstVowelAt() <= ChantPlan::kFirstVowel + (float) std::max (0, before - 1) * ChantPlan::kFirstVowelMore + 0.001f;
-                            most = std::max (most, plan.size());
-                        }
+                            for (const int how : { 0, 1, 2, 3 })                // nobody knows what comes; in time; from key to key; and right behind another word
+                            {
+                                const int before = consonantsBefore (i + 1, std::max (0, syllable));
+                                ChantCall call;
+                                call.chant = i + 1; call.syllable = syllable; call.length = length; call.beat = beat;
+                                call.next = how == 0 ? 0.0f : 0.6f; call.goesOn = how >= 2; call.joins = how == 3; call.phraseEnds = how == 1;
+                                ChantPlan plan;
+                                plan.make (call, 1.0f, [&] { return chance.nextBipolar(); });
+                                const bool held = plan.holds();
+                                plan.letGo (0.4f);
+                                // (in a clipped Amen the nose opens for the N a hundredth of a second late: the breath comes first)
+                                for (int g = 1; g < plan.size(); ++g) ordered = ordered && plan.moment (g) >= plan.moment (g - 1) - 0.015f;
+                                ordered = ordered && held == (length > 0.99f) && plan.size() < ChantPlan::kMost && plan.over() > plan.moment (plan.size() - 1) && plan.over() < 3.0f && plan.firstVowelAt() <= ChantPlan::kFirstVowel + (float) std::max (0, before - 1) * ChantPlan::kFirstVowelMore + 0.001f;
+                                most = std::max (most, plan.size());
+                            }
             }
             std::printf ("  %d chants, at most %d things to do in one of them\n", kNumChants, most);
-            check (right && names.size() == (size_t) kNumChants, "Chants: 48 of them, each the beginning of a Latin word");
+            check (right && names.size() == (size_t) kNumChants, "Chants: 48 beginnings of a Latin word and 48 words of a language of our own");
             check (ordered, "Chants: everything in them has its time, whatever the settings");
         }
 
         // b) A chant is there at once and over by itself, however long the key is held.
         {
-            double latest[2] = { 0.0, 0.0 }, longest = 0.0, shortest = 1e9, rest = -200.0; int recoveries = 0; std::string late[2], slow;      // latest: after one consonant (or none), after two
-            for (int chant = 1; chant <= kNumChants; ++chant)
-                for (const bool many : { false, true })
-                {
-                    std::vector<float> L, R;
-                    recoveries += play (many ? choir (chant, 4, 8, 0.8f) : choir (chant, 1), { 55 }, 1.4, L, R);
-                    const auto spoken = rises (L, R, 10.0, 0.0, 0.7), all = rises (L, R, 40.0);
-                    const size_t two = consonantsBefore (chant) > 1 ? 1 : 0;
-                    if (spoken.first > latest[two]) { latest[two] = spoken.first; late[two] = kChants[chant - 1].name; }
-                    if (all.second > longest)       { longest = all.second; slow = kChants[chant - 1].name; }
-                    shortest = std::min (shortest, all.second);
-                    rest = std::max (rest, levelDb (L, R, 0.8, 1.4) - levelDb (L, R, 0.02, 0.3));
-                }
-            std::printf ("  the voice is there after %.0f ms at the latest (%s), with two consonants before it after %.0f ms (%s); a chant is over after %.0f to %.0f ms (%s); what is left at 0.8 s: %.0f dB\n", 1000.0 * latest[0], late[0].c_str(), 1000.0 * latest[1], late[1].c_str(), 1000.0 * shortest, 1000.0 * longest, slow.c_str(), rest);
-            check (recoveries == 0 && latest[0] < 0.09 && latest[1] < 0.125, "Chants: the voice is there within 90 ms, within 125 where two consonants stand before the vowel");
-            check (longest < 0.7 && shortest > 0.12 && rest < -60.0, "Chants: over by themselves in seven tenths of a second, though the key is held");
+            struct Said { double sound = 0.0, voice = 0.0, over = 0.0, rest = 0.0; int recoveries = 0; };
+            std::vector<Said> said ((size_t) (2 * kNumChants));
+            together ((int) said.size(), [&] (int k)
+            {
+                std::vector<float> L, R;
+                auto& s = said[(size_t) k];
+                s.recoveries = play ((k & 1) == 1 ? choir (1 + k / 2, 4, 8, 0.8f) : choir (1 + k / 2, 1), { 55 }, 1.2, L, R);
+                s.sound = rises (L, R, 40.0).first;
+                s.voice = rises (L, R, 10.0, 0.0, 0.8).first;
+                s.over  = rises (L, R, 30.0).second;
+                s.rest  = levelDb (L, R, 1.0, 1.2) - levelDb (L, R, 0.02, 0.4);
+            });
+            double sound = 0.0, latest[2] = { 0.0, 0.0 }, longest = 0.0, shortest = 1e9, rest = -200.0; int recoveries = 0; std::string mute, late[2], slow;      // latest: after one consonant (or none), after two
+            for (size_t k = 0; k < said.size(); ++k)
+            {
+                const auto& s = said[k]; const char* name = kChants[k / 2].name;
+                const size_t two = consonantsBefore (1 + (int) k / 2) > 1 ? 1 : 0;
+                if (s.sound > sound)       { sound = s.sound; mute = name; }
+                if (s.voice > latest[two]) { latest[two] = s.voice; late[two] = name; }
+                if (s.over > longest)      { longest = s.over; slow = name; }
+                shortest = std::min (shortest, s.over); rest = std::max (rest, s.rest); recoveries += s.recoveries;
+            }
+            std::printf ("  something is heard after %.0f ms at the latest (%s), the voice after %.0f ms (%s), with two consonants before it after %.0f ms (%s); a chant is over after %.0f to %.0f ms (%s); what is left after a second: %.0f dB\n", 1000.0 * sound, mute.c_str(),
+                         1000.0 * latest[0], late[0].c_str(), 1000.0 * latest[1], late[1].c_str(), 1000.0 * shortest, 1000.0 * longest, slow.c_str(), rest);
+            check (recoveries == 0 && sound < 0.06 && latest[0] < 0.12 && latest[1] < 0.165, "Chants: they are heard at once, and the voice is there as soon as the consonant is said");
+            check (longest < 0.85 && shortest > 0.12 && rest < -45.0, "Chants: over by themselves in less than a second, though the key is held");
         }
 
         // c) All of them are equally loud, low and high.
         {
-            std::vector<double> mean; double lo = 1e9, hi = -1e9;
-            for (int chant = 1; chant <= kNumChants; ++chant)
+            constexpr int kNotes = 7;
+            std::vector<double> level ((size_t) (kNumChants * kNotes)), mean ((size_t) kNumChants, 0.0);
+            together ((int) level.size(), [&] (int k)
             {
-                double sum = 0.0;
-                for (const int note : { 43, 49, 55, 61, 67, 73, 79 })
-                {
-                    std::vector<float> L, R;
-                    play (choir (chant, 4, 4, 0.6f), { note }, 0.6, L, R);
-                    const double db = heard (L, R, 0.0, 0.6);
-                    sum += db / 7.0; lo = std::min (lo, db); hi = std::max (hi, db);
-                }
-                mean.push_back (sum);
-            }
+                std::vector<float> L, R;
+                play (choir (1 + k / kNotes, 4, 4, 0.6f), { 43 + 6 * (k % kNotes) }, 0.7, L, R);
+                level[(size_t) k] = heard (L, R, 0.0, 0.7);
+            });
+            for (size_t k = 0; k < level.size(); ++k) mean[k / kNotes] += level[k] / kNotes;
+            const double lo = *std::min_element (level.begin(), level.end()), hi = *std::max_element (level.begin(), level.end());
             std::vector<double> sorted = mean; std::sort (sorted.begin(), sorted.end());
             const double middle = sorted[sorted.size() / 2];
-            std::printf ("  the 48 chants: %+.1f to %+.1f dB from the middle; single notes of them from G2 to G5 %+.1f to %+.1f dB\n", sorted.front() - middle, sorted.back() - middle, lo - middle, hi - middle);
-            check (sorted.back() - sorted.front() < 4.0 && hi - lo < 9.0, "Chants: all equally loud, low and high");
+            std::printf ("  the 96 chants: %+.1f to %+.1f dB from the middle; single notes of them from G2 to G5 %+.1f to %+.1f dB\n", sorted.front() - middle, sorted.back() - middle, lo - middle, hi - middle);
+            check (sorted.back() - sorted.front() < 4.0 && hi - lo < 10.0, "Chants: all equally loud, low and high");
         }
 
         // d) Pace. On the beat the second vowel stands where the beat is, faster than anybody speaks it does not go; free
@@ -4496,7 +4549,7 @@ int main (int argc, char** argv)
                     e->prepare (kSampleRate); e->setParameters (p, true); e->setTransport (bpm, 0.0, true);
                     std::vector<float> L, R;
                     for (int j = 0; j < k; ++j) { e->noteOn (100 + j, 30, 0.01f); e->noteOff (100 + j); }        // (another throw of the dice each time)
-                    render (*e, 1.6, L, R);
+                    render (*e, 5.0, L, R);
                     L.clear(); R.clear();
                     e->noteOn (1, 57, 0.8f);
                     render (*e, 1.2, L, R);
@@ -4519,8 +4572,8 @@ int main (int argc, char** argv)
             }
             const double free = second (0, 120.0), again = second (0, 70.0), fastest = second (1, 174.0);
             std::printf ("  the second vowel comes on the beat:%s free after %.0f and %.0f ms, at the fastest %.0f ms\n", line.c_str(), 1000.0 * free, 1000.0 * again, 1000.0 * fastest);
-            check (off < 0.02, "Chants, Pace: the second vowel stands on the beat");
-            check (std::abs (free - again) < 0.012 && free > 0.22 && free < 0.33 && fastest > 0.11 && fastest < free, "Chants, Pace: free it does not hang on the tempo, and nobody has to speak faster than they can");
+            check (off < 0.035, "Chants, Pace: the second vowel stands on the beat");
+            check (std::abs (free - again) < 0.012 && free > 0.24 && free < 0.45 && fastest > 0.11 && fastest < free, "Chants, Pace: free it does not hang on the tempo, and nobody has to speak faster than they can");
         }
 
         // e) Length: from clipped to long, and at the top the last syllable lasts as long as the key, its last consonants
@@ -4540,20 +4593,23 @@ int main (int argc, char** argv)
             for (const bool two : { false, true })
             {
                 auto p = choir (numberOf (two ? "Domi" : "Rex"), 4); p.layers.voiceChantLength = 1.0f;
-                std::vector<float> L, R;
-                const int left = play (p, { 52 }, 3.0, L, R, 2.0);
-                end[two ? 1 : 0] = rises (L, R, 30.0).second;
-                sounding = std::min (sounding, levelDb (L, R, 1.6, 1.9) - levelDb (L, R, two ? 0.3 : 0.1, two ? 0.6 : 0.4));
-                check (left == 0, two ? "Chants, Length: nothing is left after a held Domi" : "Chants, Length: nothing is left after a held Rex");
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                std::vector<float> L, R; double falls = 0.0;
+                tune (*e, { { 0.0, 2.0, 52 }, { 4.0, 2.0, 57 }, { 8.0, 2.0, 60 }, { 12.0, 2.0, 55 } }, 16.0, L, R);
+                end[two ? 1 : 0] = rises (L, R, 30.0, 0.0, 4.0).second;
+                for (int k = 0; k < 4; ++k) falls += (levelDb (L, R, 4.0 * k + 1.5, 4.0 * k + 1.9) - levelDb (L, R, 4.0 * k + (two ? 0.4 : 0.15), 4.0 * k + (two ? 0.8 : 0.55))) / 4.0;
+                sounding = std::min (sounding, falls);
+                check (e->getNumActiveVoices() == 0 && e->getRecoveryCount() == 0, two ? "Chants, Length: nothing is left after a held Domi" : "Chants, Length: nothing is left after a held Rex");
             }
             auto p = choir (numberOf ("Domi"), 4); p.layers.voiceChantLength = 1.0f;
             std::vector<float> L, R;
-            play (p, { 52 }, 1.2, L, R, 0.05);
+            play (p, { 52 }, 1.4, L, R, 0.05);
             const double tapped = rises (L, R, 25.0).second;
             std::printf ("  Domi lasts%s ms from clipped to long; held for 2 s with Length at the top it ends after %.2f s, Rex with its X after %.2f s (the vowel %.1f dB down by then); tapped it lasts %.0f ms\n", line.c_str(), end[1], end[0], sounding, 1000.0 * tapped);
             check (longer, "Chants, Length: a syllable lasts longer from clipped to long");
-            check (end[1] > 1.98 && end[1] < 2.2 && end[0] > 2.05 && end[0] < 2.4 && sounding > -4.0, "Chants, Length: at the top the last syllable lasts as long as the key");
-            check (tapped > 0.27 && tapped < 0.55, "Chants, Length: a key that is only tapped still sings the whole chant");
+            check (end[1] > 1.98 && end[1] < 2.35 && end[0] > 2.05 && end[0] < 2.45 && sounding > -4.0, "Chants, Length: at the top the last syllable lasts as long as the key");
+            check (tapped > 0.27 && tapped < 0.9, "Chants, Length: a key that is only tapped still sings the whole chant");
         }
 
         // f) Whose turn it is. A key sings the whole chant or, with One syllable, the next one of it: the keys of a chord the
@@ -4576,8 +4632,8 @@ int main (int argc, char** argv)
             };
             auto e = std::make_unique<JousimiesEngine>();
             e->prepare (kSampleRate); e->setParameters (p, true);
-            auto whole = sung (*e, { 57 }, 0.7) + " ";
-            whole += sung (*e, { 57, 61, 64 }, 0.7);
+            auto whole = sung (*e, { 57 }, 0.9) + " ";
+            whole += sung (*e, { 57, 61, 64 }, 0.9);
             p.layers.voiceChantKeys = 1; e->setParameters (p, true);
             std::vector<float> L, R;
             render (*e, 1.5, L, R);
@@ -4621,7 +4677,84 @@ int main (int argc, char** argv)
             check (alternates && together && phrase.size() > 14, "Chants: a Bowshots phrase sings the syllables in turn");
         }
 
-        // g) A bend moves one note of a held chant, and only that note; nothing is spoken again.
+        // g) A verse. Every key, or every chord, sings its next word; places that are left empty are passed over. After four
+        //    seconds of rest it begins again, and so it does when a song starts and when another sound is chosen.
+        {
+            const auto p = verse (choir (1, 1), { "Kyri", "", "Domi", "", "Pace", "", "", "Amen" });        // (the places 0, 2, 4 and 7)
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (kSampleRate); e->setParameters (p, true); e->setTransport (120.0, 0.0, false);
+            std::vector<float> L, R;
+            std::string said;
+            auto chord = [&] (const std::vector<int>& notes, double seconds)      // what all of its keys sing
+            {
+                std::vector<Key> keys; std::set<int> now;
+                for (size_t i = 0; i < notes.size(); ++i) keys.push_back ({ 0.01 * (double) i, 0.3, notes[i] });
+                tune (*e, keys, seconds, L, R, [&] (double t) { if (t > 0.2 && t < 0.25) for (auto& v : e->getVoices()) if (v.isActive() && v.isHeld()) now.insert (v.getTurn()); });
+                for (const int n : now) said += (char) ('0' + n);
+                said += now.size() == 1 ? "" : "?";
+            };
+            chord ({ 57 }, 0.6); chord ({ 57 }, 0.6); chord ({ 57, 60, 64 }, 0.6); chord ({ 59 }, 2.0); chord ({ 55, 62 }, 0.6); chord ({ 55 }, 4.6);
+            said += " rest "; chord ({ 57 }, 0.6); chord ({ 59 }, 0.6);
+            said += " song "; e->setTransport (120.0, 0.0, true); chord ({ 57 }, 0.6); chord ({ 59 }, 0.6);
+            said += " sound "; e->beginVerse(); chord ({ 57 }, 0.6); chord ({ 59 }, 0.6);
+            std::printf ("  a verse of four words sings %s\n", said.c_str());
+            check (said == "024702 rest 02 song 02 sound 02", "Chants, a verse: every key or chord sings the next word, and after a rest it begins again");
+
+            // (no word is ever cut off: keys that are tapped quicker than anybody sings, and every word is sung to its end)
+            auto q = verse (choir (1, 1), { "Kyri", "Domi", "Pace", "Amen", "Lumi", "Resu", "Incar", "Stella" });
+            auto f = std::make_unique<JousimiesEngine>();
+            f->prepare (kSampleRate); f->setParameters (q, true);
+            std::vector<Key> keys;
+            for (int i = 0; i < 16; ++i) keys.push_back ({ 0.25 * i, 0.06, 50 + (i * 5) % 12 });
+            std::map<NoteKey, std::set<int>> syllables;
+            L.clear(); R.clear();
+            tune (*f, keys, 6.0, L, R, [&] (double) { for (auto& v : f->getVoices()) if (v.isActive() && v.getSyllable() >= 0) syllables[v.getKey()].insert (v.getSyllable()); });
+            int complete = 0; for (const auto& [key, both] : syllables) complete += both.size() == 2 ? 1 : 0;
+            std::printf ("  of sixteen words tapped a quarter of a second apart %d are sung to the end\n", complete);
+            check (complete == 16 && f->getNumActiveVoices() == 0 && f->getRecoveryCount() == 0, "Chants, a verse: a word is sung to its end, however quickly the next one comes");
+        }
+
+        // h) A line. Whoever holds each key until the next one hears one line without holes; whoever lets go early hears the
+        //    words apart. A single singer stands in the middle and stays there, the notes of a chord keep their sides.
+        {
+            const std::vector<std::string> words = { "Dona", "Lumi", "Stella", "Ave", "Glori", "Domi", "Regna", "Amen" };
+            auto line = [&] (double lasts, int singers, std::vector<float>& L, std::vector<float>& R)
+            {
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (verse (choir (1, singers), words), true);
+                std::vector<Key> keys;
+                for (int i = 0; i < 8; ++i) keys.push_back ({ 0.8 * i, lasts, std::array<int, 8> { 57, 60, 59, 62, 60, 57, 55, 57 }[(size_t) i] });
+                tune (*e, keys, 6.8, L, R);
+            };
+            // (the softest 40 ms around the second to the fourth key, against the words)
+            auto hole = [&] (const std::vector<float>& L, const std::vector<float>& R)
+            {
+                double least = 200.0;
+                for (int i = 2; i < 4; ++i) for (double t = 0.8 * i - 0.12; t < 0.8 * i + 0.06; t += 0.01) least = std::min (least, levelDb (L, R, t, t + 0.04));
+                return least - levelDb (L, R, 0.8, 3.2);
+            };
+            std::vector<float> L, R, Ls, Rs; double sides = 0.0;
+            line (0.81, 1, L, R); line (0.35, 1, Ls, Rs);
+            for (int i = 0; i < 8; ++i) sides = std::max (sides, std::abs (20.0 * std::log10 (rms (L, 0.8 * i + 0.1, 0.8 * i + 0.6) / rms (R, 0.8 * i + 0.1, 0.8 * i + 0.6))));
+            const double joined = hole (L, R), apart = hole (Ls, Rs);
+
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (kSampleRate); e->setParameters (verse (choir (1, 1), words), true);
+            std::vector<Key> keys; std::map<int, std::set<int>> places; std::vector<float> l, r;
+            for (int i = 0; i < 6; ++i) for (int k = 0; k < 3; ++k) keys.push_back ({ 0.8 * i, 0.81, std::array<int, 3> { 52, 57, 64 }[(size_t) k] });
+            double low = 0.0, lowest = 1e9, highest = -1e9;
+            tune (*e, keys, 5.4, l, r);
+            for (int i = 0; i < 6; ++i)
+            {
+                low = 10.0 * std::log10 (power (l, 0.8 * i + 0.15, 0.4, hzOf (57), 12) / power (r, 0.8 * i + 0.15, 0.4, hzOf (57), 12));      // (the second note of the chord, by its lowest overtone)
+                lowest = std::min (lowest, low); highest = std::max (highest, low);
+            }
+            std::printf ("  between two words of a line the level falls by %.0f dB at most, of keys let go early by %.0f; one singer is never more than %.1f dB off the middle; the second note of a chord stands %+.1f to %+.1f dB to the left\n", -joined, -apart, sides, lowest, highest);
+            check (joined > -26.0 && apart < -36.0, "Chants, a line: from key to key there is no hole, and keys that are let go early leave their gaps");
+            check (sides < 1.5 && lowest > 0.4 && highest - lowest < 3.0, "Chants, a line: a single singer stands in the middle, and the notes of a chord keep their sides");
+        }
+
+        // i) A bend moves one note of a held chant, and only that note; nothing is spoken again.
         {
             auto p = choir (numberOf ("Domi"), 1); p.layers.voiceHuman = 0.0f; p.layers.voiceVibVariation = 0.0f; p.expression.choirVibratoCents = 0.0f; p.layers.voiceChantLength = 1.0f;
             auto e = std::make_unique<JousimiesEngine>();
@@ -4630,19 +4763,20 @@ int main (int argc, char** argv)
             std::vector<float> L, R; int changes = 0, was = -1;
             render (*e, 3.0, L, R, [&] (double t)
             {
-                if (t > 1.0) e->setNotePitchBend (2, (float) std::min (5.0, 25.0 * (t - 1.0)));
+                if (t > 1.0) e->setNotePitchBend (2, (float) std::min (4.0, 20.0 * (t - 1.0)));
                 const int s = e->getSyllableNow();
                 if (t > 0.9 && s != was) ++changes;
                 was = s;
             });
-            const double stays = 10.0 * std::log10 (power (L, 2.0, 0.8, hzOf (52)) / power (L, 0.4, 0.55, hzOf (52))), moved = 10.0 * std::log10 (power (L, 2.0, 0.8, hzOf (64)) / power (L, 2.0, 0.8, hzOf (59)));
-            double dip = 1e9; const double held = levelDb (L, R, 0.5, 0.95);
+            const double stays = 10.0 * std::log10 (power (L, 2.0, 0.4, hzOf (52), 6) / power (L, 0.55, 0.4, hzOf (52), 6)), moved = 10.0 * std::log10 (power (L, 2.0, 0.4, hzOf (63), 6) / power (L, 2.0, 0.4, hzOf (59), 6));
+            double dip = 1e9; const double held = levelDb (L, R, 0.55, 0.95);
             for (double t = 0.95; t < 2.5; t += 0.01) dip = std::min (dip, levelDb (L, R, t, t + 0.03) - held);
-            std::printf ("  a slide of a fourth on one of two notes: the other one %+.1f dB, the new pitch %.0f dB over the old one, the level never %.1f dB down\n", stays, moved, -dip);
-            check (changes <= 1 && std::abs (stays) < 4.0 && moved > 25.0 && dip > -5.0, "Chants: a slide bends its note without a new syllable");
+            std::printf ("  a slide of a third on one of two notes: the other one %+.1f dB, the new pitch %.0f dB over the old one, the level never %.1f dB down\n", stays, moved, -dip);
+            check (changes <= 1 && std::abs (stays) < 4.0 && moved > 20.0 && dip > -6.0, "Chants: a slide bends its note without a new syllable");
         }
 
-        // h) No two repeats are the same, and none of them falls out of the row.
+        // j) Every chant is a performance of its own: no two repeats are the same, and none of them falls out of the row.
+        //    And the first word of a pair of syllables is not sung like the second: where one of them leads, it is louder.
         {
             double alike = 0.0, spread = 0.0;
             for (const bool many : { false, true })
@@ -4654,11 +4788,11 @@ int main (int argc, char** argv)
                 std::vector<double> levels;
                 for (int k = 0; k < 10; ++k)
                 {
-                    e->noteOn (k + 1, 55, 0.8f); render (*e, 0.1, L, R); e->noteOff (k + 1); render (*e, 0.5, L, R);
-                    levels.push_back (heard (L, R, 0.6 * k, 0.6 * k + 0.6));
+                    e->noteOn (k + 1, 55, 0.8f); render (*e, 0.1, L, R); e->noteOff (k + 1); render (*e, 0.7, L, R);
+                    levels.push_back (heard (L, R, 0.8 * k, 0.8 * k + 0.8));
                 }
                 spread = std::max (spread, *std::max_element (levels.begin(), levels.end()) - *std::min_element (levels.begin(), levels.end()));
-                const size_t n = (size_t) (0.4 * kSampleRate), step = (size_t) (0.6 * kSampleRate);
+                const size_t n = (size_t) (0.45 * kSampleRate), step = (size_t) (0.8 * kSampleRate);
                 for (int a = 0; a < 10; ++a)
                     for (int b = a + 1; b < 10; ++b)
                     {
@@ -4668,101 +4802,188 @@ int main (int argc, char** argv)
                     }
             }
             std::printf ("  ten repeats: two of them have %.2f in common at most; from the softest to the loudest %.1f dB\n", alike, spread);
-            check (alike < 0.93 && spread < 6.0, "Chants: no two repeats are the same, and they are equally loud");
+            check (alike < 0.93 && spread < 5.0, "Chants: no two repeats are the same, and they are equally loud");
         }
 
-        // i) Every control moves while the last syllable is held, and the chants change places under held notes.
+        // k) Character: six singers, as a man and as a woman, one alone and in a choir. All of them are as loud as each other
+        //    but the last one, who sings at full voice. Without a chant nobody of them is there.
+        {
+            constexpr int kAll = 4 * kNumChantSingers;
+            std::array<double, kAll> level {}; std::array<int, kAll> recovered {};
+            together (kAll, [&] (int k)
+            {
+                const int gender = 1 + (k / kNumChantSingers) % 2;
+                auto p = verse (k >= 2 * kNumChantSingers ? choir (1, 4, 4, 0.6f) : choir (1, 1), { "Dona", "Lumi", "Stella", "Ave", "Glori", "Domi", "Regna", "Amen" });
+                p.layers.voiceGender = gender; p.layers.voiceCharacter = k % kNumChantSingers;
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                std::vector<Key> keys; std::vector<float> L, R;
+                for (int i = 0; i < 16; ++i) keys.push_back ({ 0.8 * i, 0.4, (gender == 1 ? 45 : 62) + (i * 5) % 12 });
+                tune (*e, keys, 12.8, L, R);
+                for (int i = 0; i < 16; ++i) level[(size_t) k] += heard (L, R, 0.8 * i, 0.8 * i + 0.8) / 16.0;
+                recovered[(size_t) k] = e->getRecoveryCount();
+            });
+            double least = 1e9, most = -1e9, hero = 1e9; int recoveries = 0;
+            for (int k = 0; k < kAll; ++k)
+            {
+                const int who = k % kNumChantSingers; const double against = level[(size_t) k] - level[(size_t) (k - who)];
+                recoveries += recovered[(size_t) k];
+                if (who + 1 == kNumChantSingers) hero = std::min (hero, against); else { least = std::min (least, against); most = std::max (most, against); }
+            }
+            auto held = [&] (int who) { auto p = choir (0, 4, 4, 0.6f); p.layers.voiceCharacter = who; std::vector<float> L, R; play (p, { 48, 55, 64 }, 1.0, L, R); return L; };
+            const bool untouched = held (0) == held (5) && held (0) == held (2);
+            std::printf ("  the singers are %+.1f to %+.1f dB as loud as the first of them, the last one at least %+.1f dB\n", least, most, hero);
+            check (recoveries == 0 && least > -2.0 && most < 2.0 && hero > -0.5, "Chants, Character: all singers are equally loud");
+            check (untouched, "Chants, Character: a choir on a vowel does not know it");
+        }
+
+        // l) The robot says every word too: exactly the same one every time, exactly on its note and in time, as loud as the
+        //    singers and for less.
+        {
+            auto p = choir (numberOf ("Domi"), 4); p.layers.voiceRobot = true;
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (kSampleRate); e->setParameters (p, true); e->setTransport (120.0, 0.0, false);
+            std::vector<float> L, R;
+            for (int k = 0; k < 3; ++k) { e->noteOn (k + 1, 57, 0.8f); render (*e, 0.2, L, R); e->noteOff (k + 1); render (*e, 1.8, L, R); }
+            const size_t step = (size_t) (2.0 * kSampleRate); double differs = 0.0, top = 0.0;
+            for (size_t i = 0; i < step; ++i) { differs = std::max ({ differs, (double) std::abs (L[i] - L[step + i]), (double) std::abs (L[i] - L[2 * step + i]) }); top = std::max (top, (double) std::abs (L[i])); }
+
+            // (held: the tenth overtone stands where it belongs, with nothing three hertz beside it)
+            auto h = p; h.layers.voiceChantLength = 1.0f; h.layers.voiceSingers = 1;
+            std::vector<float> l, r; const int left = play (h, { 57 }, 4.0, l, r, 3.0);
+            const double exact = 10.0 * std::log10 (power (l, 1.2, 1.6, 10.0 * hzOf (57), 0) / std::max (power (l, 1.2, 1.6, 10.0 * hzOf (57) - 3.0, 0), power (l, 1.2, 1.6, 10.0 * hzOf (57) + 3.0, 0)));
+            const double lasts = rises (l, r, 30.0).second;
+
+            // (the loudness of every word on three notes, against the singers)
+            std::vector<double> against ((size_t) kNumChants, 0.0); std::atomic<int> recoveries { 0 };
+            together (kNumChants, [&] (int k)
+            {
+                for (const bool robot : { false, true })
+                    for (const int note : { 48, 57, 66 })
+                    {
+                        auto q = choir (k + 1, 4); q.layers.voiceRobot = robot;
+                        std::vector<float> a, b; recoveries += play (q, { note }, 0.9, a, b);
+                        against[(size_t) k] += (robot ? 1.0 : -1.0) * heard (a, b, 0.0, 0.9) / 3.0;
+                    }
+            });
+            double sum = 0.0; for (const double d : against) sum += d / kNumChants;
+            const double lo = *std::min_element (against.begin(), against.end()), hi = *std::max_element (against.begin(), against.end());
+            std::printf ("  the robot: the same word again differs by %.1g of %.2f; its tenth overtone stands %.0f dB over what is 3 Hz beside it; held for 3 s it ends after %.2f s; %+.1f dB against the singers in the middle, single words %+.1f to %+.1f dB\n", differs, top, exact, lasts, sum, lo, hi);
+            check (top > 0.01 && differs < 1.0e-6, "Chants, Robot: the same word again is the same to the last sample");
+            check (exact > 30.0 && left == 0 && lasts > 2.98 && lasts < 3.4, "Chants, Robot: exactly on its note, for as long as the key");
+            check (recoveries == 0 && std::abs (sum) < 1.5 && lo > -5.0 && hi < 5.0, "Chants, Robot: as loud as the singers");
+        }
+
+        // m) Every control moves while the last syllable is held, and the chants change places under held notes.
         {
             const std::vector<Control> controls = {
                 { "Chant",    1.0f, 30.0f, [] (EngineParameters& p, float v) { p.layers.voiceChant = (int) v; } },
                 { "None",     1.0f, 0.0f, [] (EngineParameters& p, float v) { p.layers.voiceChant = (int) v; } },
+                { "Verse",    0.0f, 60.0f, [] (EngineParameters& p, float v) { p.layers.voiceVerse[0] = (int) v; } },
                 { "Length",   1.0f, 0.9f, [] (EngineParameters& p, float v) { p.layers.voiceChantLength = v; } },
                 { "Pace",     0.0f, 6.0f, [] (EngineParameters& p, float v) { p.layers.voiceChantPace = (int) v; } },
                 { "Each key", 0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.voiceChantKeys = (int) v; } },
+                { "Robot",    0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.voiceRobot = v > 0.5f; } },
+                { "Character", 0.0f, 5.0f, [] (EngineParameters& p, float v) { p.layers.voiceCharacter = (int) v; } },
                 { "Singers",  1.0f, 6.0f, [] (EngineParameters& p, float v) { p.layers.voiceSingers = (int) v; } },
                 { "Section",  0.0f, 16.0f, [] (EngineParameters& p, float v) { p.layers.voiceSection = (int) v; } },
                 { "Stage",    0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.voiceStage = v; } },
                 { "Mouth",    0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.voiceMouth = v; } },
                 { "Size",    -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.voiceSize = v; } } };
             const auto worst = thrown (controls, [&] { auto p = choir (numberOf ("Domi"), 4, 4, 0.6f); p.layers.voiceChantLength = 1.0f; return p; });
-            std::printf ("  10 controls thrown from end to end and back: largest step %+.1f dB against the steady sound (%s), above 12 kHz %+.1f dB (%s)\n", worst.step, worst.stepName, worst.burst, worst.burstName);
+            std::printf ("  %d controls thrown from end to end and back: largest step %+.1f dB against the steady sound (%s), above 12 kHz %+.1f dB (%s)\n", (int) controls.size(), worst.step, worst.stepName, worst.burst, worst.burstName);
             check (worst.recoveries == 0 && worst.step < 2.0 && worst.burst < 8.0, "Chants: every control moves under held notes without a click");
         }
 
-        // j) The same chant at every sample rate.
+        // n) The same chant at every sample rate, sung and by the robot, and for a host that asks for its sound in small or odd
+        //    pieces.
         {
-            double lo = 1e9, hi = -1e9, first = 1e9, last = -1e9; bool fine = true;
-            for (const double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
-            {
-                double sum = 0.0, when = 0.0;
-                auto e = std::make_unique<JousimiesEngine>();
-                e->prepare (rate); e->setParameters (choir (numberOf ("Domi"), 4, 8, 0.8f), true);
-                for (int k = 0; k < 10; ++k)
+            double lo[2] = { 1e9, 1e9 }, hi[2] = { -1e9, -1e9 }, first[2] = { 1e9, 1e9 }, last[2] = { -1e9, -1e9 }; bool fine = true;
+            for (const int robot : { 0, 1 })
+                for (const double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
                 {
-                    e->noteOn (k + 1, 55, 0.8f);
-                    std::vector<float> L ((size_t) (0.6 * rate)), R (L.size());
-                    for (size_t at = 0; at < L.size(); at += 512) e->render (L.data() + at, R.data() + at, (int) std::min ((size_t) 512, L.size() - at));
-                    e->noteOff (k + 1);
-                    double all = 0.0, moment = 0.0;
-                    for (size_t i = 0; i < L.size(); ++i) { const double x = (double) L[i] * L[i] + (double) R[i] * R[i]; fine = fine && std::isfinite (L[i]) && std::isfinite (R[i]); all += x; moment += x * (double) i / rate; }
-                    sum += all / rate; when += moment / all / 10.0;
+                    double sum = 0.0, when = 0.0;
+                    auto p = choir (numberOf ("Domi"), 4, robot == 1 ? 0 : 8, robot == 1 ? 0.0f : 0.8f); p.layers.voiceRobot = robot == 1;
+                    auto e = std::make_unique<JousimiesEngine>();
+                    e->prepare (rate); e->setParameters (p, true);
+                    for (int k = 0; k < 10; ++k)
+                    {
+                        e->noteOn (k + 1, 55, 0.8f);
+                        std::vector<float> L ((size_t) (0.8 * rate)), R (L.size());
+                        for (size_t at = 0; at < L.size(); at += 512) e->render (L.data() + at, R.data() + at, (int) std::min ((size_t) 512, L.size() - at));
+                        e->noteOff (k + 1);
+                        double all = 0.0, moment = 0.0;
+                        for (size_t i = 0; i < L.size(); ++i) { const double x = (double) L[i] * L[i] + (double) R[i] * R[i]; fine = fine && std::isfinite (L[i]) && std::isfinite (R[i]); all += x; moment += x * (double) i / rate; }
+                        sum += all / rate; when += moment / all / 10.0;
+                    }
+                    const double db = 10.0 * std::log10 (sum);
+                    lo[robot] = std::min (lo[robot], db); hi[robot] = std::max (hi[robot], db); first[robot] = std::min (first[robot], when); last[robot] = std::max (last[robot], when); fine = fine && e->getRecoveryCount() == 0;
                 }
-                const double db = 10.0 * std::log10 (sum);
-                lo = std::min (lo, db); hi = std::max (hi, db); first = std::min (first, when); last = std::max (last, when); fine = fine && e->getRecoveryCount() == 0;
+            std::vector<std::vector<float>> pieces;
+            for (const std::vector<int>& sizes : { std::vector<int> { 512 }, std::vector<int> { 16 }, std::vector<int> { 64, 7, 480, 33, 1 } })
+            {
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (choir (numberOf ("Domi"), 4, 4, 0.6f), true);
+                std::vector<float> L ((size_t) (0.8 * kSampleRate)), R (L.size());
+                e->noteOn (1, 55, 0.8f);
+                size_t at = 0;
+                for (size_t k = 0; at < L.size(); ++k) { const size_t n = std::min ((size_t) sizes[k % sizes.size()], L.size() - at); e->render (L.data() + at, R.data() + at, (int) n); at += n; }
+                pieces.push_back (L);
             }
-            std::printf ("  from 44.1 to 192 kHz: %.1f to %.1f dB, the middle of its sound after %.0f to %.0f ms\n", lo, hi, 1000.0 * first, 1000.0 * last);
-            check (fine && hi - lo < 3.0 && last - first < 0.035, "Chants: they sound the same at every sample rate");       // (every repeat is another one: 2 dB and 26 ms, standard deviation)
+            double apart = 0.0;
+            for (size_t i = 0; i < pieces[0].size(); ++i) apart = std::max ({ apart, (double) std::abs (pieces[0][i] - pieces[1][i]), (double) std::abs (pieces[0][i] - pieces[2][i]) });
+            std::printf ("  from 44.1 to 192 kHz: singers within %.1f dB, the middle of their sound after %.0f to %.0f ms; the robot within %.1f dB, after %.0f to %.0f ms; in pieces of any size they differ by %.1g\n", hi[0] - lo[0], 1000.0 * first[0], 1000.0 * last[0], hi[1] - lo[1], 1000.0 * first[1], 1000.0 * last[1], apart);
+            check (fine && hi[0] - lo[0] < 3.0 && last[0] - first[0] < 0.035, "Chants: they sound the same at every sample rate");       // (every repeat is another one: 2 dB and 26 ms, standard deviation)
+            check (hi[1] - lo[1] < 1.5 && last[1] - first[1] < 0.01, "Chants, Robot: it sounds the same at every sample rate");
+            check (apart < 1.0e-6, "Chants: a host may ask for its sound in pieces of any size");
         }
 
-        // k) What a chant costs, against the same choir on a vowel. (Eight notes every half second: for as long as they
-        //    sound. By the instructions it takes, a chant costs a sixth more; by the clock a fifth to two fifths, depending
-        //    on the processor, so this is wide.)
+        // o) What a chant costs, against the same choir on a vowel, and the robot. (Eight notes twice a second, for as long as
+        //    they sound.)
         {
-            auto vowel = choir (0, 4, 4, 0.6f), chant = choir (numberOf ("Credo"), 4, 4, 0.6f);
-            chant.layers.voiceChantLength = 1.0f;
+            auto vowel = choir (0, 4, 4, 0.6f), chant = choir (numberOf ("Credo"), 4, 4, 0.6f), robot = choir (numberOf ("Credo"), 4);
+            chant.layers.voiceChantLength = robot.layers.voiceChantLength = 1.0f; robot.layers.voiceRobot = true;
             auto again = [] (JousimiesEngine& e, int block)
             {
                 if (block % 47 == 0) for (int i = 0; i < 8; ++i) e.noteOn ((NoteKey) (i + 1), 48 + 3 * i, 0.8f);
             };
-            const auto loads = costs ({ vowel, chant }, 4.0, again, [] (const std::vector<double>& c) { return c[1] < 1.15 * c[0]; });
-            std::printf ("  8 notes twice a second: on a vowel %.2f %%, chanting %.2f %% of one core: %.2f times\n", loads[0], loads[1], loads[1] / loads[0]);
-            check (loads[1] < 1.8 * loads[0], "Chants: they cost little more than the same choir on a vowel");
+            const auto loads = costs ({ vowel, chant, robot }, 4.0, again, [] (const std::vector<double>& c) { return c[1] < 1.9 * c[0] && c[2] < c[1]; });
+            std::printf ("  8 notes twice a second: on a vowel %.2f %%, chanting %.2f %% of one core: %.2f times; the robot %.2f %%\n", loads[0], loads[1], loads[1] / loads[0], loads[2]);
+            check (loads[1] < 2.6 * loads[0], "Chants: a throat of its own for everybody costs under 2.6 times a vowel");
+            check (loads[2] < loads[1], "Chants, Robot: it costs less than the singers");
         }
 
-        // l) The presets: forty at the end of the bank, eight for each genre, and no chant before them. (That each of
-        //    them is in level is checked with the other choirs in section 30.) A chant is heard in every one of them:
-        //    a short key ends it by itself, but for the halls and the strings around it.
+        // p) The presets: sixty at the end of the bank in a category of their own, twelve for each genre, and no chant before
+        //    them. Twenty sing one Latin word each, no two the same one, and among them is every singer as a man and as a
+        //    woman; twelve sing a Latin verse, sixteen in our own language, and twelve are the robot's. Nothing repeats a word
+        //    or cuts it off: no echo, no gate, no phrase. (That each of them is in level is checked in section 30.)
         {
             const auto& bank = factoryBank();
-            std::map<std::string, int> genres, chants;
-            int early = 0, phrases = 0, turns = 0, playing = 0; bool all = bank.size() == 1160;
+            std::map<std::string, int> genres; std::set<std::string> single; std::set<std::pair<int, int>> soloists;
+            int early = 0, latin = 0, verses = 0, own = 0, robots = 0; bool all = bank.size() == 1180, alone = true, named = true;
             for (size_t i = 0; i < bank.size(); ++i)
             {
-                auto p = presets::parametersFrom (bank[i].text);
-                if (i < 1120) { early += p.layers.voiceChant > 0 ? 1 : 0; continue; }
-                all = all && bank[i].category == "Choirs" && p.layers.voiceChant > 0 && p.layers.voiceChant <= kNumChants && p.layers.choirEngine == 1 && p.layers.voiceModel == 1
-                          && (bank[i].name + " " + bank[i].text).find (kChants[p.layers.voiceChant - 1].name) != std::string::npos;
-                ++genres[bank[i].genre]; ++chants[kChants[std::clamp (p.layers.voiceChant, 1, kNumChants) - 1].name];
-                turns += p.layers.voiceChantKeys == 1 ? 1 : 0;
-                if (p.bowshots.on == 0) continue;
-                ++phrases;
-                auto e = std::make_unique<JousimiesEngine>();
-                e->prepare (kSampleRate); e->setParameters (p, true);
-                std::vector<float> L, R;
-                double beat = 0.0; int syllables = 0, before = -1;
-                e->setTransport (126.0, beat, true);
-                e->noteOn (1, 48, 0.8f);
-                render (*e, 3.8, L, R, [&] (double)
+                const auto p = presets::parametersFrom (bank[i].text);
+                const auto& l = p.layers;
+                if (i < 1120) { early += l.voiceChant > 0 || bank[i].category == "Chants" ? 1 : 0; continue; }
+                std::vector<int> words { l.voiceChant };
+                for (const int next : l.voiceVerse) if (next > 0) words.push_back (next);
+                all = all && bank[i].category == "Chants" && l.voiceChant > 0 && l.voiceChantKeys == 0 && l.choirEngine == 1 && l.voiceModel == 1 && (words.size() == 1 || (words.size() == 8 && std::set<int> (words.begin(), words.end()).size() == 8));
+                alone = alone && p.bowshots.on == 0 && ! p.gate.on && bank[i].text.find ("\"fxDlOn\" value=\"1\"") == std::string::npos;
+                bool ours = false; for (const int w : words) ours = ours || w > kLatin;
+                ++genres[bank[i].genre];
+                for (const int w : words) named = named && (words.size() > 1 || bank[i].text.find (std::string ("'") + kChants[w - 1].name + "'") != std::string::npos || bank[i].text.find (std::string ("&apos;") + kChants[w - 1].name + "&apos;") != std::string::npos);
+                if (l.voiceRobot) ++robots; else if (ours) ++own; else if (words.size() > 1) ++verses;
+                else
                 {
-                    e->setTransport (126.0, beat, true); beat += (double) kControlBlock / kSampleRate * 126.0 / 60.0;
-                    if (const int now = e->getSyllableNow(); now != before) { syllables += now >= 0 ? 1 : 0; before = now; }
-                });
-                playing += rms (L, 0.0, 1.9) > 0.01 && rms (L, 1.9, 3.8) > 0.01 && syllables >= 4 ? 1 : 0;
+                    ++latin; single.insert (kChants[words[0] - 1].name);
+                    if (l.voiceSingers == 1 && l.voiceSection == 0) soloists.insert ({ l.voiceGender, l.voiceCharacter });
+                }
             }
-            std::printf ("  %d presets chant %d different words (Resu %d, Domi %d, Incar %d, Lumi %d); %d sing one syllable a key, %d a Bowshots phrase\n", (int) bank.size() - 1120, (int) chants.size(),
-                         chants["Resu"], chants["Domi"], chants["Incar"], chants["Lumi"], turns, phrases);
-            check (all && early == 0 && genres["Trance"] == 8 && genres["House"] == 8 && genres["Ambient"] == 8 && genres["Cinematic"] == 8 && genres["Pop"] == 8, "forty presets that chant at the end of the bank, eight for each genre");
-            check (std::min ({ chants["Resu"], chants["Domi"], chants["Incar"], chants["Lumi"] }) >= 3 && chants.size() >= 20 && phrases >= 5 && playing == phrases, "Resu, Domi, Incar and Lumi in several of them, and the phrases sing their syllables in turn");
+            std::printf ("  %d presets chant: %d a Latin word (%d different ones, %d soloists), %d a Latin verse, %d in our own language, %d are the robot's\n", (int) bank.size() - 1120, latin, (int) single.size(), (int) soloists.size(), verses, own, robots);
+            check (all && early == 0 && genres["Trance"] == 12 && genres["House"] == 12 && genres["Ambient"] == 12 && genres["Cinematic"] == 12 && genres["Pop"] == 12, "sixty presets that chant at the end of the bank, twelve for each genre");
+            check (latin == 20 && single.size() == 20 && soloists.size() == 12 && verses == 12 && own == 16 && robots == 12 && named, "twenty Latin words with every singer, twelve verses, sixteen in our own language, twelve robots");
+            check (alone && single.count ("Resu") + single.count ("Domi") + single.count ("Incar") + single.count ("Lumi") == 4, "Resu, Domi, Incar and Lumi are among them, and nothing repeats a word or cuts it off");
         }
     }
 

@@ -129,9 +129,15 @@ inline Stats measure (const BankPreset& bp)
     double beat = 0.0;
     Stats s = measureChord (*engine, octave, 1, beat);
 
-    // Nobody says a word twice alike: one chord of a chant can be two decibels louder than the next. What counts is the
-    // middle of a few of them.
-    const int chords = p.layers.choirEngine == 1 && p.layers.voiceChant > 0 ? 6 : 1;
+    // Nobody says a word twice alike, and some words are louder than others: what counts is the middle of a few chords of a
+    // chant, and of a verse every word of it (as often as the others).
+    int words = 0;
+    if (p.layers.choirEngine == 1 && p.layers.voiceChant > 0)
+    {
+        words = 1;
+        for (const int next : p.layers.voiceVerse) words += next > 0 ? 1 : 0;
+    }
+    const int chords = words > 0 ? words * ((5 + words) / words) : 1;      // (six at least)
     for (int c = 1; c < chords; ++c)
     {
         const auto next = measureChord (*engine, octave, (NoteKey) (1 + 4 * c), beat);
