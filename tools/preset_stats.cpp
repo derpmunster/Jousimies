@@ -2,9 +2,10 @@
   ==============================================================================
     Jousimies - tools/preset_stats.cpp
 
-    Plays one chord through every preset of a bank and writes what it measures
-    to a CSV file. tools/make_presets.py reads it to level the factory presets
-    (every preset about as loud as the next) and to check their balance.
+    Plays one chord through every preset of a bank (six through one that chants)
+    and writes what it measures to a CSV file. tools/make_presets.py reads it to
+    level the factory presets (every preset about as loud as the next) and to check
+    their balance.
 
       g++ -std=c++20 -O2 tools/preset_stats.cpp -o /tmp/preset_stats -lpthread
       /tmp/preset_stats Presets/Factory.jbank /tmp/stats.csv

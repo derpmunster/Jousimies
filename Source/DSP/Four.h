@@ -53,6 +53,7 @@ struct Four
     friend Four unlessUnder (Four least, Four a) noexcept { return _mm_and_ps (a.v, _mm_cmpnlt_ps (abs (a).v, least.v)); }
     friend Four lesser (Four a, Four b) noexcept  { return _mm_min_ps (a.v, b.v); }
     friend Four greater (Four a, Four b) noexcept { return _mm_max_ps (a.v, b.v); }
+    friend Four root (Four a) noexcept { return _mm_sqrt_ps (a.v); }
     /** x where a is under b, nothing elsewhere. */
     friend Four whereUnder (Four a, Four b, Four x) noexcept { return _mm_and_ps (_mm_cmplt_ps (a.v, b.v), x.v); }
 
@@ -72,6 +73,7 @@ struct Four
     friend Four unlessUnder (Four least, Four a) noexcept { return vbslq_f32 (vcltq_f32 (vabsq_f32 (a.v), least.v), vdupq_n_f32 (0.0f), a.v); }
     friend Four lesser (Four a, Four b) noexcept  { return vminq_f32 (a.v, b.v); }
     friend Four greater (Four a, Four b) noexcept { return vmaxq_f32 (a.v, b.v); }
+    friend Four root (Four a) noexcept { return vsqrtq_f32 (a.v); }
     friend Four whereUnder (Four a, Four b, Four x) noexcept { return vbslq_f32 (vcltq_f32 (a.v, b.v), x.v, vdupq_n_f32 (0.0f)); }
 
    #else
@@ -94,6 +96,7 @@ struct Four
     }
     friend Four lesser (Four a, Four b) noexcept  { for (int i = 0; i < 4; ++i) if (b.v[i] < a.v[i]) a.v[i] = b.v[i]; return a; }
     friend Four greater (Four a, Four b) noexcept { for (int i = 0; i < 4; ++i) if (b.v[i] > a.v[i]) a.v[i] = b.v[i]; return a; }
+    friend Four root (Four a) noexcept { return { std::sqrt (a.v[0]), std::sqrt (a.v[1]), std::sqrt (a.v[2]), std::sqrt (a.v[3]) }; }
     friend Four whereUnder (Four a, Four b, Four x) noexcept { for (int i = 0; i < 4; ++i) if (! (a.v[i] < b.v[i])) x.v[i] = 0.0f; return x; }
    #endif
 

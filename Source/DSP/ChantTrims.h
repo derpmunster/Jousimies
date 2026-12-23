@@ -18,56 +18,56 @@ namespace jousimies::dsp
 struct ChantTrims
 {
     static constexpr int   kNotes = 6, kFrom = 40, kStep = 8;             // a figure for every eighth semitone
-    static constexpr float kOverNotes[kNotes] = { -1.8f, -1.8f, -0.7f, -1.1f, -0.1f, 0.2f };
+    static constexpr float kOverNotes[kNotes] = { -4.5f, -3.4f, -2.1f, 0.2f, 0.8f, 1.4f };
     static constexpr float kDb[][3] = {
-        { -0.4f, -1.0f, -0.8f },     // Resu
-        { 0.2f, 0.5f, -0.9f },     // Domi
-        { 1.7f, -1.3f, 0.4f },     // Incar
-        { -0.6f, -0.0f, -0.9f },     // Lumi
-        { -1.0f, -0.4f, -1.0f },     // Glori
-        { 2.0f, -0.2f, 0.7f },     // Victo
-        { 0.1f, 0.8f, -1.0f },     // Magni
-        { -0.9f, -1.2f, 0.8f },     // Regna
-        { 0.3f, 0.3f, -0.5f },     // Omni
-        { 1.4f, -0.4f, -0.6f },     // Fortu
-        { 1.6f, -0.3f, -0.3f },     // Exul
-        { -0.8f, -0.5f, 1.1f },     // Credo
-        { 2.1f, 0.6f, -0.2f },     // Sanctu
-        { 0.3f, 0.2f, 0.5f },     // Hosa
-        { 0.9f, 0.4f, 0.4f },     // Lauda
-        { -1.2f, -0.6f, 0.2f },     // Stella
-        { -1.4f, -0.4f, -1.0f },     // Caeli
-        { -1.1f, 0.3f, -1.7f },     // Alle
-        { -1.3f, 0.1f, -1.2f },     // Bene
-        { 0.8f, 0.2f, -0.6f },     // Salve
-        { -0.4f, -0.6f, -1.1f },     // Mise
-        { -2.0f, -0.7f, -1.0f },     // Dies
-        { -2.1f, -0.2f, -1.8f },     // Irae
-        { 0.7f, 0.2f, -0.8f },     // Lacri
-        { 0.8f, -0.2f, -0.6f },     // Morti
-        { -1.4f, -0.8f, -0.1f },     // Tene
-        { 1.7f, 1.0f, -0.1f },     // Noctu
-        { -1.6f, -0.6f, -0.6f },     // Libe
-        { -1.4f, -0.7f, -1.8f },     // Kyri
-        { -0.0f, -0.2f, 0.3f },     // Agnu
-        { 0.8f, -0.6f, -0.5f },     // Pace
-        { -0.1f, 0.2f, -0.9f },     // Aeter
-        { 1.1f, -0.6f, -1.0f },     // Requi
-        { 0.3f, 0.5f, -0.2f },     // Dona
-        { -0.4f, 0.5f, -0.6f },     // Ave
-        { -0.3f, 0.5f, -0.7f },     // Amen
-        { -0.3f, -0.3f, -0.3f },     // Rex
-        { 0.3f, 0.3f, 0.3f },     // Lux
-        { 0.4f, 0.4f, 0.4f },     // Pax
-        { 0.8f, 0.8f, 0.8f },     // Nox
-        { 0.1f, 0.1f, 0.1f },     // Vox
-        { 0.6f, 0.6f, 0.6f },     // Crux
-        { -0.4f, -0.4f, -0.4f },     // Sol
-        { 0.8f, 0.8f, 0.8f },     // Mors
-        { 0.7f, 0.7f, 0.7f },     // Cor
-        { 0.5f, 0.5f, 0.5f },     // Sanc
-        { -0.9f, -0.9f, -0.9f },     // Glo
-        { 1.1f, 1.1f, 1.1f },     // Dom
+        { -0.6f, -0.7f, -0.7f },     // Resu
+        { 0.3f, 0.1f, -0.8f },     // Domi
+        { 2.1f, 0.1f, -1.0f },     // Incar
+        { -0.5f, -0.7f, -0.4f },     // Lumi
+        { -1.9f, -0.7f, -1.8f },     // Glori
+        { 2.2f, -1.1f, -0.9f },     // Victo
+        { -0.4f, -0.7f, -0.8f },     // Magni
+        { -1.1f, -1.2f, -0.1f },     // Regna
+        { 2.1f, 1.7f, -1.0f },     // Omni
+        { -0.4f, -0.4f, -0.2f },     // Fortu
+        { 4.0f, 0.9f, -1.4f },     // Exul
+        { -1.4f, -1.4f, 0.0f },     // Credo
+        { 3.5f, -1.2f, 0.0f },     // Sanctu
+        { 1.1f, 0.7f, -0.9f },     // Hosa
+        { -1.1f, -1.3f, 0.8f },     // Lauda
+        { -1.5f, -0.1f, -1.0f },     // Stella
+        { -2.3f, -1.1f, -1.7f },     // Caeli
+        { -0.2f, 0.7f, -1.6f },     // Alle
+        { -1.5f, -0.9f, -0.9f },     // Bene
+        { -0.7f, -1.6f, -1.0f },     // Salve
+        { -0.5f, -1.0f, -1.4f },     // Mise
+        { -1.9f, 0.4f, -1.3f },     // Dies
+        { -0.9f, 0.1f, -1.8f },     // Irae
+        { -0.2f, -1.1f, -1.6f },     // Lacri
+        { 0.2f, -0.5f, -1.4f },     // Morti
+        { -1.1f, -0.1f, -0.6f },     // Tene
+        { 2.4f, 0.3f, -0.1f },     // Noctu
+        { -1.6f, -1.4f, -0.0f },     // Libe
+        { -1.8f, -0.6f, -0.5f },     // Kyri
+        { 0.6f, 0.6f, -0.8f },     // Agnu
+        { 0.4f, -0.3f, -1.7f },     // Pace
+        { 0.3f, 1.2f, -0.2f },     // Aeter
+        { 0.6f, -1.0f, -1.2f },     // Requi
+        { -0.3f, 0.1f, -0.6f },     // Dona
+        { -0.1f, 0.7f, -1.1f },     // Ave
+        { 1.1f, 0.9f, -1.6f },     // Amen
+        { -0.9f, -0.9f, -0.9f },     // Rex
+        { 0.1f, 0.1f, 0.1f },     // Lux
+        { 0.2f, 0.2f, 0.2f },     // Pax
+        { 0.3f, 0.3f, 0.3f },     // Nox
+        { -0.9f, -0.9f, -0.9f },     // Vox
+        { -0.1f, -0.1f, -0.1f },     // Crux
+        { -0.6f, -0.6f, -0.6f },     // Sol
+        { -0.1f, -0.1f, -0.1f },     // Mors
+        { -0.4f, -0.4f, -0.4f },     // Cor
+        { -0.6f, -0.6f, -0.6f },     // Sanc
+        { -1.8f, -1.8f, -1.8f },     // Glo
+        { 0.9f, 0.9f, 0.9f },     // Dom
     };
 };
 

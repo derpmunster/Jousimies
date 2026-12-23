@@ -43,38 +43,41 @@ namespace jousimies::dsp
 enum class Sound : unsigned char { A, E, I, O, U, D, B, G, T, K, P, S, M, N, L, W, Y, R, V, F, Ng, Ny, Ch, count };
 constexpr bool isVowel (Sound s) noexcept { return s <= Sound::U; }
 
-/** What a mouth does for a consonant. Times in seconds, levels against the vowel beside it. */
+/** What lungs, folds and mouth do for a consonant. */
 struct SoundShape
 {
-    float first, between, last;     // how long it takes: at the start of a chant, after another sound, at the end
-    float voice, mouth;             // how much the folds give meanwhile, and how much of the throat gets out
-    float hiss, hissHz, hissQ;      // the rush of air past the teeth or the lip
-    float puff, puffHz, puffQ;      // the puff when the mouth opens ...
-    float air;                      // ... and how long only breath follows it before the voice is back
-    float locus[3], pull, leaves;   // where the first three formants are drawn to, how far, and the time constant of their way back
+    float first, between, last;     // how long it takes: at the start of a chant, after another sound, at the end (seconds)
+    float way;                      // the narrowest place in the mouth: 0 shut .. 1 as open as for a vowel
+    float folds;                    // how far the vocal folds go apart: 0 they meet (a voice) .. 1 as for a breath
+    float mouth;                    // how much of the voice gets past the narrow place
+    float bite, hissHz, hissQ;      // what breath that is pressed through it sounds like: how loud, where, how broad
+    float air;                      // > 0: a puff, and so long after it the voice is back
+    float locus[3], pull[3];        // where the first three formants are drawn to, and how far. The rest is the vowel's: the tongue is on its way to it already
+    float travels;                  // how quickly tongue and lips get there and back (a time constant they pass twice: they have weight)
     float gap;                      // > 0: the voice goes through the nose, and the shut mouth takes this gap out of it (Hz)
+    float dip;                      // how far the pitch gives way (cents)
 };
 
 inline constexpr SoundShape kSounds[(size_t) Sound::count - 5] = {
-    // first   between  last     voice  mouth   hiss   Hz      Q      puff   Hz      Q      air      locus                   pull   leaves   gap
-    { 0.030f, 0.040f, 0.050f,   0.70f, 0.30f,  0.0f,  1000.0f, 1.0f,  0.12f, 3600.0f, 0.9f,  0.0f,   { 200, 1800, 2750 },  0.90f, 0.028f, 0.0f },      // D
-    { 0.030f, 0.046f, 0.050f,   0.80f, 0.40f,  0.0f,  1000.0f, 1.0f,  0.06f,  900.0f, 0.8f,  0.0f,   { 200,  850, 2200 },  0.85f, 0.020f, 0.0f },      // B
-    { 0.030f, 0.040f, 0.050f,   0.70f, 0.30f,  0.0f,  1000.0f, 1.0f,  0.12f, 1900.0f, 1.4f,  0.0f,   { 200, 2000, 2350 },  0.80f, 0.030f, 0.0f },      // G
-    { 0.004f, 0.046f, 0.050f,   0.0f,  0.0f,   0.0f,  1000.0f, 1.0f,  0.45f, 4000.0f, 0.9f,  0.030f, { 250, 1800, 2750 },  0.80f, 0.026f, 0.0f },      // T
-    { 0.004f, 0.044f, 0.060f,   0.0f,  0.0f,   0.0f,  1000.0f, 1.0f,  0.75f, 1900.0f, 1.8f,  0.036f, { 250, 2000, 2350 },  0.75f, 0.030f, 0.0f },      // K (its puff has the colour of the vowel that follows, see ChantPlan::puffColour)
-    { 0.004f, 0.050f, 0.050f,   0.0f,  0.0f,   0.0f,  1000.0f, 1.0f,  0.60f, 1000.0f, 0.7f,  0.024f, { 250,  850, 2200 },  0.65f, 0.016f, 0.0f },      // P
-    { 0.052f, 0.068f, 0.085f,   0.0f,  0.0f,   0.85f, 6800.0f, 1.5f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 250, 1700, 2700 },  0.55f, 0.022f, 0.0f },      // S
-    { 0.050f, 0.056f, 0.085f,   1.0f,  0.62f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 230,  950, 2200 },  0.90f, 0.016f,  910.0f },   // M
-    { 0.050f, 0.052f, 0.080f,   1.0f,  0.75f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 230, 1700, 2600 },  0.90f, 0.016f, 1650.0f },   // N
-    { 0.050f, 0.050f, 0.080f,   1.0f,  0.65f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 340, 1450, 2800 },  0.88f, 0.014f, 0.0f },      // L
-    { 0.036f, 0.045f, 0.060f,   1.0f,  0.75f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 300,  700, 2300 },  1.00f, 0.026f, 0.0f },      // W
-    { 0.030f, 0.034f, 0.060f,   0.9f,  0.70f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 270, 2250, 3050 },  0.90f, 0.030f, 0.0f },      // Y
-    { 0.048f, 0.022f, 0.054f,   0.90f, 0.22f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 300, 1500, 2250 },  0.75f, 0.010f, 0.0f },      // R (once between two sounds, twice at either end)
-    { 0.036f, 0.046f, 0.070f,   0.9f,  0.42f,  0.14f, 6500.0f, 0.6f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 240,  950, 2250 },  0.80f, 0.016f, 0.0f },      // V
-    { 0.052f, 0.062f, 0.080f,   0.0f,  0.0f,   0.36f, 7700.0f, 0.5f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 240,  950, 2250 },  0.70f, 0.018f, 0.0f },      // F
-    { 0.040f, 0.046f, 0.070f,   1.0f,  0.70f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 240, 2100, 2400 },  0.80f, 0.020f, 3000.0f },   // Ng, the N before a K
-    { 0.044f, 0.062f, 0.080f,   1.0f,  0.72f,  0.0f,  1000.0f, 1.0f,  0.0f,  1000.0f, 1.0f,  0.0f,   { 240, 2250, 3000 },  0.95f, 0.024f, 2300.0f },   // Ny
-    { 0.046f, 0.082f, 0.100f,   0.0f,  0.0f,   0.75f, 3300.0f, 1.6f,  0.5f,  3600.0f, 1.2f,  0.0f,   { 260, 2050, 2700 },  0.65f, 0.024f, 0.0f },      // Ch: a T that opens into a hiss
+    // first   between last     way    folds  mouth  bite   Hz       Q     air     locus                pull                  travels  gap      dip
+    { 0.036f, 0.044f, 0.055f,  0.0f,  0.0f,  0.55f, 2.20f, 3600.0f, 0.9f, 0.0f,   { 220, 1850, 2750 }, { 0.92f, 0.80f, 0.70f }, 0.0150f, 0.0f,    15.0f },    // D
+    { 0.036f, 0.048f, 0.055f,  0.0f,  0.0f,  0.55f, 1.30f,  900.0f, 0.8f, 0.0f,   { 220,  850, 2200 }, { 0.92f, 0.32f, 0.35f }, 0.0065f, 0.0f,    50.0f },    // B
+    { 0.036f, 0.044f, 0.055f,  0.0f,  0.0f,  0.50f, 2.20f, 1900.0f, 1.4f, 0.0f,   { 220, 2150, 2350 }, { 0.92f, 0.48f, 0.50f }, 0.0120f, 0.0f,    40.0f },    // G
+    { 0.004f, 0.050f, 0.055f,  0.0f,  0.42f, 0.0f,  0.90f, 4000.0f, 0.9f, 0.022f, { 280, 1850, 2750 }, { 0.80f, 0.60f, 0.55f }, 0.0095f, 0.0f,     0.0f },    // T
+    { 0.004f, 0.048f, 0.060f,  0.0f,  0.42f, 0.0f,  1.95f, 1900.0f, 1.8f, 0.028f, { 280, 2150, 2400 }, { 0.80f, 0.50f, 0.50f }, 0.0120f, 0.0f,     0.0f },    // K (its puff has the colour of the vowel that follows, see ChantPlan::puffColour)
+    { 0.004f, 0.052f, 0.055f,  0.0f,  0.42f, 0.0f,  0.80f, 1000.0f, 0.7f, 0.018f, { 280,  850, 2200 }, { 0.80f, 0.30f, 0.30f }, 0.0065f, 0.0f,     0.0f },    // P
+    { 0.064f, 0.076f, 0.100f,  0.07f, 0.85f, 0.0f,  1.20f, 6800.0f, 1.5f, 0.0f,   { 280, 1750, 2700 }, { 0.75f, 0.55f, 0.50f }, 0.0105f, 0.0f,     0.0f },    // S
+    { 0.050f, 0.070f, 0.080f,  0.0f,  0.0f,  0.62f, 0.0f,  1000.0f, 1.0f, 0.0f,   { 240,  950, 2250 }, { 0.92f, 0.50f, 0.45f }, 0.0085f,  910.0f, 25.0f },    // M
+    { 0.050f, 0.056f, 0.090f,  0.0f,  0.0f,  0.90f, 0.0f,  1000.0f, 1.0f, 0.0f,   { 240, 1750, 2650 }, { 0.92f, 0.60f, 0.55f }, 0.0085f, 1650.0f, 45.0f },    // N
+    { 0.050f, 0.054f, 0.085f,  0.35f, 0.0f,  0.72f, 0.0f,  1000.0f, 1.0f, 0.0f,   { 340, 1450, 2800 }, { 0.90f, 0.60f, 0.50f }, 0.0085f, 0.0f,    85.0f },    // L
+    { 0.042f, 0.050f, 0.065f,  0.45f, 0.0f,  0.75f, 0.0f,  1000.0f, 1.0f, 0.0f,   { 310,  700, 2300 }, { 0.95f, 0.90f, 0.50f }, 0.0130f, 0.0f,    10.0f },    // W
+    { 0.038f, 0.044f, 0.065f,  0.30f, 0.0f,  0.70f, 0.0f,  1000.0f, 1.0f, 0.0f,   { 280, 2250, 3050 }, { 0.92f, 0.90f, 0.80f }, 0.0130f, 0.0f,    15.0f },    // Y
+    { 0.056f, 0.024f, 0.060f,  0.05f, 0.0f,  0.22f, 0.0f,  1000.0f, 1.0f, 0.0f,   { 330, 1450, 2250 }, { 0.70f, 0.50f, 0.60f }, 0.0050f, 0.0f,    85.0f },    // R (once between two sounds, twice at either end)
+    { 0.044f, 0.052f, 0.075f,  0.10f, 0.10f, 0.60f, 0.30f, 6500.0f, 0.6f, 0.0f,   { 260,  950, 2250 }, { 0.85f, 0.30f, 0.30f }, 0.0075f, 0.0f,    40.0f },    // V
+    { 0.060f, 0.070f, 0.090f,  0.08f, 0.85f, 0.0f,  0.36f, 7700.0f, 0.5f, 0.0f,   { 260,  950, 2250 }, { 0.80f, 0.30f, 0.30f }, 0.0075f, 0.0f,     0.0f },    // F
+    { 0.044f, 0.050f, 0.075f,  0.0f,  0.0f,  0.70f, 0.0f,  1000.0f, 1.0f, 0.0f,   { 250, 2150, 2400 }, { 0.90f, 0.50f, 0.50f }, 0.0110f, 3000.0f, 20.0f },    // Ng, the N before a K
+    { 0.052f, 0.068f, 0.085f,  0.0f,  0.0f,  0.72f, 0.0f,  1000.0f, 1.0f, 0.0f,   { 250, 2250, 3000 }, { 0.95f, 0.92f, 0.85f }, 0.0150f, 2300.0f, 25.0f },    // Ny
+    { 0.058f, 0.088f, 0.105f,  0.09f, 0.75f, 0.0f,  1.20f, 3300.0f, 1.6f, 0.0f,   { 280, 2050, 2700 }, { 0.75f, 0.70f, 0.60f }, 0.0115f, 0.0f,     0.0f },    // Ch: a T that opens into a hiss
 };
 constexpr const SoundShape& shapeOf (Sound s) noexcept { return kSounds[(size_t) s - 5]; }
 
@@ -156,33 +159,42 @@ struct ChantCall
     float ahead = 0.0f;        // how long the first note of the same chord has been chanting already
 };
 
-/** One thing the mouth does, from its moment on: everything moves to these values, at these speeds. */
+/** What a body goes for from one moment on. It gets there in its own time. */
 struct Gesture
 {
     float at = 0.0f;                                        // seconds after the key (see ChantPlan::moment)
-    float voice = 0.0f, mouth = 1.0f, boost = 0.0f;         // the folds, the lips, breath through the throat
-    float nose = 0.0f, velum = 0.0f, gap = 910.0f;          // shut off and through the nose, the way to the nose open, the gap the mouth takes out
-    float hiss = 0.0f, puff = 0.0f, hz = 1000.0f, q = 1.0f;
-    float locus[3] = { 0, 0, 0 }, pull = 0.0f;
-    float moves = 0.012f, shuts = 0.004f, speaks = 0.006f;  // time constants: of the formants, of the mouth, of the folds
+    float push = 1.0f, folds = 0.0f, way = 1.0f;            // how hard the lungs press, how far the folds are apart, how far the mouth is open at its narrowest place
+    float mouth = 1.0f, nose = 0.0f, velum = 0.0f;          // how much of the voice gets past that place, the mouth shut off behind the nose, the way to the nose open
+    float gap = 910.0f;                                     // what the shut mouth takes out of the nose (Hz)
+    float bite = 0.0f, hz = 1000.0f, q = 1.0f;              // what breath sounds like that is pressed through it
+    float locus[3] = { 0, 0, 0 }, pull[3] = { 0, 0, 0 }, dip = 0.0f;
+    float shuts = 0.0035f, moves = 0.010f;                  // time constants, each passed twice: of the narrow place, of the formants
+    float fades = 0.0f;                                     // > 0: the end of a voice. The breath runs out and the folds drift apart, with this time constant (passed twice too)
     unsigned char vowel = 0;                                // which of the two vowels the tongue goes for
     unsigned char apart = 0;                                // whose clock it follows, see ChantPlan::Apart
+    unsigned char aside = 0;                                // how far beside its note a voice goes, see ChantPlan::Aside
 };
 
 /** A chant with a time for everything. */
 class ChantPlan
 {
 public:
-    static constexpr int kMost = 32;
+    static constexpr int kMost = 40;
     /** What the singers of a group do not do in the same moment. */
     enum Apart : unsigned char { opening = 0, firstVowel, middle, secondVowel, ending, numApart };
+    /** When a voice is not on its note: as it comes in, between two syllables, as it lets go. */
+    enum Aside : unsigned char { onNote = 0, comingIn, onTheWay, lettingGo, numAside };
 
-    static constexpr float kFirstVowel = 0.050f;            // so long the consonants before the first vowel take at most
-    static constexpr float kSpoken = 0.176f, kSpokenMore = 0.014f;      // from vowel to vowel as it is spoken, and for each consonant more than one
-    static constexpr float kQuickest = 0.120f;              // nobody speaks two syllables faster than that
-    static constexpr float kLeast = 0.050f;                 // so much of a vowel is always left
-    static constexpr float kSecond = 0.80f;                 // the second syllable is lighter
-    static constexpr float kReach = 0.026f;                 // so long before a consonant the formants are on their way to it
+    static constexpr float kFirstVowel = 0.075f, kFirstVowelMore = 0.007f;      // so long the consonant before the first vowel takes at most, and so much longer each further one
+    static constexpr float kSpoken = 0.196f, kSpokenMore = 0.016f;              // from vowel to vowel as it is spoken, and for each consonant more than one
+    static constexpr float kQuickest = 0.130f;              // nobody speaks two syllables faster than that
+    static constexpr float kLeast = 0.055f;                 // so much of a vowel is always left
+    static constexpr float kStruck = 1.12f, kSettled = 0.94f, kSettles = 0.075f;     // a syllable begins with a push, which is spent so long after
+    static constexpr float kSecond = 0.82f;                 // the second syllable is lighter
+    static constexpr float kReach = 0.030f;                 // so long before a consonant tongue and nose are on their way to it
+    static constexpr float kThere = 1.7f;                   // whoever passes a time constant twice is half way there after so many of them
+    static constexpr float kFoldsMeet = 0.028f;             // so long before the tongue lets go of an S the folds set out to meet
+    static constexpr float kVoiceGrows = 0.010f;            // and so long after that there is a voice again
     static constexpr float kNever = 1.0e9f;
 
     /** How long a syllable's vowel lasts, in seconds: 60 to 150 ms over most of the knob, then longer. */
@@ -199,14 +211,15 @@ public:
     /** When this gesture comes: what follows a vowel that lasts as long as the key waits for the key. */
     float moment (int g) const noexcept               { return row[(size_t) g].at + (g >= heldFrom ? keyUp : 0.0f); }
     int   vowel (int which) const noexcept            { return vowels[which]; }
-    /** The time from which on nothing is spoken any more. */
+    /** The time from which on nothing is to be heard any more. */
     float over() const noexcept                       { return holds() ? kNever : overAt + (heldFrom < kMost ? keyUp : 0.0f); }
     bool  holds() const noexcept                      { return heldFrom < kMost && keyUp >= kNever; }
     /** The key is up: a syllable that lasted as long as it did comes to its end. */
-    void  letGo (float now) noexcept                  { if (holds()) keyUp = std::max (now, lastVowelAt + kLeast); }
+    void  letGo (float at) noexcept                   { if (holds()) keyUp = std::max (at, lastVowelAt + kLeast); }
     float firstVowelAt() const noexcept               { return vowelAt[0]; }
+    float secondVowelAt() const noexcept              { return vowelAt[1]; }
     /** Which syllable is being spoken: 0 or 1 (or the one that is sung alone), -1 when it is over. */
-    int   syllableAt (float now) const noexcept       { return now >= over() ? -1 : alone >= 0 ? alone : now >= secondFrom ? 1 : 0; }
+    int   syllableAt (float at) const noexcept        { return at >= over() - kFades ? -1 : alone >= 0 ? alone : at >= secondFrom ? 1 : 0; }
 
     /** Puts a time to everything. random (): -1..1, another one at every call. */
     template <typename Draw> void make (const ChantCall& call, Draw&& random) noexcept
@@ -218,9 +231,9 @@ public:
         heldFrom = kMost;
         keyUp = kNever;
         secondFrom = kNever;
-        puffLeft = 0.0f;
-        leaves = 0.012f;
-        afterPuff = false;
+        afterPuff = sudden = false;
+        lead = 0.0f;
+        now = {};
 
         // Where the vowels are, and what stands before, between and behind them.
         int at[2] = { from, -1 }, found = 0;
@@ -229,21 +242,22 @@ public:
         for (int v = 0; v < 2; ++v) vowels[v] = (int) w.sound[at[v]];          // (the first five of Sound are the first five of Vowel)
 
         const float quick = 1.0f + 0.07f * random(), pace = 1.0f + 0.035f * random(), length = vowelSeconds (call.length) * (1.0f + 0.06f * random());
+        runsOut = clampf (0.4f * length, 0.028f, 0.055f);          // (a voice that is cut short stops sooner)
 
         // ---- Before the first vowel: as quickly as it can be spoken ---------------------
-        const auto before = [&] (int i) { return seconds (w.sound[i], w.sound[i + 1], i == from ? shapeOf (w.sound[i]).first : 0.72f * shapeOf (w.sound[i]).between); };
+        const auto before = [&] (int i) { return seconds (w.sound[i], w.sound[i + 1], i == from ? shapeOf (w.sound[i]).first : 0.8f * shapeOf (w.sound[i]).between); };
         float need = 0.0f;
         for (int i = from; i < at[0]; ++i) need += before (i);
-        const float squeeze = std::min (quick, need > 0.0f ? kFirstVowel / need : 1.0f);
+        const float most = kFirstVowel + kFirstVowelMore * (float) std::max (0, at[0] - from - 1), squeeze = std::min (quick, need > 0.0f ? most / need : 1.0f);
         float t = 0.0f;
         for (int i = from; i < at[0]; ++i)
         {
             const float d = squeeze * before (i);
-            speak (w.sound[i], t, d, { i == from ? Place::first : Place::between, w.sound[i + 1], w.sound[at[0]], 0, 1.0f, squeeze, opening, firstVowel });
+            speak (w.sound[i], t, d, { i == from ? Place::first : Place::between, w.sound[i + 1], w.sound[at[0]], 0, kStruck, squeeze, opening, firstVowel });
             t += d;
         }
         vowelAt[0] = vowelAt[1] = t;
-        open (t, 0, 1.0f, firstVowel);
+        open (t, 0, kStruck, firstVowel);
 
         // ---- The second vowel, and what stands between ----------------------------------------
         int last = at[0];
@@ -256,8 +270,13 @@ public:
             const float fit = wants > 0.0f ? std::min (quick, (apart - kLeast) / wants) : 1.0f;
             const float second = t + apart, shut = second - fit * wants;
             // (a long way to the next syllable: the breath stops this one before its consonants come)
-            const bool stopped = t + length + 0.05f < shut;
-            if (stopped) stop (t + length, 0, middle);
+            const bool stopped = t + length + 0.08f < shut;
+            settle (t, 1.0f, stopped ? t + length : shut - kReach, firstVowel);
+            if (stopped)
+            {
+                stop (t + length, 0, middle);
+                if (shapeOf (w.sound[at[0] + 1]).folds < 0.3f) comeBack (shut - (w.sound[at[0] + 1] == Sound::R ? 0.035f : 0.015f), 1, kSecond, middle);
+            }
             t = shut;
             secondFrom = shut;
             for (int i = at[0] + 1; i < at[1]; ++i)
@@ -275,172 +294,203 @@ public:
 
         // ---- The end: the breath stops the voice, or what is still to be spoken does ---------------
         const unsigned char v = found == 2 ? 1 : 0;
-        const float weight = found == 2 ? kSecond : 1.0f;
-        if (lastsWithKey (call.length)) { heldFrom = count; t = 0.0f; }
-        else t += length * (found == 2 ? 1.0f : 1.15f);
+        const float push = found == 2 ? kSecond : kStruck * kSettled, lasts = std::max (kLeast, length * (found == 2 ? 1.0f : 1.15f) - (last + 1 == to ? 0.7f * runsOut : 0.0f));      // (what dies away is still heard for a while)
+        const bool  held = lastsWithKey (call.length);
+        settle (t, found == 2 ? kSecond : 1.0f, held ? kNever : t + lasts, found == 2 ? secondVowel : firstVowel);
+        if (held) { heldFrom = count; t = 0.0f; }
+        else t += lasts;
         if (last + 1 == to) stop (t, v, ending);
         for (int i = last + 1; i < to; ++i)
         {
             const bool ends = i + 1 == to;
             const Sound after = ends ? Sound::count : w.sound[i + 1];
             const float d = quick * seconds (w.sound[i], after, ends ? shapeOf (w.sound[i]).last : shapeOf (w.sound[i]).between);
-            if (i == last + 1) reachFor (w.sound[i], t - (heldFrom < kMost ? 0.0f : kReach), v, ending);
-            speak (w.sound[i], t, d, { ends ? Place::last : Place::between, after, Sound::A, v, weight, quick, ending, ending });
+            if (i == last + 1) reachFor (w.sound[i], t - (held ? 0.0f : kReach), v, ending);
+            speak (w.sound[i], t, d, { ends ? Place::last : Place::between, after, Sound::A, v, push, quick, ending, ending });
             t += d;
-            if (ends) stop (t, v, ending);
+            if (ends) stop (t - (shapeOf (w.sound[i]).folds < 0.3f ? 0.05f : 0.02f), v, ending);      // (a voice takes its time to die away, a hiss does not)
         }
-        overAt = t + 0.10f;
+        overAt = t + kFades;
     }
 
 private:
+    static constexpr float kFades = 0.18f;                  // so long after the last sound the last of it is gone
     enum class Place { first, between, last };
 
-    /** T, K and P before another T or an S let nothing go, and at the end only a little. (The mouth is shut a little longer then.) */
-    static bool swallowed (Sound s, Sound after) noexcept { return shapeOf (s).air > 0.0f && (after == Sound::T || after == Sound::S || after == Sound::count); }
-    static float seconds (Sound s, Sound after, float whole) noexcept { return whole + (swallowed (s, after) ? 0.016f : shapeOf (s).air); }
+    /** T, K and P before another T or an S let nothing go: what is behind the tongue is the next sound's. (The mouth is shut a little longer then.) */
+    static bool swallowed (Sound s, Sound after) noexcept { return shapeOf (s).air > 0.0f && (after == Sound::T || after == Sound::S); }
+    static float seconds (Sound s, Sound after, float whole) noexcept { return whole + (swallowed (s, after) || after == Sound::count ? 0.016f : shapeOf (s).air); }
 
-    Gesture& add (float at, unsigned char vowel, unsigned char apart) noexcept
+    /** From this moment on the body goes for what `now` says. */
+    void go (float at, unsigned char apart) noexcept
     {
         auto& g = row[(size_t) std::min (count, kMost - 1)];
         count = std::min (count + 1, kMost);
-        g = {};
+        g = now;
         g.at = std::max (0.0f, at);
-        g.vowel = vowel;
         g.apart = apart;
-        return g;
     }
 
-    static void locate (Gesture& g, const SoundShape& s) noexcept { for (int f = 0; f < 3; ++f) g.locus[f] = s.locus[f]; }
+    /** Mouth, nose and tongue let go of a consonant. */
+    void letLoose() noexcept
+    {
+        now.way = now.mouth = 1.0f;
+        now.nose = now.velum = now.dip = 0.0f;
+        for (auto& p : now.pull) p = 0.0f;
+    }
 
     /** The mouth opens and the vowel is there. */
-    void open (float at, unsigned char vowel, float weight, unsigned char apart) noexcept
+    void open (float at, unsigned char vowel, float push, unsigned char apart) noexcept
     {
-        auto& g = add (at, vowel, apart);
-        g.voice = weight;
-        g.puff = puffLeft;  g.hz = puffHz;  g.q = puffQ;
-        if (puffLeft > 0.0f) g.boost = 0.04f;
-        g.moves = leaves;
-        g.shuts = 0.005f;
-        puffLeft = 0.0f;
-        weightNow = weight;
+        letLoose();
+        now.push = push;
+        now.folds = 0.0f;
+        now.vowel = vowel;
+        now.aside = onNote;
+        now.shuts = sudden ? 0.0016f : 0.0035f;             // (a mouth that was shut tight springs open)
+        go (at - lead, apart);
+        lead = 0.0f;
+        afterPuff = sudden = false;
     }
 
-    /** The breath stops the voice: the folds let go, the mouth stays open. */
+    /** The breath that struck a syllable is spent, if it has not come to its end by then. */
+    void settle (float from, float push, float until, unsigned char apart) noexcept
+    {
+        if (from + kSettles + 0.01f > until) return;
+        now.push = kSettled * push;
+        go (from + kSettles, apart);
+    }
+
+    /** The breath stops the voice: the lungs let off, the folds go apart. */
     void stop (float at, unsigned char vowel, unsigned char apart) noexcept
     {
-        auto& g = add (at, vowel, apart);
-        g.speaks = 0.013f;
-        g.moves = 0.03f;
+        now.push  = apart == ending ? 0.0f : kSpent;
+        now.fades = apart == ending && now.folds < 0.3f ? runsOut : 0.0f;       // (a voice dies away, a hiss just stops)
+        now.folds = std::max (now.folds, apart == ending ? 0.2f : 0.6f);
+        now.vowel = vowel;
+        now.aside = lettingGo;
+        now.moves = 0.02f;
+        go (at, apart);
     }
 
-    /** While the vowel still sounds the tongue is on its way to the next consonant, and the way to the nose opens. */
+    /** ... and comes back for the next syllable. */
+    void comeBack (float at, unsigned char vowel, float push, unsigned char apart) noexcept
+    {
+        now.push  = push;
+        now.folds = 0.0f;
+        now.vowel = vowel;
+        now.aside = onTheWay;
+        go (at, apart);
+    }
+
+    /** While the vowel still sounds the tongue sets out for the next consonant, and the way to the nose opens. */
     void reachFor (Sound next, float at, unsigned char vowel, unsigned char apart) noexcept
     {
         const auto& s = shapeOf (next);
-        auto& g = add (at, vowel, apart);
-        g.voice = weightNow;
-        locate (g, s);
-        g.pull = 0.85f * s.pull;
-        g.moves = 0.013f;
-        if (s.gap > 0.0f) { g.velum = 0.5f; g.gap = s.gap; }
+        now.vowel = vowel;
+        now.moves = 1.3f * s.travels;
+        for (int f = 0; f < 3; ++f) { now.locus[f] = s.locus[f]; now.pull[f] = 0.6f * s.pull[f]; }
+        if (s.gap > 0.0f) { now.velum = 0.6f; now.gap = s.gap; }
+        go (at, apart);
     }
 
-    /** The puff of a K has the colour of the vowel that follows: the tongue meets the roof of the mouth where that vowel has it. */
+    /** The colour of a hiss or a puff before this vowel. The puff of a K or a G is where the tongue meets the roof of the mouth
+        for that vowel, and lips that are round for an O or a U already make every hiss darker. */
     static float puffColour (Sound s, Sound vowel) noexcept
     {
-        constexpr float at[5] = { 1700.0f, 2300.0f, 2900.0f, 1350.0f, 1200.0f };       // A E I O U
-        return s == Sound::K || s == Sound::G ? at[(size_t) vowel] : shapeOf (s).puffHz;
+        constexpr float at[5] = { 1700.0f, 2300.0f, 2900.0f, 1350.0f, 1200.0f }, round[5] = { 1.0f, 1.02f, 1.04f, 0.91f, 0.85f };       // A E I O U
+        return s == Sound::K || s == Sound::G ? at[(size_t) vowel] : shapeOf (s).hissHz * round[(size_t) vowel];
     }
 
     /** Where a consonant stands: what comes right after it (count: nothing), the vowel it leads to, which of the two that
-        is, how loud its syllable is, how much slower it is spoken than the table has it, and whose clock it follows. What
-        stands right before a vowel is in time with that. */
-    struct Spot { Place place; Sound after, leadsTo; unsigned char vowel; float weight, pace; unsigned char clock, vowelClock; };
+        is, how hard its syllable is pushed, how much slower it is spoken than the table has it, and whose clock it follows.
+        What stands right before a vowel is in time with that. */
+    struct Spot { Place place; Sound after, leadsTo; unsigned char vowel; float push, pace; unsigned char clock, vowelClock; };
 
     /** One consonant, from t on for d seconds. */
     void speak (Sound sound, float t, float d, const Spot& at) noexcept
     {
         const auto& s = shapeOf (sound);
+        const bool  first = at.place == Place::first;
         const unsigned char late = isVowel (at.after) ? at.vowelClock : at.clock;
-        leaves = s.leaves;
+
+        now.push  = at.push;
+        now.vowel = at.vowel;
+        now.aside = first ? onNote : at.place == Place::last ? lettingGo : onTheWay;
+        now.folds = s.folds;
+        now.way   = s.way;
+        now.mouth = s.mouth;
+        now.nose  = now.velum = s.gap > 0.0f ? 1.0f : 0.0f;
+        if (s.gap > 0.0f) now.gap = s.gap;
+        now.bite  = s.bite;
+        now.hz    = puffColour (sound, at.leadsTo);
+        now.q     = s.hissQ;
+        now.dip   = s.dip;
+        now.moves = s.travels * clampf (at.pace, 0.7f, 1.0f);
+        for (int f = 0; f < 3; ++f) { now.locus[f] = s.locus[f]; now.pull[f] = s.pull[f]; }
 
         if (sound == Sound::R)
         {
             // The tongue taps: once between two sounds, twice at either end. The voice goes on behind it.
-            const auto tap = [&] (float when, bool shut)
+            const auto tap = [&] (float when, bool up)
             {
-                auto& g = add (when, at.vowel, late);
-                g.voice  = (shut ? s.voice : 1.0f) * at.weight;
-                g.mouth  = shut ? s.mouth : 0.8f;
-                locate (g, s);
-                g.pull   = (shut ? 1.0f : 0.45f) * s.pull;
-                g.moves  = 0.004f;
-                g.shuts  = shut ? 0.0025f : 0.003f;
+                now.way   = up ? s.way : 0.6f;
+                now.mouth = up ? s.mouth : 0.85f;
+                now.shuts = 0.0022f;
+                for (int f = 0; f < 3; ++f) now.pull[f] = (up ? 1.0f : 0.7f) * s.pull[f];
+                go (when, late);
             };
-            if (at.place != Place::between) { tap (t, true); tap (t + 0.35f * d, false); tap (t + 0.64f * d, true); }
-            else if (afterPuff)             { tap (t, false); tap (t + 0.3f * d, true); }        // (as in KR: the voice comes in for a moment before the tongue is up)
-            else                              tap (t, true);
+            if (at.place != Place::between) { tap (t, true); tap (t + 0.30f * d, false); tap (t + 0.58f * d, true); }
+            else if (afterPuff)             tap (t + 0.3f * d, true);        // (as in KR: the voice comes in for a moment before the tongue is up)
+            else                            tap (t - kThere * 0.0022f, true);
             afterPuff = false;
             return;
         }
         afterPuff = false;
+        sudden = s.way <= 0.0f && s.gap <= 0.0f;
+        lead = sudden ? 0.004f : 0.8f * kThere * now.moves;
 
         // ---- The mouth shuts, or leaves a narrow way ------------------------------------------------
-        const bool isCh = sound == Sound::Ch;
+        now.shuts = s.gap > 0.0f ? 0.002f : 0.0035f;        // (lips and tongue shut quickly where the voice goes on through the nose)
+        if (sound == Sound::Ch)
         {
-            auto& g = add (t, at.vowel, isCh && at.place == Place::first ? late : at.clock);
-            g.voice  = s.voice * at.weight;
-            g.mouth  = s.mouth;
-            locate (g, s);
-            g.pull   = s.pull;
-            g.moves  = 0.6f * s.leaves;
-            g.speaks = s.voice > 0.0f ? 0.006f : 0.0045f;
-            if (s.gap > 0.0f) { g.nose = g.velum = 1.0f; g.gap = s.gap; }
-            if (s.hiss > 0.0f && ! isCh) { g.hiss = s.hiss * at.weight; g.hz = s.hissHz; g.q = s.hissQ; }
+            now.way = 0.0f;
+            if (! first) go (t - kThere * now.shuts, at.clock);
+            now.way = s.way;                               // (the T of it lets go into a hiss)
+            now.shuts = 0.002f;
+            go (first ? t : t + 0.42f * d, late);
         }
+        else go (first ? t : t - kThere * now.shuts, at.clock);
 
-        if (isCh)
+        if (s.air > 0.0f)
         {
-            // (the T of it lets go into a hiss)
-            auto& g = add (t + (at.place == Place::first ? 0.003f : 0.42f * d), at.vowel, late);
-            g.voice = g.mouth = 0.0f;
-            locate (g, s);
-            g.pull  = s.pull;
-            g.hiss  = s.hiss * at.weight;
-            g.puff  = s.puff * at.weight;
-            g.hz    = s.hissHz;
-            g.q     = s.hissQ;
+            // T, K, P: what has gathered behind the tongue bursts out, then breath, then the folds have met and the voice is back.
+            if (swallowed (sound, at.after)) return;
+            letLoose();
+            lead = 0.0f;
+            now.folds = 0.0f;
+            if (at.after == Sound::count) { now.folds = 0.4f; now.bite *= 0.45f; now.push *= 0.3f; }      // (at the end of a word it hardly lets go)
+            now.shuts = 0.0016f;
+            go (t + std::max (0.002f, d - (at.after == Sound::count ? 0.016f : s.air) * at.pace), late);
+            afterPuff = at.after != Sound::count;
         }
-        else if (s.puff > 0.0f && s.air <= 0.0f)
+        else if (s.folds > 0.3f && isVowel (at.after))
         {
-            puffLeft = s.puff * at.weight;                 // (D, B, G: it comes with the vowel)
-            puffHz = puffColour (sound, at.leadsTo);
-            puffQ = s.puffQ;
-        }
-        else if (s.puff > 0.0f)
-        {
-            // T, K, P: the puff, then breath, then the voice.
-            const bool shut = swallowed (sound, at.after);
-            auto& g = add (t + std::max (0.002f, shut ? d : d - s.air * at.pace), at.vowel, late);
-            g.voice  = 0.0f;
-            g.mouth  = shut ? 0.0f : 1.0f;
-            g.puff   = s.puff * at.weight * (! shut ? 1.0f : at.after == Sound::count ? 0.7f : 0.25f);
-            g.boost  = shut ? 0.0f : 0.8f * at.weight;
-            g.hz     = puffColour (sound, at.leadsTo);
-            g.q      = s.puffQ;
-            g.speaks = 0.004f;
-            locate (g, s);
-            g.pull   = shut ? s.pull : 0.0f;
-            g.moves  = s.leaves;
-            afterPuff = ! shut;
+            now.folds = 0.0f;                              // S, F: the folds set out to meet before the tongue lets go
+            lead += kVoiceGrows;
+            go (t + d - lead - kFoldsMeet, late);
         }
     }
 
+    static constexpr float kSpent = 0.25f;                  // what the lungs still press at the end
+
     std::array<Gesture, (size_t) kMost> row {};
+    Gesture now;                                            // what the body goes for, while the plan is made
     int   count = 0, heldFrom = kMost, alone = -1, vowels[2] = { 0, 0 };
     float keyUp = kNever, overAt = 0.0f, lastVowelAt = 0.0f, secondFrom = kNever, vowelAt[2] = { 0.0f, 0.0f };
-    float puffLeft = 0.0f, puffHz = 1000.0f, puffQ = 1.0f, leaves = 0.012f, weightNow = 1.0f;
-    bool  afterPuff = false;
+    float runsOut = 0.05f;                                  // how long the last breath takes
+    float lead = 0.0f;                                      // so long before a vowel is to be heard the mouth sets out for it
+    bool  afterPuff = false, sudden = false;
 };
 
 } // namespace jousimies::dsp

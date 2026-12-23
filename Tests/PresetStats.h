@@ -2,9 +2,9 @@
   ==============================================================================
     Jousimies - PresetStats.h
 
-    Plays one chord through a preset and measures what comes out. The levelling
-    tool (tools/preset_stats.cpp) and the render tests share it, so a preset is
-    checked by the same measure it was levelled with.
+    Plays one chord through a preset (a few, where the choir chants) and measures
+    what comes out. The levelling tool (tools/preset_stats.cpp) and the render tests
+    share it, so a preset is checked by the same measure it was levelled with.
   ==============================================================================
 */
 #pragma once
@@ -44,21 +44,15 @@ inline int chordOctave (const std::map<std::string, float>& values)
     return value ("acInstrument") == (int) AcousticInstrument::violins ? 12 : value ("acInstrument") == (int) AcousticInstrument::basses ? -12 : 0;
 }
 
-inline Stats measure (const BankPreset& bp)
+/** One chord, held for four seconds and let go. key: the first of its four notes. */
+inline Stats measureChord (JousimiesEngine& e, int octave, NoteKey key, double& beat)
 {
-    auto p = parametersFrom (bp.text);
-    p.bowshots.on = 0;
-    auto engine = std::make_unique<JousimiesEngine>();
-    auto& e = *engine;
-    e.prepare (kStatsRate);
-    e.setParameters (p, true);
     std::vector<float> L, R;
-    double beat = 0.0;
-    const int chord[4] = { 48, 51, 55, 60 }, octave = chordOctave (valuesOf (bp.text));
-    for (int n = 0; n < 4; ++n) e.noteOn ((NoteKey) (1 + n), chord[n] + octave, 0.7f);
+    const int chord[4] = { 48, 51, 55, 60 };
+    for (int n = 0; n < 4; ++n) e.noteOn (key + (NoteKey) n, chord[n] + octave, 0.7f);
     renderChord (e, 4.0, L, R, beat);
     const size_t held = L.size();
-    for (int n = 0; n < 4; ++n) e.noteOff ((NoteKey) (1 + n));
+    for (int n = 0; n < 4; ++n) e.noteOff (key + (NoteKey) n);
     renderChord (e, 1.0, L, R, beat);
 
     Stats s;
@@ -121,6 +115,31 @@ inline Stats measure (const BankPreset& bp)
         for (size_t i = 0; i < env.size(); ++i)
             if (env[i] >= 0.5 * top) { s.attack = (double) i * 0.02; break; }
     }
+    return s;
+}
+
+inline Stats measure (const BankPreset& bp)
+{
+    auto p = parametersFrom (bp.text);
+    p.bowshots.on = 0;
+    auto engine = std::make_unique<JousimiesEngine>();
+    engine->prepare (kStatsRate);
+    engine->setParameters (p, true);
+    const int octave = chordOctave (valuesOf (bp.text));
+    double beat = 0.0;
+    Stats s = measureChord (*engine, octave, 1, beat);
+
+    // Nobody says a word twice alike: one chord of a chant can be two decibels louder than the next. What counts is the
+    // middle of a few of them.
+    const int chords = p.layers.choirEngine == 1 && p.layers.voiceChant > 0 ? 6 : 1;
+    for (int c = 1; c < chords; ++c)
+    {
+        const auto next = measureChord (*engine, octave, (NoteKey) (1 + 4 * c), beat);
+        s.loudDb += next.loudDb;
+        s.peakDb  = std::max (s.peakDb, next.peakDb);
+        s.finite  = s.finite && next.finite;
+    }
+    s.loudDb /= chords;
     return s;
 }
 
