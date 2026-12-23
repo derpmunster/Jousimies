@@ -140,6 +140,74 @@ inline constexpr ChoirThroat kChoirThroats[ChoirBus::kParts][kNumVowels] = {
 };
 
 //==============================================================================
+/** The floor in front of somebody who chants, and the wall beside them: a little of the voice comes back from there a few milliseconds later. Nobody
+    who sings stands quite still, and so the way there and back is never the same for long: every overtone gets a little louder and softer by
+    itself, and with a vibrato it does so all the time. That is how all recorded voices sound, and one that stands nowhere at all sounds made. */
+class ChantFloor
+{
+public:
+    void prepare (float sampleRate)
+    {
+        sr = sampleRate;
+        size_t size = 256;
+        while ((float) size < sr * 0.022f) size <<= 1;
+        ring.assign (size, 0.0f);
+        mask = size - 1;
+        high = 1.0f - std::exp (-kTwoPi * kHigh / sr);
+        low  = 1.0f - std::exp (-kTwoPi * kLow / sr);
+        clear();
+    }
+    void clear() noexcept
+    {
+        std::fill (ring.begin(), ring.end(), 0.0f);
+        dull = deep = way[0] = way[1] = 0.0f;
+    }
+    void goOnFrom (const ChantFloor& before) noexcept
+    {
+        std::copy (before.ring.begin(), before.ring.end(), ring.begin());
+        at = before.at;
+        dull = before.dull;     deep = before.deep;
+        way[0] = before.way[0]; way[1] = before.way[1];
+    }
+    /** n samples from here. person: where they stand, sways: how they lean at the moment (either way -1 .. 1), woman: 0 .. 1. Adds what comes back to both sides. */
+    void process (const float* l, const float* r, float person, float sways, float woman, float* outL, float* outR, int n) noexcept
+    {
+        const float to[2] = { sr * kFirst * (1.0f + kStands * person + kLeans * sways), sr * kSecond * (1.0f - kStands * person - 0.7f * kLeans * sways) };
+        if (way[0] <= 0.0f) std::copy (to, to + 2, way);
+        const float less = 1.0f - kWomenLess * woman, gain[2] = { kFirstBack * less, kSecondBack * less };
+        const float step[2] = { (to[0] - way[0]) / (float) n, (to[1] - way[1]) / (float) n };
+        for (int j = 0; j < n; ++j)
+        {
+            dull += high * (0.5f * (l[j] + r[j]) - dull);
+            deep += low * (dull - deep);
+            ring[at & mask] = dull - deep;
+            float back = 0.0f;
+            for (int k = 0; k < 2; ++k)
+            {
+                way[k] += step[k];
+                const size_t whole = (size_t) way[k];
+                const float  part = way[k] - (float) whole, a = ring[(at - whole) & mask], b = ring[(at - whole - 1) & mask];
+                back += gain[k] * (a + part * (b - a));
+            }
+            ++at;
+            outL[j] += back;
+            outR[j] += back;
+        }
+        if (std::abs (dull) + std::abs (deep) < 1.0e-15f) dull = deep = 0.0f;
+    }
+
+private:
+    // Fitted to how far every overtone of 20 recorded singers wanders by itself, with a vibrato and without one (tools/bench/README.md).
+    static constexpr float kFirst = 0.0061f, kSecond = 0.0143f;            // how much later it comes back from the floor and from the wall (seconds)
+    static constexpr float kFirstBack = 0.34f, kSecondBack = 0.32f, kWomenLess = 0.38f;      // and how much of it (a woman's overtones lie further apart: less is enough)
+    static constexpr float kStands = 0.16f, kLeans = 0.025f;               // how unlike two places are, and how far somebody leans (as a part of the way)
+    static constexpr float kHigh = 2500.0f, kLow = 200.0f;                 // a floor swallows the highest, and the lowest goes around whoever stands there (Hz)
+    std::vector<float> ring;
+    size_t mask = 0, at = 0;
+    float  sr = 48000.0f, high = 1.0f, low = 0.1f, dull = 0.0f, deep = 0.0f, way[2] = {};
+};
+
+//==============================================================================
 /** The singers of one note, in rows of four. */
 class ChoirNote
 {
@@ -154,6 +222,7 @@ public:
         sr = sampleRate;
         dice.setSeed (0x9B05688Cu ^ (0x1F83D9ABu * (uint32_t) (index + 1)));
         (void) whiteNoise();
+        floor.prepare (sr);
         loudness = std::sqrt (sr / 48000.0f);       // (white noise is spread over everything up to half the sample rate: this keeps the breath the same at any rate)
         learn ((float) kControlBlock / sr);
         ownGroup = index;
@@ -201,6 +270,7 @@ public:
         // (a melody is chanted by the same people from its first note to the last, whichever voice of the engine plays them)
         const int group = call.chant > 0 ? call.place : ownGroup;
         if (group != seated) seat (group);
+        if (call.chant > 0 && fresh) floor.clear();
         for (int r = 0; r < kRows; ++r)
         {
             auto& q = rows[(size_t) r];
@@ -257,6 +327,7 @@ public:
     {
         rows = before.rows;
         for (int r = 0; r < kRows && r * kFour < before.live; ++r) mouths[(size_t) r] = before.mouths[(size_t) r];
+        floor.goOnFrom (before.floor);
         ahead = before.ahead;
         seated = before.seated;     live = before.live;         crowd = before.crowd;           left = before.left;         right = before.right;
         pitchSlow = before.pitchSlow;   letGo = before.letGo;   bright = before.bright;         manner = before.manner;     colourNow = before.colourNow;
@@ -591,9 +662,10 @@ private:
 
             // ---- Vibrato: everybody's own (the figures are those of VoicesNote) ------------------
             const Four since = seconds - late * of (q.entry), here1 = whereUnder (0.0f, since, 1.0f);
-            const Four turned = chanting ? dt * of (q.speed) * (0.95f + 0.1f * of (q.rate)) : dt * p.vibratoRateHz * (1.0f + vary * (-0.067f + 0.356f * of (q.rate)));
+            if (chanting) for (int k = 0; k < 2; ++k) (of (q.swingsAs[k]) + changesBy * (of (q.swingsTo[k]) - of (q.swingsAs[k]))).to (q.swingsAs[k]);
+            const Four turned = chanting ? dt * of (q.speed) * of (q.swingsAs[1]) : dt * p.vibratoRateHz * (1.0f + vary * (-0.067f + 0.356f * of (q.rate)));
             Four v = of (q.vib) + turned * (1.0f + 0.12f * together * slow);
-            if (chanting) v = v + turned * (kUnevenPace * quick);
+            if (chanting) v = v + turned * ((kUnevenPace + kMenUneven * (1.0f - of (q.woman))) * quick);
             v = v - whole (v);
             v.to (q.vib);
             if (vary <= 0.0f) v = rows[0].vib[0];                // no variation: one vibrato for all
@@ -609,7 +681,7 @@ private:
                 if (r == 0) swungNow = 0.25f * swung.sum();
                 wave = (sine + kLeansOver * of (q.widthOff[1]) * (sine * sine - 0.5f)) * swung * swung * (1.0f + kUnevenDepth * loud2);
             }
-            const Four swing = chanting ? of (q.swings) * ((1.0f - m.choir) * ownSwing * (0.85f + 0.3f * of (q.depth))) : Four (0.0f);      // (that of somebody who sings alone: in a choir they keep it to themselves, and all have what the setting says)
+            const Four swing = chanting ? of (q.swings) * ((1.0f - m.choir) * ownSwing * of (q.swingsAs[0])) : Four (0.0f);      // (that of somebody who sings alone: in a choir they keep it to themselves, and all have what the setting says)
             Four moved = wave * lesser (1.5f, p.vibratoCents * (1.0f / 20.0f) * deep + swing * (1.0f / 20.0f));
             // (a trained voice swings in pitch. What that does to its level is up to where the overtones lie, and little else goes along: with some a bit with the pitch, with others against it)
             if (chanting) moved = moved * (kGoesAlong * (0.35f + 0.65f * of (q.widthOff[0])));
@@ -782,7 +854,11 @@ private:
         }
         for (int r = rowsNow; r < kRows; ++r) rows[(size_t) r].idle = true;
         if (near)
-            for (int j = 0; j < n; ++j) { outL[j] += nearL[j].sum(); outR[j] += nearR[j].sum(); }
+        {
+            float l[kWordBlock], rr[kWordBlock];
+            for (int j = 0; j < n; ++j) { l[j] = nearL[j].sum(); rr[j] = nearR[j].sum(); outL[j] += l[j]; outR[j] += rr[j]; }
+            if (chanting) floor.process (l, rr, rows[0].throat[0], 0.5f * (rows[0].slow2[0] + rows[0].loud2[0]), rows[0].woman[0], outL, outR, n);
+        }
         live = last;
         sungAt = pitchIn;
         carried = 0.0f;
@@ -834,7 +910,9 @@ public:
     static constexpr float kLightAlone = 1.5f;            // a syllable that does not lead is so much softer when a key sings nothing else (dB)
     // The vibrato of professionals: how unevenly it goes on, how far one swing is from the next, how far it leans to one side, and how much of what a held
     // vowel does with it there is in a chant. And the slow drift of their pitch in cents.
-    static constexpr float kUnevenPace = 0.15f, kUnevenDepth = 0.5f, kLeansOver = 0.15f, kGoesAlong = 0.2f, kSlowChant = 26.0f;
+    static constexpr float kUnevenPace = 0.15f, kMenUneven = 0.12f, kUnevenDepth = 0.8f, kLeansOver = 0.15f, kGoesAlong = 0.2f, kSlowChant = 26.0f;
+    // (from note to note one and the same singer has a vibrato that is wider or narrower by a fifth, and by 7 % quicker or slower: octaves, standard deviation)
+    static constexpr float kNoTwoWide = 0.29f, kNoTwoQuick = 0.10f;
     static constexpr float kOwnPush = 0.018f;              // and nobody presses harder than the others by more than this (1 dB)
     static constexpr float kRises = 0.15f, kBelow[2] = { 60.0f, 35.0f };      // a note that is begun from below is reached after so long, from so far (cents; men, women)
     static constexpr float kAtTheBack = 0.008f, kDullerThere = 0.18f;      // whoever stands behind hears the front row first and is further away: so much later (seconds), and so much duller
@@ -868,7 +946,7 @@ public:
     static constexpr int   kManUpTo = 67, kWomanDownTo = 53;      // (so far he goes on up, and she down, on a line that begins with them)
     // The vibrato of a chant: the root of how much of it is there from the first moment, and all of it so long after the last vowel has begun
     // (seconds). Professionals begin a note with most of it.
-    static constexpr float kSwingsFirst = 0.77f, kSwingsBy = 0.35f;
+    static constexpr float kSwingsFirst = 0.66f, kSwingsBy = 0.42f;
     static constexpr float kUsualSwing = 8.0f;             // the setting (Choir Vibrato, cents) at which somebody who sings alone has the vibrato of this kind of voice
     static constexpr float kFirmly = 0.9f;                 // so much less breath gets by in a head voice: there is less of a voice to hide it
     // Nobody is like the next one, and nobody stays the same. How far the resonances of a throat are from the rule, in all vowels
@@ -1050,6 +1128,7 @@ private:
         float next[kFour] = {}, apart[ChantPlan::numApart][kFour] = {}, aside[ChantPlan::numAside][kFour] = {}, force[kFour] = {};
         float noiseG[kFour] = { 1, 1, 1, 1 }, noiseK[kFour] = { 1, 1, 1, 1 };      // the colour of their S and their puffs
         float bright[kFour] = {}, swings[kFour] = {}, speed[kFour] = {}, keeps[kFour] = { 1, 1, 1, 1 };      // what kind of voice they are: see ChantVoice
+        float swingsAs[2][kFour] = {}, swingsTo[2][kFour] = {};                     // how wide and how quick their vibrato is on this note, against the usual, and what it is on its way to
         float thin[kFour] = {}, apartNow[kFour] = {}, tip[kFour] = {}, slack[kFour] = {}, weight[kFour] = {}, swungAt = -1.0f;      // the register they sing in (see ChantSwing), and the note it was worked out for
         float creaks[kFour] = {}, beat[kFour] = {}, beats[kFour] = {};               // vocal fry: how long they still creak, and which pulse of how many is the one that is heard
         float sinks[2][kFour] = {}, calm[2][kFour] = {};                            // how far the first resonance may sink before it lies below the note; and how much of its drift is left so near to it
@@ -1089,6 +1168,7 @@ private:
         comes   = 1.0f - std::exp (-dt / 0.02f);
         gains   = 1.0f - std::exp (-dt / 0.008f);
         yieldsBy = 1.0f - std::exp (-dt / 0.06f);
+        changesBy = 1.0f - std::exp (-dt / 0.10f);
         letsGo  = 1.0f - std::exp (-dt / 0.03f);
         settles = 1.0f - std::exp (-dt / 0.07f);
         puffs   = 1.0f - std::exp (-dt / VoicesNote::kBreathSeconds);
@@ -1317,6 +1397,9 @@ private:
                 const float strays = (leads ? 0.35f : 1.0f) * spread, habit = strays * bell(), late = dice.nextUnipolar();
                 q.gesture[i] = -1;
                 q.next[i]    = 0.0f;
+                q.swingsTo[0][i] = std::exp2 (kNoTwoWide * bell());
+                q.swingsTo[1][i] = std::exp2 (kNoTwoQuick * bell());
+                if (! carries) for (auto k : { 0, 1 }) q.swingsAs[k][i] = q.swingsTo[k][i];
                 q.apart[ChantPlan::opening][i]     = leads ? 0.0f : std::max (0.0f, 0.7f * (0.8f * spread + habit));
                 q.apart[ChantPlan::firstVowel][i]  = std::max (-0.025f, 0.6f * habit);
                 q.apart[ChantPlan::middle][i]      = 0.85f * habit + 0.5f * strays * bell();
@@ -2090,10 +2173,11 @@ private:
 
     float sr = 48000.0f, controlDt = 0.0f, loudness = 1.0f;
     float lungsBy = 1.0f, foldsBy = 1.0f, dipsBy = 1.0f, asideBy = 1.0f, groovesBy = 1.0f, givesWay = 1.0f, roundsOff = -0.0004f;
-    float slowly = 1.0f, listens = 1.0f, slowBy = 1.0f, quickBy = 1.0f, loudBy = 1.0f, comes = 1.0f, gains = 1.0f, yieldsBy = 1.0f, letsGo = 1.0f, settles = 1.0f, puffs = 1.0f, evens = 1.0f, speaks = 1.0f, parts = 1.0f, shutsBy = 1.0f, velumBy = 1.0f;
+    float slowly = 1.0f, listens = 1.0f, slowBy = 1.0f, quickBy = 1.0f, loudBy = 1.0f, comes = 1.0f, gains = 1.0f, yieldsBy = 1.0f, changesBy = 1.0f, letsGo = 1.0f, settles = 1.0f, puffs = 1.0f, evens = 1.0f, speaks = 1.0f, parts = 1.0f, shutsBy = 1.0f, velumBy = 1.0f;
     float shelfA = 0.1f, shineA = 0.5f, airHigh = 0.5f, airLow = 0.3f, whirlsTo = 0.4f, whirlsFrom = 0.3f, shelfWords = 0.2f, drawsTo = 0.4f, burstFalls = 0.99f, noiseRises = 0.01f;
     std::array<Row, (size_t) kRows> rows;
     std::array<ChantMouth, (size_t) kRows> mouths;        // (only a chant needs them)
+    ChantFloor floor;                                     // (and that)
     /** What a chant has sung ahead of time: close by, and on its way to the stage. */
     struct Ahead { float left[kWordBlock], right[kWordBlock]; ChoirBusOf<kWordBlock> bus; int due = 0; } ahead;
     float seconds = 0.0f, pitchSlow = 60.0f, crowd = 0.0f, left = 1.0f, right = 1.0f, letGo = 0.0f, wasLevel = 0.0f, releasedAt = 0.0f, glide = 0.0f, bright = 0.0f;
