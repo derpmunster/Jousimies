@@ -1,7 +1,7 @@
 """The mouths of the chants: writes Source/DSP/ChantShapes.h.
 
 A throat is a pipe from the folds to the lips, wide here and narrow there. ChantMouth.h sings through such a pipe, cut
-into pieces as long as sound travels in one sample. This looks for the shape of that pipe, for each of the four kinds
+into pieces as long as sound travels in one sample at 48 or 44.1 kHz. This looks for the shape of that pipe, for each of the four kinds
 of voices and each vowel: the one that is nearest to what a mouth looks like when it says that vowel, and whose first
 five resonances are where recorded singers have them (kChoirThroats in VoicesChoir.h, and one vowel more).
 
@@ -18,9 +18,12 @@ KINDS = ("basses", "tenors", "altos", "sopranos")
 LONG = (18.44, 17.70, 15.49, 14.75)                  # from the folds to the lips, in cm
 RATES = (48000.0, 44100.0)
 VOWELS = ("A", "E", "I", "O", "U", "AE", "OE", "Y", "OO")      # OO: the O with a tilde of Estonian, an O with spread lips
-FOLDS, FOLDS_HIGH = 0.90, 0.20                       # what the shut folds give back, and how much sooner the high of it is gone (kFoldsGive, kFoldsHigh in ChantMouth.h)
-CHEEKS = 0.94                                        # what is left of a wave that passes the soft cheeks, three pieces behind the lips (kCheeks in ChantMouth.h)
-def lips(area): return 0.95, 0.05 + 0.55 * area / (area + 2.0)      # what the open lips give back, and how much sooner the high of it is gone (lipsGive in ChantMouth.h)
+FOLDS, FOLDS_HIGH = 0.90, 0.075                      # what the shut folds give back, and how much sooner the high of it is gone (kFoldsGive, kFoldsHigh in ChantMouth.h)
+CHEEKS = 0.94                                        # what is left of a wave that passes the soft cheeks (kCheeks in ChantMouth.h)
+def soft_at(pieces): return (pieces - 4) | 1         # where those are (softAt in ChantMouth.h)
+def lips(area):                                      # what the open lips give back, and how much sooner the high of it is gone (lipsBack in ChantMouth.h)
+    x = area / (area + 2.0)
+    return 0.95, 0.016 + x * (0.15 + 0.21 * x)
 
 def measured():
     text = (ROOT / "Source/DSP/VoicesChoir.h").read_text()
@@ -46,18 +49,18 @@ FIRST = {
 }
 
 def under_the_line(area):
-    """The polynomial whose roots are the resonances, in steps of one sample."""
+    """The polynomial whose roots are the resonances, in steps of one piece (the ends lose the high from one pair of steps to the next)."""
     k, (give, high), n = (area[:-1] - area[1:]) / (area[:-1] + area[1:]), lips(area[-1]), len(area)
-    right, left = np.array([1.0, -high]), np.array([0.0, -give * (1 - high)])
+    right, left = np.array([1.0, 0.0, -high]), np.array([0.0, -give * (1 - high)])
     for i in range(n - 1, 0, -1):
-        c, soft = k[i - 1], CHEEKS if i == n - 3 else 1.0
+        c, soft = k[i - 1], CHEEKS if i == soft_at(n) else 1.0
         m = max(len(right), len(left) + 1)
         r = np.zeros(m); r[:len(right)] += right / soft; r[1:1 + len(left)] += c * left; r /= 1 - c
         m = max(len(left) + 2, len(r) + 1)
         l = np.zeros(m); l[2:2 + len(left)] += soft * (1 + c) * left; l[1:1 + len(r)] += soft * c * r
         right, left = r, l
-    whole = np.zeros(max(len(right), len(left)) + 1)
-    whole[:len(right)] += right; whole[1:1 + len(right)] -= FOLDS_HIGH * right; whole[1:1 + len(left)] -= FOLDS * (1 - FOLDS_HIGH) * left
+    whole = np.zeros(max(len(right), len(left)) + 2)
+    whole[:len(right)] += right; whole[2:2 + len(right)] -= FOLDS_HIGH * right; whole[1:1 + len(left)] -= FOLDS * (1 - FOLDS_HIGH) * left
     return whole
 
 def resonances(area, rate):

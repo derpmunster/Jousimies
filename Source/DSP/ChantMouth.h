@@ -14,7 +14,11 @@
     So a chant is sung through a throat: a pipe from the folds to the lips, in pieces as
     long as sound travels in one sample, wide here and narrow there (ChantShapes.h). Sound
     runs up and down in it, and wherever the width changes a part of it turns back. The
-    vowel is the shape of the pipe. Lips, the tip and the back of the tongue come down on
+    vowel is the shape of the pipe. Such a pipe is a chessboard: what stands on its white
+    fields never meets what stands on the black ones. So only one colour is worked out, the
+    even joints first and then the odd ones, in one step for two samples. Nothing is lost
+    but what lies above a quarter of the sample rate, and that was only a mirror of the
+    rest. Lips, the tip and the back of the tongue come down on
     it like fingers, and whatever that does to a voice happens by itself:
 
       - The nearer they come, the lower the first resonance falls, ever faster. When they
@@ -53,13 +57,14 @@ struct ChantMouth
     static constexpr int kFour = Four::kSize, kMost = 30, kNose = 18, kSways = 3;
     enum Limb { lips = 0, tip, back, numLimbs };                            // what can shut a mouth
     static constexpr float kSound = 35400.0f;                               // cm in a second, in warm damp air
-    static constexpr float kFoldsGive = 0.90f, kFoldsHigh = 0.20f;          // what folds that are shut give back of a wave, and how much sooner the high of it is gone
-    static constexpr float kCheeks = 0.94f;                                 // what is left of a wave that passes the soft cheeks, three pieces behind the lips
+    static constexpr float kFoldsGive = 0.90f, kFoldsHigh = 0.075f;         // what folds that are shut give back of a wave, and how much sooner the high of it is gone
+    static constexpr float kCheeks = 0.94f;                                 // what is left of a wave that passes the soft cheeks, three pieces behind the lips (see softAt)
     static constexpr float kFork = 8.2f;                                    // the nose leaves so far behind the lips (cm)
     static constexpr float kNoseLong = 11.4f, kNoseKeeps = 0.85f;           // how long it is, and what is left of a wave that passes either half of it
-    static constexpr float kNoseDullHz = 200.0f, kNoseLoud = 2.5f;          // all that is soft in there swallows whatever is higher
+    static constexpr float kNoseDullHz = 200.0f, kNoseHigh = 0.13f, kNoseLoud = 2.5f;          // all that is soft in there swallows whatever is higher
     static constexpr float kWindpipe = 14.7f, kLungsGive = 0.40f;           // from the folds to where the windpipe parts for the lungs (cm), and how much of a wave comes back from there
-    static constexpr int   kBelow = 96;
+    static constexpr int   kBelow = 48;
+    static constexpr int   kEvery = 8;                                      // no step is for more samples than that
     static constexpr float kOpenWide = 6.0f;                                // lips and tongue are out of the way
     static constexpr float kShut = 1.0e-3f;                                 // as narrow as anything gets (cm2: a wave turns back whole)
     static constexpr float kWallsHz = 80.0f, kWalls = 2.6f;                 // the neck and the cheeks let the lowest of a voice through
@@ -67,20 +72,22 @@ struct ChantMouth
 
     static constexpr float kBends[numLimbs] = { 5.0f, 6.0f, 2.4f };         // how quickly there is more room beside the narrowest place (cm2 at 1 cm from it)
 
-    /** The mouths are cut into so many pieces for a second of sound. */
-    static int  stepsFor (float sampleRate) noexcept                        { return sampleRate > 120000.0f ? 4 : sampleRate > 60000.0f ? 2 : 1; }
+    /** One step of sound in the mouths for so many samples. It is as long as sound needs through two pieces. */
+    static int  everyFor (float sampleRate) noexcept                        { return sampleRate > 120000.0f ? 8 : sampleRate > 60000.0f ? 4 : 2; }
+    /** The joint in front of the cheeks. (Whatever swallows sound sits at an odd joint: what passes those is at hand between two steps.) */
+    static int  softAt (int pieces) noexcept                                { return (pieces - 4) | 1; }
 
     // ---- who they are ---------------------------------------------------------------------
     float wide[2][kMost][kFour] = {};                                       // how wide they are for either vowel (the root of the area), from the folds to the lips
     float wave[kSways][kMost][kFour] = {};                                  // a throat that is wider or narrower by one of these has one resonance higher or lower, and hardly any other
     float first[kFour] = { 1, 1, 1, 1 };                                    // 1: as long as the longest in this row, 0: one of the shorter ones
     float head[kFour] = { 1, 1, 1, 1 };                                     // how large their heads are against a man's
-    float noseTurns[kNose] = {};
+    float noseTurns[kNose][kFour] = {};
     int   pieces = 0, start = 0, fork = 0, nose = 0;                        // how many pieces the longest has; where the shorter ones begin; where the nose leaves; how many pieces that has
-    int   steps = 1;                                                        // one step of the pipes for so many samples
+    int   every = 2;                                                        // one step for so many samples
     float piece = 0.7375f;                                                  // how long one is (cm)
     float wallsBy = 0.01f, noseBy = 0.1f;
-    int   below = 40;                                                       // so many steps from the folds to the lungs and back
+    int   below = 20;                                                       // so many steps from the folds to the lungs and back
 
     // ---- how the mouths stand ---------------------------------------------------------------
     float turns[kMost][kFour] = {};                                         // how much turns back where a piece begins
@@ -93,13 +100,13 @@ struct ChantMouth
     bool  narrow[numLimbs] = {}, nasal = false;                             // it is that narrow; there is something in the nose
 
     // ---- the sound in them --------------------------------------------------------------------
-    float up[kMost][kFour] = {}, down[kMost][kFour] = {};                   // on its way to the lips, on its way back
+    float up[kMost][kFour] = {}, down[kMost][kFour] = {};                   // on its way to the lips (between two steps: in the odd pieces), on its way back (in the even ones)
     float noseUp[kNose][kFour] = {}, noseDown[kNose][kFour] = {};
     float atFolds[kFour] = {}, atLips[kFour] = {}, atNose[kFour] = {}, walls[kFour] = {}, noseLow[kFour] = {};
     float windpipe[kBelow][kFour] = {};
     int   breathAt = 0;
-    float sent[kFour] = {}, blown[kFour] = {}, out[kFour] = {}, before[kFour] = {};      // (only where one step is more than one sample)
-    int   turn = 0;
+    float last[kFour] = {}, one[2][2][kFour] = {}, whole[kFour] = {};       // see spread
+    float teeth[kEvery][kFour] = {};                                        // what began at the teeth in the last step
 
     /** Nothing sounds in them. */
     void silence() noexcept
@@ -108,8 +115,9 @@ struct ChantMouth
         std::fill (&down[0][0], &down[0][0] + kMost * kFour, 0.0f);
         quietNose();
         std::fill (&windpipe[0][0], &windpipe[0][0] + kBelow * kFour, 0.0f);
-        for (auto* x : { atFolds, atLips, walls, sent, blown, out, before }) std::fill (x, x + kFour, 0.0f);
-        turn = breathAt = 0;
+        for (auto* x : { atFolds, atLips, walls, last, one[0][0], one[0][1], one[1][0], one[1][1], whole }) std::fill (x, x + kFour, 0.0f);
+        std::fill (&teeth[0][0], &teeth[0][0] + kEvery * kFour, 0.0f);
+        breathAt = 0;
     }
     void quietNose() noexcept
     {
@@ -123,22 +131,21 @@ struct ChantMouth
     /** Settles how long the throats of this row are: when a note begins, and never while it sounds. */
     void measure (float sampleRate, float longest, float shorter) noexcept
     {
-        steps  = stepsFor (sampleRate);
-        piece  = kSound * (float) steps / sampleRate;
+        every  = everyFor (sampleRate);
+        piece  = kSound * 0.5f * (float) every / sampleRate;
         pieces = std::clamp ((int) std::lround (longest / piece), 12, kMost);
         start  = std::clamp (pieces - (int) std::lround (shorter / piece), 0, pieces / 2 - 3);
         fork   = std::clamp (pieces - (int) std::lround (kFork / piece), start + 3, pieces - 4);
         nose   = std::clamp ((int) std::lround (kNoseLong / piece), 6, kNose);
-        wallsBy = 1.0f - std::exp (-kTwoPi * kWallsHz * (float) steps / sampleRate);
-        noseBy  = 1.0f - std::exp (-kTwoPi * kNoseDullHz * (float) steps / sampleRate);
-        below   = std::clamp ((int) std::lround (2.0f * kWindpipe / piece), 8, kBelow);
+        wallsBy = 1.0f - std::exp (-kTwoPi * kWallsHz * (float) every / sampleRate);
+        noseBy  = 1.0f - std::exp (-kTwoPi * kNoseDullHz * (float) every / sampleRate);
+        below   = std::clamp ((int) std::lround (kWindpipe / piece), 4, kBelow);
         breathAt = 0;
         for (int i = 2; i < nose; ++i)
         {
             const float a = noseArea ((float) (i - 2) / (float) (nose - 2)), b = noseArea ((float) (i - 1) / (float) (nose - 2));
-            noseTurns[i] = (a - b) / (a + b);
+            Four ((a - b) / (a + b)).to (noseTurns[i]);
         }
-        turn = 0;
     }
 
     /** How long a throat of this kind is (0 a bass .. 3 a soprano, and all that lies between). */
@@ -266,7 +273,8 @@ struct ChantMouth
         const int   j = (int) y;
         return has[j] + (y - (float) j) * (has[j + 1] - has[j]);
     }
-    static Four lipsBack (Four area) noexcept                               { return 0.05f + 0.55f * area / (area + 2.0f); }
+    /** How much sooner the high of what lips as open as that give back is gone. */
+    static Four lipsBack (Four area) noexcept                               { const Four x = area / (area + 2.0f); return 0.016f + x * (0.15f + 0.21f * x); }
 
     //==============================================================================
     /** How much of a steady tone gets out of the mouths (its power, against what the folds send up) as they stand for this vowel (0 or 1)
@@ -274,12 +282,12 @@ struct ChantMouth
     Four passes (int vowel, float hz, float sampleRate) const noexcept
     {
         struct Tone { Four re, im; };
-        const float turn = kTwoPi * hz * (float) steps / sampleRate, c = std::cos (turn), s = std::sin (turn);
-        const auto later  = [c, s] (Tone x) { return Tone { x.re * c + x.im * s, x.im * c - x.re * s }; };           // (one step of the pipes)
+        const float turn = kPi * hz * (float) every / sampleRate, c = std::cos (turn), s = std::sin (turn), c2 = c * c - s * s, s2 = 2.0f * c * s;
+        const auto later  = [c, s] (Tone x) { return Tone { x.re * c + x.im * s, x.im * c - x.re * s }; };           // (through one piece)
         const auto sooner = [c, s] (Tone x) { return Tone { x.re * c - x.im * s, x.im * c + x.re * s }; };
-        const auto dull   = [c, s] (Tone x, Four keeps)                                                              // (the high of it is gone sooner)
+        const auto dull   = [c2, s2] (Tone x, Four keeps)                                                            // (the high of it is gone sooner)
         {
-            const Four a = 1.0f - keeps * c, b = keeps * s, all = (1.0f - keeps) / (a * a + b * b);
+            const Four a = 1.0f - keeps * c2, b = keeps * s2, all = (1.0f - keeps) / (a * a + b * b);
             return Tone { (x.re * a + x.im * b) * all, (x.im * a - x.re * b) * all };
         };
         const auto area   = [&] (int i) { const Four w = Four::from (wide[vowel][i]); return w * w; };
@@ -301,7 +309,7 @@ struct ChantMouth
             }
             if (i == start) needs = needed (up, down);                      // (here are the folds of the shorter ones)
             const Four next = area (i - 1), t = (next - now) / (next + now), less = 1.0f / (1.0f - t);
-            const float soft = i == pieces - 3 ? kCheeks : 1.0f;
+            const float soft = i == softAt (pieces) ? kCheeks : 1.0f;
             const Tone was = sooner (up);
             up   = { (was.re * (1.0f / soft) + t * down.re) * less, (was.im * (1.0f / soft) + t * down.im) * less };
             down = later ({ soft * ((1.0f + t) * down.re + t * up.re), soft * ((1.0f + t) * down.im + t * up.im) });
@@ -314,106 +322,193 @@ struct ChantMouth
 
     //==============================================================================
     /** One step of sound. voice: what the folds send up. breath: what the lungs send up below them, and open: how much of that gets by.
-        give: what the folds give back of what comes down. hiss: what begins in front of the lips, the
-        tip and the back of the tongue, wherever `hisses` says so. What leaves the mouth and the nose comes back. */
-    Four step (Four voice, Four breath, Four open, Four give, const Four (&hiss)[numLimbs], const bool (&hisses)[numLimbs]) noexcept
+        give: what the folds give back of what comes down. inside: the part of a hiss that begins within the mouth, right in front of the
+        lips, the tip and the back of the tongue, wherever `hisses` says so (nullptr: nowhere). What leaves the mouth and the nose comes back. */
+    Four step (Four voice, Four breath, Four open, Four give, const Four (&inside)[numLimbs], const bool* hisses) noexcept
     {
-        const int  n = pieces;
+        const int n = pieces;
+
+        // The folds. (Those of the shorter throats sit further up: at the odd piece and the even one that lie next to them)
         const Four lead = Four::from (first);
-        // Both ends, from what is there now
-        const Four high = Four::from (lipsHigh), arrives = Four::from (up[n - 1]);
-        const Four gone = arrives + high * (Four::from (atLips) - arrives), returns = -0.95f * gone;
-        gone.to (atLips);
-        const Four falls = Four::from (down[0]) * lead + Four::from (down[start]) * (1.0f - lead);
+        const int  shortUp = (start - 1) | 1, shortDown = start & ~1;
+        const Four falls = start > 0 ? Four::from (down[0]) * lead + Four::from (down[shortDown]) * (1.0f - lead) : Four::from (down[0]);
         const Four low = falls + kFoldsHigh * (Four::from (atFolds) - falls);
         low.to (atFolds);
         const Four stream = breath - kLungsGive * Four::from (windpipe[breathAt]);
         stream.to (windpipe[breathAt]);
         if (++breathAt >= below) breathAt = 0;
         const Four rises = voice + stream * open + give * low;
-        Four sounds = arrives - returns;
+        if (start > 0) (rises + lead * (Four::from (up[shortUp]) - rises)).to (up[shortUp]);
 
-        // Every piece hands on what is in it, and takes back what turns where the next one begins.
-        Four l = Four::from (down[n - 1]);
-        const auto hand = [&] (int from, int to)
+        // A hiss begins at the joint in front of the narrow place, up and down from there
+        const auto begins = [&] (bool odd)
         {
-            for (int i = from; i > to; --i)
+            for (int f = 0; f < numLimbs; ++f)
             {
-                const Four r = Four::from (up[i - 1]), next = Four::from (down[i - 1]), w = Four::from (turns[i]) * (r + l);
-                (r - w).to (up[i]);
-                (l + w).to (down[i - 1]);
+                const int j = at[f] + 1;
+                if (! narrow[f] || ! hisses[f] || ((j & 1) != 0) != odd || j >= n) continue;
+                float* above = odd ? up[j] : up[j - 1], * under = odd ? down[j - 1] : down[j];
+                (Four::from (above) + inside[f]).to (above);
+                (Four::from (under) - inside[f]).to (under);
+            }
+        };
+        if (hisses != nullptr) begins (false);
+
+        // The lips, and then every joint on the way down: an even one, and the odd one above it. Each hands on what comes from either
+        // side, and takes back what turns there.
+        const auto even = [this] (int i, Four& fromBelow, Four& fromAbove)            // (what it sends up and down comes back in the two)
+        {
+            const Four r = Four::from (up[i - 1]), l = Four::from (down[i]), w = Four::from (turns[i]) * (r + l);
+            fromBelow = r - w;
+            fromAbove = l + w;
+        };
+        const auto odd = [this] (int i, Four r, Four l)
+        {
+            const Four w = Four::from (turns[i]) * (r + l);
+            (r - w).to (up[i]);
+            (l + w).to (down[i - 1]);
+        };
+        Four arrives, l;
+        int  i = (n - 1) | 1;
+        if (i == n) { even (n - 1, arrives, l); i = n - 2; }
+        else arrives = Four::from (up[n - 1]);
+        const bool barely = narrow[lips] && at[lips] == n - 1 && (n & 1) != 0;        // (the last piece itself is the narrow place, and what is in it is not at hand later on)
+        if (barely) arrives = arrives * Four::from (keeps[lips]);
+        const Four gone = arrives + Four::from (lipsHigh) * (Four::from (atLips) - arrives), returns = -0.95f * gone;
+        gone.to (atLips);
+        if (i == n - 2) (barely ? returns * Four::from (keeps[lips]) : returns).to (down[n - 1]);
+        else l = returns;
+        Four sounds = arrives - returns;
+        const auto hand = [&] (int to)
+        {
+            for (; i > to; i -= 2)
+            {
+                Four r, next;
+                even (i - 1, r, next);
+                odd (i, r, l);
                 l = next;
             }
         };
         if (nasal)
         {
-            hand (n - 1, fork);
-            const Four r = Four::from (up[fork - 1]), next = Four::from (down[fork - 1]), side = Four::from (noseDown[0]), all = r + l + side;
-            (Four::from (toMouth) * all - l).to (up[fork]);
-            (Four::from (toThroat) * all - r).to (down[fork - 1]);
-            const Four in = Four::from (toNose) * all - side;
-            l = next;
-            hand (fork - 1, 0);
+            // (at the fork there are three ways)
+            const Four side = Four::from (noseDown[0]);
+            Four in;
+            if ((fork & 1) != 0)
+            {
+                hand (fork);
+                Four r, next;
+                even (fork - 1, r, next);
+                const Four all = r + l + side;
+                (Four::from (toMouth) * all - l).to (up[fork]);
+                (Four::from (toThroat) * all - r).to (down[fork - 1]);
+                in = Four::from (toNose) * all - side;
+                l = next;
+            }
+            else
+            {
+                hand (fork + 1);
+                const Four r = Four::from (up[fork - 1]), above = Four::from (down[fork]), all = r + above + side;
+                odd (fork + 1, Four::from (toMouth) * all - above, l);
+                in = Four::from (toNose) * all - side;
+                l = Four::from (toThroat) * all - r;
+            }
+            i -= 2;
             sounds = sounds + throughNose (in);
         }
-        else hand (n - 1, 0);
-        returns.to (down[n - 1]);
-        rises.to (up[0]);
-        if (start > 0) (rises + lead * (Four::from (up[start]) - rises)).to (up[start]);
+        hand (1);
+        odd (1, rises, l);
 
         // Soft cheeks
-        (Four::from (up[n - 3]) * kCheeks).to (up[n - 3]);
-        (Four::from (down[n - 4]) * kCheeks).to (down[n - 4]);
+        const int soft = softAt (n);
+        (Four::from (up[soft]) * kCheeks).to (up[soft]);
+        (Four::from (down[soft - 1]) * kCheeks).to (down[soft - 1]);
 
-        // What a narrow place swallows, and what begins right in front of it
+        // What a narrow place swallows: only of what goes through it. So at the odd joint at its one end or the other the two
+        // that came are found again from the two that left (their sum is the same), and part once more.
         for (int f = 0; f < numLimbs; ++f)
         {
-            if (! narrow[f]) continue;
-            const int i = at[f];
-            const Four stays = Four::from (keeps[f]);
-            Four u = Four::from (up[i]) * stays, d = Four::from (down[i]) * stays;
-            if (hisses[f])
-            {
-                const Four inside = hiss[f] * (1.0f - kTeeth[f]);
-                if (i + 1 < n) (Four::from (up[i + 1]) + inside).to (up[i + 1]);
-                sounds = sounds + hiss[f] * kTeeth[f];
-                d = d - inside;
-            }
-            u.to (up[i]);
-            d.to (down[i]);
+            const int j = at[f] | 1;
+            if (! narrow[f] || j >= n) continue;
+            const Four stays = Four::from (keeps[f]), below = j == at[f] ? Four (1.0f) : stays, above = j == at[f] ? stays : Four (1.0f);
+            const Four t = Four::from (turns[j]), u = Four::from (up[j]), d = Four::from (down[j - 1]), w = t * (u + d);
+            const Four r = (u + w) * below, back = (d - w) * above, again = t * (r + back);
+            ((r - again) * above).to (up[j]);
+            ((back + again) * below).to (down[j - 1]);
         }
+        if (hisses != nullptr) begins (true);
 
-        // The neck and the cheeks
-        const int in = fork - 2;
-        const Four w0 = Four::from (walls), w1 = w0 + wallsBy * (Four::from (up[in]) + Four::from (down[in]) - w0);
+        // The neck and the cheeks (what presses on them two pieces below the fork: at the odd end of that piece)
+        const int  in = (fork - 2) | 1;
+        const Four t = Four::from (turns[in]), w0 = Four::from (walls);
+        const Four w1 = w0 + wallsBy * ((in == fork - 2 ? 1.0f - t : 1.0f + t) * (Four::from (up[in]) + Four::from (down[in - 1])) - w0);
         w1.to (walls);
         return sounds + kWalls * w1;
     }
 
+    /** From steps to samples: so many of them for each step (`every`). Two chains of delays let every tone through as loud as it is, the one for the
+        even samples and the other for the odd ones; together they keep what lies below a quarter of 48 kHz (or 44.1) and hold back its
+        mirror, by 46 dB. Above 60 kHz straight lines lie between those samples. About two samples pass on the way. */
+    template <int many>
+    void spread (Four x, Four* y) noexcept
+    {
+        constexpr float by[2][2] = { { 0.04158f, 0.55651f }, { 0.24116f, 0.85364f } };
+        constexpr int   times = many / 2;
+        const Four before = Four::from (last);
+        Four now = Four::from (whole);
+        for (int k = 0; k < 2; ++k)
+        {
+            const Four was1 = Four::from (one[k][0]), was2 = Four::from (one[k][1]), y1 = by[k][0] * (x - was1) + before, y2 = by[k][1] * (y1 - was2) + was1;
+            y1.to (one[k][0]);
+            y2.to (one[k][1]);
+            const Four rises = (y2 - now) * (1.0f / (float) times);
+            for (int t = 0; t < times - 1; ++t) { now = now + rises; *y++ = now; }
+            *y++ = now = y2;
+        }
+        x.to (last);
+        now.to (whole);
+    }
+
 private:
-    /** The nose. in: what goes into it. */
+    /** The nose. in: what goes into it. (Seen from the fork its first joint is an odd one: here the odd ones come first.) */
     Four throughNose (Four in) noexcept
     {
-        const int  n = nose, half = n / 2;
-        const Four arrives = Four::from (noseUp[n - 1]), gone = arrives + 0.3f * (Four::from (atNose) - arrives), returns = -0.95f * gone;
-        gone.to (atNose);
-        Four l = Four::from (noseDown[n - 1]);
-        for (int i = n - 1; i > 1; --i)
+        const int  n = nose;
+        const Four stays = Four::from (portKeeps);
+        const auto odd = [this] (int i, Four r, Four& up1, Four& down1)
         {
-            const Four r = Four::from (noseUp[i - 1]), next = Four::from (noseDown[i - 1]), w = noseTurns[i] * (r + l);
+            const Four l = Four::from (noseDown[i]), w = Four::from (noseTurns[i]) * (r + l);
+            up1   = r - w;
+            down1 = l + w;
+        };
+        Four arrives, l;
+        int  i = (n - 1) & ~1;
+        if (i == n - 2) odd (n - 1, Four::from (noseUp[n - 2]), arrives, l);
+        else arrives = Four::from (noseUp[n - 1]);
+        const Four gone = arrives + kNoseHigh * (Four::from (atNose) - arrives), returns = -0.95f * gone;
+        gone.to (atNose);
+        if (i == n - 2) returns.to (noseDown[n - 1]);
+        else l = returns;
+        for (; i > 0; i -= 2)
+        {
+            Four r, next;
+            if (i > 2) odd (i - 1, Four::from (noseUp[i - 2]), r, next);
+            else
+            {
+                const Four from = in * stays, back = Four::from (noseDown[1]), w = Four::from (portTurns) * (from + back);
+                r = from - w;
+                next = (back + w) * stays;
+            }
+            const Four w = Four::from (noseTurns[i]) * (r + l);
             (r - w).to (noseUp[i]);
             (l + w).to (noseDown[i - 1]);
             l = next;
         }
-        const Four r = Four::from (noseUp[0]), w = Four::from (portTurns) * (r + l), stays = Four::from (portKeeps);
-        (r - w).to (noseUp[1]);
-        ((l + w) * stays).to (noseDown[0]);
-        (in * stays).to (noseUp[0]);
-        returns.to (noseDown[n - 1]);
-        for (int i : { half, n - 2 })
+        l.to (noseDown[0]);
+        for (int j : { (n / 2) & ~1, (n - 2) & ~1 })
         {
-            (Four::from (noseUp[i]) * kNoseKeeps).to (noseUp[i]);
-            (Four::from (noseDown[i]) * kNoseKeeps).to (noseDown[i]);
+            (Four::from (noseUp[j]) * kNoseKeeps).to (noseUp[j]);
+            (Four::from (noseDown[j - 1]) * kNoseKeeps).to (noseDown[j - 1]);
         }
         const Four soft = Four::from (noseLow), now = soft + noseBy * ((arrives - returns) * kNoseLoud - soft);
         now.to (noseLow);
