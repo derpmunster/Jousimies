@@ -576,6 +576,7 @@ public:
             }
 
             ModDestValues globalMod {};
+            bool padIsMoved = false;                 // (something of the matrix moves the pad between strings and choir)
             {
                 const ModSourceValues* voiceSrc = (newestVoice != nullptr && newestVoice->isActive())
                                                     ? &newestVoice->getSourceValues() : nullptr;
@@ -589,6 +590,7 @@ public:
                     else if (slot.source == ModSource::modWheel) src = g.modWheel;
                     else if (voiceSrc != nullptr)                src = (*voiceSrc)[(size_t) slot.source];
                     globalMod[(size_t) slot.dest] += src * slot.amount * modDestScale (slot.dest);
+                    if (slot.dest == ModDest::xyY && slot.amount != 0.0f) padIsMoved = true;
                 }
             }
 
@@ -677,7 +679,12 @@ public:
             if (acoustic > 0.0f) acp.crowded = getNumActiveVoices() > kCrowd;
             acousticBowing.advance (dt);
             sectionChairs.advance();
-            const float classicGain  = 1.0f - acoustic * (1.0f - clampf (sAcMachine.next(), 0.0f, 1.0f));
+            // With the pad all the way up at the choir of VoicesChoir.h nobody hears the string machine (its share is nothing
+            // but a rounding, and the grains are cut from the singers): it rests, and starts clean when the pad comes down.
+            const bool  stringsRest  = vp.asChoir && acoustic <= 0.0f && ! padIsMoved && ofSingers > 0.99999f
+                                       && std::max (stringsGain, stringsTarget) < 1.0e-6f;
+            const float machine      = 1.0f - clampf (sAcMachine.next(), 0.0f, 1.0f);
+            const float classicGain  = stringsRest ? 0.0f : 1.0f - acoustic * machine;
             const bool  bowed        = acoustic > 0.0f;
             acousticBus.begin();
             strokeBus.begin();
@@ -700,13 +707,15 @@ public:
             body.body       = sBody.next();
             body.size       = sSize.next();
             body.brightness = sBright.next();
-            stringBody.process (body, l, r, n);
+            if (stringsRested && ! stringsRest) { stringBody.reset(); ensemble.reset(); }    // (nothing of before is left in them)
+            stringsRested = stringsRest;
+            if (! stringsRest) stringBody.process (body, l, r, n);
 
             // ---- Engine B: ensemble on the string body ---------------------------
             EnsembleParams ens = targets.ensemble;
             ens.mix = clampf (ens.mix * std::min (1.0f, 2.0f * (1.0f - x)) + globalMod[(size_t) ModDest::ensembleMix], 0.0f, 1.0f);
             ensemble.setParameters (ens);
-            ensemble.process (l, r, n);
+            if (! stringsRest) ensemble.process (l, r, n);
 
             // ---- The Acoustic engine: the instruments' bodies and the stage -------------
             // The players of all notes, each family through its own boxes, then the few early
@@ -1051,6 +1060,7 @@ private:
     VoicesRoom voicesRoom;
     ChoirStage choirStage;
     float lastChoir[2][kControlBlock] = {}, ofSingers = 0.0f;       // what the grains are cut from when the choir sings
+    bool  stringsRested = false;                                    // the string machine rested in the last block: nobody would have heard it
     ChoirBus choirBus;
     AcousticBodies acousticBodies;
     AcousticStage acousticStage;

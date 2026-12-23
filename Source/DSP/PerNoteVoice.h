@@ -294,7 +294,8 @@ public:
         and vowelEnvAmount are the note's own vowel envelope (see LayerParams).
         With ap (the Acoustic engine) the note's players go to their instrument's bus in ab, at
         acousticGain, and the string machine plays under them at classicGain (the Machine knob;
-        both move during the 20 ms in which one engine hands over to the other). */
+        both move during the 20 ms in which one engine hands over to the other).
+        With vp alone, classicGain 0 says that nobody hears the string machine: it rests. */
     void render (const EngineAParams& p, const ExpressionParams& ep, const ModulationParams& mp,
                  const GlobalModState& g, float* outL, float* outR, float* choirL, float* choirR, int n,
                  const VoicesParams* vp = nullptr, int vowelEnvSource = 0, float vowelEnvAmount = 0.0f,
@@ -485,6 +486,7 @@ public:
         // goes to them without the choir's.
         if (sungOn && ! held) a.ampRelease = std::min (a.ampRelease, kHandedOn);        // (its singers have gone on to the next)
         if (! engine.isActive()) {}                                                      // (a chant goes on to its end when the key is up)
+        else if (classicGain <= 0.0f) engine.idle (a, n);                                // (nobody would hear the strings: they rest)
         else if (joining < 1.0f)
         {
             // (a note that goes on from another one starts at its full level: the strings that play along fade in)
