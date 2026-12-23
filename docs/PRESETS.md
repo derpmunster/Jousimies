@@ -11,7 +11,7 @@ Change a sound there, never in the bank.
 |---|---|
 | Genre (236 each) | Trance, House, Ambient, Cinematic, Pop |
 | Category (per genre) | Strings 40, Pads 36, Choirs 36, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10, Acoustic Strings 36, Chants 12 |
-| Character | Classic 393, Morphing 393, Unique 197, Experimental 197 |
+| Character | Classic 394, Morphing 389, Unique 201, Experimental 196 |
 
 - **Classic**: the sound itself, with the mod wheel, velocity and pressure doing what you expect.
 - **Morphing**: a classic sound that moves by itself: a slow LFO on the XY pad (strings to choir,
@@ -114,21 +114,24 @@ the bank. They are rows of code as well (`CHANTS` in the script), twelve for eac
 
 | Kind | | |
 |---|---|---|
-| One man | 6 | Tenor Fortu, Baritone Mise, Cantor Pace, Basso Mors, Hero Victo, Omni Solo |
-| One woman | 6 | Soprano Stella, Mezzo Lauda, Chapel Ave, Contralto Lacri, Prima Donna Glori, Dona Solo |
-| Choirs, one Latin word | 8 | Resu Anthem, Lumi Far Away, Regna Crowd, Domi Monks, Incar Sisters, Magni Kids, Amen Quartet, Hosa Foursome |
+| Voice types | 12 | Basso Mors, Baritone Mise, Tenor Fortu, Cantor Pace (tenor), Countertenor Lumi, Contralto Lacri, Mezzo Lauda, Soprano Stella, Chapel Ave and Prima Donna Glori (sopranos); by note Omni Solo (one man) and Dona Solo (one woman) |
+| Registers | 9 | Hero Victo and Diva Alle (chest), Mixed Voice Bene, Head Voice Oo, Falsetto Oo, Whistle Voice and Glass Ee (whistle), Crypt Tene and Morning Salve (fry) |
+| Choirs, one Latin word | 6 | Resu Anthem, Domi Monks, Incar Sisters, Magni Kids, Regna Crowd, Hosa Foursome |
+| Choirs, a held vowel | 3 | Anthem Ah, Titan Oh, Backing Eh |
 | Latin verses | 12 | Gloria Mainstage, Lux et Nox, Kyrie Club, Soul Creed, Agnus at Dusk, Requiem for Women, Compline, Day of Wrath, Basilica Sanctus, Lone Penitent, Sunday Gloria, Latin Duet |
-| One Elvish word | 8 | Aurrin Sunrise, Raskor Strike, Sielva Spring, Sõina Drift, Vihkar Horde, Louhkan Under the Hill, Tsarrik Playground, Tuivor Chamber |
-| Elvish verses | 8 | Elven Dawn, Elven Forge, Elven Snow, Elven Wanderer, Gathering Storm, Night Hunt, Hall of the Crown, Elven Lullaby |
-| The robot | 12 | Stella Machine, Torrak Machine, Vox Robot, Domi Android, Toy Robot, Näiro Robot; verses: Machine Mass, Machine Storm, Triumph Machine, Short Circuit, Machine at Rest, Kyrie Machine |
+| One Elvish word | 5 | Aurrin Sunrise, Raskor Strike, Sielva Spring, Louhkan Under the Hill, Tsarrik Playground |
+| Elvish verses | 6 | Elven Dawn, Elven Forge, Elven Snow, Elven Wanderer, Gathering Storm, Elven Lullaby |
+| The robot | 7 | Stella Machine, Vox Robot, Torrak Machine, Toy Robot; verses: Machine Storm, Short Circuit, Machine at Rest |
 
 Three rules hold for all of them. A word stands alone: nothing says it again, no echo, no gate and no phrase, and nothing cuts
-it off. The voice is that of the engine, in a room, with next to nothing done to it afterwards. And the twelve presets of a
-single singer show all six characters, as a man and as a woman.
+it off. The voice is that of the engine, in a room, with next to nothing done to it afterwards: the low cut lies below the lowest
+note a preset is meant for, so that the voice keeps its ground tone. And every voice type, every register and every held vowel
+has presets of its own.
 
 A verse sings its next word with every key or chord. Lone Penitent, Elven Wanderer and Latin Duet are made for melodies. In
-Soprano Stella, Baritone Mise, Cantor Pace, Chapel Ave, Basso Mors, Hero Victo, Prima Donna Glori, Omni Solo and Elven Lullaby
-the last vowel lasts as long as the key; the others end by themselves. The mod wheel makes everybody sing harder and brighter.
+Soprano Stella, Baritone Mise, Diva Alle, Cantor Pace, Chapel Ave, Countertenor Lumi, Basso Mors, Hero Victo, Prima Donna Glori,
+Omni Solo, Mixed Voice Bene and Elven Lullaby the last vowel lasts as long as the key, and a held vowel always does. The other
+words end by themselves. The mod wheel makes everybody sing harder and brighter.
 
 ## Levels
 
