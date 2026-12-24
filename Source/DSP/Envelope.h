@@ -32,6 +32,7 @@ public:
     // How sharp a segment is: its curve e^(-s x) runs from x = 0 to 1. s > 0 moves early,
     // s < 0 moves late, and near 0 it is a straight line.
     static constexpr float kAttackSharpness  = 1.4663f;   // charges towards 1.3, as analog ADSRs do
+    static constexpr float kStraightAttack   = -kAttackSharpness / (kAttackSharpness + 4.5f);   // the curve at which an attack is a straight line (see sharpness)
     static constexpr float kDecaySharpness   = 4.6f;      // 1 % of the way left at the end
     static constexpr float kReleaseSharpness = 6.9f;      // -60 dB at the end
 

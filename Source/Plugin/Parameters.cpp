@@ -448,6 +448,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     addChoice (acLowStrings,  "Acoustic Low Strings", dsp::kAcousticLowStringsNames, (int) dsp::AcousticLowStrings::count, 0);
     // (off: every key is a new bow, as in older songs, unless a soloist plays)
     p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { acLegato, 1 }, "Acoustic Legato", false));
+    // (at nothing a soft key starts as quickly as a loud one, as in older songs)
+    addFloat (acSoftStarts, "Acoustic Soft Starts", Range (0.0f, 1.0f), 0.0f, percent());
 
     return { p.begin(), p.end() };
 }
@@ -492,6 +494,7 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acTexture = get (s, ParamIDs::acTexture);           acStrings = get (s, ParamIDs::acStrings);
     acViolin = get (s, ParamIDs::acViolin);             acLowStrings = get (s, ParamIDs::acLowStrings);
     acSolo = get (s, ParamIDs::acSolo);                 acLegato = get (s, ParamIDs::acLegato);
+    acSoftStarts = get (s, ParamIDs::acSoftStarts);
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
     voiceSection = get (s, ParamIDs::voiceSection);     voiceStage = get (s, ParamIDs::voiceStage);
@@ -670,6 +673,7 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.acLowStrings    = juce::jlimit (0, (int) dsp::AcousticLowStrings::count - 1, choice (acLowStrings));
     L.acSolo          = acSolo->load();
     L.acLegato        = acLegato->load() > 0.5f;
+    L.acSoftStarts    = acSoftStarts->load();
     L.acLength        = acLength->load();
     L.acKnock         = acKnock->load();
     L.acSection       = juce::jlimit (0, dsp::SectionPlayers::kMost, choice (acSection));

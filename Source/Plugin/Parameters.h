@@ -190,6 +190,8 @@ namespace ParamIDs
     inline constexpr auto acLowStrings     = "acLowStrings";
     // Held notes of the Acoustic engine that are joined under one bow, however many play (0.8.0)
     inline constexpr auto acLegato         = "acLegato";
+    // How slowly a soft key swells in on the held notes of the Acoustic engine (0.8.0)
+    inline constexpr auto acSoftStarts     = "acSoftStarts";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -224,7 +226,7 @@ private:
                        *vowelEnvSrc, *vowelEnvAmt, *strSection, *strBow, *strBody, *strBright, *strSize, *strVibrato,
                        *choirEngine, *voiceSingers, *voiceEffort, *voiceBreath, *voiceHuman, *voiceSize, *voiceConsonant, *voiceConStrength, *voiceGender, *voiceMouth, *voiceVibVar, *voiceQuality,
                        *stringEngine, *acPlayers, *acBow, *acPosition, *acVibrato, *acHuman, *acSize, *acMute, *acRosin, *acMachine,
-                       *acArticulation, *acFrill, *acFrillAmount, *acInstrument, *acQuality, *acMovement, *acTexture, *acStrings, *acViolin, *acLowStrings, *acLegato, *acSolo, *acLength, *acKnock,
+                       *acArticulation, *acFrill, *acFrillAmount, *acInstrument, *acQuality, *acMovement, *acTexture, *acStrings, *acViolin, *acLowStrings, *acLegato, *acSoftStarts, *acSolo, *acLength, *acKnock,
                        *acSection, *acStage, *voiceSection, *voiceStage, *voiceNose, *voiceModel,
                        *voiceChant, *voiceChantPace, *voiceChantLength, *voiceChantKeys, *voiceRobot, *voiceType, *voiceRegister, *voiceWordsBy;
     std::array<std::atomic<float>*, dsp::ChantVerse::kMost - 1> voiceVerse {};

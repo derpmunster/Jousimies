@@ -223,6 +223,7 @@ AcousticView::AcousticView (JousimiesProcessor& p) : processor (p), state (p.get
     instrument->knob (state, 160, 408, acMute,    "Mute",    "The mute on the bridge: it takes the edge off and lays a veil over the top");
     instrument->knob (state, 240, 408, acMachine, "Machine", "Brings the string machine back in under the players, a wide, warm bed. At zero only the players are heard");
     instrument->knob (state, 320, 408, acSolo,    "Solo",    "The habits of a soloist, for notes with one to three players: a note blooms, the vibrato lives, and notes that follow one another are joined under one bow");
+    instrument->knob (state, 400, 408, acSoftStarts, "Soft starts", "Held notes: a soft key swells in slowly, as a quiet note is bowed. Loud keys start at once");
 
     showHalf (0);
 }

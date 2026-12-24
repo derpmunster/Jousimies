@@ -138,6 +138,7 @@ struct LayerParams
     /** A desk that plays legato leans into every note under the same bow, the more the more of the bow's travel is heard
         (Movement): the level a joined note sets out from, 3/4 as players bow. Below nothing where no desk plays legato. */
     float deskLeans() const noexcept { return acLegato && ! soloists() ? 1.0f - 0.5f * std::clamp (acMovement, 0.0f, 1.0f) : -1.0f; }
+    float acSoftStarts     = 0.0f;    // 0..1: how much of a quiet note's slow start a soft key has (see acousticSwellsIn in Acoustic.h)
     float acLength         = 0.5f;    // 0..1: how long a short stroke sounds (0.5 as players play it)
     float acKnock          = 0.5f;    // 0..1: how much of the wooden box is heard in it (0.5 as measured)
     int   acSection        = 0;       // 0..16: how many more players sit behind those of a held note (AcousticSection.h)
@@ -1138,6 +1139,7 @@ public:
             acp.frill        = L.acFrill;         acp.frillAmount = L.acFrillAmount;
             acp.length       = sAcLength.next();  acp.knock    = sAcKnock.next();
             acp.section      = L.acSection;       acp.stage    = sAcStage.next();   acp.chairs = &sectionChairs;
+            acp.softStarts   = L.acSoftStarts;
             if (acoustic > 0.0f) acp.crowded = getNumActiveVoices() > kCrowd;
             acousticBowing.advance (dt);
             sectionChairs.advance();

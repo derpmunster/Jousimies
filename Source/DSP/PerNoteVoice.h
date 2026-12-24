@@ -476,6 +476,21 @@ public:
             a.ampRelease = rings <= 1.0f ? a.ampRelease * rings : std::max (a.ampRelease, std::min (a.ampRelease * rings, 4.0f));
             a.ampRelease = std::max (a.ampRelease, players.fallTime());      // (a note that falls off takes the time it takes)
             if (handedOn && ! held && besideNext < kOwnPart) a.ampRelease = std::min (a.ampRelease, kHandedOn);      // (its players have gone on to the next)
+            // Soft starts: a soft key swells in, as a quiet note is bowed (acousticSwellsIn). The longer that takes
+            // against the note's own Attack, the straighter the swell. Whatever sounds with the note swells with it.
+            // Not for a note that starts itself: a short stroke, a pluck, a marcato and a fortepiano are their own start.
+            float swellsIn = 0.0f;         // (how much of the note's start is a soft key's swell)
+            if (ap->softStarts > 0.0f && ! startsItself (how, settled ? frill : frillFor (how, ap->frill)))
+            {
+                const float longer = clampf (ap->softStarts, 0.0f, 1.0f) * acousticSwellsIn (velocity);
+                if (longer > 0.0f)
+                {
+                    const float whole = a.ampAttack + longer;
+                    swellsIn     = longer / whole;
+                    a.ampCurveA += (AdsrEnvelope::kStraightAttack - a.ampCurveA) * swellsIn;
+                    a.ampAttack  = whole;
+                }
+            }
             const bool machinePlays = classicGain > 1.0e-4f || (choirL != nullptr && ! sung);
             if (machinePlays && engine.isActive())
             {
@@ -504,6 +519,7 @@ public:
             const float pressBy = mod[(size_t) ModDest::bowPressure], placeBy = mod[(size_t) ModDest::bowPosition];
             if (bowFresh) { bowPressSmoother.reset (pressBy); bowPlaceSmoother.reset (placeBy); bowFresh = false; }
             AcousticParams own = *ap;
+            own.swellsIn = engine.isSwellingIn() ? swellsIn : 0.0f;
             own.bow      = clampf (own.bow      + bowPressSmoother.process (pressBy), 0.0f, 1.0f);
             own.position = clampf (own.position + bowPlaceSmoother.process (placeBy), 0.0f, 1.0f);
 

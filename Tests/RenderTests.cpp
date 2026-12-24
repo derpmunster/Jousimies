@@ -3077,6 +3077,7 @@ int main (int argc, char** argv)
                 { "Section",    0.0f, 16.0f, [] (EngineParameters& p, float v) { p.layers.acSection = (int) v; } },
                 { "Stage",      0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acStage = v; } },
                 { "Legato",     0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acSection = 8; p.layers.acStage = 0.6f; p.layers.acLegato = v > 0.5f; } },
+                { "Soft starts", 0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acSoftStarts = v; } },
                 { "Bow Pressure", -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.modulation.matrix[0] = { ModSource::ampEnv, ModDest::bowPressure, v }; } },
                 { "Bow Position", -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.modulation.matrix[0] = { ModSource::ampEnv, ModDest::bowPosition, v }; } } };
             const auto worst = thrown (controls, [&] { auto p = bowed (0); p.expression.voiceSpread = 0.4f; p.layers.acRosin = 0.0f; return p; });
@@ -4345,6 +4346,92 @@ int main (int argc, char** argv)
                          rings[1], rings[0], leftOfTune[1], leftOfTune[0]);
             check (rings[1] > -20.0 && rings[0] < rings[1] - 20.0, "Legato: a note that is held on under the next ends with its own Release");
             check (leftOfTune[1] < -18.0 && leftOfTune[0] > leftOfTune[1] + 15.0, "Legato: every colour of note is a part of its own");
+        }
+
+        // c3) Soft starts: a soft key swells in, as a quiet note is bowed (on recorded players it takes a soft note
+        //     0.3 to 1.1 seconds to come within 6 dB of the level it holds, a loud one a twentieth of a second), and
+        //     a loud key starts as it always did. The swell is a straight line, it is as bright on its way in as
+        //     the held note (the bow gathers speed, its weight and its place stay), the softer the key the longer
+        //     it takes, and a note that is its own start (a short stroke, a pluck) knows nothing of it.
+        {
+            struct Start { double within6 = 9.0, halfway = 0.0, topIn = 0.0; int recoveries = 0; std::vector<float> L, R; };
+            // (how much of a stretch is its top: the overtones between 2 and 8 kHz against all of them up to there)
+            auto top = [&] (const std::vector<float>& x, double from, double seconds, double f0)
+            {
+                double upper = 0.0, all = 0.0;
+                for (int k = 1; k * f0 < 8000.0; ++k) { const double has = power (x, from, seconds, k * f0); all += has; if (k * f0 >= 2000.0) upper += has; }
+                return 10.0 * std::log10 (std::max (1e-30, upper) / std::max (1e-30, all));
+            };
+            const int kHeld = (int) AcousticArticulation::sustain;
+            // (one player and nothing that moves, for the times and the shape: four players beat against each other, by 3 dB
+            // and more within a tenth of a second. bows: the same player with a bow that follows the loudness, as players
+            // bow. four: four of them as they play.)
+            enum Who { still, bows, four };
+            auto start = [&] (float softStarts, float velocity, int articulation, int instrument, int note, Who who = still)
+            {
+                auto p = who == four ? bowed (instrument) : steady (instrument); p.layers.acSoftStarts = softStarts;
+                if (who == bows) p.layers.acMovement = 0.5f; p.layers.acArticulation = articulation; p.engineA.ampAttack = 0.08f; p.engineA.ampRelease = 0.3f;
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                Start s;
+                e->noteOn (1, note, velocity); render (*e, 4.0, s.L, s.R); e->noteOff (1); render (*e, 0.5, s.L, s.R);
+                s.recoveries = e->getRecoveryCount();
+                const double held = levelDb (s.L, s.R, 2.6, 3.9);
+                for (double t = 0.0; t < 3.0; t += 0.005) if (levelDb (s.L, s.R, t, t + 0.04) > held - 6.0) { s.within6 = t + 0.02; break; }
+                s.halfway = levelDb (s.L, s.R, 0.74, 0.84) - held;                                   // (a swell of 1.58 seconds is half way there after 0.79)
+                if (who == bows) s.topIn = top (s.L, 0.2, 0.7, hzOf (note)) - top (s.L, 2.6, 0.7, hzOf (note));      // (from 18 to 5 dB under the held level, in a swell of a second and a half)
+                return s;
+            };
+            auto violins = [&] (float softStarts, float velocity) { return start (softStarts, velocity, kHeld, kViolins, 69); };          // (one of them)
+            const auto asBefore = violins (0.0f, 0.3f), soft = violins (1.0f, 0.3f), half = violins (0.5f, 0.3f), softer = violins (1.0f, 0.5f), middle = violins (1.0f, 0.65f);
+            const auto loud = violins (1.0f, 1.0f), loudBefore = violins (0.0f, 1.0f), firm = violins (1.0f, 0.8f), firmBefore = violins (0.0f, 0.8f);
+            const auto cellos = start (1.0f, 0.3f, kHeld, kCellos, 50), cellosBefore = start (0.0f, 0.3f, kHeld, kCellos, 50);
+            double topIn = 0.0; int soloists = 0;
+            for (const int note : { 62, 69, 76 }) { const auto one = start (1.0f, 0.3f, kHeld, kViolins, note, bows); topIn += one.topIn / 3.0; soloists += one.recoveries; }
+            std::printf ("  a violin, a soft key: within 6 dB of its level after %.0f ms (Soft starts at nothing: %.0f ms), at half the control after %.0f ms; a key at 50 %%: %.0f ms, at 65 %%: %.0f ms; a cello %.0f ms (%.0f)\n",
+                         1000.0 * soft.within6, 1000.0 * asBefore.within6, 1000.0 * half.within6, 1000.0 * softer.within6, 1000.0 * middle.within6, 1000.0 * cellos.within6, 1000.0 * cellosBefore.within6);
+            std::printf ("  half way into the swell the note is %.1f dB under its level (a straight line: 6); with a bow that follows the loudness, as players bow, the note's top is %+.1f dB against the held note's on its way in\n", soft.halfway, topIn);
+            const int recoveries = asBefore.recoveries + soft.recoveries + half.recoveries + softer.recoveries + middle.recoveries + loud.recoveries + cellos.recoveries + soloists;
+            check (recoveries == 0 && soft.within6 > 0.6 && soft.within6 < 0.95 && asBefore.within6 < 0.15 && cellos.within6 > 0.6 && cellos.within6 < 0.95 && cellosBefore.within6 < 0.2, "Soft starts: a soft key swells in as a quiet note is bowed");
+            check (loud.L == loudBefore.L && loud.R == loudBefore.R && firm.L == firmBefore.L && firm.R == firmBefore.R, "Soft starts: a firm key and a loud one start as they did, sample for sample");
+            check (soft.within6 > 1.3 * softer.within6 && softer.within6 > 1.3 * middle.within6 && middle.within6 > asBefore.within6 + 0.02 && half.within6 > 0.4 * soft.within6 && half.within6 < 0.7 * soft.within6,
+                   "Soft starts: the softer the key and the further the control, the longer it takes");
+            check (soft.halfway > -7.5 && soft.halfway < -4.5, "Soft starts: the swell is a straight line");
+            check (topIn > -1.5 && topIn < 2.0, "Soft starts: the bow keeps its weight and its place, and the note is as bright on its way in as when held");
+            // (a pluck and a short stroke are their own start)
+            bool same = true;
+            for (const int how : { (int) AcousticArticulation::pizzicato, (int) AcousticArticulation::staccato, (int) AcousticArticulation::marcato })
+            {
+                const auto with = start (1.0f, 0.3f, how, kViolins, 69, four), without = start (0.0f, 0.3f, how, kViolins, 69, four);
+                same = same && with.L == without.L && with.R == without.R;
+            }
+            check (same, "Soft starts: a pluck, a short stroke and a marcato know nothing of it");
+
+            // (Under one bow, with Legato, a desk's next note goes on from the one before. It is at its level already
+            // and only leans into the new note; where every key is a new stroke, each soft one swells in again.)
+            double early[2] = { 0.0, 0.0 }; int joined = 0;
+            const int line[4] = { 0, 2, 5, 3 };
+            for (int legato = 0; legato < 2; ++legato)
+            {
+                auto p = bowed (kViolins); p.layers.acPlayers = 4; p.layers.acSoftStarts = 1.0f; p.layers.acLegato = legato == 1; p.engineA.ampAttack = 0.12f; p.engineA.ampRelease = 0.3f;
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                std::vector<float> L, R;
+                for (int k = 0; k < 4; ++k)
+                {
+                    e->noteOn ((NoteKey) (k + 1), 69 + line[k], 0.3f);
+                    if (k > 0) e->noteOff ((NoteKey) k);
+                    render (*e, 2.4, L, R);
+                }
+                joined += e->getRecoveryCount();
+                for (int k = 1; k < 4; ++k)
+                {
+                    const double at = 2.4 * k, next = 4.0 * hzOf (69 + line[k]);
+                    early[legato] += 10.0 * std::log10 (power (L, at + 0.05, 0.2, next) / power (L, at + 2.0, 0.2, next)) / 3.0;
+                }
+            }
+            std::printf ("  soft keys under one bow: a fifth of a second in, the next note has %+.1f dB of its level with Legato (every key a new stroke: %+.1f)\n", early[1], early[0]);
+            check (joined == 0 && early[1] > -6.0 && early[0] < -12.0, "Soft starts: under one bow the next note goes on, and does not swell in anew");
         }
 
         // d) What a section of sixteen on the stage costs, against the string machine in the same run.

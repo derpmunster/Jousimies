@@ -156,6 +156,7 @@ inline EngineParameters parametersFromValues (const std::map<std::string, float>
     L.acLowStrings = std::clamp (ivalue ("acLowStrings", 0), 0, (int) AcousticLowStrings::count - 1);
     L.acSolo = value ("acSolo", L.acSolo);
     L.acLegato = ivalue ("acLegato", 0) != 0;
+    L.acSoftStarts = value ("acSoftStarts", 0.0f);
     L.acLength = value ("acLength", L.acLength);   L.acKnock = value ("acKnock", L.acKnock);
     L.acSection = std::clamp (ivalue ("acSection", L.acSection), 0, SectionPlayers::kMost);   L.acStage = value ("acStage", L.acStage);
     L.voiceSection = std::clamp (ivalue ("voiceSection", L.voiceSection), 0, ChoirNote::kMaxBehind);   L.voiceStage = value ("voiceStage", L.voiceStage);

@@ -87,6 +87,29 @@ within a twentieth of a second, not with its Release.
 It acts on held notes without a frill, and not while a choir sings along (the choir would lose its Release with
 the strings). Off, as it is in every preset, every key is a new stroke.
 
+**Soft starts** (0.8.0) is how a quiet note begins. Players bow it in slowly, and until now a soft key started as
+quickly as a loud one. Held notes that were recorded soft and loud (65 notes of a violin, a bass and sections of
+violins, violas and cellos) differ in this more than in anything else: a loud one is within 6 dB of its level
+after a twentieth of a second, a soft one after a third of a second to a second, and it grows in a straight line.
+With the control all the way up a key at 30 % or softer swells in over a second and a half more than its Attack,
+a key at 50 % over half a second more, one at 65 % over a seventh, and a key at 80 % or harder starts as it
+always did, sample for sample. Less of the control shortens all of that alike.
+
+- The swell is a straight line, the straighter the more of the note's start it is. (The Bend of the Attack
+  shapes the rest.)
+- The bow gathers speed, and its weight and its place are those of the note it grows into: recorded quiet notes
+  are as bright on their way in as when held. Without that the bow followed the loudness, as it does within a
+  note, and the swell began up to 3 dB duller above 2 kHz.
+- It is the same time for all four instruments. On the recordings the cellos took a third of a second and the
+  bass hardly any, the violas and violins three quarters of a second and more. That is one set of players each,
+  within each of them low notes take as long as high ones, and a quiet chord of an orchestra begins together.
+- Not for a note that is its own start: a short stroke, a pluck, a marcato, a fortepiano. A note that goes on
+  from another one under the same bow (Legato) is at its level already: it leans into the new note a little
+  longer and does not swell in again.
+- The string machine under the players (Machine) swells with them.
+
+At nothing, as it is in every preset, a soft key starts as quickly as a loud one.
+
 ### The section and the stage
 
 Four players through one pair of boxes are four players, and next to recorded sections they were a small
@@ -211,7 +234,8 @@ Twenty-four parameters, appended after `voiceQuality` (279 in all; the first 255
 | Section `acSection` | held notes: how many more players sit behind these, 0 to 16 | Off |
 | Stage `acStage` | held notes: close by, near, on stage, far | 0 % |
 | Low strings `acLowStrings` | Smooth, Full: the boxes of violas, cellos and basses (0.8.0, at the end of the list) | Smooth |
-| Legato `acLegato` | held notes that follow one another are joined under one bow, however many play (0.8.0, the last of the list) | Off |
+| Legato `acLegato` | held notes that follow one another are joined under one bow, however many play (0.8.0, at the end of the list) | Off |
+| Soft starts `acSoftStarts` | held notes: how slowly a soft key swells in, as a quiet note is bowed (0.8.0, the last of the list) | 0 % |
 
 The rest of the synth keeps its meaning. The AMP envelope is the note's loudness, and Release its
 ring after the key; notes that start themselves (short strokes, marcato, plucks, fortepiano) take
@@ -246,7 +270,7 @@ The ornaments, the string cores, Position, Mute, Size and Machine were made by m
 have not been judged one by one.
 
 **The sounds that were approved must not change**: Strings Even, Solo 0 %, Section off and Stage 0 %, Low strings
-Smooth, Legato off, sustained notes, on each of the three violins. `tools/bench/compare.py` proves it against an older build
+Smooth, Legato off, Soft starts at 0 %, sustained notes, on each of the three violins. `tools/bench/compare.py` proves it against an older build
 of the bench.
 
 ## Presets
@@ -267,7 +291,7 @@ Render test sections 21 to 29 (`JousimiesRenderTests <dir> 21 27` runs only thos
 | 26 | short bows and plucks |
 | 27 | tremolo, harmonics, col legno, ornaments |
 | 28 | the short strokes as notes: tone over noise, how soon they speak, Length and Knock |
-| 29 | the section behind the players, how wide the stage is, a soloist's joined notes, a desk that plays legato, load |
+| 29 | the section behind the players, how wide the stage is, a soloist's joined notes, a desk that plays legato, a soft key that swells in, load |
 
 The FL Studio stand-in host checks that the first 255 parameters are where they were.
 
@@ -315,6 +339,20 @@ Some figures, all measured at 48 kHz on the final code:
   every player turning a bow of their own (no more strings, 3 more for a synthesizer), a vibrato that begins anew on
   every note (6 fewer for strings than without Legato), and a line without any leaning (1.4 fewer for strings than
   with it).
+- Soft starts, next to held notes that were recorded soft and loud (VSCO 2 Community Edition; the time a note
+  takes from 30 dB under the level it holds to 6 dB under it): a solo violin 776 ms soft and 23 ms loud, a violin
+  section 1080 and 469, violas 718 and 52, cellos 336 and 28, a bass 87 and 75. Here it was 55 to 67 ms for any
+  key, with an Attack of 80 ms. With Soft starts all the way up it is 650 to 730 ms for a key at 30 %, 450 to
+  500 at 40 %, 210 to 240 at 55 %, 80 at 70 %, and what it was at 80 % and harder. On its way in, 12 dB under
+  its level, a quiet note's top (2 to 8 kHz against the whole) is within 2 dB of the held note's, on the
+  recordings within 2.5 dB.
+- What Soft starts costs a short note: all the way up, a note of 0.4 seconds at a key of 55 % is over before it
+  has swelled in and comes out 4 dB quieter (four violins and ten behind them, Attack 300 ms). It is a control
+  for slow music.
+- What else changes from soft to loud on those recordings: the loud notes are 7 to 16 dB louder and, above 4 kHz,
+  brighter by another 3 to 8 dB. The keys of the engine change the tone at least as much, so that was left
+  alone. A loud note's vibrato is wider (a solo violin 52 cents from top to bottom against 26, sections a quarter
+  to a third more); here a key's velocity does not move it.
 
 To measure anything yourself: [tools/bench](../tools/bench/README.md).
 
@@ -341,6 +379,8 @@ To measure anything yourself: [tools/bench](../tools/bench/README.md).
 - The full boxes of violas, cellos and basses in the presets. Low strings is Smooth in all of them, as
   they were approved with it.
 - Legato in the presets. It is off in all of them, as they were approved without it.
+- Soft starts in the presets. It is at nothing in all of them, as they were approved without it.
+- A vibrato that widens as a note is played louder, as on the recordings.
 - A first player who knows how long the next note is (FL Studio says so) and turns the bow before a long one.
   Now the bow turns with a note only where its hair has nearly ended, and otherwise in the middle of the note.
 - A section behind the short strokes that can be set. From four players on they have one more beside each.

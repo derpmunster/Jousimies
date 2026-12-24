@@ -183,6 +183,8 @@ public:
     bool  isReleasing() const noexcept  { return ampEnv.isReleasing(); }
     bool  isKilled() const noexcept     { return ampEnv.getStage() == AdsrEnvelope::Stage::fastKill; }
     float getLevel() const noexcept     { return ampEnv.getLevel(); }
+    /** The note is still on its way up to its full level. */
+    bool  isSwellingIn() const noexcept { return ampEnv.getStage() == AdsrEnvelope::Stage::attack; }
 
     /** Last computed oscillator frequency of saw 1 (Hz) - used by the tests. */
     float getDebugFrequency() const noexcept { return debugFreq; }

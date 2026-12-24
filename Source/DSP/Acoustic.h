@@ -163,6 +163,17 @@ namespace AcousticPart
 
 class AcousticBowing;
 
+/** Soft starts: how many seconds longer than its Attack a held note takes to swell in, with the control all the way
+    up. Players bow a quiet note in slowly. Measured on held notes that were recorded soft and loud (65 notes of
+    violins, violas, cellos and a bass): a soft one grows in a straight line, over a second and a half in the middle of
+    them, and a loud one is there within a twentieth of a second. So nothing for a key struck at 80 % or harder, all of
+    it at 30 % and softer, and little in between until the key is soft indeed. */
+inline float acousticSwellsIn (float velocity01) noexcept
+{
+    const float soft = clampf ((0.8f - velocity01) * 2.0f, 0.0f, 1.0f);
+    return 1.5f * soft * soft;
+}
+
 /** What every note of the Acoustic engine is told, once per control block. */
 struct AcousticParams
 {
@@ -195,6 +206,8 @@ struct AcousticParams
     float knock       = 0.5f;   // short strokes: how much the wooden box is knocked, 0 not at all .. 0.5 as measured .. 1 twice that
     int   section     = 0;      // held notes: how many more players sit behind these, 0..16 (AcousticSection.h)
     float stage       = 0.0f;   // held notes: 0 the players are close, through the boxes of AcousticBodies .. 1 at their desks on the stage
+    float softStarts  = 0.0f;   // held notes: how much of a quiet note's slow start a soft key has, 0 none of it .. 1 all of it (acousticSwellsIn)
+    float swellsIn    = 0.0f;   // while a soft key swells in: how much of the note's start that is, 0 none .. 1 nearly all (the bow keeps its weight and its place meanwhile)
     bool  crowded     = false;  // very many notes sound: one that has all but faded makes do with two players
     AcousticBowing* bowing = nullptr;        // what one short stroke hands on to the next
     SectionChairs*  chairs = nullptr;        // who of a quartet played what last
@@ -1633,7 +1646,9 @@ public:
         // its volume envelope), in doublings: -1 at half of that or less .. +1 at twice or more.
         if (! released)
         {
-            const float now = std::log2 (clampf (levelIn / std::max (0.25f, p.sustain), 0.5f, 2.0f));
+            // (A soft key that swells in is another matter: the bow gathers speed, and its weight and its place are
+            // those of the note it is growing into. Recorded quiet notes are as bright on their way in as when held.)
+            const float now = std::log2 (clampf (levelIn / std::max (0.25f, p.sustain), 0.5f, 2.0f)) * (1.0f - p.swellsIn);
             loud = first && joined == Joined::no ? now : loud + (now - loud) * rates.loudA;
         }
 
