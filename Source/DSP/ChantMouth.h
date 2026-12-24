@@ -61,7 +61,7 @@ struct ChantMouth
     static constexpr float kCheeks = 0.955f;                                // what is left of a wave that passes the soft cheeks, three pieces behind the lips (see softAt)
     static constexpr float kFork = 8.2f;                                    // the nose leaves so far behind the lips (cm)
     static constexpr float kNoseLong = 11.4f, kNoseKeeps = 0.85f;           // how long it is, and what is left of a wave that passes either half of it
-    static constexpr float kNoseDullHz = 420.0f, kNoseHigh = 0.13f, kNoseLoud = 4.0f;          // all that is soft in there swallows whatever is higher
+    static constexpr float kNoseDullHz = 420.0f, kNoseHigh = 0.13f, kNoseLoud = 5.0f;          // all that is soft in there swallows whatever is higher, twice over: that tells an M from the vowels beside it
     static constexpr float kWindpipe = 14.7f, kLungsGive = 0.40f;           // from the folds to where the windpipe parts for the lungs (cm), and how much of a wave comes back from there
     static constexpr int   kBelow = 48;
     static constexpr int   kEvery = 8;                                      // no step is for more samples than that
@@ -109,7 +109,7 @@ struct ChantMouth
     // ---- the sound in them --------------------------------------------------------------------
     float up[kMost][kFour] = {}, down[kMost][kFour] = {};                   // on its way to the lips (between two steps: in the odd pieces), on its way back (in the even ones)
     float noseUp[kNose][kFour] = {}, noseDown[kNose][kFour] = {};
-    float atFolds[kFour] = {}, atLips[kFour] = {}, atNose[kFour] = {}, walls[kFour] = {}, noseLow[kFour] = {};
+    float atFolds[kFour] = {}, atLips[kFour] = {}, atNose[kFour] = {}, walls[kFour] = {}, noseLow[kFour] = {}, noseLower[kFour] = {};
     float windpipe[kBelow][kFour] = {};
     int   breathAt = 0;
     float last[kFour] = {}, one[2][2][kFour] = {}, whole[kFour] = {};       // see spread
@@ -130,7 +130,7 @@ struct ChantMouth
     {
         std::fill (&noseUp[0][0], &noseUp[0][0] + kNose * kFour, 0.0f);
         std::fill (&noseDown[0][0], &noseDown[0][0] + kNose * kFour, 0.0f);
-        for (auto* x : { atNose, noseLow }) std::fill (x, x + kFour, 0.0f);
+        for (auto* x : { atNose, noseLow, noseLower }) std::fill (x, x + kFour, 0.0f);
         nasal = false;
     }
 
@@ -565,8 +565,10 @@ private:
             (Four::from (noseDown[j - 1]) * kNoseKeeps).to (noseDown[j - 1]);
         }
         const Four soft = Four::from (noseLow), now = soft + noseBy * ((arrives - returns) * kNoseLoud - soft);
+        const Four softer = Four::from (noseLower), then = softer + noseBy * (now - softer);
         now.to (noseLow);
-        return now;
+        then.to (noseLower);
+        return then;
     }
 };
 

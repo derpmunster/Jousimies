@@ -74,13 +74,13 @@ inline constexpr SoundShape kSounds[(size_t) Sound::count - kNumChantVowels] = {
     { 0.004f, 0.056f, 0.065f,  2, -1.4f, 0.00f, 5.8f, 0.0f, 0.42f, 1.30f, 2200.0f, 0.8f, 0.030f, 0.0060f, 0.0160f,  0.0f, 0.00f },    // K (where the tongue touches is up to the vowel that follows, see ChantPlan::touches)
     { 0.004f, 0.058f, 0.060f,  0, -1.6f, 0.00f, 0.0f, 0.0f, 0.42f, 0.70f, 1200.0f, 0.6f, 0.018f, 0.0050f, 0.0110f,  0.0f, 0.00f },    // P
     { 0.064f, 0.080f, 0.105f,  1, -0.3f, 0.09f, 1.9f, 0.0f, 0.85f, 4.00f, 7000.0f, 2.4f, 0.000f, 0.0065f, 0.0110f,  0.0f, 0.00f },    // S
-    { 0.056f, 0.072f, 0.090f,  0, -1.4f, 0.00f, 0.0f, 1.0f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0055f, 0.0130f, 20.0f, 0.00f },    // M
-    { 0.054f, 0.062f, 0.095f,  1, -1.2f, 0.00f, 1.5f, 1.4f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0055f, 0.0130f, 25.0f, 0.00f },    // N
+    { 0.056f, 0.090f, 0.090f,  0, -1.4f, 0.00f, 0.0f, 1.0f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0055f, 0.0130f, 20.0f, 0.00f },    // M
+    { 0.054f, 0.075f, 0.095f,  1, -1.2f, 0.00f, 1.5f, 1.4f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0055f, 0.0130f, 25.0f, 0.00f },    // N
     { 0.052f, 0.060f, 0.090f,  1, -0.4f, 0.13f, 1.7f, 0.0f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0060f, 0.0120f, 40.0f, 0.32f },    // L
     { 0.042f, 0.054f, 0.065f,  0, 0.25f, 0.00f, 0.0f, 0.0f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0130f, 0.0170f, 10.0f, 0.00f },    // W
     { 0.040f, 0.050f, 0.065f,  2, 0.22f, 0.00f, 4.2f, 0.0f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0120f, 0.0170f, 15.0f, 0.00f },    // Y
     { 0.060f, 0.036f, 0.070f,  1, -0.6f, 0.00f, 1.5f, 0.0f, 0.00f, 0.48f, 2500.0f, 0.7f, 0.000f, 0.0033f, 0.0045f, 40.0f, 0.20f },    // R (one tap between two sounds, two at either end)
-    { 0.046f, 0.056f, 0.080f,  0, -0.3f, 0.12f, 0.6f, 0.0f, 0.08f, 1.15f, 5000.0f, 0.3f, 0.000f, 0.0065f, 0.0110f, 40.0f, 0.26f },    // V
+    { 0.046f, 0.056f, 0.080f,  0, -0.3f, 0.12f, 0.6f, 0.0f, 0.16f, 2.30f, 5000.0f, 0.3f, 0.000f, 0.0065f, 0.0110f, 40.0f, 0.16f },    // V
     { 0.060f, 0.074f, 0.095f,  0, -0.3f, 0.08f, 0.6f, 0.0f, 0.85f, 2.10f, 6000.0f, 0.3f, 0.000f, 0.0065f, 0.0110f,  0.0f, 0.00f },    // F
     { 0.046f, 0.056f, 0.080f,  2, -1.2f, 0.00f, 5.8f, 1.4f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0070f, 0.0170f, 20.0f, 0.00f },    // Ng, the N before a K
     { 0.052f, 0.072f, 0.090f,  2, -1.2f, 0.00f, 3.8f, 1.4f, 0.00f, 0.00f, 1000.0f, 1.0f, 0.000f, 0.0080f, 0.0190f, 25.0f, 0.00f },    // Ny
@@ -122,9 +122,9 @@ inline constexpr Chant kChants[] = {
     { "Hurrok", "hu-Rok", 3, "storm" }, { "Kõrrun", "kQ-Run", 3, "hail" }, { "Nahkor", "naH-kor", 3, "armour" }, { "Äkkär", "x-Kxr", 2, "anger" },
     { "Iskor", "is-kor", 2, "strike" }, { "Uhkor", "uH-kor", 2, "threat" }, { "Tyrrek", "tz-Rek", 3, "tower" }, { "Hõrkan", "hQr-kan", 3, "owl" },
     { "Kauhtor", "kawH-tor", 4, "dread" }, { "Särrök", "sx-Rqk", 3, "shard" }, { "Louhkan", "lowH-kan", 4, "rock" }, { "Drohkan", "droH-kan", 4, "dragon" },
-    { "Sielva", "syel-va", 4, "clear" }, { "Aurrin", "aw-Rin", 3, "sun" }, { "Nievra", "nye-vra", 4, "snow" }, { "Näiro", "nxy-ro", 3, "mist" },
+    { "Sielva", "syel-va", 4, "clear" }, { "Aurrin", "aw-Rin", 3, "sun" }, { "Nievra", "nye-vra", 3, "snow" }, { "Näiro", "nxy-ro", 3, "mist" },
     { "Yllen", "z-len", 2, "sky" }, { "Väirel", "vxy-rel", 3, "river" }, { "Sõina", "sQy-na", 3, "song" }, { "Meiru", "mey-ru", 3, "sea" },
-    { "Vierno", "vyer-no", 4, "road" }, { "Kaivre", "kay-vre", 4, "spring" }, { "Öirin", "qy-rin", 2, "night" }, { "Tuivor", "tuy-vor", 4, "hope" },
+    { "Vierno", "vyer-no", 4, "road" }, { "Kaivre", "kay-vre", 3, "spring" }, { "Öirin", "qy-rin", 2, "night" }, { "Tuivor", "tuy-vor", 3, "hope" },
     { "Rahk", "raHk", 0, "frost" }, { "Korr", "koR", 0, "horn" }, { "Ruohk", "rwoHk", 0, "reed" }, { "Veihk", "veyHk", 0, "brother" },
     { "Tsirr", "tsiR", 0, "spark" }, { "Murr", "muR", 0, "earth" }, { "Rõkk", "rQK", 0, "roar" }, { "Nesk", "nesk", 0, "nettle" },
     { "Hyrr", "hzR", 0, "whirl" }, { "Järk", "yxrk", 0, "mind" }, { "Šarr", "XaR", 0, "blade" }, { "Čahk", "CaHk", 0, "ice" },
