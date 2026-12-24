@@ -44,12 +44,14 @@ inline int chordOctave (const std::map<std::string, float>& values)
     return value ("acInstrument") == (int) AcousticInstrument::violins ? 12 : value ("acInstrument") == (int) AcousticInstrument::basses ? -12 : 0;
 }
 
-/** One chord, held for four seconds and let go. key: the first of its four notes. */
-inline Stats measureChord (JousimiesEngine& e, int octave, NoteKey key, double& beat)
+/** One chord, held for four seconds and let go. key: the first of its four notes. colour: that of all four (-1: they have none). */
+inline Stats measureChord (JousimiesEngine& e, int octave, NoteKey key, double& beat, int colour = -1)
 {
     std::vector<float> L, R;
     const int chord[4] = { 48, 51, 55, 60 };
-    for (int n = 0; n < 4; ++n) e.noteOn (key + (NoteKey) n, chord[n] + octave, 0.7f);
+    NoteExpression expression;
+    expression.colour = colour;
+    for (int n = 0; n < 4; ++n) e.noteOn (key + (NoteKey) n, chord[n] + octave, 0.7f, expression);
     renderChord (e, 4.0, L, R, beat);
     const size_t held = L.size();
     for (int n = 0; n < 4; ++n) e.noteOff (key + (NoteKey) n);
@@ -126,21 +128,17 @@ inline Stats measure (const BankPreset& bp)
     engine->prepare (kStatsRate);
     engine->setParameters (p, true);
     const int octave = chordOctave (valuesOf (bp.text));
-    double beat = 0.0;
-    Stats s = measureChord (*engine, octave, 1, beat);
-
     // Nobody says a word twice alike, and some words are louder than others: what counts is the middle of a few chords of a
-    // chant, and of a verse every word of it (as often as the others).
-    int words = 0;
-    if (p.layers.choirEngine == 1 && p.layers.voiceChant > 0)
-    {
-        words = 1;
-        for (const int next : p.layers.voiceVerse) words += next > 0 ? 1 : 0;
-    }
-    const int chords = words > 0 ? words * ((5 + words) / words) : 1;      // (six at least)
+    // chant, and of several words every one of them (as often as the others): in turn, or by the colours they belong to.
+    const auto verse = p.layers.chants() ? p.layers.verse() : ChantVerse();
+    const bool coloured = p.layers.chants() && p.layers.voiceWordsBy == (int) WordsBy::colour;
+    const int chords = verse.count > 0 ? verse.count * ((5 + verse.count) / verse.count) : 1;      // (six at least)
+    const auto colourOf = [&] (int c) { return coloured ? verse.turn[c % verse.count] : -1; };
+    double beat = 0.0;
+    Stats s = measureChord (*engine, octave, 1, beat, colourOf (0));
     for (int c = 1; c < chords; ++c)
     {
-        const auto next = measureChord (*engine, octave, (NoteKey) (1 + 4 * c), beat);
+        const auto next = measureChord (*engine, octave, (NoteKey) (1 + 4 * c), beat, colourOf (c));
         s.loudDb += next.loudDb;
         s.peakDb  = std::max (s.peakDb, next.peakDb);
         s.finite  = s.finite && next.finite;

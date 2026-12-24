@@ -13,6 +13,7 @@
       preset <name>                     a factory preset
       set <id> <value>                  a parameter, in its own unit
       on <note> <velocity>, off <note>  a key of the MIDI keyboard
+      channel <1 to 16>                 on which channel the next ones are: the word they sing, where the words go by colour
       size <width>                      the window, in pixels (1840 unless this is given)
       move <x> <y>                      the mouse, buttons as they are
       press, release                    its left button
@@ -101,8 +102,9 @@ struct Runner final : Timer
         else if (c == "tip")     showTip();
         else if (c == "type")    { for (auto ch : next()) editor->getPeer()->handleKeyPress (KeyPress ((int) ch, {}, ch)); }
         else if (c == "key")     editor->getPeer()->handleKeyPress (KeyPress::createFromDescription (next()));
-        else if (c == "on")      { const int n = next().getIntValue(); midi.addEvent (MidiMessage::noteOn (1, n, number()), 0); }
-        else if (c == "off")     midi.addEvent (MidiMessage::noteOff (1, next().getIntValue()), 0);
+        else if (c == "on")      { const int n = next().getIntValue(); midi.addEvent (MidiMessage::noteOn (channel, n, number()), 0); }
+        else if (c == "off")     midi.addEvent (MidiMessage::noteOff (channel, next().getIntValue()), 0);
+        else if (c == "channel") channel = jlimit (1, 16, next().getIntValue());
         else if (c == "wait")    until = now + number();
         else if (c == "load")    { loadMs = number(); until = now + loadMs; loadStart = threadSeconds(); engineStart = engineSeconds; }
         else if (c == "shot")
@@ -192,6 +194,7 @@ struct Runner final : Timer
     ComponentPeer* heldBy = nullptr;
     TooltipWindow* tips = nullptr;                             // (it is off the window while it shows nothing)
     MidiBuffer midi;
+    int channel = 1;
     jousimies::JousimiesProcessor proc;
     std::unique_ptr<AudioProcessorEditor> editor;
 };

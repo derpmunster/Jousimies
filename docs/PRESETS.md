@@ -1,7 +1,7 @@
 # Jousimies presets (0.8.0)
 
-1,180 factory presets, all made with the synth alone (no samples): 900 for the string machine, its
-choir and the singers, 180 for the Acoustic engine, 40 more choirs and 60 that chant. They are one bank,
+1,204 factory presets, all made with the synth alone (no samples): 900 for the string machine, its
+choir and the singers, 180 for the Acoustic engine, 40 more choirs and 84 that chant. They are one bank,
 `Presets/Factory.jbank`, compiled into the plug-in and written by `tools/make_presets.py`.
 Change a sound there, never in the bank.
 
@@ -9,9 +9,9 @@ Change a sound there, never in the bank.
 
 | | |
 |---|---|
-| Genre (236 each) | Trance, House, Ambient, Cinematic, Pop |
-| Category (per genre) | Strings 40, Pads 36, Choirs 36, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10, Acoustic Strings 36, Chants 12 |
-| Character | Classic 394, Morphing 389, Unique 201, Experimental 196 |
+| Genre (240 or 241 each) | Trance, House, Ambient, Cinematic, Pop |
+| Category (per genre) | Strings 40, Pads 36, Choirs 36, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10, Acoustic Strings 36, Chants 16 or 17 |
+| Character | Classic 406, Morphing 389, Unique 211, Experimental 198 |
 
 - **Classic**: the sound itself, with the mod wheel, velocity and pressure doing what you expect.
 - **Morphing**: a classic sound that moves by itself: a slow LFO on the XY pad (strings to choir,
@@ -109,8 +109,9 @@ The mod wheel opens the mouth. The solo singers join the notes of a line, so pla
 
 ## The chants (0.8.0)
 
-Sixty presets sing words ([V08_CHANT_NOTES.md](V08_CHANT_NOTES.md)), in a category of their own, Chants, at the very end of
-the bank. They are rows of code as well (`CHANTS` in the script), twelve for each genre.
+84 presets sing words ([V08_CHANT_NOTES.md](V08_CHANT_NOTES.md)), in a category of their own, Chants, at the very end of
+the bank. They are rows of code as well: sixty (`CHANTS` in the script), twelve for each genre, and 24 for writing with several voices
+(`IN_COLOUR`).
 
 | Kind | | |
 |---|---|---|
@@ -128,10 +129,23 @@ it off. The voice is that of the engine, in a room, with next to nothing done to
 note a preset is meant for, so that the voice keeps its ground tone. And every voice type, every register and every held vowel
 has presets of its own.
 
-A verse sings its next word with every key or chord. Lone Penitent, Elven Wanderer and Latin Duet are made for melodies. In
+A verse sings its next word with every key or chord, and holds the last vowel until the key goes up. Lone Penitent, Elven Wanderer and Latin Duet are made for melodies. In
 Soprano Stella, Baritone Mise, Diva Alle, Cantor Pace, Chapel Ave, Countertenor Lumi, Basso Mors, Hero Victo, Prima Donna Glori,
-Omni Solo, Mixed Voice Bene and Elven Lullaby the last vowel lasts as long as the key, and a held vowel always does. The other
+Omni Solo, Mixed Voice Bene and Elven Lullaby the last vowel lasts as long as the key too, and a held vowel always does. The other
 words end by themselves. The mod wheel makes everybody sing harder and brighter.
+
+**In colour.** The last 24 have sixteen words each, and the colour of a note in FL Studio's piano roll says which one it sings (in other programs its
+MIDI channel; the panel can be set to low keys as well). Their names all end in "in Colour".
+
+| Kind | | |
+|---|---|---|
+| Latin | 12 | Mass, Quartet, Requiem, Monks, Convent, Feast, Club, Sisters, Soul, Backing, Stadium and Machine in Colour |
+| Elvish | 8 | Storm, Hunt, Dawn, Snow, Forge, Elven Quartet, Elven Children and Elven Machine in Colour |
+| Held vowels | 4 | Vowels, High Vowels, Deep Vowels and Solo Vowels in Colour |
+
+What was written for one of them can be sung by the next: the eighth word closes a phrase, and the last four are Ah, Eh, Oh and Oo for whoever holds
+the chords (in the four of vowels these come first). A word lasts as long as its note. In the two quartets and in Solo Vowels every note is one singer:
+the bass, tenor, alto or soprano who is at home on it. Elven Quartet sings one syllable a key, for melodies. The two machines are the robot's.
 
 ## Levels
 
@@ -151,7 +165,7 @@ each plays a chord clean and in level, and plays every 30th through a four-chord
 are in the `test-renders` artifact). Test 25 checks that the 943 presets of 0.6.0 that do not sing with
 the new choir are the old ones, value for value, and that the 180 of Acoustic Strings are spread evenly,
 sound, keep clear of clipping and sit at -20 dB within 1 dB. Test 30 does the same for every preset with
-the choir, test 31 looks at the 60 that chant.
+the choir, test 31 looks at the sixty that chant, and test 32 plays every word of the 24 in colour.
 
 ## Your own presets and packs
 

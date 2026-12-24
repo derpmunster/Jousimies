@@ -500,6 +500,8 @@ int main (int argc, char** argv)
             on (16, 5700); render (563); off (16);      // (three seconds)
             double at = -1.0; std::vector<double> bright;
             for (size_t k = 0; from + (k + 1) * 2400 <= outL.size(); ++k) bright.push_back (between (900, 1300, from + k * 2400, 2400) - between (400, 600, from + k * 2400, 2400));
+            const auto raw = bright;                    // (overtones come and go by themselves: the middle one of every quarter second counts)
+            for (size_t k = 2; k + 2 < raw.size(); ++k) { std::vector<double> five (raw.begin() + (std::ptrdiff_t) k - 2, raw.begin() + (std::ptrdiff_t) k + 3); std::sort (five.begin(), five.end()); bright[k] = five[2]; }
             const double low = *std::min_element (bright.begin() + 4, bright.end() - 4), high = *std::max_element (bright.begin() + 4, bright.end() - 4);
             for (size_t k = 4; at < 0.0 && k < bright.size(); ++k) if (bright[k] > 0.5 * (low + high)) at = 0.05 * (double) k;
             render (300);

@@ -66,5 +66,15 @@ Each of these has given a wrong answer once.
   rings at a pitch of its own, so read the tuning later.
 - **Turns of the bow are easier to ask for than to hear.** Vibrato and Movement hide them in the
   level; `getPlayers()` says where every bow is.
+- **A bench always sings with the same people.** The singers are drawn from a seed, too: what one
+  soloist does with a word says little about the next. Judge the unrest of a pitch, a vibrato or a
+  resonance on a dozen of them (another index in `prepare`, another group in `seat`).
+- **A held voice, overtone by overtone.** Follow the pitch, read the level of every overtone at its own
+  frequency, and take away what all of them do together and what the pitch does to them. What is left is how
+  far each of them wanders by itself: 1.1 to 1.2 dB with a vibrato in recorded singers, half of that in a
+  voice that stands nowhere. The floor of the chants (`ChantFloor`) and the vibrato of their singers were set by this.
+- **How abrupt a syllable is.** Third octaves every 2 ms, the change in 10 ms, the mean over all bands: 6 to 8 dB
+  where a recorded choir goes from vowel to vowel, 11 across a K and T. The rooms of recordings fill the gap
+  before a T or K, so compare the gaps themselves with care.
 - **Load is a ratio.** A busy computer moves every figure by a fifth. Compare two things in the same
   run, in turns, and read the last column of `cost.py`.

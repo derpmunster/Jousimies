@@ -64,7 +64,7 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
 
 PRESETS, PACKS AND YOUR OWN SOUNDS
 ----------------------------------
-  The Presets page lists the 1,180 factory presets by category, genre and
+  The Presets page lists the 1,204 factory presets by category, genre and
   character. Click one to load it; the star marks a favourite; the arrows
   beside the name of the preset walk the list as it is filtered.
 
@@ -88,9 +88,20 @@ WHAT IS NEW IN 0.8.0
       48 are Elvish, a language of our own with the hard sounds of Finnish,
       Estonian and Sami: Torrak, Vihkar, Tsarrik, Sielva, Korr and 43 more.
       It is all synthesis, like the rest.
-    - A verse of up to eight words: every key, or every chord, sings the
-      next one. After four seconds of rest the verse starts again. 16
-      verses are there to begin with ("Verses").
+    - Sixteen words in one sound. In FL Studio's piano roll the colour of a
+      note chooses its word (Words: By note colour), so one pattern can
+      hold basses on one word, sopranos on another and tenors on a long
+      vowel. A word fits the length of its note, and a slide note bends
+      only the notes of its own colour.
+    - In other programs the MIDI channel chooses the word, or one of sixteen
+      silent keys from C1 up (By low keys).
+    - Sets fill all sixteen places at once: a Mass, a requiem, a feast, the
+      storm, the hunt, the dawn, or vowels with Amen. "To piano roll"
+      writes four bars for four voices into the open pattern; in other
+      programs "Drag as MIDI" does the same.
+    - Or a verse (In turn): every key, or every chord, sings the next word.
+      After four seconds of rest the verse starts again. 16 verses are
+      there to begin with.
     - No word is cut off, however short the key is. Hold each key until the
       next one comes, and the words go over into each other as one line.
     - Five held vowels, Ah, Eh, Ee, Oh and Oo: they sound for as long as you
@@ -110,10 +121,12 @@ WHAT IS NEW IN 0.8.0
       Bowshots phrase always sings one syllable a note.
     - A slide note in FL Studio bends the pitch and sings nothing new.
     - The words are at the bottom of the Voices panel on the Synth page:
-      click one for the list. The syllable you hear is gold.
-    - 60 new presets in a category of their own, Chants: 21 for the voice
+      click one for the list, and you hear what you choose. A click on its
+      number sings it again. The words that sound are gold.
+    - 84 new presets in a category of their own, Chants: 21 for the voice
       types and registers, 9 choirs on one word or one vowel, 12 Latin
-      verses, 11 in Elvish and 7 for the robot.
+      verses, 11 in Elvish, 7 for the robot, and 24 for writing by note
+      colour (their names end in "in Colour").
 
   A Mac installer, beside the one for Windows.
 

@@ -155,7 +155,7 @@ InstrumentPanel::InstrumentPanel (JousimiesProcessor& p) : processor (p), state 
     people[3] = &singers.choice (state, 344, 136, 96, voiceQuality, "Quality", "How much of the computer the singers may use: up to three on a note, up to four, or up to six with denser air");
     chant = &singers.add<ChantPicker> ({ 40, 192, 192, 74 }, processor);
     chantPace   = &singers.choice (state, 240, 192, 96, voiceChantPace, "Pace", "When the second syllable comes: freely, as a choir sings the word, or on the beat, in time with the song");
-    chantLength = &singers.fine (state, { 344, 192, 96, Grid::named }, voiceChantLength, "Length", "How long a syllable lasts. At the top the last one lasts as long as the key");
+    chantLength = &singers.fine (state, { 344, 192, 96, Grid::named }, voiceChantLength, "Length", "How long a syllable lasts. At the top the last one lasts as long as the key, with several words from 60 % up");
     auto& keys = singers.add<Page> (kWindow);
     keys.word (240, 257, "Each key");
     keys.choice (state, 304, 240, 136, voiceChantKeys, {}, "What a key sings: a whole word, or one syllable of it, and the next key the next one");

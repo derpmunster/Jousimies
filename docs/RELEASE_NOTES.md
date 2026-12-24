@@ -17,8 +17,10 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 
 **The choir chants, in Latin and in Elvish**
 - One key, one word: 96 short chants of one or two syllables. 48 are Latin: Resu, Domi, Incar, Lumi, Glori, Sanctu, Dies, Kyri, Amen, Rex, Lux and 37 more. The other 48 are Elvish, a language of our own that nobody speaks, with the hard sounds of Finnish, Estonian and Sámi: Torrak, Vihkar, Skarro, Tsarrik, Drohkan, Sielva, Aurrin, Korr and 40 more.
-- **A verse of up to eight words.** Every key, or every chord, sings the next one, and after four seconds of rest the verse starts again. 16 verses are there to begin with, from the Kyrie to The crown.
-- **No word is cut off.** However short the key is, its word is sung to the end. Hold each key until the next one comes, and the words go over into each other as one line.
+- **Sixteen words in one sound, by note colour.** In FL Studio's piano roll the colour of a note chooses its word: basses on one word, sopranos on another, tenors on a long vowel, all in one pattern. A word fits the length of its note, and a slide note bends only the notes of its own colour. In other programs the MIDI channel chooses the word, or sixteen silent keys below the singers.
+- **To piano roll** writes four bars for four voices in their colours into your pattern, ready to be changed. In other programs you drag the same bars into the song as MIDI. **Sets** fill all sixteen places at once: a Mass, a requiem, a feast, the storm, the hunt, the dawn, or vowels with Amen.
+- **Or a verse:** every key, or every chord, sings the next word, and after four seconds of rest the verse starts again. 16 verses are there to begin with, from the Kyrie to The crown.
+- **No word is cut off.** However short the key is, its word is sung to the end. Hold each key until the next one comes, and the words go over into each other as one line: one singer, one breath, one phrase that grows and eases.
 - **Five held vowels:** Ah, Eh, Ee, Oh and Oo sound for as long as you hold the key.
 - **People, not a filter.** Lungs, vocal folds, a throat, tongue, lips and nose are worked out for every singer. They were set against recordings of twenty professional singers and sixteen members of a choir (which were only measured; nothing of them is in the synth).
 - **Every word is a performance.** Each has a stress and a pace of its own, the whole choir shares one gesture, and no two times are the same. A soloist breathes where a phrase ends, a choir takes turns.
@@ -26,14 +28,14 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **Register** chooses how they sing: chest voice, head voice, a mix of both, falsetto, whistle voice or vocal fry. By note does what a trained singer does: the chest voice goes over into the head voice, and you do not hear where.
 - **Robot** lets a machine say the same words: hard, buzzing, always exact and always the same.
 - **Pace** puts the second syllable where a choir would sing it, or on the beat: a 1/32 to a 1/8 after the key, in the tempo of the song. **Length** goes from clipped to long; with the knob at its top the last vowel lasts as long as the key. **Each key** sings the whole word or one syllable of it.
-- The words are at the bottom of the Voices panel, in large letters. The syllable you hear is gold.
-- 60 new presets in a category of their own, **Chants**, which makes 1,180: 21 for the voice types and registers, 9 choirs on one word or one vowel, 12 Latin verses, 11 in Elvish and 7 for the robot.
+- All sixteen words are at the bottom of the Voices panel, with their numbers. The ones you hear are gold, a word you choose is sung at once, and a click on its number sings it again.
+- 84 new presets in a category of their own, **Chants**, which makes 1,204: 21 for the voice types and registers, 9 choirs on one word or one vowel, 12 Latin verses, 11 in Elvish, 7 for the robot, and 24 for writing by note colour, from Mass in Colour to Elven Children in Colour.
 
 **Everything else**
 - **A Mac installer.** It asks which parts you want and whether they are for everybody or only for you.
 - Presets that only sing need less computing power: the string machine rests while nobody hears it.
 - In FL Studio's hint bar a value names its unit once.
-- Projects made with 0.7 and earlier load and sound as before: the fourteen new parameters are added at the end.
+- Projects made with 0.7 and earlier load and sound as before: the twenty-three new parameters are added at the end.
 
 ## New in 0.7.1
 

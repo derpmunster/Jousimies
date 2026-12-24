@@ -8,11 +8,11 @@
     python3 tools/make_presets.py Presets --list FILE     # ... and list the Acoustic Strings: where each
                                                           # one starts and what was moved from there
 
-1,180 presets. The first 900 are 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the
+1,204 presets. The first 900 are 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the
 same instrument categories in every genre, and in every genre a third Classic, a third Morphing (a
 classic sound that moves by itself), a sixth Unique and a sixth Experimental. The 180 of Acoustic
-Strings follow them, spread the same way, then forty choirs, eight for each genre, and the sixty of
-the category Chants, twelve for each.
+Strings follow them, spread the same way, then forty choirs, eight for each genre, and the 84 of
+the category Chants: sixty, twelve for each, and 24 whose words go by the colour of a note.
 
 One of the 900 is made by a recipe (a kind of sound: a string machine, a bowed section, a monk
 choir ...) from a seed that depends only on its place, so the same presets come out every time. The
@@ -83,6 +83,7 @@ RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cu
     voiceConsonant=(0, 14), voiceConStrength=(0, 1), voiceGender=(0, 3), voiceMouth=(0, 1), voiceVibVar=(0, 1), voiceQuality=(0, 2),
     voiceSection=(0, 16), voiceStage=(0, 1), voiceNose=(0, 1), voiceModel=(0, 1),
     voiceChant=(1, 101), voiceChantPace=(0, 6), voiceChantLength=(0, 1), voiceChantKeys=(0, 1), voiceRobot=(0, 1), voiceType=(0, 7), voiceRegister=(0, 6),
+    voiceWordsBy=(0, 2),
     stringEngine=(0, 1), acPlayers=(1, 6), acBow=(0, 1), acPosition=(0, 1), acVibrato=(0, 1), acHuman=(0, 1), acSize=(-1, 1), acMute=(0, 1),
     acRosin=(0, 1), acMachine=(0, 1), acArticulation=(0, 8), acFrill=(0, 9), acFrillAmount=(0, 1), acInstrument=(0, 4), acQuality=(0, 2),
     acMovement=(0, 1), acTexture=(0, 1), acStrings=(0, 3), acViolin=(0, 2), acSolo=(0, 1),
@@ -94,7 +95,7 @@ for _i in (1, 2):
 for _i in range(1, 9):
     RANGES.update({f"mod{_i}Src": (0, 11), f"mod{_i}Dst": (0, 14), f"mod{_i}Amt": (-1, 1)})
 for _i in range(1, 17): RANGES[f"gateStep{_i}"] = (0, 1)
-for _i in range(2, 9): RANGES[f"voiceChant{_i}"] = (1, 101)
+for _i in range(2, 17): RANGES[f"voiceChant{_i}"] = (1, 101)
 for _m in re.finditer(r'\{ "(fx\w+)",[^}]*?FxKind::\w+,\s*([-\d.]+)f?,\s*([-\d.]+)f?,', open(os.path.join(ROOT, "Source/DSP/FxParams.h")).read()):
     RANGES[_m.group(1)] = (float(_m.group(2)), float(_m.group(3)))
 for _id in ("fxDistOn", "fxPhOn", "fxChOn", "fxDlOn", "fxRvOn", "fxCompOn"): RANGES[_id] = (0, 1)
@@ -2264,17 +2265,102 @@ CHANTS = [
      dict(SPEAKS, voiceSingers=1, voiceStage=0.0, voiceSize=.6, voiceEffort=.5, choirTone=6000), rough("Lo-fi", .25, .4), hall(.1, 1.2, .5), low(420, 0, 5600)),
 ]
 
+# Twenty-four more, for writing with several voices: sixteen words each, and the colour that a note has in FL Studio's piano
+# roll (elsewhere its MIDI channel) says which of them it sings. What was written for one of them can be sung by the next: the
+# eighth word closes a phrase, and the last four are the vowels Ah, Eh, Oh and Oo, to be held below the others (where it is
+# all about vowels, they come first). A word lasts as long as its note. The words are those of a set of the window
+# (kReadySets in Source/DSP/Chants.h), named here, or sixteen of their own.
+CHANT_SETS = dict(re.findall(r'\{ "([\w ]+)", +"((?:\w+ ){15}\w+)" \}', open(os.path.join(ROOT, "Source/DSP/Chants.h"), encoding="utf-8").read()))
+COLOURED = dict(voiceWordsBy=1, voiceChantLength=AS_LONG_AS_THE_KEY)
+QUARTET  = dict(SOLOIST, voiceStage=.6, choirVibrato=6.0)          # (one singer for every note: whoever is at home on it)
+
+IN_COLOUR = [
+    # ---- Trance ----
+    ("Feast in Colour", "Trance", "Classic", "Twenty singers a note celebrate, a word for every note colour.", "A feast",
+     dict(CROWD, voiceEffort=.6), hall(.23, 3.4, .95, .6), low(65, 1)),
+    ("Hunt in Colour", "Trance", "Classic", "Hunters call to each other in Elvish, a word for every note colour.", "The hunt",
+     dict(voiceSection=12, voiceStage=.9, voiceEffort=.6, voiceMouth=.58, voiceHuman=.42), hall(.22, 3.0, .9), low(65, 1)),
+    ("Vowels in Colour", "Trance", "Classic", "The whole choir holds its vowels: Ah, Eh, Ee, Oh and Oo are the first five note colours.", "Vowels and Amen",
+     dict(CROWD, voiceEffort=.55, choirVibrato=5.0, ampRelease=.35), hall(.26, 3.8, .95, .65), low(65, 1)),
+    ("Machine in Colour", "Trance", "Experimental", "A machine with a word for every note colour, exact and always the same.",
+     "Stella Vox Lumi Nox Crux Sol Omni Amen Rex Lux Noctu Fortu Ah Eh Oh Oo",
+     dict(SPEAKS, voiceEffort=.55, choirTone=8000), hall(.2, 3.0, .9), low(100, 2)),
+
+    # ---- House ----
+    ("Club in Colour", "House", "Classic", "Four voices, close and dry, on short words, one for every note colour.",
+     "Rex Lux Vox Cor Sol Pax Crux Dom Domi Resu Lumi Incar Ah Eh Oh Oo",
+     dict(FEW, voiceStage=.45, voiceEffort=.58), hall(.13, 1.6, .5), low(75, 1)),
+    ("Sisters in Colour", "House", "Unique", "Four women at one microphone, a word for every note colour.",
+     "Incar Stella Dona Alle Lauda Salve Victo Amen Ave Omni Bene Glori Ah Eh Oh Oo",
+     dict(FEW, voiceStage=.4, voiceGender=FEMALE, voiceEffort=.56, voiceHuman=.62), hall(.14, 1.7, .55, .7), low(110, 1)),
+    ("Soul in Colour", "House", "Classic", "A warm group sings a Creed, a word for every note colour.",
+     "Credo Omni Caeli Domi Lumi Incar Resu Amen Glori Alle Hosa Bene Ah Eh Oh Oo",
+     dict(voiceSection=8, voiceStage=.7, voiceGender=MIXED, voiceEffort=.58), hall(.14, 1.8, .6), low(75, 1)),
+    ("Forge in Colour", "House", "Unique", "Iron, stone and sparks in Elvish: a hard word for every note colour.",
+     "Raskor Kettor Louhkan Rekkor Iskor Nahkor Särrök Šarr Torrak Uhkor Korr Tsirr Ah Eh Oh Oo",
+     dict(voiceSection=8, voiceStage=.65, voiceEffort=.58, voiceHuman=.42), hall(.14, 1.7, .55), low(75, 1)),
+    ("Elven Machine in Colour", "House", "Experimental", "A machine that has learnt Elvish, a word for every note colour.",
+     "Tsarrik Tyrrek Drohkan Kauhtor Vihkar Nahkor Skarro Korr Verrak Murrok Rõkk Järk Ah Eh Oh Oo",
+     dict(SPEAKS, voiceSection=6, voiceEffort=.64, choirTone=8500), hall(.12, 1.6, .55), low(80, 1)),
+
+    # ---- Ambient ----
+    ("Requiem in Colour", "Ambient", "Classic", "A requiem, half aloud, a word for every note colour.", "A requiem",
+     dict(voiceSection=8, voiceStage=.95, voiceEffort=.46), hall(.34, 4.8, 1.0, .65), low(60)),
+    ("Convent in Colour", "Ambient", "Unique", "Women in head voice greet the morning star, a word for every note colour.",
+     "Ave Stella Salve Regna Lumi Dona Pace Amen Glori Caeli Lauda Bene Ah Eh Oh Oo",
+     dict(voiceGender=FEMALE, voiceRegister=HEAD_VOICE, voiceSection=8, voiceStage=.95, voiceEffort=.46, voiceHuman=.62), hall(.34, 4.8, 1.0, .8), low(110)),
+    ("Dawn in Colour", "Ambient", "Classic", "An Elvish morning, soft and wide, a word for every note colour.", "The dawn",
+     dict(voiceSection=12, voiceStage=1.0, voiceEffort=.47, voiceHuman=.46), hall(.34, 4.8, 1.0, .75), low(65)),
+    ("Snow in Colour", "Ambient", "Unique", "A few women, near and quiet: Elvish for the winter, a word for every note colour.",
+     "Nievra Näiro Rahk Vierno Sielva Kõrrun Yllen Čahk Kaivre Öirin Meiru Nesk Ah Eh Oh Oo",
+     dict(FEW, voiceGender=FEMALE, voiceEffort=.44, voiceHuman=.58), hall(.32, 4.2, .95, .8), low(110)),
+    ("High Vowels in Colour", "Ambient", "Unique", "Women in head voice hold Ah, Eh, Ee, Oh and Oo, the first five note colours.", "Vowels and Amen",
+     dict(voiceGender=FEMALE, voiceRegister=HEAD_VOICE, voiceSection=8, voiceStage=.95, voiceEffort=.44, choirVibrato=5.0, ampRelease=.5), hall(.36, 5.4, 1.0, .8), low(110)),
+
+    # ---- Cinematic ----
+    ("Mass in Colour", "Cinematic", "Classic", "Basses, tenors, altos and sopranos sing a Mass, a word for every note colour.", "A Mass",
+     dict(CROWD, voiceEffort=.54), hall(.29, 4.2, 1.0, .6), low(45)),
+    ("Quartet in Colour", "Cinematic", "Unique", "Four soloists sing a Mass: a singer for every note, a word for every note colour.", "A Mass",
+     dict(QUARTET, voiceEffort=.5), hall(.28, 4.0, 1.0, .65), low(45)),
+    ("Monks in Colour", "Cinematic", "Classic", "Monks at the end of the day, a word for every note colour. Play below middle C.",
+     "Kyri Domi Salve Tene Noctu Pace Requi Amen Mise Libe Nox Lux Ah Eh Oh Oo",
+     dict(MONKS), hall(.28, 4.0, 1.0, .5), low(40)),
+    ("Storm in Colour", "Cinematic", "Classic", "The largest choir calls up a storm in Elvish, a word for every note colour.", "The storm",
+     dict(CROWD, voiceEffort=.64, voiceMouth=.6, voiceHuman=.42), hall(.26, 3.8, 1.0), low(45)),
+    ("Deep Vowels in Colour", "Cinematic", "Unique", "Men, low and broad, hold Ah, Eh, Ee, Oh and Oo, the first five note colours.",
+     "Ah Eh Ee Oh Oo Domi Requi Amen Tene Libe Noctu Lux Nox Cor Mors Pax",
+     dict(CROWD, voiceGender=MALE, voiceEffort=.56, choirVibrato=4.0, ampRelease=.4), hall(.28, 4.2, 1.0, .5), low(40)),
+
+    # ---- Pop ----
+    ("Backing in Colour", "Pop", "Classic", "Backing singers for your song, a word for every note colour.",
+     "Alle Dona Stella Salve Pace Lumi Bene Amen Ave Mise Cor Sol Ah Eh Oh Oo",
+     dict(FEW, voiceStage=.65, voiceGender=MIXED, voiceRegister=MIXED_VOICE, voiceEffort=.52), hall(.16, 2.0, .65), low(80, 1)),
+    ("Stadium in Colour", "Pop", "Classic", "A stadium that knows sixteen words, one for every note colour.",
+     "Victo Regna Omni Glori Fortu Exul Magni Rex Alle Hosa Sol Vox Ah Eh Oh Oo",
+     dict(CROWD, voiceStage=.9, voiceGender=MIXED, voiceEffort=.62, voiceMouth=.6, voiceHuman=.55), hall(.18, 2.4, .85), low(75, 1)),
+    ("Elven Quartet in Colour", "Pop", "Unique", "Four travellers sing in Elvish: a word for every note colour, a syllable for every key.",
+     "Vierno Kaivre Väirel Meiru Aurrin Sõina Tuivor Öirin Yllen Sielva Näiro Nievra Ah Eh Oh Oo",
+     dict(QUARTET, voiceStage=.45, voiceEffort=.5, voiceChantKeys=1), hall(.18, 2.4, .7, .75), low(60)),
+    ("Elven Children in Colour", "Pop", "Unique", "Children at play in Elvish, a word for every note colour.",
+     "Tsarrik Aurrin Yllen Väirel Kaivre Tuivor Meiru Veihk Sõina Näiro Tsirr Hyrr Ah Eh Oh Oo",
+     dict(CHILDREN, voiceSection=4, voiceStage=.75, voiceEffort=.56), hall(.16, 2.0, .65, .7), low(140)),
+    ("Solo Vowels in Colour", "Pop", "Unique", "One singer for every note. Ah, Eh, Ee, Oh and Oo are the first five note colours.", "Vowels and Amen",
+     dict(QUARTET, voiceStage=.4, voiceEffort=.5, ampRelease=.2), hall(.17, 2.2, .6, .75), low(60)),
+]
+
 def build_chants(taken):
-    """The sixty chants of 0.8.0. taken: the names that are already used."""
+    """The chants of 0.8.0: the sixty, then the twenty-four whose words go by colour. taken: the names that are already used."""
     presets = []
-    for name, genre, character, kind, text, words, sung, *parts in CHANTS:
+    rows = [(2, *row) for row in CHANTS] + [(3, *row[:3], "By colour", *row[3:]) for row in IN_COLOUR]
+    for late, name, genre, character, kind, text, words, sung, *parts in rows:
         if name in taken: raise SystemExit(f"the name {name} is taken")
         taken.add(name)
         s = Sound(rng_for("chants", name), genre, CHANT_CATEGORY, .5)
         s.set(**CHANTED)
-        for i, word in enumerate(words.split()): s.p["voiceChant" + (str(i + 1) if i else "")] = CHANT_NUMBERS[word]
+        for i, word in enumerate(CHANT_SETS.get(words, words).split()): s.p["voiceChant" + (str(i + 1) if i else "")] = CHANT_NUMBERS[word]
         s.set(**sung)
-        s.name, s.character, s.kind, s.recipe, s.fixed_text, s.late = name, character, kind, "chant_" + kind.lower().replace(" ", "_"), text, 2
+        if late == 3: s.set(**COLOURED)
+        s.name, s.character, s.kind, s.recipe, s.fixed_text, s.late = name, character, kind, "chant_" + kind.lower().replace(" ", "_"), text, late
         for part in parts: part(s)
         if not any(s.p.get(f"mod{i}Src") == WHEEL for i in range(1, 9)): s.mod(WHEEL, CUTOFF, .35)
         presets.append(s)

@@ -9,7 +9,7 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 Status: **version 0.8.0**. All three engines, the trance gate, the FX suite and Bowshots
 work, and two more engines can take the place of the first ones: **Acoustic** (bowed and plucked
 players on wooden instruments, for the string machine) and **Voices** (a choir on a stage that also
-chants, in Latin and in an Elvish of its own, for the machine's choir). 1,180 factory presets with a
+chants, in Latin and in an Elvish of its own, for the machine's choir). 1,204 factory presets with a
 browser, 1,200 Bowshots phrases, and a wide window drawn like a printed front panel. See
 [docs/V07_CHOIR_NOTES.md](docs/V07_CHOIR_NOTES.md) for the choir, [docs/V08_CHANT_NOTES.md](docs/V08_CHANT_NOTES.md) for its chants,
 [docs/V06_ACOUSTIC_NOTES.md](docs/V06_ACOUSTIC_NOTES.md) for the Acoustic engine,
@@ -62,7 +62,9 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
   Voices.h           the Voices engine: sung voices (vocal-fold pulse, five formants per singer)
   VoicesChoir.h      its choir: four kinds of voices, up to 16 more singers behind a note, a stage, a nose
   Chants.h           what that choir chants: 96 short words, Latin and Elvish, and five held vowels, sound by sound, and
-                     when everything in them happens; the verse (ChantTrims.h: how loud each word comes out, generated)
+                     when everything in them happens; a sound's sixteen words and which of them a note sings
+                     (ChantTrims.h: how loud each word comes out, generated)
+  ChantScore.h       four bars for four voices, each with a word of its own, for the piano roll
   ChantDirections.h  what a choir director writes over each of those words: stress, pace, colour
   ChantMouth.h       the throat, mouth and nose that sing them (ChantShapes.h: how wide they are, generated)
   ChantSingers.h     who sings them: seven voice types, and the registers of the voice
@@ -89,8 +91,8 @@ Source/Plugin/     JUCE processor, parameters, presets, and the window:
   JousimiesLookAndFeel.h  the sheet of rules it is drawn by: colours, letters, distances, the drawn name
   Widgets            the controls every page is made of
   PluginEditor       header, About, computer keyboard; SynthPage with InstrumentPanel, AcousticView, ChantView
-                     (the words of a verse) and EnvelopeEditor; FxPage; BowshotsPage; PresetsPage
-Presets/           Factory.jbank: the 1,180 factory presets (XML, real units); docs/PRESETS.md describes them
+                     (the words) and EnvelopeEditor; FxPage; BowshotsPage; PresetsPage
+Presets/           Factory.jbank: the 1,204 factory presets (XML, real units); docs/PRESETS.md describes them
 Resources/Fonts/   Barlow Semi Condensed (SIL OFL 1.1), embedded in the plugin
 Resources/Brand/   the icon, drawn by tools/make_brand.py
 installer/         the Windows installer (Inno Setup) and, in mac/, the one for the Mac, each with a test that tries it

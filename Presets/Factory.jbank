@@ -115122,7 +115122,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-0.03"/>
+    <Param id="outputGain" value="-1.27"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115220,7 +115220,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.35"/>
+    <Param id="outputGain" value="1.35"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115313,7 +115313,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.99"/>
+    <Param id="outputGain" value="0.86"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115406,7 +115406,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-0.29"/>
+    <Param id="outputGain" value="0.26"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115499,7 +115499,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.43"/>
+    <Param id="outputGain" value="-1.12"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115590,7 +115590,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.25"/>
+    <Param id="outputGain" value="-1.76"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115779,7 +115779,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.67"/>
+    <Param id="outputGain" value="-3.43"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115870,7 +115870,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.63"/>
+    <Param id="outputGain" value="-2.04"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115961,7 +115961,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-0.74"/>
+    <Param id="outputGain" value="-2.22"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116059,7 +116059,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-0.45"/>
+    <Param id="outputGain" value="-0.05"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116150,7 +116150,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.27"/>
+    <Param id="outputGain" value="-2.33"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116332,7 +116332,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.64"/>
+    <Param id="outputGain" value="0.0"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116430,7 +116430,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-0.52"/>
+    <Param id="outputGain" value="-0.1"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116612,7 +116612,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.49"/>
+    <Param id="outputGain" value="1.31"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116703,7 +116703,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.32"/>
+    <Param id="outputGain" value="-0.81"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116803,7 +116803,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.56"/>
+    <Param id="outputGain" value="-1.88"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116903,7 +116903,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.21"/>
+    <Param id="outputGain" value="-1.57"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117001,7 +117001,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.74"/>
+    <Param id="outputGain" value="-1.05"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117099,7 +117099,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-0.61"/>
+    <Param id="outputGain" value="-1.79"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117197,7 +117197,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.63"/>
+    <Param id="outputGain" value="-0.4"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117288,7 +117288,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.43"/>
+    <Param id="outputGain" value="-1.12"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117477,7 +117477,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.95"/>
+    <Param id="outputGain" value="-0.49"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117668,7 +117668,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.75"/>
+    <Param id="outputGain" value="-3.1"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117759,7 +117759,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.14"/>
+    <Param id="outputGain" value="0.97"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117945,7 +117945,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-0.24"/>
+    <Param id="outputGain" value="-1.55"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118045,7 +118045,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.75"/>
+    <Param id="outputGain" value="-0.74"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118143,7 +118143,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.12"/>
+    <Param id="outputGain" value="-3.24"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118241,7 +118241,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.25"/>
+    <Param id="outputGain" value="1.61"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118338,7 +118338,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.69"/>
+    <Param id="outputGain" value="0.76"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118636,7 +118636,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.35"/>
+    <Param id="outputGain" value="0.28"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118727,7 +118727,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.0"/>
+    <Param id="outputGain" value="1.36"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118818,7 +118818,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-0.36"/>
+    <Param id="outputGain" value="0.37"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118909,7 +118909,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.71"/>
+    <Param id="outputGain" value="1.54"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119000,7 +119000,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-4.5"/>
+    <Param id="outputGain" value="-2.88"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119091,7 +119091,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.21"/>
+    <Param id="outputGain" value="-1.71"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119182,7 +119182,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.36"/>
+    <Param id="outputGain" value="1.79"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119368,7 +119368,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.19"/>
+    <Param id="outputGain" value="-1.98"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119665,7 +119665,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.77"/>
+    <Param id="outputGain" value="2.65"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119847,7 +119847,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.93"/>
+    <Param id="outputGain" value="-0.63"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -120040,7 +120040,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.64"/>
+    <Param id="outputGain" value="-1.32"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -120140,7 +120140,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-0.18"/>
+    <Param id="outputGain" value="0.99"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -120231,7 +120231,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.0"/>
+    <Param id="outputGain" value="0.48"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -120511,7 +120511,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.18"/>
+    <Param id="outputGain" value="0.69"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -120695,7 +120695,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.03"/>
+    <Param id="outputGain" value="-0.07"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -120751,6 +120751,2596 @@
     <Param id="fxRvAir" value="0.0"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxELoCut" value="150"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Backing in Colour" category="Chants" genre="Pop" character="Classic" version="1"
+                   description="Backing singers for your song, a word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-1.26"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.52"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.5"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="3"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="0"/>
+    <Param id="voiceStage" value="0.65"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="2"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="18"/>
+    <Param id="voiceChant2" value="34"/>
+    <Param id="voiceChant3" value="16"/>
+    <Param id="voiceChant4" value="20"/>
+    <Param id="voiceChant5" value="31"/>
+    <Param id="voiceChant6" value="4"/>
+    <Param id="voiceChant7" value="19"/>
+    <Param id="voiceChant8" value="36"/>
+    <Param id="voiceChant9" value="35"/>
+    <Param id="voiceChant10" value="21"/>
+    <Param id="voiceChant11" value="45"/>
+    <Param id="voiceChant12" value="43"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.16"/>
+    <Param id="fxRvDecay" value="2.0"/>
+    <Param id="fxRvSize" value="0.65"/>
+    <Param id="fxRvDamp" value="0.5"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="80"/>
+    <Param id="fxELoF" value="220"/>
+    <Param id="fxELoG" value="-1"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Club in Colour" category="Chants" genre="House" character="Classic" version="1"
+                   description="Four voices, close and dry, on short words, one for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-2.48"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.58"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.5"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="0"/>
+    <Param id="voiceStage" value="0.45"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="37"/>
+    <Param id="voiceChant2" value="38"/>
+    <Param id="voiceChant3" value="41"/>
+    <Param id="voiceChant4" value="45"/>
+    <Param id="voiceChant5" value="43"/>
+    <Param id="voiceChant6" value="39"/>
+    <Param id="voiceChant7" value="42"/>
+    <Param id="voiceChant8" value="48"/>
+    <Param id="voiceChant9" value="2"/>
+    <Param id="voiceChant10" value="1"/>
+    <Param id="voiceChant11" value="4"/>
+    <Param id="voiceChant12" value="3"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.13"/>
+    <Param id="fxRvDecay" value="1.6"/>
+    <Param id="fxRvSize" value="0.5"/>
+    <Param id="fxRvDamp" value="0.5"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="75"/>
+    <Param id="fxELoF" value="220"/>
+    <Param id="fxELoG" value="-1"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Convent in Colour" category="Chants" genre="Ambient" character="Unique" version="1"
+                   description="Women in head voice greet the morning star, a word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="0.0"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.46"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.62"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="2"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="8"/>
+    <Param id="voiceStage" value="0.95"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="3"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="35"/>
+    <Param id="voiceChant2" value="16"/>
+    <Param id="voiceChant3" value="20"/>
+    <Param id="voiceChant4" value="8"/>
+    <Param id="voiceChant5" value="4"/>
+    <Param id="voiceChant6" value="34"/>
+    <Param id="voiceChant7" value="31"/>
+    <Param id="voiceChant8" value="36"/>
+    <Param id="voiceChant9" value="5"/>
+    <Param id="voiceChant10" value="17"/>
+    <Param id="voiceChant11" value="15"/>
+    <Param id="voiceChant12" value="19"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.34"/>
+    <Param id="fxRvDecay" value="4.8"/>
+    <Param id="fxRvSize" value="1.0"/>
+    <Param id="fxRvDamp" value="0.8"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="110"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Dawn in Colour" category="Chants" genre="Ambient" character="Classic" version="1"
+                   description="An Elvish morning, soft and wide, a word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-0.71"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.47"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.46"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="12"/>
+    <Param id="voiceStage" value="1"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="73"/>
+    <Param id="voiceChant2" value="74"/>
+    <Param id="voiceChant3" value="78"/>
+    <Param id="voiceChant4" value="79"/>
+    <Param id="voiceChant5" value="80"/>
+    <Param id="voiceChant6" value="77"/>
+    <Param id="voiceChant7" value="84"/>
+    <Param id="voiceChant8" value="83"/>
+    <Param id="voiceChant9" value="75"/>
+    <Param id="voiceChant10" value="76"/>
+    <Param id="voiceChant11" value="81"/>
+    <Param id="voiceChant12" value="82"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.34"/>
+    <Param id="fxRvDecay" value="4.8"/>
+    <Param id="fxRvSize" value="1.0"/>
+    <Param id="fxRvDamp" value="0.75"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="65"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Deep Vowels in Colour" category="Chants" genre="Cinematic" character="Unique" version="1"
+                   description="Men, low and broad, hold Ah, Eh, Ee, Oh and Oo, the first five note colours.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.4"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-0.39"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="4.0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.56"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.45"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="1"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="16"/>
+    <Param id="voiceStage" value="1"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="97"/>
+    <Param id="voiceChant2" value="98"/>
+    <Param id="voiceChant3" value="99"/>
+    <Param id="voiceChant4" value="100"/>
+    <Param id="voiceChant5" value="101"/>
+    <Param id="voiceChant6" value="2"/>
+    <Param id="voiceChant7" value="33"/>
+    <Param id="voiceChant8" value="36"/>
+    <Param id="voiceChant9" value="26"/>
+    <Param id="voiceChant10" value="28"/>
+    <Param id="voiceChant11" value="27"/>
+    <Param id="voiceChant12" value="38"/>
+    <Param id="voiceChant13" value="40"/>
+    <Param id="voiceChant14" value="45"/>
+    <Param id="voiceChant15" value="44"/>
+    <Param id="voiceChant16" value="39"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.28"/>
+    <Param id="fxRvDecay" value="4.2"/>
+    <Param id="fxRvSize" value="1.0"/>
+    <Param id="fxRvDamp" value="0.5"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="40"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Elven Children in Colour" category="Chants" genre="Pop" character="Unique" version="1"
+                   description="Children at play in Elvish, a word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-0.64"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.56"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.7"/>
+    <Param id="voiceSize" value="0.65"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="2"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="4"/>
+    <Param id="voiceStage" value="0.75"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="58"/>
+    <Param id="voiceChant2" value="74"/>
+    <Param id="voiceChant3" value="77"/>
+    <Param id="voiceChant4" value="78"/>
+    <Param id="voiceChant5" value="82"/>
+    <Param id="voiceChant6" value="84"/>
+    <Param id="voiceChant7" value="80"/>
+    <Param id="voiceChant8" value="88"/>
+    <Param id="voiceChant9" value="79"/>
+    <Param id="voiceChant10" value="76"/>
+    <Param id="voiceChant11" value="89"/>
+    <Param id="voiceChant12" value="93"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.16"/>
+    <Param id="fxRvDecay" value="2.0"/>
+    <Param id="fxRvSize" value="0.65"/>
+    <Param id="fxRvDamp" value="0.7"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="140"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Elven Machine in Colour" category="Chants" genre="House" character="Experimental" version="1"
+                   description="A machine that has learnt Elvish, a word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-2.4"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="8500"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.64"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.5"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="6"/>
+    <Param id="voiceStage" value="0.4"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="1"/>
+    <Param id="voiceChant" value="58"/>
+    <Param id="voiceChant2" value="67"/>
+    <Param id="voiceChant3" value="72"/>
+    <Param id="voiceChant4" value="69"/>
+    <Param id="voiceChant5" value="50"/>
+    <Param id="voiceChant6" value="63"/>
+    <Param id="voiceChant7" value="51"/>
+    <Param id="voiceChant8" value="86"/>
+    <Param id="voiceChant9" value="55"/>
+    <Param id="voiceChant10" value="54"/>
+    <Param id="voiceChant11" value="91"/>
+    <Param id="voiceChant12" value="94"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.12"/>
+    <Param id="fxRvDecay" value="1.6"/>
+    <Param id="fxRvSize" value="0.55"/>
+    <Param id="fxRvDamp" value="0.5"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="80"/>
+    <Param id="fxELoF" value="220"/>
+    <Param id="fxELoG" value="-1"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Elven Quartet in Colour" category="Chants" genre="Pop" character="Unique" version="1"
+                   description="Four travellers sing in Elvish: a word for every note colour, a syllable for every key.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-2.54"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="6.0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="1"/>
+    <Param id="voiceEffort" value="0.5"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.5"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="0"/>
+    <Param id="voiceStage" value="0.45"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="1"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="81"/>
+    <Param id="voiceChant2" value="82"/>
+    <Param id="voiceChant3" value="78"/>
+    <Param id="voiceChant4" value="80"/>
+    <Param id="voiceChant5" value="74"/>
+    <Param id="voiceChant6" value="79"/>
+    <Param id="voiceChant7" value="84"/>
+    <Param id="voiceChant8" value="83"/>
+    <Param id="voiceChant9" value="77"/>
+    <Param id="voiceChant10" value="73"/>
+    <Param id="voiceChant11" value="76"/>
+    <Param id="voiceChant12" value="75"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.18"/>
+    <Param id="fxRvDecay" value="2.4"/>
+    <Param id="fxRvSize" value="0.7"/>
+    <Param id="fxRvDamp" value="0.75"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="60"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Feast in Colour" category="Chants" genre="Trance" character="Classic" version="1"
+                   description="Twenty singers a note celebrate, a word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="0.0"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.6"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.45"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="16"/>
+    <Param id="voiceStage" value="1"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="5"/>
+    <Param id="voiceChant2" value="15"/>
+    <Param id="voiceChant3" value="11"/>
+    <Param id="voiceChant4" value="6"/>
+    <Param id="voiceChant5" value="7"/>
+    <Param id="voiceChant6" value="8"/>
+    <Param id="voiceChant7" value="18"/>
+    <Param id="voiceChant8" value="36"/>
+    <Param id="voiceChant9" value="16"/>
+    <Param id="voiceChant10" value="20"/>
+    <Param id="voiceChant11" value="9"/>
+    <Param id="voiceChant12" value="43"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.23"/>
+    <Param id="fxRvDecay" value="3.4"/>
+    <Param id="fxRvSize" value="0.95"/>
+    <Param id="fxRvDamp" value="0.6"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="65"/>
+    <Param id="fxELoF" value="220"/>
+    <Param id="fxELoG" value="-1"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Forge in Colour" category="Chants" genre="House" character="Unique" version="1"
+                   description="Iron, stone and sparks in Elvish: a hard word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-1.0"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.58"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.42"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="8"/>
+    <Param id="voiceStage" value="0.65"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="57"/>
+    <Param id="voiceChant2" value="56"/>
+    <Param id="voiceChant3" value="71"/>
+    <Param id="voiceChant4" value="52"/>
+    <Param id="voiceChant5" value="65"/>
+    <Param id="voiceChant6" value="63"/>
+    <Param id="voiceChant7" value="70"/>
+    <Param id="voiceChant8" value="95"/>
+    <Param id="voiceChant9" value="49"/>
+    <Param id="voiceChant10" value="66"/>
+    <Param id="voiceChant11" value="86"/>
+    <Param id="voiceChant12" value="89"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.14"/>
+    <Param id="fxRvDecay" value="1.7"/>
+    <Param id="fxRvSize" value="0.55"/>
+    <Param id="fxRvDamp" value="0.5"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="75"/>
+    <Param id="fxELoF" value="220"/>
+    <Param id="fxELoG" value="-1"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="High Vowels in Colour" category="Chants" genre="Ambient" character="Unique" version="1"
+                   description="Women in head voice hold Ah, Eh, Ee, Oh and Oo, the first five note colours.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.5"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-0.96"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="5.0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.44"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.5"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="2"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="8"/>
+    <Param id="voiceStage" value="0.95"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="3"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="97"/>
+    <Param id="voiceChant2" value="98"/>
+    <Param id="voiceChant3" value="99"/>
+    <Param id="voiceChant4" value="100"/>
+    <Param id="voiceChant5" value="101"/>
+    <Param id="voiceChant6" value="35"/>
+    <Param id="voiceChant7" value="18"/>
+    <Param id="voiceChant8" value="36"/>
+    <Param id="voiceChant9" value="34"/>
+    <Param id="voiceChant10" value="31"/>
+    <Param id="voiceChant11" value="4"/>
+    <Param id="voiceChant12" value="20"/>
+    <Param id="voiceChant13" value="43"/>
+    <Param id="voiceChant14" value="38"/>
+    <Param id="voiceChant15" value="45"/>
+    <Param id="voiceChant16" value="39"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.36"/>
+    <Param id="fxRvDecay" value="5.4"/>
+    <Param id="fxRvSize" value="1.0"/>
+    <Param id="fxRvDamp" value="0.8"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="110"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Hunt in Colour" category="Chants" genre="Trance" character="Classic" version="1"
+                   description="Hunters call to each other in Elvish, a word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-0.53"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.6"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.42"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.58"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="12"/>
+    <Param id="voiceStage" value="0.9"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="59"/>
+    <Param id="voiceChant2" value="53"/>
+    <Param id="voiceChant3" value="50"/>
+    <Param id="voiceChant4" value="68"/>
+    <Param id="voiceChant5" value="55"/>
+    <Param id="voiceChant6" value="66"/>
+    <Param id="voiceChant7" value="64"/>
+    <Param id="voiceChant8" value="91"/>
+    <Param id="voiceChant9" value="70"/>
+    <Param id="voiceChant10" value="63"/>
+    <Param id="voiceChant11" value="94"/>
+    <Param id="voiceChant12" value="88"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.22"/>
+    <Param id="fxRvDecay" value="3.0"/>
+    <Param id="fxRvSize" value="0.9"/>
+    <Param id="fxRvDamp" value="0.5"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="65"/>
+    <Param id="fxELoF" value="220"/>
+    <Param id="fxELoG" value="-1"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Machine in Colour" category="Chants" genre="Trance" character="Experimental" version="1"
+                   description="A machine with a word for every note colour, exact and always the same.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-2.64"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="8000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.55"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.5"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="0"/>
+    <Param id="voiceStage" value="0.4"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="1"/>
+    <Param id="voiceChant" value="16"/>
+    <Param id="voiceChant2" value="41"/>
+    <Param id="voiceChant3" value="4"/>
+    <Param id="voiceChant4" value="40"/>
+    <Param id="voiceChant5" value="42"/>
+    <Param id="voiceChant6" value="43"/>
+    <Param id="voiceChant7" value="9"/>
+    <Param id="voiceChant8" value="36"/>
+    <Param id="voiceChant9" value="37"/>
+    <Param id="voiceChant10" value="38"/>
+    <Param id="voiceChant11" value="27"/>
+    <Param id="voiceChant12" value="10"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.2"/>
+    <Param id="fxRvDecay" value="3.0"/>
+    <Param id="fxRvSize" value="0.9"/>
+    <Param id="fxRvDamp" value="0.5"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="100"/>
+    <Param id="fxELoF" value="220"/>
+    <Param id="fxELoG" value="-2"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Mass in Colour" category="Chants" genre="Cinematic" character="Classic" version="1"
+                   description="Basses, tenors, altos and sopranos sing a Mass, a word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-0.45"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.54"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.45"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="16"/>
+    <Param id="voiceStage" value="1"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="13"/>
+    <Param id="voiceChant2" value="2"/>
+    <Param id="voiceChant3" value="17"/>
+    <Param id="voiceChant4" value="5"/>
+    <Param id="voiceChant5" value="14"/>
+    <Param id="voiceChant6" value="19"/>
+    <Param id="voiceChant7" value="18"/>
+    <Param id="voiceChant8" value="36"/>
+    <Param id="voiceChant9" value="29"/>
+    <Param id="voiceChant10" value="31"/>
+    <Param id="voiceChant11" value="34"/>
+    <Param id="voiceChant12" value="4"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.29"/>
+    <Param id="fxRvDecay" value="4.2"/>
+    <Param id="fxRvSize" value="1.0"/>
+    <Param id="fxRvDamp" value="0.6"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="45"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Monks in Colour" category="Chants" genre="Cinematic" character="Classic" version="1"
+                   description="Monks at the end of the day, a word for every note colour. Play below middle C.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-0.74"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.54"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.38"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.5"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="12"/>
+    <Param id="voiceStage" value="0.95"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="1"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="29"/>
+    <Param id="voiceChant2" value="2"/>
+    <Param id="voiceChant3" value="20"/>
+    <Param id="voiceChant4" value="26"/>
+    <Param id="voiceChant5" value="27"/>
+    <Param id="voiceChant6" value="31"/>
+    <Param id="voiceChant7" value="33"/>
+    <Param id="voiceChant8" value="36"/>
+    <Param id="voiceChant9" value="21"/>
+    <Param id="voiceChant10" value="28"/>
+    <Param id="voiceChant11" value="40"/>
+    <Param id="voiceChant12" value="38"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.28"/>
+    <Param id="fxRvDecay" value="4.0"/>
+    <Param id="fxRvSize" value="1.0"/>
+    <Param id="fxRvDamp" value="0.5"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="40"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Quartet in Colour" category="Chants" genre="Cinematic" character="Unique" version="1"
+                   description="Four soloists sing a Mass: a singer for every note, a word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-2.68"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="6.0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="1"/>
+    <Param id="voiceEffort" value="0.5"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.5"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="0"/>
+    <Param id="voiceStage" value="0.6"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="13"/>
+    <Param id="voiceChant2" value="2"/>
+    <Param id="voiceChant3" value="17"/>
+    <Param id="voiceChant4" value="5"/>
+    <Param id="voiceChant5" value="14"/>
+    <Param id="voiceChant6" value="19"/>
+    <Param id="voiceChant7" value="18"/>
+    <Param id="voiceChant8" value="36"/>
+    <Param id="voiceChant9" value="29"/>
+    <Param id="voiceChant10" value="31"/>
+    <Param id="voiceChant11" value="34"/>
+    <Param id="voiceChant12" value="4"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.28"/>
+    <Param id="fxRvDecay" value="4.0"/>
+    <Param id="fxRvSize" value="1.0"/>
+    <Param id="fxRvDamp" value="0.65"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="45"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Requiem in Colour" category="Chants" genre="Ambient" character="Classic" version="1"
+                   description="A requiem, half aloud, a word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-1.33"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.46"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.5"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="8"/>
+    <Param id="voiceStage" value="0.95"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="33"/>
+    <Param id="voiceChant2" value="32"/>
+    <Param id="voiceChant3" value="34"/>
+    <Param id="voiceChant4" value="2"/>
+    <Param id="voiceChant5" value="38"/>
+    <Param id="voiceChant6" value="4"/>
+    <Param id="voiceChant7" value="28"/>
+    <Param id="voiceChant8" value="36"/>
+    <Param id="voiceChant9" value="22"/>
+    <Param id="voiceChant10" value="23"/>
+    <Param id="voiceChant11" value="24"/>
+    <Param id="voiceChant12" value="25"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.34"/>
+    <Param id="fxRvDecay" value="4.8"/>
+    <Param id="fxRvSize" value="1.0"/>
+    <Param id="fxRvDamp" value="0.65"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="60"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Sisters in Colour" category="Chants" genre="House" character="Unique" version="1"
+                   description="Four women at one microphone, a word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-0.83"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.56"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.62"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="2"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="0"/>
+    <Param id="voiceStage" value="0.4"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="3"/>
+    <Param id="voiceChant2" value="16"/>
+    <Param id="voiceChant3" value="34"/>
+    <Param id="voiceChant4" value="18"/>
+    <Param id="voiceChant5" value="15"/>
+    <Param id="voiceChant6" value="20"/>
+    <Param id="voiceChant7" value="6"/>
+    <Param id="voiceChant8" value="36"/>
+    <Param id="voiceChant9" value="35"/>
+    <Param id="voiceChant10" value="9"/>
+    <Param id="voiceChant11" value="19"/>
+    <Param id="voiceChant12" value="5"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.14"/>
+    <Param id="fxRvDecay" value="1.7"/>
+    <Param id="fxRvSize" value="0.55"/>
+    <Param id="fxRvDamp" value="0.7"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="110"/>
+    <Param id="fxELoF" value="220"/>
+    <Param id="fxELoG" value="-1"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Snow in Colour" category="Chants" genre="Ambient" character="Unique" version="1"
+                   description="A few women, near and quiet: Elvish for the winter, a word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-1.28"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.44"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.58"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="2"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="0"/>
+    <Param id="voiceStage" value="0.6"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="75"/>
+    <Param id="voiceChant2" value="76"/>
+    <Param id="voiceChant3" value="85"/>
+    <Param id="voiceChant4" value="81"/>
+    <Param id="voiceChant5" value="73"/>
+    <Param id="voiceChant6" value="62"/>
+    <Param id="voiceChant7" value="77"/>
+    <Param id="voiceChant8" value="96"/>
+    <Param id="voiceChant9" value="82"/>
+    <Param id="voiceChant10" value="83"/>
+    <Param id="voiceChant11" value="80"/>
+    <Param id="voiceChant12" value="92"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.32"/>
+    <Param id="fxRvDecay" value="4.2"/>
+    <Param id="fxRvSize" value="0.95"/>
+    <Param id="fxRvDamp" value="0.8"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="110"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Solo Vowels in Colour" category="Chants" genre="Pop" character="Unique" version="1"
+                   description="One singer for every note. Ah, Eh, Ee, Oh and Oo are the first five note colours.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.2"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-2.57"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="6.0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="1"/>
+    <Param id="voiceEffort" value="0.5"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.5"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="0"/>
+    <Param id="voiceStage" value="0.4"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="97"/>
+    <Param id="voiceChant2" value="98"/>
+    <Param id="voiceChant3" value="99"/>
+    <Param id="voiceChant4" value="100"/>
+    <Param id="voiceChant5" value="101"/>
+    <Param id="voiceChant6" value="35"/>
+    <Param id="voiceChant7" value="18"/>
+    <Param id="voiceChant8" value="36"/>
+    <Param id="voiceChant9" value="34"/>
+    <Param id="voiceChant10" value="31"/>
+    <Param id="voiceChant11" value="4"/>
+    <Param id="voiceChant12" value="20"/>
+    <Param id="voiceChant13" value="43"/>
+    <Param id="voiceChant14" value="38"/>
+    <Param id="voiceChant15" value="45"/>
+    <Param id="voiceChant16" value="39"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.17"/>
+    <Param id="fxRvDecay" value="2.2"/>
+    <Param id="fxRvSize" value="0.6"/>
+    <Param id="fxRvDamp" value="0.75"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="60"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Soul in Colour" category="Chants" genre="House" character="Classic" version="1"
+                   description="A warm group sings a Creed, a word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-0.61"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.58"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.5"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="3"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="8"/>
+    <Param id="voiceStage" value="0.7"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="12"/>
+    <Param id="voiceChant2" value="9"/>
+    <Param id="voiceChant3" value="17"/>
+    <Param id="voiceChant4" value="2"/>
+    <Param id="voiceChant5" value="4"/>
+    <Param id="voiceChant6" value="3"/>
+    <Param id="voiceChant7" value="1"/>
+    <Param id="voiceChant8" value="36"/>
+    <Param id="voiceChant9" value="5"/>
+    <Param id="voiceChant10" value="18"/>
+    <Param id="voiceChant11" value="14"/>
+    <Param id="voiceChant12" value="19"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.14"/>
+    <Param id="fxRvDecay" value="1.8"/>
+    <Param id="fxRvSize" value="0.6"/>
+    <Param id="fxRvDamp" value="0.5"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="75"/>
+    <Param id="fxELoF" value="220"/>
+    <Param id="fxELoG" value="-1"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Stadium in Colour" category="Chants" genre="Pop" character="Classic" version="1"
+                   description="A stadium that knows sixteen words, one for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-0.95"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.62"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.55"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="3"/>
+    <Param id="voiceMouth" value="0.6"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="16"/>
+    <Param id="voiceStage" value="0.9"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="6"/>
+    <Param id="voiceChant2" value="8"/>
+    <Param id="voiceChant3" value="9"/>
+    <Param id="voiceChant4" value="5"/>
+    <Param id="voiceChant5" value="10"/>
+    <Param id="voiceChant6" value="11"/>
+    <Param id="voiceChant7" value="7"/>
+    <Param id="voiceChant8" value="37"/>
+    <Param id="voiceChant9" value="18"/>
+    <Param id="voiceChant10" value="14"/>
+    <Param id="voiceChant11" value="43"/>
+    <Param id="voiceChant12" value="41"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.18"/>
+    <Param id="fxRvDecay" value="2.4"/>
+    <Param id="fxRvSize" value="0.85"/>
+    <Param id="fxRvDamp" value="0.5"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="75"/>
+    <Param id="fxELoF" value="220"/>
+    <Param id="fxELoG" value="-1"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Storm in Colour" category="Chants" genre="Cinematic" character="Classic" version="1"
+                   description="The largest choir calls up a storm in Elvish, a word for every note colour.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.15"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="-0.6"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.64"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.42"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.6"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="16"/>
+    <Param id="voiceStage" value="1"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="49"/>
+    <Param id="voiceChant2" value="50"/>
+    <Param id="voiceChant3" value="61"/>
+    <Param id="voiceChant4" value="54"/>
+    <Param id="voiceChant5" value="53"/>
+    <Param id="voiceChant6" value="51"/>
+    <Param id="voiceChant7" value="52"/>
+    <Param id="voiceChant8" value="86"/>
+    <Param id="voiceChant9" value="57"/>
+    <Param id="voiceChant10" value="56"/>
+    <Param id="voiceChant11" value="91"/>
+    <Param id="voiceChant12" value="90"/>
+    <Param id="voiceChant13" value="97"/>
+    <Param id="voiceChant14" value="98"/>
+    <Param id="voiceChant15" value="100"/>
+    <Param id="voiceChant16" value="101"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.26"/>
+    <Param id="fxRvDecay" value="3.8"/>
+    <Param id="fxRvSize" value="1.0"/>
+    <Param id="fxRvDamp" value="0.5"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="45"/>
+    <Param id="mod1Src" value="7"/>
+    <Param id="mod1Dst" value="1"/>
+    <Param id="mod1Amt" value="0.35"/>
+  </JousimiesPreset>
+  <JousimiesPreset name="Vowels in Colour" category="Chants" genre="Trance" character="Classic" version="1"
+                   description="The whole choir holds its vowels: Ah, Eh, Ee, Oh and Oo are the first five note colours.">
+    <Param id="sawLevel" value="1"/>
+    <Param id="subLevel" value="0"/>
+    <Param id="detune" value="6.0"/>
+    <Param id="drift" value="0.5"/>
+    <Param id="cutoff" value="12000"/>
+    <Param id="resonance" value="0.08"/>
+    <Param id="keyTrack" value="0.4"/>
+    <Param id="filterEnvAmt" value="0"/>
+    <Param id="fAttack" value="0.3"/>
+    <Param id="fDecay" value="0.8"/>
+    <Param id="fSustain" value="0.5"/>
+    <Param id="fRelease" value="1.2"/>
+    <Param id="ampAttack" value="0.005"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="1"/>
+    <Param id="ampRelease" value="0.35"/>
+    <Param id="velSens" value="0.35"/>
+    <Param id="ensMix" value="0.5"/>
+    <Param id="ensRate" value="0.2"/>
+    <Param id="ensDepth" value="2.5"/>
+    <Param id="mpeEnabled" value="1"/>
+    <Param id="bendRange" value="48"/>
+    <Param id="masterBend" value="2"/>
+    <Param id="atCutoff" value="1.2"/>
+    <Param id="atVibrato" value="10"/>
+    <Param id="timbreCutoff" value="1.2"/>
+    <Param id="vibratoRate" value="5.0"/>
+    <Param id="spread" value="0.8"/>
+    <Param id="saturation" value="0"/>
+    <Param id="outputGain" value="0.0"/>
+    <Param id="granMix" value="0"/>
+    <Param id="grainSize" value="0.35"/>
+    <Param id="granPitch" value="-12"/>
+    <Param id="granDensity" value="6"/>
+    <Param id="granSpread" value="0.6"/>
+    <Param id="choirOn" value="1"/>
+    <Param id="vowelA" value="0"/>
+    <Param id="vowelB" value="3"/>
+    <Param id="vowelMorph" value="0.08"/>
+    <Param id="vowelLfoRate" value="0.07"/>
+    <Param id="vowelLfoDepth" value="0"/>
+    <Param id="choirAir" value="0"/>
+    <Param id="choirTone" value="12000"/>
+    <Param id="choirVibrato" value="5.0"/>
+    <Param id="xyX" value="0"/>
+    <Param id="xyY" value="1"/>
+    <Param id="gateOn" value="0"/>
+    <Param id="bowOn" value="0"/>
+    <Param id="strSection" value="0.5"/>
+    <Param id="strBow" value="0"/>
+    <Param id="strBody" value="0"/>
+    <Param id="strBright" value="0.5"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0"/>
+    <Param id="choirEngine" value="1"/>
+    <Param id="voiceSingers" value="4"/>
+    <Param id="voiceEffort" value="0.55"/>
+    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceHuman" value="0.45"/>
+    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceConsonant" value="0"/>
+    <Param id="voiceConStrength" value="0.6"/>
+    <Param id="voiceGender" value="0"/>
+    <Param id="voiceMouth" value="0.55"/>
+    <Param id="voiceVibVar" value="0.5"/>
+    <Param id="voiceQuality" value="1"/>
+    <Param id="voiceModel" value="1"/>
+    <Param id="voiceSection" value="16"/>
+    <Param id="voiceStage" value="1"/>
+    <Param id="voiceNose" value="0"/>
+    <Param id="voiceChantPace" value="0"/>
+    <Param id="voiceChantLength" value="1"/>
+    <Param id="voiceChantKeys" value="0"/>
+    <Param id="voiceType" value="0"/>
+    <Param id="voiceRegister" value="0"/>
+    <Param id="voiceRobot" value="0"/>
+    <Param id="voiceChant" value="97"/>
+    <Param id="voiceChant2" value="98"/>
+    <Param id="voiceChant3" value="99"/>
+    <Param id="voiceChant4" value="100"/>
+    <Param id="voiceChant5" value="101"/>
+    <Param id="voiceChant6" value="35"/>
+    <Param id="voiceChant7" value="18"/>
+    <Param id="voiceChant8" value="36"/>
+    <Param id="voiceChant9" value="34"/>
+    <Param id="voiceChant10" value="31"/>
+    <Param id="voiceChant11" value="4"/>
+    <Param id="voiceChant12" value="20"/>
+    <Param id="voiceChant13" value="43"/>
+    <Param id="voiceChant14" value="38"/>
+    <Param id="voiceChant15" value="45"/>
+    <Param id="voiceChant16" value="39"/>
+    <Param id="voiceWordsBy" value="1"/>
+    <Param id="fxRvOn" value="1"/>
+    <Param id="fxRvMix" value="0.26"/>
+    <Param id="fxRvDecay" value="3.8"/>
+    <Param id="fxRvSize" value="0.95"/>
+    <Param id="fxRvDamp" value="0.65"/>
+    <Param id="fxRvAir" value="0.0"/>
+    <Param id="fxEOn" value="1.0"/>
+    <Param id="fxELoCut" value="65"/>
+    <Param id="fxELoF" value="220"/>
+    <Param id="fxELoG" value="-1"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>

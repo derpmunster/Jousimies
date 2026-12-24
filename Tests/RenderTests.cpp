@@ -42,7 +42,8 @@
       0.8.0:
      31. The chants of that choir: when they speak and end, their levels, Pace, Length, whose turn it is, verses and lines,
          the six singers, the robot, and the sixty presets that chant.
-     32. Which of sixteen words a note sings: by its colour, by low keys or in turn; the sets, and four bars for four voices.
+     32. Which of sixteen words a note sings: by its colour, by low keys or in turn; the sets, four bars for four voices, and
+         the 24 presets whose words go by colour.
 
     Usage: JousimiesRenderTests [outputDir [section ...]]
            (JousimiesRenderTests /tmp/renders 9b 21 runs those two sections only)
@@ -1179,7 +1180,8 @@ int main (int argc, char** argv)
             const double peakDb = 20 * std::log10 (std::max (1e-9f, peak)), rmsDb = 20 * std::log10 (std::max (1e-9, level));
             std::printf ("  %-28s %8.1f %8.1f %8.1f %9.0f %6.2f\n", name.c_str(), peakDb, rmsDb, 20 * std::log10 (std::max (1e-9, tailRms)), bright, corr);
             writeWav (outDir + "/presets/" + name + ".wav", L, R);
-            check (finite && peak <= dbToGain (-0.1f) + 1e-6f && rmsDb > -30.0 && rmsDb < -9.0,
+            const double least = p.engineA.ampAttack > 2.0f ? -40.0 : -30.0;   // (a swell longer than its chord is still on its way up when the chord ends)
+            check (finite && peak <= dbToGain (-0.1f) + 1e-6f && rmsDb > least && rmsDb < -9.0,
                    name + ": clean and in level (peak " + std::to_string ((int) std::lround (peakDb)) + " dB, rms " + std::to_string ((int) std::lround (rmsDb)) + " dB)");
         }
         check (inLevel == shortOnes, "the other " + std::to_string (shortOnes) + " presets: one chord each, clean and in level");
@@ -4334,7 +4336,7 @@ int main (int argc, char** argv)
         }
 
         // i) The presets: the forty choirs of 0.7.0, eight for each genre, and with the ones that were voiced again for
-        //    the choir (and the sixty that chant, section 31) each of them sounds and is as loud as all the others.
+        //    the choir (and the eighty-four that chant, sections 31 and 32) each of them sounds and is as loud as all the others.
         {
             const auto& bank = factoryBank();
             std::map<std::string, int> genres;
@@ -4347,7 +4349,7 @@ int main (int argc, char** argv)
             }
             check (all && late == 40 && genres["Trance"] == 8 && genres["House"] == 8 && genres["Ambient"] == 8 && genres["Cinematic"] == 8 && genres["Pop"] == 8, "forty more choirs after the Acoustic Strings, eight for each genre");
             std::printf ("  the choir sings in %d presets\n", (int) ours.size());
-            check (ours.size() == 237 && inLevel (ours) == (int) ours.size(), "every preset with the choir sounds, keeps clear of clipping and sits at -20 dB within 1 dB");
+            check (ours.size() == 261 && inLevel (ours) == (int) ours.size(), "every preset with the choir sounds, keeps clear of clipping and sits at -20 dB within 1 dB");
         }
 
         // j) What it costs, against the string machine in the same run.
@@ -5222,22 +5224,23 @@ int main (int argc, char** argv)
             check (loads[2] < loads[1], "Chants, Robot: it costs less than the singers");
         }
 
-        // p) The presets: sixty at the end of the bank in a category of their own, twelve for each genre, and no chant before
-        //    them. Every voice type, every register and every held vowel has some of its own; twelve sing a Latin verse and eleven
-        //    in our own language, and seven are the robot's. No Latin word stands alone twice, and nothing repeats a word or cuts
-        //    it off: no echo, no gate, no phrase. (That each of them is in level is checked in section 30.)
+        // p) The presets: sixty in a category of their own, twelve for each genre, and no chant before them. Every voice type,
+        //    every register and every held vowel has some of its own; twelve sing a Latin verse and eleven in our own language,
+        //    and seven are the robot's. No Latin word stands alone twice, and nothing repeats a word or cuts it off: no echo, no
+        //    gate, no phrase. (That each of them is in level is checked in section 30.) The 24 behind them, whose words go by
+        //    colour, are looked at in section 32.
         {
             const auto& bank = factoryBank();
             std::map<std::string, int> genres; std::map<int, int> types, registers, vowels; std::multiset<std::string> single;
-            int early = 0, verses = 0, own = 0, robots = 0; bool all = bank.size() == 1180, alone = true, named = true;
-            for (size_t i = 0; i < bank.size(); ++i)
+            int early = 0, verses = 0, own = 0, robots = 0; bool all = bank.size() == 1204, alone = true, named = true;
+            for (size_t i = 0; i < std::min<size_t> (1180, bank.size()); ++i)
             {
                 const auto p = presets::parametersFrom (bank[i].text);
                 const auto& l = p.layers;
                 if (i < 1120) { early += l.voiceChant > 0 || bank[i].category == "Chants" ? 1 : 0; continue; }
                 std::vector<int> words { l.voiceChant };
                 for (const int next : l.voiceVerse) if (next > 0) words.push_back (next);
-                all = all && bank[i].category == "Chants" && l.voiceChant > 0 && l.voiceChantKeys == 0 && l.choirEngine == 1 && l.voiceModel == 1 && (words.size() == 1 || (words.size() == 8 && std::set<int> (words.begin(), words.end()).size() == 8));
+                all = all && bank[i].category == "Chants" && l.voiceChant > 0 && l.voiceChantKeys == 0 && l.voiceWordsBy == 0 && l.choirEngine == 1 && l.voiceModel == 1 && (words.size() == 1 || (words.size() == 8 && std::set<int> (words.begin(), words.end()).size() == 8));
                 alone = alone && p.bowshots.on == 0 && ! p.gate.on && bank[i].text.find ("\"fxDlOn\" value=\"1\"") == std::string::npos;
                 ++genres[bank[i].genre];
                 for (const int w : words) named = named && (words.size() > 1 || bank[i].text.find (std::string ("'") + kChants[w - 1].name + "'") != std::string::npos || bank[i].text.find (std::string ("&apos;") + kChants[w - 1].name + "&apos;") != std::string::npos);
@@ -5252,8 +5255,8 @@ int main (int argc, char** argv)
             const auto least = [] (const std::map<int, int>& m) { int n = 1000; for (const auto& [what, many] : m) n = std::min (n, many); return m.empty() ? 0 : n; };
             const std::set<std::string> different (single.begin(), single.end());
             std::printf ("  %d presets chant: %d of the voice types (at least %d each), %d of the registers (at least %d each), %d held vowels; %d a Latin word, %d a Latin verse, %d in our own language, %d are the robot's\n",
-                         (int) bank.size() - 1120, (int) types.size(), least (types), (int) registers.size(), least (registers), (int) vowels.size(), (int) single.size(), verses, own, robots);
-            check (all && early == 0 && genres["Trance"] == 12 && genres["House"] == 12 && genres["Ambient"] == 12 && genres["Cinematic"] == 12 && genres["Pop"] == 12, "sixty presets that chant at the end of the bank, twelve for each genre");
+                         60, (int) types.size(), least (types), (int) registers.size(), least (registers), (int) vowels.size(), (int) single.size(), verses, own, robots);
+            check (all && early == 0 && genres["Trance"] == 12 && genres["House"] == 12 && genres["Ambient"] == 12 && genres["Cinematic"] == 12 && genres["Pop"] == 12, "sixty presets that chant, twelve for each genre, and none before them");
             check (types.size() == (size_t) kNumChantVoices && least (types) >= 2 && registers.size() == (size_t) kNumChantRegisters - 1 && least (registers) >= 2 && vowels.size() == 5, "every voice type, every register and every held vowel has presets of its own");
             check (single.size() == 23 && different.size() == 23 && verses == 12 && own == 11 && robots == 7 && named, "twenty-three Latin words, twelve verses, eleven in our own language, seven robots");
             check (alone && different.count ("Resu") + different.count ("Domi") + different.count ("Incar") + different.count ("Lumi") == 4, "Resu, Domi, Incar and Lumi are among them, and nothing repeats a word or cuts it off");
@@ -5571,6 +5574,43 @@ int main (int argc, char** argv)
             const auto loads = costs ({ one, p }, 4.0, again, [] (const std::vector<double>& c) { return c[1] < 1.15 * c[0]; });
             std::printf ("  8 notes twice a second: of one word %.2f %%, in eight colours %.2f %% of one core\n", loads[0], loads[1]);
             check (loads[1] < 1.3 * loads[0], "Words by colour: eight words cost hardly more than one");
+        }
+
+        // l) The presets for it: 24 at the very end of the bank, four or five for each genre. Each has sixteen different words that last
+        //    as long as their notes, with the held vowels in the same places, so what is written for one of them can be sung by the next.
+        //    Twelve are Latin, eight in our own language, and four are about vowels. Every colour sings the word that stands in its place.
+        {
+            const auto& bank = factoryBank();
+            const std::vector<int> vowels { numberOf ("Ah"), numberOf ("Eh"), numberOf ("Ee"), numberOf ("Oh"), numberOf ("Oo") }, four { vowels[0], vowels[1], vowels[3], vowels[4] };
+            std::map<std::string, int> genres; int latin = 0, own = 0, held = 0, robots = 0, syllables = 0; bool all = bank.size() == 1204, sings = true;
+            for (size_t i = 1180; i < bank.size(); ++i)
+            {
+                auto p = presets::parametersFrom (bank[i].text);
+                const auto verse = p.layers.verse();
+                const std::vector<int> words (verse.word, verse.word + verse.count);
+                ++genres[bank[i].genre]; robots += p.layers.voiceRobot ? 1 : 0; syllables += p.layers.voiceChantKeys;
+                all = all && bank[i].category == "Chants" && words.size() == 16 && std::set<int> (words.begin(), words.end()).size() == 16
+                          && p.layers.voiceWordsBy == (int) WordsBy::colour && p.layers.voiceChantLength == 1.0f && p.bowshots.on == 0 && ! p.gate.on
+                          && bank[i].text.find ("\"fxDlOn\" value=\"1\"") == std::string::npos && bank[i].text.find ("note colour") != std::string::npos;
+                if (words[0] == vowels[0]) { ++held; all = all && std::equal (vowels.begin(), vowels.end(), words.begin()); }
+                else
+                {
+                    ++(words[0] <= 48 ? latin : own);
+                    all = all && std::equal (four.begin(), four.end(), words.begin() + 12);
+                    for (int w = 0; w < 12; ++w) all = all && (words[(size_t) w] <= 48) == (words[0] <= 48) && ! isHeldVowel (words[(size_t) w]);
+                }
+                p.layers.voiceSection = 0; p.layers.voiceSingers = 1;                   // (who sings it is not what is looked at here)
+                std::vector<Key> keys; std::vector<float> L, R;
+                for (int c = 0; c < 16; ++c) keys.push_back ({ 0.25 * c, 0.2, 60, c });
+                auto e = engineFor (p);
+                const auto s = play (*e, keys, 4.2, L, R);
+                for (int c = 0; c < 16; ++c) sings = sings && places (s, 0.25 * c + 0.15).count (c) == 1;
+            }
+            std::printf ("  %d presets by colour: %d Latin, %d in our own language, %d of vowels; %d are the robot's, %d sing a syllable a key\n", (int) bank.size() - 1180, latin, own, held, robots, syllables);
+            bool spread = genres.size() == 5;
+            for (const auto& [genre, many] : genres) spread = spread && many >= 4 && many <= 5;
+            check (all && latin == 12 && own == 8 && held == 4 && spread, "Presets by colour: twelve Latin, eight in our own language, four of vowels, sixteen words each, in every genre");
+            check (sings, "Presets by colour: every colour sings the word that stands in its place");
         }
     }
 
