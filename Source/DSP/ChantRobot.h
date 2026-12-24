@@ -74,7 +74,7 @@ public:
         for (int i = from; i < to; ++i) if (isVowel (w.sound[i]) && found < 2) at[found++] = i;
         if (found < 2) at[1] = at[0];
         const int  last = found == 2 ? at[1] : at[0];
-        const auto sound = [&] (int i) { return i >= from && i < to ? w.sound[i] : Sound::count; };
+        const auto sound = [&] (int i) { return i >= from && i < to ? plain (w.sound[i]) : Sound::count; };
 
         // Before the first vowel: always as long as that takes.
         float need = 0.0f;
@@ -113,6 +113,9 @@ public:
     }
 
 private:
+    /** A machine has no accent: the sounds of Finnish are the ones next to them. */
+    static constexpr Sound plain (Sound s) noexcept { return s == Sound::Ie ? Sound::Y : s == Sound::Uo ? Sound::W : s == Sound::Vv ? Sound::V : s; }
+
     /** How long a consonant takes: at the start of a word, or anywhere else. */
     static float lasts (Sound s, bool first) noexcept
     {

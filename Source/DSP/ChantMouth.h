@@ -61,14 +61,18 @@ struct ChantMouth
     static constexpr float kCheeks = 0.955f;                                // what is left of a wave that passes the soft cheeks, three pieces behind the lips (see softAt)
     static constexpr float kFork = 8.2f;                                    // the nose leaves so far behind the lips (cm)
     static constexpr float kNoseLong = 11.4f, kNoseKeeps = 0.85f;           // how long it is, and what is left of a wave that passes either half of it
-    static constexpr float kNoseDullHz = 420.0f, kNoseHigh = 0.13f, kNoseLoud = 5.0f;          // all that is soft in there swallows whatever is higher, twice over: that tells an M from the vowels beside it
+    static constexpr float kNoseDullHz = 300.0f, kNoseTop = 0.15f, kNoseHigh = 0.13f, kNoseLoud = 6.3f;          // all that is soft in there swallows whatever is higher, twice over: that tells an M from the vowels beside it
     static constexpr float kWindpipe = 14.7f, kLungsGive = 0.40f;           // from the folds to where the windpipe parts for the lungs (cm), and how much of a wave comes back from there
     static constexpr int   kBelow = 48;
     static constexpr int   kEvery = 8;                                      // no step is for more samples than that
     static constexpr int   kGlides = 8;                                     // a mouth that moves gets from one place to the next in so many steps
     static constexpr float kOpenWide = 6.0f;                                // lips and tongue are out of the way
     static constexpr float kShut = 1.0e-3f;                                 // as narrow as anything gets (cm2: a wave turns back whole)
+    static constexpr float kJawLeaves = 0.15f;                              // a jaw that is up for a consonant never leaves less than that of a vowel's way out, or as much as the vowel has (cm2)
     static constexpr float kWallsHz = 80.0f, kWalls = 2.6f;                 // the neck and the cheeks let the lowest of a voice through
+    static constexpr float kWallsFromHz = 60.0f, kWallsAtRestHz = 8.0f;     // but they sound only as they move. Air that stands behind a shut mouth or a tongue that taps presses them outward, and walls that are pressed are tense: whatever is slower than that stays inside, twice over (or every K at the end of a word and every tap of a long R would thump as it lets go). Under a vowel they are at rest and keep only what is slower than this: a held note has all of its ground tone
+    static constexpr float kWallsTenseAt = 0.5f, kWallsLoudHz = 3.0f;       // they are half as tense as they get when what stands is that much of what has moved of late (and so slowly that is forgotten)
+    static constexpr int   kWallsEvery = 4;                                 // how tense they are is settled once in so many steps (a power of two)
     static constexpr float kTeeth[numLimbs] = { 1.0f, 0.75f, 0.0f };        // so much of a hiss begins at the teeth, with next to no mouth in front of it
 
     static constexpr float kBends[numLimbs] = { 5.0f, 6.0f, 2.4f };         // how quickly there is more room beside the narrowest place (cm2 at 1 cm from it)
@@ -79,7 +83,8 @@ struct ChantMouth
     static int  softAt (int pieces) noexcept                                { return (pieces - 4) | 1; }
 
     // ---- who they are ---------------------------------------------------------------------
-    float wide[2][kMost][kFour] = {};                                       // how wide they are for either vowel (the root of the area), from the folds to the lips
+    float wide[3][kMost][kFour] = {};                                       // how wide they are for either vowel (the root of the area), from the folds to the lips; and for what the first one begins as
+    bool  halves = false;                                                   // ... if it begins as another one
     float was[kMost][kFour] = {};                                           // ... and how wide they were for what they said before (see remember)
     float wave[kSways][kMost][kFour] = {};                                  // a throat that is wider or narrower by one of these has one resonance higher or lower, and hardly any other
     float first[kFour] = { 1, 1, 1, 1 };                                    // 1: as long as the longest in this row, 0: one of the shorter ones
@@ -88,7 +93,8 @@ struct ChantMouth
     int   pieces = 0, start = 0, fork = 0, nose = 0;                        // how many pieces the longest has; where the shorter ones begin; where the nose leaves; how many pieces that has
     int   every = 2;                                                        // one step for so many samples
     float piece = 0.7375f;                                                  // how long one is (cm)
-    float wallsBy = 0.01f, noseBy = 0.1f;
+    float wallsBy = 0.01f, wallsFrom = 0.01f, wallsAtRest = 0.001f, wallsLoudBy = 0.001f, noseBy = 0.1f;
+    int   wallsTurn = 0;
     int   below = 20;                                                       // so many steps from the folds to the lungs and back
 
     // ---- how the mouths stand ---------------------------------------------------------------
@@ -109,7 +115,7 @@ struct ChantMouth
     // ---- the sound in them --------------------------------------------------------------------
     float up[kMost][kFour] = {}, down[kMost][kFour] = {};                   // on its way to the lips (between two steps: in the odd pieces), on its way back (in the even ones)
     float noseUp[kNose][kFour] = {}, noseDown[kNose][kFour] = {};
-    float atFolds[kFour] = {}, atLips[kFour] = {}, atNose[kFour] = {}, walls[kFour] = {}, noseLow[kFour] = {}, noseLower[kFour] = {};
+    float atFolds[kFour] = {}, atLips[kFour] = {}, atNose[kFour] = {}, walls[kFour] = {}, wallsStill[2][kFour] = {}, wallsLoud[kFour] = {}, wallsRate[kFour] = {}, noseLow[kFour] = {}, noseLower[kFour] = {};
     float windpipe[kBelow][kFour] = {};
     int   breathAt = 0;
     float last[kFour] = {}, one[2][2][kFour] = {}, whole[kFour] = {};       // see spread
@@ -122,9 +128,10 @@ struct ChantMouth
         std::fill (&down[0][0], &down[0][0] + kMost * kFour, 0.0f);
         quietNose();
         std::fill (&windpipe[0][0], &windpipe[0][0] + kBelow * kFour, 0.0f);
-        for (auto* x : { atFolds, atLips, walls, last, one[0][0], one[0][1], one[1][0], one[1][1], whole }) std::fill (x, x + kFour, 0.0f);
+        for (auto* x : { atFolds, atLips, walls, wallsStill[0], wallsStill[1], wallsLoud, wallsRate, last, one[0][0], one[0][1], one[1][0], one[1][1], whole }) std::fill (x, x + kFour, 0.0f);
         std::fill (&teeth[0][0], &teeth[0][0] + kEvery * kFour, 0.0f);
         breathAt = 0;
+        wallsTurn = 0;
     }
     void quietNose() noexcept
     {
@@ -145,6 +152,9 @@ struct ChantMouth
         fork   = std::clamp (pieces - (int) std::lround (kFork / piece), start + 3, pieces - 4);
         nose   = std::clamp ((int) std::lround (kNoseLong / piece), 6, kNose);
         wallsBy = 1.0f - std::exp (-kTwoPi * kWallsHz * (float) every / sampleRate);
+        wallsFrom = 1.0f - std::exp (-kTwoPi * kWallsFromHz * (float) every / sampleRate);
+        wallsAtRest = 1.0f - std::exp (-kTwoPi * kWallsAtRestHz * (float) every / sampleRate);
+        wallsLoudBy = 1.0f - std::exp (-kTwoPi * kWallsLoudHz * (float) (kWallsEvery * every) / sampleRate);
         noseBy  = 1.0f - std::exp (-kTwoPi * kNoseDullHz * (float) every / sampleRate);
         below   = std::clamp ((int) std::lround (kWindpipe / piece), 4, kBelow);
         breathAt = 0;
@@ -185,7 +195,7 @@ struct ChantMouth
     /** Whose mouth it is. kind: as above. off: how far each of the first five resonances is from the rule (0.05: five in a hundred
         higher). second: one of the shorter ones of this row. opens: how far the mouth opens for a note that lies above the
         first resonance of its vowel, for either vowel: 0 .. 1 as for an A. */
-    struct Person { float kind = 0.0f, size = 1.0f, off[2][5] = {}, opens[2] = { 0, 0 }; int vowel[2] = { 0, 0 }; bool second = false; };
+    struct Person { float kind = 0.0f, size = 1.0f, off[3][5] = {}, opens[3] = { 0, 0, 0 }; int vowel[3] = { 0, 0, 0 }; bool second = false; };
 
     void shapeFor (int who, const Person& p) noexcept
     {
@@ -211,7 +221,7 @@ struct ChantMouth
             c[1] = (twice - 1.0f) * c[0];
             for (int w = 2; w < 5; ++w) c[w] = twice * c[w - 1] - c[w - 2];
             for (int w = 0; w < kSways; ++w) wave[w][i][who] = -c[w];         // (of the root of the area: half of what the area itself has to change by)
-            for (int ab = 0; ab < 2; ++ab)
+            for (int ab = 0; ab < (halves ? 3 : 2); ++ab)
             {
                 const int v = p.vowel[ab];
                 float area = row (v, x), bend = 0.0f;
@@ -233,12 +243,20 @@ struct ChantMouth
     {
         for (int i = 0; i < pieces; ++i)
         {
-            const Four a = Four::from (wide[0][i]), now = a + (Four::from (wide[1][i]) - a) * vowel;
+            const Four now = says (i, vowel);
             (now + (Four::from (was[i]) - now) * comes).to (was[i]);
         }
     }
 
-    /** How the mouths are to stand from now on. vowel: 0 the first one .. 1 the second. comes: 1 it still says what it said before .. 0 it is one of these two. port: how wide the way to the nose is (cm2). wider: how much
+    /** How wide this piece is for what they say. vowel: 0 the first one .. 1 the second, and -1 what the first one begins as. */
+    Four says (int i, Four vowel) const noexcept
+    {
+        const Four a = Four::from (wide[0][i]), b = Four::from (wide[1][i]);
+        if (! halves) return a + (b - a) * vowel;
+        return a + (b - a) * greater (0.0f, vowel) + (Four::from (wide[2][i]) - a) * greater (0.0f, 0.0f - vowel);
+    }
+
+    /** How the mouths are to stand from now on. vowel: as above. comes: 1 it still says what it said before .. 0 it is one of these two. port: how wide the way to the nose is (cm2). wider: how much
         further open than usual the mouth is held. sway: how far their first resonances stray by themselves. atOnce: they have been there all the time. */
     void stand (Four vowel, Four comes, const Finger (&finger)[numLimbs], Four port, Four wider, const Four (&sway)[kSways], bool atOnce) noexcept
     {
@@ -266,15 +284,14 @@ struct ChantMouth
         }
         for (int i = 0; i < pieces; ++i)
         {
-            const Four a = Four::from (wide[0][i]), b = Four::from (wide[1][i]);
-            Four says = a + (b - a) * vowel;
-            if (onItsWay) says = says + (Four::from (was[i]) - says) * comes;
-            const Four d = says * (1.0f + sway[0] * Four::from (wave[0][i]) + sway[1] * Four::from (wave[1][i]));
+            Four now = says (i, vowel);
+            if (onItsWay) now = now + (Four::from (was[i]) - now) * comes;
+            const Four d = now * (1.0f + sway[0] * Four::from (wave[0][i]) + sway[1] * Four::from (wave[1][i]));
             Four w = d * d;
             if (i >= fork)
             {
                 const float behind = ((float) (pieces - 1 - i) + 0.5f) * piece, front = std::max (0.0f, 1.0f - behind * (1.0f / kFork));
-                w = w * (1.0f + wider * (front * front));
+                w = greater (w * (1.0f + wider * (front * front)), lesser (w, kJawLeaves));
                 for (int l = 0; l < numLimbs; ++l)
                 {
                     if (! used[l]) continue;
@@ -358,7 +375,8 @@ struct ChantMouth
         {
             if (i == fork - 2)
             {
-                const Tone w = dull ({ up.re + down.re, up.im + down.im }, 1.0f - wallsBy);
+                const auto moves = [&] (Tone x) { const Tone still = dull (x, 1.0f - wallsAtRest); return Tone { x.re - still.re, x.im - still.im }; };
+                const Tone w = moves (moves (dull ({ up.re + down.re, up.im + down.im }, 1.0f - wallsBy)));
                 sounds = { sounds.re + kWalls * w.re, sounds.im + kWalls * w.im };
             }
             if (i == start) needs = needed (up, down);                      // (here are the folds of the shorter ones)
@@ -497,7 +515,22 @@ struct ChantMouth
         const Four t = Four::from (stands.turns[in]), w0 = Four::from (walls);
         const Four w1 = w0 + wallsBy * ((in == fork - 2 ? 1.0f - t : 1.0f + t) * (Four::from (up[in]) + Four::from (down[in - 1])) - w0);
         w1.to (walls);
-        return sounds + kWalls * w1;
+        // (what stands still in there is not heard, and it makes them tense: by how much of it there is beside what has moved of late.
+        //  That is looked at every fourth step, for it changes slowly. Something is added to both before they are squared: next to
+        //  nothing times itself is a number that a processor is slow with.)
+        const Four s0 = Four::from (wallsStill[0]);
+        if ((wallsTurn++ & (kWallsEvery - 1)) == 0)
+        {
+            const Four loud = Four::from (wallsLoud) + wallsLoudBy * (abs (w1 - s0) + 1.0e-15f - Four::from (wallsLoud));
+            const Four stands = abs (s0) + 1.0e-12f, heard = kWallsTenseAt * loud + 1.0e-9f;
+            (wallsAtRest + (wallsFrom - wallsAtRest) * (stands * stands / (stands * stands + heard * heard))).to (wallsRate);
+            loud.to (wallsLoud);
+        }
+        const Four by = Four::from (wallsRate), still = s0 + by * (w1 - s0), moves = w1 - still;
+        const Four stillToo = Four::from (wallsStill[1]) + by * (moves - Four::from (wallsStill[1]));
+        still.to (wallsStill[0]);
+        stillToo.to (wallsStill[1]);
+        return sounds + kWalls * (moves - stillToo);
     }
 
     /** From steps to samples: so many of them for each step (`every`). Two chains of delays let every tone through as loud as it is, the one for the
@@ -564,11 +597,11 @@ private:
             (Four::from (noseUp[j]) * kNoseKeeps).to (noseUp[j]);
             (Four::from (noseDown[j - 1]) * kNoseKeeps).to (noseDown[j - 1]);
         }
-        const Four soft = Four::from (noseLow), now = soft + noseBy * ((arrives - returns) * kNoseLoud - soft);
+        const Four out = (arrives - returns) * kNoseLoud, soft = Four::from (noseLow), now = soft + noseBy * (out - soft);
         const Four softer = Four::from (noseLower), then = softer + noseBy * (now - softer);
         now.to (noseLow);
         then.to (noseLower);
-        return then;
+        return then + kNoseTop * (out - now);
     }
 };
 

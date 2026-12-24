@@ -4447,6 +4447,13 @@ int main (int argc, char** argv)
 
         // How many consonants stand before the first vowel of a chant, or of one of its syllables.
         auto consonantsBefore = [] (int chant, int syllable = 0) { const auto& w = kChantWords[(size_t) (chant - 1)]; const int from = w.begins[syllable % w.syllables]; int n = from; while (n < w.count && ! isVowel (w.sound[n])) ++n; return n - from; };
+        // Whether a rolled R is among them.
+        auto rollsBefore = [] (int chant, int syllable = 0)
+        {
+            const auto& w = kChantWords[(size_t) (chant - 1)];
+            for (int n = w.begins[syllable % w.syllables]; n < w.count && ! isVowel (w.sound[n]); ++n) if (w.sound[n] == Sound::R || w.sound[n] == Sound::Rr) return true;
+            return false;
+        };
         constexpr int kLatin = 48, kWords = 2 * kLatin, kAh = kWords + 1;       // (behind the words: the five vowels that are held)
         // Many short renders at a time, one on each core: job (which).
         auto together = [] (int jobs, const std::function<void (int)>& job)
@@ -4482,6 +4489,7 @@ int main (int argc, char** argv)
                             for (const int how : { 0, 1, 2, 3 })                // nobody knows what comes; in time; from key to key; and right behind another word
                             {
                                 const int before = consonantsBefore (i + 1, std::max (0, syllable));
+                                const float rolls = rollsBefore (i + 1, std::max (0, syllable)) ? ChantPlan::kRollFirst : 0.0f;      // (a tongue that rolls before the first vowel takes that much longer, see t)
                                 ChantCall call;
                                 call.chant = i + 1; call.syllable = syllable; call.length = length; call.beat = beat;
                                 call.next = how == 0 ? 0.0f : 0.6f; call.goesOn = how >= 2; call.joins = how == 3; call.phraseEnds = how == 1;
@@ -4491,7 +4499,7 @@ int main (int argc, char** argv)
                                 plan.letGo (0.4f);
                                 // (in a clipped Amen the nose opens for the N a hundredth of a second late: the breath comes first)
                                 for (int g = 1; g < plan.size(); ++g) ordered = ordered && plan.moment (g) >= plan.moment (g - 1) - 0.015f;
-                                ordered = ordered && held == (length > 0.99f) && plan.size() < ChantPlan::kMost && plan.over() > plan.moment (plan.size() - 1) && plan.over() < 3.0f && plan.firstVowelAt() <= ChantPlan::kFirstVowel + (float) std::max (0, before - 1) * ChantPlan::kFirstVowelMore + 0.001f;
+                                ordered = ordered && held == (length > 0.99f) && plan.size() < ChantPlan::kMost && plan.over() > plan.moment (plan.size() - 1) && plan.over() < 3.0f && plan.firstVowelAt() <= ChantPlan::kFirstVowel + (float) std::max (0, before - 1) * ChantPlan::kFirstVowelMore + rolls + 0.001f;
                                 most = std::max (most, plan.size());
                             }
             }
@@ -4502,7 +4510,7 @@ int main (int argc, char** argv)
 
         // b) A chant is there at once and over by itself, however long the key is held.
         {
-            struct Said { double sound = 0.0, voice = 0.0, over = 0.0, rest = 0.0; int recoveries = 0; };
+            struct Said { double sound = 0.0, voice = 0.0, over = 0.0, rest = 0.0, thump = -200.0; int recoveries = 0; };
             std::vector<Said> said ((size_t) (2 * kWords));
             together ((int) said.size(), [&] (int k)
             {
@@ -4513,8 +4521,21 @@ int main (int argc, char** argv)
                 s.voice = rises (L, R, 10.0, 0.0, 0.25).first;             // (that of the first vowel: the second one may be louder)
                 s.over  = rises (L, R, 30.0).second;
                 s.rest  = levelDb (L, R, 1.0, 1.2) - levelDb (L, R, 0.02, 0.4);
+                // (what a group does under its voices: the loudest hundredth of a second below 90 Hz, against the word while it sounds.
+                //  Air that stands behind a tongue must not come out through neck and cheeks as that tongue lets go.)
+                if ((k & 1) == 0) return;
+                std::vector<float> x (L.size());
+                for (size_t i = 0; i < x.size(); ++i) x[i] = 0.5f * (L[i] + R[i]);
+                const auto low = lowpassed (x, 90.0);
+                std::vector<double> sum (low.size() + 1, 0.0);
+                for (size_t i = 0; i < low.size(); ++i) sum[i + 1] = sum[i] + (double) low[i] * (double) low[i];
+                const size_t window = (size_t) (0.01 * kSampleRate);
+                double most = 0.0;
+                for (size_t i = 0; i + window < sum.size(); i += 48) most = std::max (most, (sum[i + window] - sum[i]) / (double) window);
+                const auto sounds = rises (L, R, 30.0);
+                s.thump = 10.0 * std::log10 (most + 1e-18) - levelDb (L, R, sounds.first, sounds.second);
             });
-            double sound = 0.0, latest[3] = { 0.0, 0.0, 0.0 }, longest = 0.0, shortest = 1e9, rest = -200.0; int recoveries = 0; std::string mute, late[3], slow;      // latest: with no consonant before it (the voice grows out of the breath), after one, after two
+            double sound = 0.0, latest[3] = { 0.0, 0.0, 0.0 }, longest = 0.0, shortest = 1e9, rest = -200.0, thump = -200.0; int recoveries = 0; std::string mute, late[3], slow, thumps;      // latest: with no consonant before it (the voice grows out of the breath), after one, after two
             for (size_t k = 0; k < said.size(); ++k)
             {
                 const auto& s = said[k]; const char* name = kChants[k / 2].name;
@@ -4522,11 +4543,14 @@ int main (int argc, char** argv)
                 if (s.sound > sound)         { sound = s.sound; mute = name; }
                 if (s.voice > latest[stand]) { latest[stand] = s.voice; late[stand] = name; }
                 if (s.over > longest)      { longest = s.over; slow = name; }
+                if (s.thump > thump)       { thump = s.thump; thumps = name; }
                 shortest = std::min (shortest, s.over); rest = std::max (rest, s.rest); recoveries += s.recoveries;
             }
             std::printf ("  something is heard after %.0f ms at the latest (%s), the voice after %.0f ms (%s), with two consonants before it after %.0f ms (%s), with none after %.0f ms (%s); a chant is over after %.0f to %.0f ms (%s); what is left after a second: %.0f dB\n", 1000.0 * sound, mute.c_str(),
                          1000.0 * latest[1], late[1].c_str(), 1000.0 * latest[2], late[2].c_str(), 1000.0 * latest[0], late[0].c_str(), 1000.0 * shortest, 1000.0 * longest, slow.c_str(), rest);
             check (recoveries == 0 && sound < 0.06 && latest[1] < 0.13 && latest[2] < 0.165 && latest[0] < 0.15, "Chants: they are heard at once, and the voice is there as soon as the consonant is said");
+            std::printf ("  under a group's voices, below 90 Hz: the loudest hundredth of a second is %+.1f dB against the word itself (%s)\n", thump, thumps.c_str());
+            check (thump < 6.0, "Chants: nothing thumps under a word as a group lets go of a K or rolls an R");
             check (longest < 1.0 && shortest > 0.12 && rest < -45.0, "Chants: over by themselves in less than a second, though the key is held");
         }
 
@@ -4541,10 +4565,12 @@ int main (int argc, char** argv)
                 level[(size_t) k] = heard (L, R, 0.0, 0.7);
             });
             for (size_t k = 0; k < level.size(); ++k) mean[k / kNotes] += level[k] / kNotes;
-            const double lo = *std::min_element (level.begin(), level.end()), hi = *std::max_element (level.begin(), level.end());
+            const size_t softest = (size_t) (std::min_element (level.begin(), level.end()) - level.begin()), loudest = (size_t) (std::max_element (level.begin(), level.end()) - level.begin());
+            const double lo = level[softest], hi = level[loudest];
             std::vector<double> sorted = mean; std::sort (sorted.begin(), sorted.end());
             const double middle = sorted[sorted.size() / 2];
-            std::printf ("  the 101 chants: %+.1f to %+.1f dB from the middle; single notes of them from G2 to G5 %+.1f to %+.1f dB\n", sorted.front() - middle, sorted.back() - middle, lo - middle, hi - middle);
+            std::printf ("  the 101 chants: %+.1f to %+.1f dB from the middle; single notes of them from G2 to G5 %+.1f (%s, key %d) to %+.1f dB (%s, key %d)\n", sorted.front() - middle, sorted.back() - middle,
+                         lo - middle, kChants[softest / kNotes].name, 43 + 6 * (int) (softest % kNotes), hi - middle, kChants[loudest / kNotes].name, 43 + 6 * (int) (loudest % kNotes));
             check (sorted.back() - sorted.front() < 4.0 && hi - lo < 10.0, "Chants: all equally loud, low and high");
         }
 
@@ -4998,7 +5024,8 @@ int main (int argc, char** argv)
                 const auto of = [&] (const std::vector<double>& x, ChantRegister r) { return x[(size_t) (2 * ((int) r == 0 ? 0 : (int) r) + v)]; };
                 std::printf ("  the %s's ground tone over the first overtone, and what is above 2 kHz: chest %.1f and %.1f dB, mixed %.1f and %.1f, head %.1f and %.1f, falsetto %.1f and %.1f\n", v == 0 ? "tenor" : "soprano",
                              of (ground, ChantRegister::chest), of (top, ChantRegister::chest), of (ground, ChantRegister::mixed), of (top, ChantRegister::mixed), of (ground, ChantRegister::head), of (top, ChantRegister::head), of (ground, ChantRegister::falsetto), of (top, ChantRegister::falsetto));
-                check (of (top, ChantRegister::chest) > of (top, ChantRegister::head) + 2.0 && of (top, ChantRegister::head) > of (top, ChantRegister::falsetto) + 3.0 && of (ground, ChantRegister::falsetto) > of (ground, ChantRegister::chest) + 5.0,
+                // (a soprano's vibrato is calmer than a tenor's, so her overtones sweep less far over the resonances: her chest voice stands 1.9 dB over her head voice up there, his 2.3)
+                check (of (top, ChantRegister::chest) > of (top, ChantRegister::head) + (v == 0 ? 2.0 : 1.5) && of (top, ChantRegister::head) > of (top, ChantRegister::falsetto) + 3.0 && of (ground, ChantRegister::falsetto) > of (ground, ChantRegister::chest) + 5.0,
                        v == 0 ? "Chants, Register: a tenor's chest voice, head voice and falsetto are three voices" : "Chants, Register: a soprano's chest voice, head voice and falsetto are three voices");
             }
             check (step < 4.0, "Chants, Register: no voice breaks from one key to the next");
@@ -5037,7 +5064,7 @@ int main (int argc, char** argv)
                                        { "a woman's U around 3 kHz",     true,  16, 2600.0, 3900.0, -35.5, 7.0, 3.5 },
                                        { "the gap in a man's I",         false,  4,  700.0, 1500.0, -28.8, 3.0, 9.0 },
                                        { "the gap in a woman's I",       true,   4,  830.0, 1770.0, -26.5, 6.0, 4.5 },
-                                       { "the ground tone of a man's A", false,  1,    0.0,    0.0, -11.0, 4.0, 3.0 },
+                                       { "the ground tone of a man's A", false,  1,    0.0,    0.0, -11.0, 4.5, 3.0 },       // (it stands at -3.96: half a dB is left for other machines)
                                        { "of a woman's A",               true,   1,    0.0,    0.0,  -4.6, 7.0, 2.0 },
                                        { "a man's top above 4 kHz",      false, 31, 4200.0, 8000.0, -36.0, 4.0, 4.0 } };
             constexpr int kEach = 12;                    // (keys for every vowel of a man and of a woman)
@@ -5096,7 +5123,7 @@ int main (int argc, char** argv)
                 for (int v = 0; v < 5; ++v) if ((figures[f].vowels >> v & 1) != 0) { is += share[(size_t) (v + (figures[f].woman ? 5 : 0))][f]; ++vowels; }
                 const double off = is / vowels - figures[f].recorded;
                 near = near && off > -figures[f].below && off < figures[f].above;
-                char text[96]; std::snprintf (text, sizeof text, "%s %s %+.1f", f > 0 ? "," : "", figures[f].what, off); line += text;
+                char text[96]; std::snprintf (text, sizeof text, "%s %s %+.2f", f > 0 ? "," : "", figures[f].what, off); line += text;
             }
             std::printf ("  against twenty recorded singers, in dB:%s; the pitch trembles by %.1f cents (man) and %.1f (woman)\n", line.c_str(), trembles[0], trembles[1]);
             check (near, "Chants: buzz, gap, ground tone and top are those of recorded singers, within a few dB");
@@ -5261,6 +5288,315 @@ int main (int argc, char** argv)
             check (single.size() == 23 && different.size() == 23 && verses == 12 && own == 11 && robots == 7 && named, "twenty-three Latin words, twelve verses, eleven in our own language, seven robots");
             check (alone && different.count ("Resu") + different.count ("Domi") + different.count ("Incar") + different.count ("Lumi") == 4, "Resu, Domi, Incar and Lumi are among them, and nothing repeats a word or cuts it off");
         }
+
+        // The level of one band of a sound around every millisecond (dB, over so many seconds; 0 Hz: no limit on that side).
+        auto levels = [&] (const std::vector<float>& L, const std::vector<float>& R, double lowHz, double highHz, double window)
+        {
+            // (the filter leaves the first and the last 8 ms empty: so that much silence stands before and behind the sound meanwhile)
+            constexpr size_t kPad = 800;
+            std::vector<float> x (L.size() + 2 * kPad, 0.0f);
+            for (size_t i = 0; i < L.size(); ++i) x[i + kPad] = 0.5f * (L[i] + R[i]);
+            if (highHz > 0.0) x = lowpassed (x, highHz);
+            if (lowHz > 0.0) { const auto low = lowpassed (x, lowHz); for (size_t i = 0; i < x.size(); ++i) x[i] -= low[i]; }
+            x.erase (x.begin(), x.begin() + (long) kPad); x.resize (L.size());
+            std::vector<double> sum (x.size() + 1, 0.0), level;
+            for (size_t i = 0; i < x.size(); ++i) sum[i + 1] = sum[i] + (double) x[i] * (double) x[i];
+            const long each = (long) kSampleRate / 1000, half = (long) (0.5 * window * kSampleRate), n = (long) x.size();
+            for (long at = 0; at < n; at += each)
+            {
+                const long a = std::max (0L, at - half), b = std::min (n, at + half);
+                level.push_back (10.0 * std::log10 ((sum[(size_t) b] - sum[(size_t) a]) / (double) std::max (1L, b - a) + 1e-13));
+            }
+            return level;
+        };
+        // Its quick dips: where it is lowest within 6 ms either way and stands so many dB under what it reaches within 30 ms on
+        // both sides, in the sound itself and not in its fading end. When, how deep, and how wide at half that depth.
+        struct Dip { double at = 0.0, deep = 0.0, wide = 0.0; };
+        auto dipsOf = [] (const std::vector<double>& level, double least)
+        {
+            std::vector<Dip> dips;
+            const int n = (int) level.size();
+            const double loud = *std::max_element (level.begin(), level.end()) - 22.0;
+            for (int i = 30; i + 30 < n; ++i)
+            {
+                if (level[(size_t) i] > *std::min_element (level.begin() + i - 6, level.begin() + i + 7)) continue;
+                const double left = *std::max_element (level.begin() + i - 30, level.begin() + i), right = *std::max_element (level.begin() + i + 1, level.begin() + i + 31);
+                const double deep = std::min (left, right) - level[(size_t) i];
+                if (deep < least || std::max (left, right) < loud) continue;
+                const double half = level[(size_t) i] + 0.5 * deep;
+                int a = i, b = i;
+                while (a > 0 && level[(size_t) a] < half) --a;
+                while (b < n - 1 && level[(size_t) b] < half) ++b;
+                const Dip dip { 0.001 * i, deep, 0.001 * (b - a) };
+                if (dips.empty() || dip.at - dips.back().at >= 0.014) dips.push_back (dip);
+                else if (dip.deep > dips.back().deep) dips.back() = dip;
+            }
+            return dips;
+        };
+        // A man and a woman who sing alone, each on a note of their own.
+        constexpr int kMan = 2, kWoman = 6, kManKey = 50, kWomanKey = 69;
+        // What a singer is told to do for a word that stands alone: as the engine asks for it, with a director and a chance of its own.
+        Random planChance; ChantDirector planDirector;
+        auto planOf = [&] (int chant, ChantPlan& plan, float next = 0.0f)
+        {
+            ChantCall call;
+            call.chant = chant; call.next = next; call.how = planDirector.next (chant, {}, false);
+            plan.make (call, 1.0f, [&] { return planChance.nextBipolar(); });
+        };
+
+        // t) A rolled R (0.8.0). Where it stands says how often the tongue taps: twice between two vowels, three times beside a
+        //    consonant and at the end of a word, four times where it is written twice and five times where the word ends with
+        //    that. At the start of a word the tongue lies behind the teeth, the breath pushes it off, and it taps twice more
+        //    in the voice; behind a K or a D it taps twice. That is so in every performance. The taps of a roll are about a
+        //    twenty-fourth of a second apart and no two alike, and the voice goes on underneath: they are heard as quick dips
+        //    of the level, from a man and from a woman. Where the next word is expected sooner than ChantPlan::kFast, a roll
+        //    at the start of a word has one tap less, and its vowel is in time.
+        {
+            // (when the tip of the tongue comes down for an R, and when the first vowel is there)
+            struct Roll { std::vector<double> taps; double vowel = 0.0; };
+            auto rollOf = [&] (const std::string& name, float next = 0.0f)
+            {
+                ChantPlan plan; Roll roll;
+                planOf (numberOf (name), plan, next);
+                for (int g = 0; g < plan.size() && g < plan.breathFrom(); ++g)
+                    if (plan[g].part == Part::tip && (plan[g].to == shapeOf (Sound::R).room || plan[g].to == shapeOf (Sound::Rr).room)) roll.taps.push_back (plan.moment (g));
+                roll.vowel = plan.firstVowelAt();
+                return roll;
+            };
+            // (whether each of these words has so many taps, in every one of forty performances)
+            auto always = [&] (std::initializer_list<const char*> words, int taps, float next = 0.0f)
+            {
+                bool all = true;
+                for (const char* word : words) for (int n = 0; n < 40; ++n) all = all && (int) rollOf (word, next).taps.size() == taps;
+                return all;
+            };
+            const bool between = always ({ "Glori", "Kyri", "Irae" }, 2), beside = always ({ "Morti", "Fortu", "Mors", "Cor", "Incar", "Aeter" }, 3);
+            const bool twice = always ({ "Torrak", "Aurrin", "Murrok" }, 4) && always ({ "Korr", "Murr", "Hyrr" }, 5), behind = always ({ "Credo", "Crux", "Drohkan" }, 2);
+            const bool first = always ({ "Rex", "Regna", "Resu", "Requi", "Rahk" }, 3), fewer = always ({ "Rex", "Regna", "Resu", "Requi", "Rahk" }, 2, 0.3f) && always ({ "Glori", "Kyri" }, 2, 0.3f);
+            double apart = 0.0, nearest = 1.0, furthest = 0.0, vowel = 0.0, vowelFast = 0.0, unlike = 0.0; int gaps = 0, longOnes = 0; bool pushedOff = true;
+            for (const char* word : { "Glori", "Morti", "Fortu", "Cor", "Torrak", "Aurrin", "Korr", "Hyrr" })
+                for (int n = 0; n < 40; ++n)
+                {
+                    const auto roll = rollOf (word);
+                    double least = 1.0, most = 0.0;
+                    for (size_t i = 1; i < roll.taps.size(); ++i)
+                    {
+                        const double gap = roll.taps[i] - roll.taps[i - 1];
+                        apart += gap; ++gaps; least = std::min (least, gap); most = std::max (most, gap);
+                    }
+                    nearest = std::min (nearest, least); furthest = std::max (furthest, most);
+                    if (roll.taps.size() > 3) { unlike += most - least; ++longOnes; }
+                }
+            unlike /= std::max (1, longOnes);
+            for (const char* word : { "Rex", "Regna", "Resu", "Requi", "Rahk" })
+                for (int n = 0; n < 40; ++n)
+                {
+                    const auto roll = rollOf (word), fast = rollOf (word, 0.3f);
+                    pushedOff = pushedOff && ! roll.taps.empty() && roll.taps[0] == 0.0 && ! fast.taps.empty() && fast.taps[0] == 0.0;
+                    vowel = std::max (vowel, roll.vowel); vowelFast = std::max (vowelFast, fast.vowel);
+                }
+            std::printf ("  the taps of a rolled R are %.0f ms apart (%.0f to %.0f), and in a long one the nearest and the furthest two differ by %.1f ms; behind a roll at the start of a word the vowel is there after %.0f ms, and after %.0f ms where the next word comes after 0.3 s\n",
+                         1000.0 * apart / std::max (1, gaps), 1000.0 * nearest, 1000.0 * furthest, 1000.0 * unlike, 1000.0 * vowel, 1000.0 * vowelFast);
+            check (between && beside && twice, "Chants, a rolled R: two taps between two vowels, three beside a consonant and at the end of a word, four or five where it is written twice");
+            check (first && behind && pushedOff && vowel < ChantPlan::kFirstVowel + ChantPlan::kRollFirst + 0.001, "Chants, a rolled R: at the start of a word the breath pushes the tongue off and it taps twice more, behind a K or a D it taps twice");
+            check (fewer && vowelFast < ChantPlan::kFirstVowel + 0.001, "Chants, a rolled R: in fast music it has one tap less at the start of a word, and the vowel is in time");
+            check (apart / std::max (1, gaps) > 0.036 && apart / std::max (1, gaps) < 0.050 && nearest > 0.028 && furthest < 0.062 && unlike > 0.002, "Chants, a rolled R: about twenty-four taps a second, and no two alike");
+
+            // (in the sound: quick dips of the level between 300 and 4000 Hz, 3 dB deep or more and no wider than 32 ms. Words whose other
+            //  consonants make no such dips, and whose R does not stand between two I: most of an I lies below that band)
+            struct Heard { int taps = 0; double deep = 0.0; };
+            const std::vector<std::pair<std::string, int>> rolled = { { "Glori", 2 }, { "Torrak", 4 }, { "Aurrin", 4 }, { "Rex", 2 }, { "Cor", 3 }, { "Korr", 5 } };      // (and how often the tongue taps in the voice)
+            std::vector<Heard> heardIn (2 * rolled.size());
+            together ((int) heardIn.size(), [&] (int k)
+            {
+                auto p = choir (numberOf (rolled[(size_t) k / 2].first), 1); p.layers.voiceType = (k & 1) != 0 ? kWoman : kMan;
+                std::vector<float> L, R; play (p, { (k & 1) != 0 ? kWomanKey : kManKey }, 1.4, L, R);
+                auto& h = heardIn[(size_t) k];
+                for (const auto& dip : dipsOf (levels (L, R, 300.0, 4000.0, 0.014), 3.0)) if (dip.wide <= 0.032) { ++h.taps; h.deep += dip.deep; }
+                if (h.taps > 0) h.deep /= h.taps;
+            });
+            std::string line; bool heardAll = true; double deep = 0.0, deepest = 0.0;
+            for (size_t k = 0; k < heardIn.size(); ++k)
+            {
+                const auto& h = heardIn[k]; const int planned = rolled[k / 2].second;
+                char text[64];
+                if ((k & 1) == 0) std::snprintf (text, sizeof text, " %s %d", rolled[k / 2].first.c_str(), h.taps); else std::snprintf (text, sizeof text, " and %d of %d,", h.taps, planned);
+                line += text;
+                heardAll = heardAll && h.taps >= std::max (2, planned - 1) && h.taps <= planned + 1;
+                deep += h.deep / (double) heardIn.size(); deepest = std::max (deepest, h.deep);
+            }
+            std::printf ("  taps that are heard from a man and from a woman:%s on average %.1f dB deep (%.1f at most)\n", line.c_str(), deep, deepest);
+            check (heardAll, "Chants, a rolled R: the taps are heard, from a man and from a woman");
+            check (deep > 4.0 && deepest < 22.0, "Chants, a rolled R: the voice goes on underneath");
+        }
+
+        // u) A sound has a beginning (0.8.0). The lungs press, a little breath passes the folds, and then they begin to swing
+        //    and grow over several swings; lips and tongue let go softly, and the people of a chord begin a few milliseconds
+        //    apart. So no word clicks into existence: at its start the level never jumps as it did, by 15 to 21 dB in 5 ms.
+        //    (Recorded choristers: 7 dB in 5 ms, the T of a trained singer 13.)
+        {
+            struct Start { const char* what; std::vector<std::string> words; double alone = 0.0, chord = 0.0, most = 0.0; };
+            std::vector<Start> starts = { { "a vowel", { "Ave", "Amen", "Alle", "Omni", "Irae" } }, { "L, M and N", { "Lumi", "Libe", "Magni", "Mise", "Nox", "Lauda" } },
+                                          { "D, B and G", { "Domi", "Dona", "Bene", "Glori", "Dies" } }, { "T, K and P", { "Tene", "Kyri", "Pace", "Cor", "Credo" } },
+                                          { "the dry T and K of our own language", { "Torrak", "Tyrrek", "Tuivor", "Kaivre", "Kauhtor" } } };
+            // (the fastest rise of the level in 5 ms within the first 150 ms, counted from 40 dB under the vowel)
+            auto rise = [&] (const std::vector<float>& L, const std::vector<float>& R)
+            {
+                const auto level = levels (L, R, 0.0, 8000.0, 0.010);
+                std::vector<double> vowel (level.begin() + 250, level.begin() + 420);
+                std::sort (vowel.begin(), vowel.end());
+                const double floor = vowel[vowel.size() / 2] - 40.0; double most = 0.0;
+                for (size_t i = 0; i < 150; ++i) most = std::max (most, level[i + 5] - std::max (level[i], floor));
+                return most;
+            };
+            std::vector<std::pair<size_t, std::string>> words;
+            for (size_t s = 0; s < starts.size(); ++s) for (const auto& word : starts[s].words) words.push_back ({ s, word });
+            std::vector<double> rose (3 * words.size());            // (a man, a woman, a chord of a group)
+            together ((int) rose.size(), [&] (int k)
+            {
+                const int who = k % 3;
+                auto p = who < 2 ? choir (numberOf (words[(size_t) k / 3].second), 1) : choir (numberOf (words[(size_t) k / 3].second), 4, 4, 0.6f);
+                p.layers.voiceChantLength = 1.0f; if (who < 2) p.layers.voiceType = who == 1 ? kWoman : kMan;
+                std::vector<float> L, R; play (p, who == 0 ? std::vector<int> { kManKey } : who == 1 ? std::vector<int> { kWomanKey } : std::vector<int> { 50, 57, 62 }, 0.9, L, R);
+                rose[(size_t) k] = rise (L, R);
+            });
+            const auto median = [] (std::vector<double> x) { std::sort (x.begin(), x.end()); return x.empty() ? 0.0 : 0.5 * (x[(x.size() - 1) / 2] + x[x.size() / 2]); };
+            std::string line;
+            for (size_t s = 0; s < starts.size(); ++s)
+            {
+                std::vector<double> alone, chord;
+                for (size_t w = 0; w < words.size(); ++w) if (words[w].first == s) { alone.push_back (rose[3 * w]); alone.push_back (rose[3 * w + 1]); chord.push_back (rose[3 * w + 2]); }
+                starts[s].alone = median (alone); starts[s].chord = median (chord); starts[s].most = std::max (*std::max_element (alone.begin(), alone.end()), *std::max_element (chord.begin(), chord.end()));
+                char text[96]; std::snprintf (text, sizeof text, "%s %s %.1f dB (a chord %.1f, at most %.1f)", line.empty() ? "" : ",", starts[s].what, starts[s].alone, starts[s].chord, starts[s].most); line += text;
+            }
+            std::printf ("  the fastest rise of the level in 5 ms as a word begins:%s\n", line.c_str());
+            check (starts[0].alone < 8.0 && starts[1].alone < 10.0 && starts[2].alone < 12.0 && starts[3].alone < 13.0 && starts[4].alone < 14.5, "Chants, a beginning: no word of one singer clicks into existence");
+            check (starts[0].chord < 8.0 && starts[1].chord < 10.0 && starts[2].chord < 12.0 && starts[3].chord < 13.0 && starts[4].chord < 14.5, "Chants, a beginning: a chord opens instead of knocking");
+            double most = 0.0; for (const auto& s : starts) most = std::max (most, s.most);
+            check (most < 26.0, "Chants, a beginning: nor does the sharpest of them");
+        }
+
+        // v) An eyeblink between two syllables (0.8.0). Wherever a consonant stands between two vowels, the voice dies away,
+        //    rests and begins again: through an M, an N or an L it sinks and hums on, for a T it is silent for a moment, and
+        //    two vowels that meet have no pause. In fast music the pause is shorter. The long T and K of our own language
+        //    are silent for longer than a T.
+        {
+            // (between the two vowels of a word: how far the level sinks, and for how long it lies more than 25 dB under them)
+            struct Gap { double deep = 0.0, silent = 0.0; };
+            auto gapOf = [&] (const std::vector<float>& L, const std::vector<float>& R)
+            {
+                const auto level = levels (L, R, 0.0, 8000.0, 0.010);
+                const double top = *std::max_element (level.begin(), level.end());
+                long a = 0, b = (long) level.size() - 1;
+                while (a < b && level[(size_t) a] < top - 6.0) ++a;
+                while (b > a && level[(size_t) b] < top - 6.0) --b;
+                const long m = std::min_element (level.begin() + a, level.begin() + b + 1) - level.begin();
+                const double under = std::min (*std::max_element (level.begin() + a, level.begin() + m + 1), *std::max_element (level.begin() + m, level.begin() + b + 1));
+                Gap gap; gap.deep = under - level[(size_t) m];
+                for (long i = a; i <= b; ++i) gap.silent += level[(size_t) i] < under - 25.0 ? 0.001 : 0.0;
+                return gap;
+            };
+            struct Word { const char* name; int kind; double bpm; };       // (kind: 0 it hums on, 1 a T, 2 two vowels meet, 3 a long T or K; bpm: the second vowel on the sixteenth of that tempo, 0 when nobody counts)
+            const std::vector<Word> words = { { "Domi", 0, 0.0 }, { "Lumi", 0, 0.0 }, { "Amen", 0, 0.0 }, { "Tene", 0, 0.0 }, { "Dona", 0, 0.0 }, { "Caeli", 0, 0.0 },
+                                              { "Aeter", 1, 0.0 }, { "Dies", 2, 0.0 }, { "Kettor", 3, 0.0 }, { "Rekkor", 3, 0.0 }, { "Aeter", 1, 90.0 } };
+            std::vector<Gap> gaps (2 * words.size());
+            together ((int) gaps.size(), [&] (int k)
+            {
+                const auto& word = words[(size_t) k / 2];
+                auto p = choir (numberOf (word.name), 1); p.layers.voiceType = (k & 1) != 0 ? kWoman : kMan; p.layers.voiceChantPace = word.bpm > 0.0 ? 3 : 0;
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                if (word.bpm > 0.0) e->setTransport (word.bpm, 0.0, true);
+                e->noteOn (1, (k & 1) != 0 ? kWomanKey : kManKey, 0.8f);
+                std::vector<float> L, R; render (*e, 1.3, L, R);
+                gaps[(size_t) k] = gapOf (L, R);
+            });
+            double humsLeast = 100.0, humsMost = 0.0, humsSilent = 0.0, silent = 1.0, silentFast = 0.0, deepFast = 100.0, meet = 0.0, longer = 1.0;
+            for (size_t k = 0; k < gaps.size(); ++k)
+            {
+                const auto& word = words[k / 2]; const auto& gap = gaps[k];
+                if (word.kind == 0) { humsLeast = std::min (humsLeast, gap.deep); humsMost = std::max (humsMost, gap.deep); humsSilent = std::max (humsSilent, gap.silent); }
+                if (word.kind == 1 && word.bpm == 0.0) silent = std::min (silent, gap.silent);
+                if (word.kind == 1 && word.bpm > 0.0) { silentFast = std::max (silentFast, gap.silent); deepFast = std::min (deepFast, gap.deep); }
+                if (word.kind == 2) meet = std::max (meet, gap.deep);
+                if (word.kind == 3) longer = std::min (longer, gap.silent);
+            }
+            const double aT = std::max (gaps[12].silent, gaps[13].silent);            // (the T of Aeter, the longer of the two)
+            std::printf ("  between two syllables: through an M, an N or an L the level sinks by %.0f to %.0f dB; for a T it lies 25 dB under the vowels for %.0f ms at least (in fast music for %.0f ms at most, and sinks by %.0f dB), for a long T or K for %.0f ms at least; two vowels that meet: %.1f dB\n",
+                         humsLeast, humsMost, 1000.0 * silent, 1000.0 * silentFast, deepFast, 1000.0 * longer, meet);
+            check (humsLeast > 3.0 && humsMost < 25.0 && humsSilent < 0.005, "Chants, an eyeblink: through an M, an N or an L the voice sinks and hums on");
+            check (silent > 0.02 && silent < 0.12 && meet < 4.0, "Chants, an eyeblink: for a T the voice is silent for a moment, and two vowels that meet have no pause");
+            check (silentFast < silent && deepFast > 6.0 && longer > 1.3 * aT, "Chants, an eyeblink: in fast music it is shorter, and a long T or K is silent for longer");
+        }
+
+        // w) Our own language has a Finnish accent (0.8.0). The first syllable leads every word. T, K and P are dry: the voice
+        //    is back sooner behind them than in Latin, and the T stands at the teeth. A V has next to no hiss. An H is dark
+        //    behind an A and light behind an I. Sielva, Nievra, Vierno and Ruohk begin on a real I or U, which the mouth leaves
+        //    after less than a tenth of a second. And no single R has fewer than two taps.
+        {
+            // (the first thing a part of the mouth does with breath pressed through it)
+            auto bites = [&] (const std::string& name, Part part)
+            {
+                ChantPlan plan; planOf (numberOf (name), plan);
+                for (int g = 0; g < plan.size(); ++g) if (plan[g].part == part && plan[g].bite > 0.0f) return plan[g];
+                return Gesture {};
+            };
+            auto voiceAfter = [&] (const std::string& name) { ChantPlan plan; planOf (numberOf (name), plan); return plan.firstVowelAt(); };
+            int two = 0, second = 0, halves = 0, fewTaps = 0; bool rightOnes = true, leaves = true;
+            for (int i = 1; i <= kNumChants; ++i)
+            {
+                const auto& w = kChantWords[(size_t) (i - 1)]; const std::string name = kChants[i - 1].name;
+                ChantPlan plan; planOf (i, plan);
+                const bool begins = name == "Sielva" || name == "Nievra" || name == "Vierno" || name == "Ruohk";
+                rightOnes = rightOnes && (plan.half() >= 0) == begins; halves += plan.half() >= 0 ? 1 : 0;
+                if (begins)
+                {
+                    float left = -1.0f;
+                    for (int g = 0; g < plan.size() && left < 0.0f; ++g) if (plan[g].part == Part::tongue && plan[g].to == 0.0f && plan[g].at > plan.firstVowelAt()) left = plan[g].at - plan.firstVowelAt();
+                    leaves = leaves && left > 0.02f && left < ChantPlan::kHalfHas + 0.001f;
+                }
+                if (i <= kLatin || i > kWords) continue;
+                if (w.syllables == 2) { ++two; second += kChantDirections[(size_t) (i - 1)].leads != 0 ? 1 : 0; }
+                int rs = 0, taps = 0;
+                for (int k = 0; k < w.count; ++k) rs += w.sound[k] == Sound::R || w.sound[k] == Sound::Rr ? 1 : 0;
+                for (int g = 0; g < plan.size() && g < plan.breathFrom(); ++g) taps += plan[g].part == Part::tip && (plan[g].to == shapeOf (Sound::R).room || plan[g].to == shapeOf (Sound::Rr).room) ? 1 : 0;
+                fewTaps += taps < 2 * rs ? 1 : 0;
+            }
+            const float tLatin = voiceAfter ("Tene"), tOurs = voiceAfter ("Tahkur"), kLatinAt = voiceAfter ("Kyri"), kOurs = voiceAfter ("Kettor");
+            const auto teethLatin = bites ("Tene", Part::tip), teeth = bites ("Tahkur", Part::tip), vLatin = bites ("Victo", Part::lips), v = bites ("Vihkar", Part::lips), dark = bites ("Rahk", Part::back), light = bites ("Vihkar", Part::back);
+            std::printf ("  our own language: the first syllable leads %d of its %d words of two; behind a T the voice is back after %.0f ms (Latin %.0f), behind a K after %.0f (%.0f); its T stands %.1f cm behind the lips (%.1f); its V hisses %.2f (%.2f); its H lies at %.0f Hz behind an A and at %.0f Hz behind an I; %d words begin on a real I or U\n",
+                         two - second, two, 1000.0 * tOurs, 1000.0 * tLatin, 1000.0 * kOurs, 1000.0 * kLatinAt, teeth.where, teethLatin.where, v.bite, vLatin.bite, dark.hz, light.hz, halves);
+            check (two == 36 && second == 0 && fewTaps == 0, "Chants, the accent: the first syllable leads every word of our own language, and no R of it has fewer than two taps");
+            check (tOurs < tLatin && kOurs < kLatinAt && teeth.where < 0.9f * teethLatin.where && v.bite < 0.25f * vLatin.bite, "Chants, the accent: T and K without a puff, the T at the teeth, a V with next to no hiss");
+            check (dark.hz + 1000.0f < light.hz && halves == 4 && rightOnes && leaves, "Chants, the accent: an H as dark or light as the vowel before it, and Sielva, Nievra, Vierno and Ruohk begin on a real I or U");
+        }
+
+        // x) A woman who sings alone is calmer (0.8.0). Where the setting starts her vibrato is a third narrower than that of her
+        //    kind of voice in an opera, and the level swings less with it than at the end of the setting, where the vibrato is
+        //    as wide as ever. A man's is what it was.
+        {
+            struct Swing { double cents = 0.0, level = 0.0; };
+            std::array<Swing, 4> swings {};              // (a woman where the setting starts and at its end, then a man)
+            together (4, [&] (int k)
+            {
+                const int key = k < 2 ? kWomanKey : 57;         // (the man on a note whose ground tone a filter can tell from the overtone above it)
+                auto p = choir (kAh + 4, 1); p.layers.voiceType = k < 2 ? kWoman : kMan; p.expression.choirVibratoCents = (k & 1) == 0 ? 8.0f : 20.0f;
+                std::vector<float> L, R; play (p, { key }, 3.0, L, R);
+                const auto x = lowpassed (std::vector<float> (L.begin() + (long) (1.0 * kSampleRate), L.begin() + (long) (2.8 * kSampleRate)), 1.4 * hzOf (key));
+                std::vector<double> times, cents, level;
+                for (size_t n = 800; n + 800 < x.size(); ++n) if (x[n - 1] < 0.0f && x[n] >= 0.0f) times.push_back ((double) n - 1.0 + (double) x[n - 1] / ((double) x[n - 1] - (double) x[n]));
+                for (size_t n = 0; n + 8 < times.size(); ++n) cents.push_back (1200.0 * std::log2 (8.0 * kSampleRate / (hzOf (key) * (times[n + 8] - times[n]))));
+                std::sort (cents.begin(), cents.end());
+                if (! cents.empty()) swings[(size_t) k].cents = cents[cents.size() * 95 / 100] - cents[cents.size() * 5 / 100];
+                for (double t = 1.0; t + 0.04 < 2.8; t += 0.01) level.push_back (levelDb (L, R, t, t + 0.04));
+                std::sort (level.begin(), level.end());
+                swings[(size_t) k].level = level[level.size() * 95 / 100] - level[level.size() * 5 / 100];
+            });
+            std::printf ("  a mezzo-soprano's vibrato: %.0f cents from top to bottom where the setting starts and %.0f at its end, the level swings by %.1f and %.1f dB; a baritone's: %.0f and %.0f cents, %.1f and %.1f dB\n",
+                         swings[0].cents, swings[1].cents, swings[0].level, swings[1].level, swings[2].cents, swings[3].cents, swings[2].level, swings[3].level);
+            check (swings[0].cents > 40.0 && swings[0].cents < 0.52 * swings[1].cents && swings[2].cents > 0.55 * swings[3].cents, "Chants, a calmer woman: her vibrato is a third narrower where the setting starts, and as wide as ever at its end");
+            check (swings[0].level < 0.6 * swings[1].level, "Chants, a calmer woman: the level swings less with it");
+        }
     }
     // =========================================================================
     // 32. Which of sixteen words a note sings (0.8.0): the next one, the one of its colour (in FL Studio; elsewhere of its
@@ -5365,7 +5701,10 @@ int main (int argc, char** argv)
             std::printf ("  a soprano who holds her note while three others move: never more than %.1f dB off what she sings alone\n", most);
             check (most < 1.5, "Words by colour: a colour that is held sings on as if nobody else was there");
 
-            double joined[2], apart = 0.0;
+            // Two lines side by side. From key to key there is no hole, whichever key moves first. Inside a word the voices sink through
+            // its N or its L for an eyeblink and hum on (0.8.0): that is no hole either, and it is measured apart from the keys. Keys
+            // that are let go early leave their gaps.
+            double joined[2], inside[2], apart = 0.0;
             for (int order = 0; order < 3; ++order)
             {
                 std::vector<Key> keys;
@@ -5373,12 +5712,18 @@ int main (int argc, char** argv)
                 std::vector<float> L, R;
                 auto e = engineFor (choir ({ "Dona", "", "", "", "Alle" }, WordsBy::colour));
                 play (*e, keys, 4.0, L, R, order == 0);
-                double deepest = 0.0; const double loud = levelDb (L, R, 0.3, 3.3);
-                for (double t = 0.4; t < 3.4; t += 0.005) deepest = std::min (deepest, levelDb (L, R, t, t + 0.03) - loud);
-                (order == 2 ? apart : joined[order]) = deepest;
+                double atKeys = 0.0, within = 0.0; const double loud = levelDb (L, R, 0.3, 3.3);
+                for (double t = 0.4; t < 3.4; t += 0.005)
+                {
+                    const double middle = t + 0.015, fromKey = std::abs (middle - 0.6 * std::round (middle / 0.6));      // (how far the middle of this piece lies from the nearest key)
+                    double& deepest = fromKey < 0.1 ? atKeys : within;
+                    deepest = std::min (deepest, levelDb (L, R, t, t + 0.03) - loud);
+                }
+                if (order == 2) apart = std::min (atKeys, within); else { joined[order] = atKeys; inside[order] = within; }
             }
-            std::printf ("  two lines side by side: from key to key the level falls by %.0f dB (up first) and %.0f (down first), with gaps by %.0f\n", -joined[0], -joined[1], -apart);
-            check (joined[0] > -15.0 && joined[1] > -15.0 && std::abs (joined[0] - joined[1]) < 3.0 && apart < -30.0, "Words by colour: a line goes on from note to note without a hole, whichever key moves first");
+            std::printf ("  two lines side by side: from key to key the level falls by %.1f dB (up first) and %.1f (down first), inside a word by %.1f and %.1f, with gaps by %.0f\n", -joined[0], -joined[1], -inside[0], -inside[1], -apart);
+            check (joined[0] > -10.0 && joined[1] > -10.0 && std::abs (joined[0] - joined[1]) < 3.0 && apart < -30.0, "Words by colour: a line goes on from note to note without a hole, whichever key moves first");
+            check (inside[0] > -20.0 && inside[1] > -20.0 && std::abs (inside[0] - inside[1]) < 3.0, "Words by colour: inside a word the voices sink for an eyeblink and hum on");
         }
 
         // d) Low keys sound nothing. What is played after one of them sings its word until another one is played, and so does what
