@@ -113,7 +113,9 @@ private:
         ex.pitchBendSemis = (float) n.totalPitchbendInSemitones;
         ex.pressure       = n.pressure.asUnsignedFloat();
         ex.timbre         = n.timbre.asUnsignedFloat();
-        ex.colour         = n.midiChannel - 1;      // (one word of a chant for each channel, where the words go by them)
+        // (one word of a chant for each channel, where the words go by them, and one part of a desk that plays legato. Under MPE
+        // a channel is one note's own and says nothing of the kind.)
+        ex.colour         = mpe ? -1 : n.midiChannel - 1;
         engine.noteOn (keyFor (n), n.initialNote, n.noteOnVelocity.asUnsignedFloat(), ex);
     }
 

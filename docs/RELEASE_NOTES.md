@@ -35,10 +35,11 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 
 **Everything else**
 - **Fuller violas, cellos and basses.** Low strings, on the Instrument half of Acoustic, chooses their wooden bodies for held notes: Smooth is what they had, Full has more of the wood in it, and overtones that move with the vibrato as a violin's do. The presets keep Smooth, as they were made with it.
+- **Legato for sections.** A switch beside it. On, a section joins the notes of a tune under one bow, as a soloist does: the next note is there at once, the one before does not ring on, and every vibrato goes on. In FL Studio every note colour is a part of its own, so a tune keeps to itself over chords; in other hosts every MIDI channel is. It is off in every preset: there every key is a new stroke, as before.
 - **A Mac installer.** It asks which parts you want and whether they are for everybody or only for you.
 - Presets that only sing need less computing power: the string machine rests while nobody hears it.
 - In FL Studio's hint bar a value names its unit once.
-- Projects made with 0.7 and earlier load and sound as before: the twenty-four new parameters are added at the end.
+- Projects made with 0.7 and earlier load and sound as before: the twenty-five new parameters are added at the end.
 
 ## New in 0.7.1
 

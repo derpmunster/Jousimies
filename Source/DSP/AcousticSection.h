@@ -148,12 +148,14 @@ public:
     {
         for (auto& q : rows) q = Row();
         turn = live = 0;
+        goesOn = false;
     }
 
     /** A note begins: who is behind it this time. */
     void start (bool fresh) noexcept
     {
         if (fresh) reset();
+        goesOn = false;
         for (auto& q : rows)
         {
             float mean = 0.0f;
@@ -183,6 +185,28 @@ public:
             }
             for (auto& t : q.tune) t -= mean;            // (every row is in tune as a whole)
         }
+    }
+
+    /** The note goes on from another one, legato (AcousticNote::goOnFrom): the same people sit behind it. Who they are,
+        where their vibrato is and where their bows drift to stays as it was, and each of them puts a new finger down
+        when it is their moment, under a bow that is on its way: the others of that note are still to be heard meanwhile. */
+    void goOnFrom (const SectionPlayers& before) noexcept
+    {
+        for (size_t r = 0; r < std::size (rows); ++r)
+        {
+            auto& q = rows[r];
+            const auto& o = before.rows[r];
+            for (int i = 0; i < kRow; ++i)
+            {
+                q.tune[i] = o.tune[i];   q.rate[i] = o.rate[i];     q.depth[i] = o.depth[i];   q.delay[i] = o.delay[i];
+                q.entry[i] = o.entry[i]; q.firm[i] = o.firm[i];     q.own[i] = o.own[i];
+                q.vib[i] = o.vib[i];
+                q.to[i] = o.to[i];       q.drift1[i] = o.drift1[i]; q.drift2[i] = o.drift2[i];
+                q.toLevel[i] = o.toLevel[i]; q.level[i] = o.level[i]; q.left[i] = o.left[i];
+            }
+        }
+        // (Their waves set out anew, and each of them comes in as on any note: the note before still sounds meanwhile.)
+        goesOn = true;
     }
 
     /** True while somebody is still to be heard. */
@@ -255,7 +279,9 @@ public:
                 v.to (q.vib + i);
                 // (a sine, near enough: two bows of a parabola, rounded once more)
                 const Four t = 2.0f * v - 1.0f, bow = 4.0f * t * (1.0f - abs (t)), sine = bow * (0.775f + 0.225f * abs (bow));
-                const Four in = between (0.0f, (since - of (q.delay)) * (1.0f / 0.35f), 1.0f);
+                // (a vibrato that was there goes on: at half its depth with the new finger, all of it a fifth of a second later)
+                const Four least = goesOn ? 0.5f + 0.5f * between (0.0f, since * 5.0f, 1.0f) : Four (0.0f);
+                const Four in = between (least, (since - of (q.delay)) * (1.0f / 0.35f), 1.0f);
                 const Four cents = of (q.tune) * m.human + 5.0f * m.wanders * m.human * drift2 + sine * in * in * (3.0f - 2.0f * in) * m.vibCents * of (q.depth);
                 const Four bent  = cents * 5.7762265e-4f;
                 inc[h] = between (0.0f, of (hzOf) * over * (1.0f + bent + 0.5f * bent * bent), 0.45f);
@@ -336,6 +362,7 @@ private:
     float  sr = 48000.0f, controlDt = 0.0f, presentA = 1.0f, driftA = 1.0f;
     Row    rows[kMost / kRow];
     int    turn = 0, live = 0;
+    bool   goesOn = false;         // the note went on from another one (goOnFrom)
     Random dice;
 };
 

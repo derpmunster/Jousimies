@@ -1393,12 +1393,15 @@ public:
         one bow and one left hand. So they are the same people, their vibrato goes on, and the bow stands where it
         stood. A new finger under a bow that goes on is a slur: no new start. If the bow has come to the end of its
         hair, or the note is to be a new one (the same pitch again, an accent), the bow turns with the note.
+        legato: they play legato (Legato), however many they are, and the players behind go on with them
+        (SectionPlayers::goOnFrom). A desk follows the bow of its first player, as an orchestra bows together.
         Returns how it went. */
-    Joined goOnFrom (const AcousticNote& before, bool wantsNewBow) noexcept
+    Joined goOnFrom (const AcousticNote& before, bool wantsNewBow, bool legato = false) noexcept
     {
         const auto& first = before.players[0];
         const float hairLeft = first.bowDir > 0.0f ? first.bowEnd - first.bowAt : first.bowAt - first.bowEnd;
         joined = wantsNewBow || first.turnAge >= 0.0f || hairLeft < 0.18f ? Joined::turned : Joined::slurred;
+        if (legato) section.goOnFrom (before.section);
         for (int i = 0; i < kMaxPlayers; ++i)
         {
             auto& s = players[(size_t) i];

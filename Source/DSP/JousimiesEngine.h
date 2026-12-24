@@ -132,6 +132,12 @@ struct LayerParams
     int   acViolin         = 0;       // see AcousticViolin in Acoustic.h: 0 full, 1 smooth, 2 bright
     int   acLowStrings     = 0;       // see AcousticLowStrings in Acoustic.h: the boxes of violas, cellos and basses, 0 smooth, 1 full
     float acSolo           = 0.0f;    // 0..1: the habits of one player alone
+    bool  acLegato         = false;   // held notes that follow one another are joined under one bow, however many play (see noteBefore)
+    /** One to three players with the habits of a soloist: they join their notes by themselves, the first one's bow for all. */
+    bool  soloists() const noexcept { return acSolo > 0.0f && acPlayers <= 3; }
+    /** A desk that plays legato leans into every note under the same bow, the more the more of the bow's travel is heard
+        (Movement): the level a joined note sets out from, 3/4 as players bow. Below nothing where no desk plays legato. */
+    float deskLeans() const noexcept { return acLegato && ! soloists() ? 1.0f - 0.5f * std::clamp (acMovement, 0.0f, 1.0f) : -1.0f; }
     float acLength         = 0.5f;    // 0..1: how long a short stroke sounds (0.5 as players play it)
     float acKnock          = 0.5f;    // 0..1: how much of the wooden box is heard in it (0.5 as measured)
     int   acSection        = 0;       // 0..16: how many more players sit behind those of a held note (AcousticSection.h)
@@ -686,7 +692,7 @@ private:
         if (targets.layers.stringEngine == 1 && (isPlucked (targets.layers.acArticulation) || isShortStroke (targets.layers.acArticulation)))
             for (auto& v : voices) v.playedAgain (midiNote);
 
-        PerNoteVoice* const before = noteBefore (midiNote);
+        PerNoteVoice* const before = noteBefore (midiNote, expr.colour);
 
         // A chant: the keys of a chord speak together, and one after the other they sing the words of the verse, or its syllables.
         // (The notes of a Bowshots phrase sing one syllable each, whatever Each key says: a phrase is quicker than a word.)
@@ -729,7 +735,7 @@ private:
             {
                 v.start (key, midiNote, velocity01, expr, ageCounter);
                 v.callChant (call);
-                if (before != nullptr) { if (targets.layers.choirEngine == 1) v.singOnFrom (*before); else v.goOnFrom (*before); }
+                if (before != nullptr) { if (targets.layers.choirEngine == 1) v.singOnFrom (*before); else v.goOnFrom (*before, targets.layers.acLegato, targets.layers.deskLeans()); }
                 newestVoice = &v;
                 return;
             }
@@ -754,20 +760,26 @@ private:
 
     /** A soloist (Solo) has one bow: a note that follows another one, or overlaps with it, is the next note of the
         same line, not a second player's. Which note it goes on from: the nearest in pitch, up to an octave away.
+        A desk does the same when it plays legato (Legato), however many sit at it, and so do the players behind.
+        There every colour of note is a part of its own, as where the words of a chant go by colour: a tune keeps
+        to itself over the chords of another colour.
         (Notes that begin together are a chord, see PerNoteVoice::canHandOn. A choir that sings along starts
         every note anew, and so do they all.) */
-    PerNoteVoice* noteBefore (int midiNote) noexcept
+    PerNoteVoice* noteBefore (int midiNote, int colour) noexcept
     {
         const auto& L = targets.layers;
         // One or two singers of the choir breathe like one: so do theirs, unless they speak a consonant or a chant.
         const bool singers = L.choirEngine == 1 && L.singsAsChoir() && L.voiceSingers <= 2 && L.voiceSection <= 0 && L.voiceConsonant == 0 && L.voiceChant == 0 && (L.stringEngine != 1 || L.xyY >= 0.999f);
-        const bool players = L.stringEngine == 1 && L.acSolo > 0.0f && L.acPlayers <= 3 && L.acFrill == 0 && L.acArticulation == (int) AcousticArticulation::sustain && ! L.choirOn && L.choirEngine != 1;
+        const bool oneBow  = L.acLegato || L.soloists();
+        const bool players = L.stringEngine == 1 && oneBow && L.acFrill == 0 && L.acArticulation == (int) AcousticArticulation::sustain && ! L.choirOn && L.choirEngine != 1;
         if (! singers && ! players) return nullptr;
+        const bool parts = players && L.acLegato && ! L.soloists() && colour >= 0;
         PerNoteVoice* found = nullptr;
         for (auto& v : voices)
         {
             const int away = std::abs (v.getNote() - midiNote);
             if (! (singers ? v.canSingOn() : v.canHandOn()) || away > 12) continue;
+            if (parts && v.getColour() >= 0 && v.getColour() != colour) continue;
             const int least = found != nullptr ? std::abs (found->getNote() - midiNote) : 100;
             if (away < least || (away == least && v.getAge() > found->getAge())) found = &v;
         }

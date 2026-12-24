@@ -5,8 +5,8 @@
     Plays MIDI into the processor as a host of the VST3, the Audio Unit or the
     standalone app does, and checks which note hears what: a bend of one MPE
     note, the words of a chant by MIDI channel (MPE rests meanwhile, and a bend
-    on one channel leaves the others alone), and the low keys that call for a
-    word without sounding themselves.
+    on one channel leaves the others alone), the low keys that call for a
+    word without sounding themselves, and the parts of a desk that plays legato.
 
       JousimiesMidiTest
 
@@ -198,6 +198,26 @@ int main()
         check (first && p.sings (1) != 0, "in turn: the second key sings the second word, whatever its channel");
         p.play (0.6, { bend (3, 7.0f / 48.0f) });
         check (p.level (64.0) > p.level (57.0) + 12.0, "and MPE is as it was");
+    }
+
+    // 5) A desk that plays legato: every MIDI channel is a part of its own, so a note goes on from the last one of its channel
+    //    and no other. Under MPE a channel is one note's own, and they are all one part.
+    {
+        double left[2][2];
+        for (int mpe = 0; mpe < 2; ++mpe)
+            for (int other = 0; other < 2; ++other)
+            {
+                Player p;
+                p.plain();
+                p.set (ids::mpeEnabled, (float) mpe); p.set (ids::stringEngine, 1.0f); p.set (ids::acLegato, 1.0f); p.set (ids::ampRelease, 1.2f);
+                p.play (0.8, { on (2, 69) });
+                const double before = p.level (69.0);
+                p.play (0.5, { on (other == 1 ? 3 : 2, 72), off (2, 69) });
+                left[mpe][other] = p.level (69.0) - before;
+            }
+        std::printf ("      of the note before, on the same channel and on another: %.0f and %.0f dB are left without MPE, %.0f and %.0f with it\n", left[0][0], left[0][1], left[1][0], left[1][1]);
+        check (left[0][0] < -18.0 && left[0][1] > left[0][0] + 8.0, "Legato: a note goes on from the last one of its MIDI channel, and no other");
+        check (left[1][0] < -18.0 && left[1][1] < -18.0, "and under MPE, where every note has a channel of its own, they are all one line");
     }
 
     std::printf ("\n%s\n", bad == 0 ? "ALL MIDI CHECKS PASSED" : "SOME MIDI CHECKS FAILED");

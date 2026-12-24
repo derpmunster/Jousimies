@@ -138,6 +138,7 @@ public:
         sungOn     = false;
         joining    = 1.0f;
         sinceUp    = 0.0f;
+        besideNext = -1.0f;
 
         singers.start (! engine.isActive());
         choirFresh  = (! engine.isActive() && ! chantOut) || ! choirSings;
@@ -218,14 +219,20 @@ public:
     }
 
     /** This note has just started, and the players of another one go on to it (see AcousticNote::goOnFrom). That one
-        is over: if its key is up it ends at once, otherwise as soon as it is let go. */
-    void goOnFrom (PerNoteVoice& before) noexcept
+        is over: if its key is up it ends at once, otherwise as soon as it is let go.
+        legato: they play legato (Legato), so the players behind go on with them.
+        leans: below nothing for soloists. A desk leans into every note under the same bow, as its players do with
+        their bows: this is the level the note sets out from, against that of the note before (1: no leaning at all).
+        And a note of a desk that is held on beside the next one is a part of its own (kOwnPart). */
+    void goOnFrom (PerNoteVoice& before, bool legato = false, float leans = -1.0f) noexcept
     {
+        const bool desk = leans >= 0.0f;
         const bool newBow = before.note == note || velocity > before.velocity + 0.15f;
-        const auto how = players.goOnFrom (before.players, newBow);
-        engine.goOnFrom (before.engine, how == AcousticNote::Joined::slurred ? 1.0f : 0.6f);
+        const auto how = players.goOnFrom (before.players, newBow, legato);
+        engine.goOnFrom (before.engine, how == AcousticNote::Joined::slurred ? (desk ? leans : 1.0f) : desk ? std::min (leans, 0.6f) : 0.6f);
         joining = 0.0f;
         before.handedOn = true;
+        before.besideNext = desk ? 0.0f : -1.0f;
     }
 
     /** The one or two singers of this note can go on to another one now (see canHandOn). */
@@ -323,6 +330,7 @@ public:
     NoteKey  getKey() const noexcept      { return key; }
     int      getNote() const noexcept     { return hasPending ? pendingNote : note; }
     uint64_t getAge() const noexcept      { return startAge; }
+    int      getColour() const noexcept   { return expression.colour; }
     float    getLevel() const noexcept    { return std::max (engine.getLevel(), std::max (playersOut ? playersEnv.getLevel() : 0.0f, chantOut ? chantEnv.getLevel() : 0.0f)); }
     const AdsrEnvelope& getAmpEnv() const noexcept    { return engine.getAmpEnv(); }
     const AdsrEnvelope& getFilterEnv() const noexcept { return engine.getFilterEnv(); }
@@ -364,6 +372,7 @@ public:
         const float dt = (float) n / sr;
         noteSeconds += dt;
         if (! held) sinceUp += dt;
+        else if (besideNext >= 0.0f) besideNext += dt;
 
         // ---- Per-note expression (control rate, smoothed) -----------------------
         const float bend     = bendSmoother.process (expression.pitchBendSemis);
@@ -466,7 +475,7 @@ public:
             const float rings = players.ringTime();
             a.ampRelease = rings <= 1.0f ? a.ampRelease * rings : std::max (a.ampRelease, std::min (a.ampRelease * rings, 4.0f));
             a.ampRelease = std::max (a.ampRelease, players.fallTime());      // (a note that falls off takes the time it takes)
-            if (handedOn && ! held) a.ampRelease = std::min (a.ampRelease, kHandedOn);      // (its players have gone on to the next)
+            if (handedOn && ! held && besideNext < kOwnPart) a.ampRelease = std::min (a.ampRelease, kHandedOn);      // (its players have gone on to the next)
             const bool machinePlays = classicGain > 1.0e-4f || (choirL != nullptr && ! sung);
             if (machinePlays && engine.isActive())
             {
@@ -629,6 +638,11 @@ private:
     static constexpr float kHandedOn = 0.045f;
     bool  handedOn = false, sungOn = false;
     float joining = 1.0f, sinceUp = 0.0f;
+    // A desk that plays legato: for how long this note has been held beside the one its players went on to (-1: they did not,
+    // or they are soloists). Held on for longer than kOwnPart it is a part of its own, a held note under a tune, and ends
+    // with its own Release.
+    static constexpr float kOwnPart = 0.3f;
+    float besideNext = -1.0f;
     float releaseScale = 1.0f;
     float sr = 48000.0f;
     int voiceIndex = 0;

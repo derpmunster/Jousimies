@@ -66,6 +66,27 @@ its hair ends, on an accent, or when the same pitch comes again. Notes that begi
 chord on several strings, and all of them sound. Nothing slides from one note to the next: that is what the
 ornaments and slide notes are for.
 
+**Legato** (0.8.0) does the same for a desk, however many sit at it. With it on, a held note that overlaps the one
+before or follows it within 60 ms goes on from it, and so do the players behind (Section). The note before ends
+within a twentieth of a second, not with its Release.
+
+- They follow the bow of their first player, as an orchestra bows together: where that bow's hair ends, on an
+  accent, or when the same pitch comes again, everyone turns with the note.
+- Every vibrato goes on: half as deep under the new finger, all of it a fifth of a second later.
+- Under the same bow everyone leans a little into the new note. It sets out 2.5 dB under the note before and
+  grows with the Attack. Movement says how much: nothing at 0 %, 6 dB at 100 %.
+- From chord to chord every note goes on from the nearest one that is free. A note that is held on for a third
+  of a second beside the one that went on from it is a part of its own, a held note under a tune, and ends with
+  its own Release.
+- Every colour of note is a part of its own, as where the words of a chant go by colour: in FL Studio's piano
+  roll a tune in one colour keeps to itself over chords in another. Elsewhere every MIDI channel is a part,
+  unless MPE is on, where a channel is one note's own and all notes are one part.
+- What Solo joins already stays as it is: one to three soloists play the same samples with Legato on or off,
+  and only the players behind them go on too.
+
+It acts on held notes without a frill, and not while a choir sings along (the choir would lose its Release with
+the strings). Off, as it is in every preset, every key is a new stroke.
+
 ### The section and the stage
 
 Four players through one pair of boxes are four players, and next to recorded sections they were a small
@@ -189,7 +210,8 @@ Twenty-four parameters, appended after `voiceQuality` (279 in all; the first 255
 | Knock `acKnock` | short strokes: how much of the wooden box is heard in the start | 50 % |
 | Section `acSection` | held notes: how many more players sit behind these, 0 to 16 | Off |
 | Stage `acStage` | held notes: close by, near, on stage, far | 0 % |
-| Low strings `acLowStrings` | Smooth, Full: the boxes of violas, cellos and basses (0.8.0, at the very end of the list) | Smooth |
+| Low strings `acLowStrings` | Smooth, Full: the boxes of violas, cellos and basses (0.8.0, at the end of the list) | Smooth |
+| Legato `acLegato` | held notes that follow one another are joined under one bow, however many play (0.8.0, the last of the list) | Off |
 
 The rest of the synth keeps its meaning. The AMP envelope is the note's loudness, and Release its
 ring after the key; notes that start themselves (short strokes, marcato, plucks, fortepiano) take
@@ -224,7 +246,7 @@ The ornaments, the string cores, Position, Mute, Size and Machine were made by m
 have not been judged one by one.
 
 **The sounds that were approved must not change**: Strings Even, Solo 0 %, Section off and Stage 0 %, Low strings
-Smooth, sustained notes, on each of the three violins. `tools/bench/compare.py` proves it against an older build
+Smooth, Legato off, sustained notes, on each of the three violins. `tools/bench/compare.py` proves it against an older build
 of the bench.
 
 ## Presets
@@ -245,7 +267,7 @@ Render test sections 21 to 29 (`JousimiesRenderTests <dir> 21 27` runs only thos
 | 26 | short bows and plucks |
 | 27 | tremolo, harmonics, col legno, ornaments |
 | 28 | the short strokes as notes: tone over noise, how soon they speak, Length and Knock |
-| 29 | the section behind the players, how wide the stage is, a soloist's joined notes, load |
+| 29 | the section behind the players, how wide the stage is, a soloist's joined notes, a desk that plays legato, load |
 
 The FL Studio stand-in host checks that the first 255 parameters are where they were.
 
@@ -279,6 +301,20 @@ Some figures, all measured at 48 kHz on the final code:
   74 %, as a recorded viola is (70 %), where it was 52 %. No note of the three instruments is further than 2.2 dB
   from the middle one of its range. A chord over all four instruments costs a thirteenth more with the full boxes
   (9.9 % of a core for 9.2); cellos alone cost the same.
+- Legato, on three lines of ten notes whose keys end where the next begin, with an Attack of 120 ms: twelve violins
+  on the stage have the next note at half its level after 20 ms where it took 53, and the note before is 20 dB down
+  after 57 ms where it took 114. Four violins close by: 13 ms for 44, and 30 for 77. Twelve cellos: 7 for 48, and 54
+  for 81. (A soloist: 6 and 22 ms.) With an Attack of 400 ms and keys that overlap, sections of violins took 102 to
+  121 ms for the next note and the level fell by about 5 dB between two notes; with Legato they take 18 to 31 ms
+  and it falls by about 2.5 dB (cellos: 7 ms for 49, and 2 dB for 6.5).
+- The listening program was asked about 42 tunes on the 14 section presets that are made for tunes. With Legato it
+  takes 30 guesses in a hundred for bowed strings where it took 26, and 17 for a synthesizer or an organ where it
+  took 15.5. Neither is more than chance allows, so it does not say that a joined line is nearer to recorded
+  strings, or further from them. The two quicker tunes gain (5 to 7 guesses more for bowed strings), the slow one
+  does not, and all three are 2 guesses more of a synthesizer or organ. Tried on the same panel and thrown out:
+  every player turning a bow of their own (no more strings, 3 more for a synthesizer), a vibrato that begins anew on
+  every note (6 fewer for strings than without Legato), and a line without any leaning (1.4 fewer for strings than
+  with it).
 
 To measure anything yourself: [tools/bench](../tools/bench/README.md).
 
@@ -304,8 +340,9 @@ To measure anything yourself: [tools/bench](../tools/bench/README.md).
 
 - The full boxes of violas, cellos and basses in the presets. Low strings is Smooth in all of them, as
   they were approved with it.
-- Slurred notes for a section. A soloist joins them; from four players on every key is a new stroke (a slide
-  note is not).
+- Legato in the presets. It is off in all of them, as they were approved without it.
+- A first player who knows how long the next note is (FL Studio says so) and turns the bow before a long one.
+  Now the bow turns with a note only where its hair has nearly ended, and otherwise in the middle of the note.
 - A section behind the short strokes that can be set. From four players on they have one more beside each.
 - The friction itself (a string that sticks and slips), for squeaks, whistles and scratches. For short
   strokes it has been tried, see above.

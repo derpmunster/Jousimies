@@ -3076,6 +3076,7 @@ int main (int argc, char** argv)
                 { "Knock",      0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acArticulation = (int) AcousticArticulation::tremolo; p.layers.acKnock = v; } },
                 { "Section",    0.0f, 16.0f, [] (EngineParameters& p, float v) { p.layers.acSection = (int) v; } },
                 { "Stage",      0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acStage = v; } },
+                { "Legato",     0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acSection = 8; p.layers.acStage = 0.6f; p.layers.acLegato = v > 0.5f; } },
                 { "Bow Pressure", -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.modulation.matrix[0] = { ModSource::ampEnv, ModDest::bowPressure, v }; } },
                 { "Bow Position", -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.modulation.matrix[0] = { ModSource::ampEnv, ModDest::bowPosition, v }; } } };
             const auto worst = thrown (controls, [&] { auto p = bowed (0); p.expression.voiceSpread = 0.4f; p.layers.acRosin = 0.0f; return p; });
@@ -4068,7 +4069,8 @@ int main (int argc, char** argv)
 
     // =========================================================================
     // 29. Who sits behind the players of a held note (Section), where all of them are heard from
-    //     (Stage), and one player alone who goes from note to note under one bow (Solo).
+    //     (Stage), one player alone who goes from note to note under one bow (Solo), and a desk
+    //     that does the same (Legato).
     // =========================================================================
     if (section ("29", "The Acoustic engine: the section, the stage and a soloist's line"))
     {
@@ -4168,6 +4170,181 @@ int main (int argc, char** argv)
             play (p, { 62, 71 }, 1.5, L, R);
             const double lower = 10.0 * std::log10 (power (L, 0.6, 0.8, hzOf (62))), upper = 10.0 * std::log10 (power (L, 0.6, 0.8, hzOf (71)));
             check (std::abs (lower - upper) < 12.0, "Solo: two notes that begin together both sound");
+        }
+
+        // c2) Legato: a desk does the same, however many sit at it, and the players behind go with it. The next note is
+        //     there at once, where each player had to set in anew; the one before does not ring on under it for its
+        //     Release; the level does not fall into a hole; and a vibrato that was there goes on. Soloists do not
+        //     know whether the switch is on, and from chord to chord every note goes on to one of its own.
+        //     (They follow the bow of their first player, as an orchestra bows together.)
+        {
+            struct Desk { const char* name; int instrument, note, players, behind; float stage; };
+            const Desk desks[3] = { { "four violins close by", kViolins, 69, 4, 0, 0.0f }, { "twelve violins on the stage", kViolins, 69, 4, 8, 0.75f }, { "twelve cellos on the stage", kCellos, 57, 4, 8, 0.75f } };
+            const int line[6] = { 0, 2, 5, 3, 11, 9 };                          // (steps after which the fourth overtone of neither note lies near an overtone of the other)
+            auto playLine = [&] (EngineParameters p, int note, bool legato, std::vector<float>& L, std::vector<float>& R)
+            {
+                p.layers.acLegato = legato; p.engineA.ampAttack = 0.12f; p.engineA.ampRelease = 1.2f;
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                for (int k = 0; k < 6; ++k)
+                {
+                    e->noteOn ((NoteKey) (k + 1), note + line[k], 0.75f);
+                    if (k > 0) e->noteOff ((NoteKey) k);
+                    render (*e, 0.7, L, R);
+                }
+                return e->getRecoveryCount();
+            };
+            double early[2] = { 0.0, 0.0 }, rest[2] = { -1e9, -1e9 }, lowest = 1e9, highest = -1e9; int recoveries = 0;
+            for (const auto& d : desks)
+            {
+                for (int legato = 0; legato < 2; ++legato)
+                {
+                    auto p = bowed (d.instrument); p.layers.acPlayers = d.players; p.layers.acSection = d.behind; p.layers.acStage = d.stage; p.expression.voiceSpread = 0.5f;
+                    std::vector<float> L, R;
+                    recoveries += playLine (p, d.note, legato == 1, L, R);
+                    for (int k = 1; k < 6; ++k)
+                    {
+                        const double at = 0.7 * k, next = 4.0 * hzOf (d.note + line[k]), before = 4.0 * hzOf (d.note + line[k - 1]);
+                        early[legato] += 10.0 * std::log10 (power (L, at, 0.06, next, 1) / power (L, at + 0.4, 0.06, next, 1)) / 15.0;
+                        rest[legato] = std::max (rest[legato], 10.0 * std::log10 (power (L, at + 0.1, 0.2, before) / power (L, at - 0.3, 0.2, before)));
+                        if (legato == 1)
+                        {
+                            const double usual = 0.5 * (levelDb (L, R, at - 0.3, at - 0.02) + levelDb (L, R, at + 0.3, at + 0.6));
+                            for (double t = at - 0.01; t < at + 0.12; t += 0.01) { const double db = levelDb (L, R, t, t + 0.03) - usual; lowest = std::min (lowest, db); highest = std::max (highest, db); }
+                        }
+                    }
+                }
+            }
+            std::printf ("  a desk that plays legato: in its first 60 ms the next note has %+.1f dB of its level (every key a new stroke: %+.1f); a tenth of a second on %.0f dB are left of the one before (%.0f); the level is %+.1f to %+.1f dB where they meet\n",
+                         early[1], early[0], rest[1], rest[0], lowest, highest);
+            check (recoveries == 0 && early[1] > -9.0 && early[1] > early[0] + 4.0, "Legato: the next note of a desk is there at once");
+            check (rest[1] < -18.0 && rest[0] > rest[1] + 6.0, "Legato: and the note before does not ring on under it");
+            check (lowest > -10.0 && highest < 6.0, "Legato: the level goes on where two notes of a desk meet");
+
+            // (Under the same bow a desk player leans a little into every note, the more the more of the bow's travel is
+            // heard: with Movement at nothing the line is flat, at all of it a note sets out 6 dB under the one before.)
+            double leaning[2] = { 0.0, 0.0 };
+            for (int restless = 0; restless < 2; ++restless)
+            {
+                auto p = bowed (kViolins); p.layers.acPlayers = 1; p.layers.acMovement = (float) restless;
+                std::vector<float> L, R;
+                playLine (p, 69, true, L, R);
+                for (int k = 1; k < 6; ++k)
+                {
+                    const double at = 0.7 * k, usual = 0.5 * (levelDb (L, R, at - 0.3, at - 0.02) + levelDb (L, R, at + 0.3, at + 0.6));
+                    double low = 1e9;
+                    for (double t = at; t < at + 0.08; t += 0.01) low = std::min (low, levelDb (L, R, t, t + 0.03) - usual);
+                    leaning[restless] += 0.2 * low;
+                }
+            }
+            std::printf ("  one desk player: where two notes meet the level falls by %.1f dB with Movement at nothing, by %.1f at 100 %%\n", -leaning[0], -leaning[1]);
+            check (leaning[1] < leaning[0] - 0.8 && leaning[1] > leaning[0] - 8.0, "Legato: a desk leans into every joined note, the more the more of its bow is heard");
+
+            // (how far the pitch of an overtone moves between two moments, in cents: the spread of what it is from one
+            // two-hundredth of a second to the next. A vibrato moves it; a player's own tuning does not.)
+            auto swings = [] (const std::vector<float>& x, double from, double to, double hz)
+            {
+                const int n = (int) (0.03 * kSampleRate), hop = (int) (0.005 * kSampleRate);
+                std::vector<double> cents;
+                double last = 0.0;
+                for (int at = (int) (from * kSampleRate); at + n < (int) (to * kSampleRate); at += hop)
+                {
+                    double re = 0.0, im = 0.0;
+                    for (int i = 0; i < n; ++i)
+                    {
+                        const double w = 0.5 - 0.5 * std::cos (kTwoPi * i / (n - 1)), angle = kTwoPi * hz * (at + i) / kSampleRate;
+                        re += x[(size_t) (at + i)] * w * std::cos (angle); im -= x[(size_t) (at + i)] * w * std::sin (angle);
+                    }
+                    const double phase = std::atan2 (im, re);
+                    if (at > (int) (from * kSampleRate)) cents.push_back (1200.0 * std::log2 (1.0 + std::remainder (phase - last, kTwoPi) / (kTwoPi * 0.005 * hz)));
+                    last = phase;
+                }
+                double mean = 0.0, squares = 0.0;
+                for (const double c : cents) mean += c / (double) cents.size();
+                for (const double c : cents) squares += (c - mean) * (c - mean) / (double) cents.size();
+                return std::sqrt (squares);
+            };
+            double moves[2] = { 0.0, 0.0 }, later = 0.0;
+            for (int legato = 0; legato < 2; ++legato)
+            {
+                auto p = bowed (kViolins); p.layers.acPlayers = 1; p.layers.acVibrato = 0.6f;
+                std::vector<float> L, R;
+                playLine (p, 69, legato == 1, L, R);
+                for (int k = 1; k < 6; ++k)
+                {
+                    const double hz = 4.0 * hzOf (69 + line[k]);
+                    moves[legato] += 0.2 * swings (L, 0.7 * k + 0.05, 0.7 * k + 0.25, hz);
+                    if (legato == 1) later += 0.2 * swings (L, 0.7 * k + 0.45, 0.7 * k + 0.65, hz);
+                }
+            }
+            std::printf ("  one desk player: in its first quarter of a second the pitch of the next note moves by %.1f cents with Legato (later by %.1f), by %.1f without\n", moves[1], later, moves[0]);
+            check (moves[1] > 0.4 * later && moves[1] > 2.0 * moves[0], "Legato: the vibrato goes on from note to note");
+
+            bool same = true;
+            for (int players = 1; players <= 3; ++players)
+            {
+                std::vector<float> L[2], R[2];
+                for (int legato = 0; legato < 2; ++legato)
+                {
+                    auto p = bowed (players == 2 ? kViolas : kViolins); p.layers.acPlayers = players; p.layers.acSolo = 0.75f; p.expression.voiceSpread = 0.3f;
+                    playLine (p, 67, legato == 1, L[legato], R[legato]);
+                }
+                same = same && L[0] == L[1] && R[0] == R[1];
+            }
+            check (same, "Legato: one, two or three soloists play the same whether it is on or off");
+
+            auto p = bowed (kViolins); p.layers.acPlayers = 4; p.layers.acSection = 8; p.layers.acStage = 0.75f; p.layers.acLegato = true; p.engineA.ampAttack = 0.12f; p.engineA.ampRelease = 1.2f;
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (kSampleRate); e->setParameters (p, true);
+            std::vector<float> L, R;
+            const int chords[2][3] = { { 62, 67, 71 }, { 64, 69, 72 } };
+            for (int n = 0; n < 3; ++n) e->noteOn ((NoteKey) (n + 1), chords[0][n], 0.75f);
+            render (*e, 1.0, L, R);
+            for (int n = 0; n < 3; ++n) { e->noteOn ((NoteKey) (n + 4), chords[1][n], 0.75f); e->noteOff ((NoteKey) (n + 1)); }
+            render (*e, 1.0, L, R);
+            double softest = 1e9, loudest = -1e9, leftOver = -1e9;
+            for (int n = 0; n < 3; ++n)
+            {
+                const double now = 10.0 * std::log10 (power (L, 1.3, 0.6, hzOf (chords[1][n])));
+                softest = std::min (softest, now); loudest = std::max (loudest, now);
+                leftOver = std::max (leftOver, 10.0 * std::log10 (power (L, 1.15, 0.3, hzOf (chords[0][n])) / power (L, 0.6, 0.3, hzOf (chords[0][n]))));
+            }
+            std::printf ("  from chord to chord: the three notes of the second are within %.1f dB of each other, and %.0f dB are left of the first\n", loudest - softest, leftOver);
+            check (loudest - softest < 12.0 && leftOver < -18.0 && e->getRecoveryCount() == 0, "Legato: from chord to chord every note goes on to one of its own");
+
+            // A note that is held on beside the next one is a part of its own, a held note under a tune: it ends with its
+            // Release, where one that is let go as the next begins is over at once.
+            double rings[2] = {};
+            for (int staysOn = 0; staysOn < 2; ++staysOn)
+            {
+                auto held = std::make_unique<JousimiesEngine>();
+                held->prepare (kSampleRate); held->setParameters (p, true);
+                std::vector<float> l, r;
+                const double beside = staysOn == 1 ? 0.6 : 0.1;
+                held->noteOn (1, 57, 0.75f); render (*held, 1.0, l, r);
+                held->noteOn (2, 64, 0.75f); render (*held, beside, l, r);
+                held->noteOff (1);           render (*held, 0.6, l, r);
+                rings[staysOn] = 10.0 * std::log10 (power (l, 1.0 + beside + 0.15, 0.3, hzOf (57)) / power (l, 0.6, 0.3, hzOf (57)));
+            }
+            // Every colour of note is a part of its own (in FL Studio; elsewhere every MIDI channel): a tune goes on from its
+            // own last note, though a note of the chords under it lies nearer.
+            double leftOfTune[2] = {};
+            for (int coloured = 0; coloured < 2; ++coloured)
+            {
+                auto parts = std::make_unique<JousimiesEngine>();
+                parts->prepare (kSampleRate); parts->setParameters (p, true);
+                NoteExpression chord, tune;
+                chord.colour = 0; tune.colour = coloured == 1 ? 3 : 0;
+                std::vector<float> l, r;
+                parts->noteOn (1, 62, 0.75f, chord); parts->noteOn (2, 65, 0.75f, chord); render (*parts, 0.6, l, r);
+                parts->noteOn (3, 76, 0.75f, tune);                                      render (*parts, 0.8, l, r);
+                parts->noteOn (4, 68, 0.75f, tune); parts->noteOff (3);                  render (*parts, 0.6, l, r);
+                leftOfTune[coloured] = 10.0 * std::log10 (power (l, 1.5, 0.3, hzOf (76)) / power (l, 1.0, 0.3, hzOf (76)));
+            }
+            std::printf ("  a note held on under the next: %.1f dB of it are left a third of a second after its key (let go as the next begins: %.0f); a tune over chords: %.0f dB are left of its last note where it has a colour of its own (%.0f where it has not)\n",
+                         rings[1], rings[0], leftOfTune[1], leftOfTune[0]);
+            check (rings[1] > -20.0 && rings[0] < rings[1] - 20.0, "Legato: a note that is held on under the next ends with its own Release");
+            check (leftOfTune[1] < -18.0 && leftOfTune[0] > leftOfTune[1] + 15.0, "Legato: every colour of note is a part of its own");
         }
 
         // d) What a section of sixteen on the stage costs, against the string machine in the same run.
