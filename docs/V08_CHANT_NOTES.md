@@ -362,16 +362,42 @@ got 10 % of the words of the sixteen recorded singers.
 
 ## Presets
 
-84 at the end of the bank in a category of their own ([PRESETS.md](PRESETS.md)): sixty, twelve for each genre, and 24 for writing by note colour,
+84 behind the forty choirs, in a category of their own ([PRESETS.md](PRESETS.md)): sixty, twelve for each genre, and 24 for writing by note colour,
 each with sixteen words. What a chant needs from the rest of a preset: a short attack and Sustain at the top, or the envelope of the synth
 cuts into the word; no air of the classic choir (`choirAir` 0); no chorus and no echo; a room, because nobody has heard a choir without one.
+
+**Thirty held choirs.** Thirty more presets, at the very end of the bank and in the category Choirs, hold a vowel with these voices
+(`HELD_CHOIRS`). They stand beside the choirs of 0.7.0, which keep the voices they had. What was measured for them:
+
+- *One singer on a held vowel, against the recordings.* The levels of the overtones up to 5 kHz stand 8.4 dB from a recorded
+  professional's with the voice of the choirs of 0.7.0 and 7.2 dB with the throats of the chants (a hundred long notes of VocalSet,
+  the same vowel and note; the throats were fitted to these singers, so this alone proves little). From the sixteen singers of the
+  Choral Singing Dataset, to whom the voices of 0.7.0 were fitted and whom the throats had not seen, they stand 6.3 and 5.7 dB, and
+  the throats are nearer in 80 of 128 notes. The nearest other recorded singer is 5.8 dB away.
+- *How still a note stands.* A recorded professional who holds a note without vibrato wanders by 6 to 8 cents (slower than three
+  times a second; the middle of a hundred notes), a singer here by 9 to 11 at Human 50 % and by 12 to 15 at 70 %.
+- *A held chord, dry.* How wide it stands between the channels and its colour by thirds of an octave are the same as for the
+  choirs of 0.7.0 (0.27 from the width of recorded choirs in the middle of both, 2.5 and 2.6 dB outside their colour).
+- *What the listening program hears* in four chords, three rows of them, each preset in its own room. In the middle one of the
+  forty choirs of 0.7.0: people 4 %, an organ or a synthesizer 102 %. Chords of held vowels are an organ to it. In the middle one
+  of these thirty: 65 % and 5 % at Human 50 %, 80 % and 3 % at 60 %. That is why Human stands at 60 % here and at 65 to 75 % where
+  a voice is far away, soft or alone without vibrato. A large soft choir on Oo stays an organ to it whatever is set (that preset
+  sings Oh), and one soprano with all of her vibrato is a theremin to it (36 %; with five eighths of it 3 %, and a singer).
+  With all of it she swings 237 cents from top to bottom and with five eighths 158, 5.7 times a second; recorded women swing
+  170 cents on soft long notes and 227 on loud ones, 5.2 times a second, a quarter of them 5.7 times or more (VocalSet).
+  The program is a weak judge by itself, so it is one measure of several here.
+- *No two alike.* `tools/bench/likeness.py --choirs --last 30` writes down a row of figures (bands from start to tail, movement,
+  width) for the 206 presets of the bank in which the choir holds its notes. The closest pair with a new one is 1.49 apart
+  (Soprano over the Break and Whistle Voice, which whistles only from the second D over middle C up); the closest two that were
+  in the bank before are 0.92 apart, and the middle of all pairs is 7.7. Eight of the thirty got another vowel on the way.
+- *Cost.* Eight held notes of the largest take 17 to 19 % of one core, as the largest choirs that were in the bank do.
 
 ## Tests
 
 Render test section 31 (`JousimiesRenderTests <dir> 31`): the list and the plan of every word at every setting, when they
 speak and that they end, loudness, Pace, Length, the verse and whose turn it is, words that are never cut off, Bowshots and
 slides, repeats, the held vowels and their vibrato, the seven voice types, the registers, the recorded singers, the robot, every
-control thrown under held notes, every sample rate and block size, the cost, the sixty presets; the taps of a rolled R, counted in the sound
+control thrown under held notes, every sample rate and block size, the cost, the sixty presets and the thirty held choirs; the taps of a rolled R, counted in the sound
 of a man and of a woman, and how far apart they are; how fast every kind of sound begins, for one singer and in a chord; the eyeblink
 between two syllables, through an M and before a T, in slow and in fast music; the accent of Elvish; the vibrato of a woman and of a man
 alone; and that nothing thumps under a group that lets go of a K or rolls an R. Section 32: words by note colour and by low keys,

@@ -1,7 +1,8 @@
 # Jousimies presets (0.8.0)
 
-1,204 factory presets, all made with the synth alone (no samples): 900 for the string machine, its
-choir and the singers, 180 for the Acoustic engine, 40 more choirs and 84 that chant. They are one bank,
+1,234 factory presets, all made with the synth alone (no samples): 900 for the string machine, its
+choir and the singers, 180 for the Acoustic engine, 40 more choirs, 84 that chant and 30 choirs that hold
+a vowel with the voices of the chants. They are one bank,
 `Presets/Factory.jbank`, compiled into the plug-in and written by `tools/make_presets.py`.
 Change a sound there, never in the bank.
 
@@ -9,9 +10,9 @@ Change a sound there, never in the bank.
 
 | | |
 |---|---|
-| Genre (240 or 241 each) | Trance, House, Ambient, Cinematic, Pop |
-| Category (per genre) | Strings 40, Pads 36, Choirs 36, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10, Acoustic Strings 36, Chants 16 or 17 |
-| Character | Classic 406, Morphing 389, Unique 211, Experimental 198 |
+| Genre (246 or 247 each) | Trance, House, Ambient, Cinematic, Pop |
+| Category (per genre) | Strings 40, Pads 36, Choirs 42, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10, Acoustic Strings 36, Chants 16 or 17 |
+| Character | Classic 422, Morphing 394, Unique 220, Experimental 198 |
 
 - **Classic**: the sound itself, with the mod wheel, velocity and pressure doing what you expect.
 - **Morphing**: a classic sound that moves by itself: a slow LFO on the XY pad (strings to choir,
@@ -109,8 +110,8 @@ The mod wheel opens the mouth. The solo singers join the notes of a line, so pla
 
 ## The chants (0.8.0)
 
-84 presets sing words ([V08_CHANT_NOTES.md](V08_CHANT_NOTES.md)), in a category of their own, Chants, at the very end of
-the bank. They are rows of code as well: sixty (`CHANTS` in the script), twelve for each genre, and 24 for writing with several voices
+84 presets sing words ([V08_CHANT_NOTES.md](V08_CHANT_NOTES.md)), in a category of their own, Chants, behind the forty
+choirs. They are rows of code as well: sixty (`CHANTS` in the script), twelve for each genre, and 24 for writing with several voices
 (`IN_COLOUR`).
 
 | Kind | | |
@@ -134,7 +135,7 @@ Soprano Stella, Baritone Mise, Diva Alle, Cantor Pace, Chapel Ave, Countertenor 
 Omni Solo, Mixed Voice Bene and Elven Lullaby the last vowel lasts as long as the key too, and a held vowel always does. The other
 words end by themselves. The mod wheel makes everybody sing harder and brighter.
 
-**In colour.** The last 24 have sixteen words each, and the colour of a note in FL Studio's piano roll says which one it sings (in other programs its
+**In colour.** The last 24 of them have sixteen words each, and the colour of a note in FL Studio's piano roll says which one it sings (in other programs its
 MIDI channel; the panel can be set to low keys as well). Their names all end in "in Colour".
 
 | Kind | | |
@@ -147,12 +148,32 @@ What was written for one of them can be sung by the next: the eighth word closes
 the chords (in the four of vowels these come first). A word lasts as long as its note. In the two quartets and in Solo Vowels every note is one singer:
 the bass, tenor, alto or soprano who is at home on it. Elven Quartet sings one syllable a key, for melodies. The two machines are the robot's.
 
+## Held choirs of the same voices (0.8.0)
+
+Thirty presets at the very end of the bank hold a vowel with the voices of the chants: Ah, Eh, Ee, Oh or Oo, for as long as the keys
+are down. They are in the category Choirs, six for each genre, beside the choirs of 0.7.0, which sing with the voices they had
+(`HELD_CHOIRS` in the script).
+
+| Kind | | |
+|---|---|---|
+| Large | 5 | Cathedral of Voices (Ee), Soul Choir Oh, Mist of Voices (Oh), Colossus Choir (Oh), Last Chorus Crowd (Ah) |
+| One voice type | 8 | Sopranos of the Sunrise, Tenor Banner, Halo of Countertenors, Baritone Bed, Crypt Basses, Altos at Dusk, Dark Water Basses, Tenors in the Mix |
+| Small | 4 | Mezzo Trio, Boys at Vespers, Studio Ahs, Studio Oohs |
+| Solo | 5 | Soprano over the Break, Straight Tone Mezzo, Boy Soprano, Tenor Lament, Alto Lead |
+| Registers | 3 | Falsetto Stack, Belted Ah (chest), Northern Women (chest) |
+| Vowels in turn | 5 | Vowel Tide, Club Vowels, Slow Vowel Drift, Requiem Vowels, Doo-Wop Vowels |
+
+The rules of the chants hold here too: a room and a low cut, no echo, no gate, no phrase. Those of the last row have four vowels, and
+every chord sings the next one. Human stands at 60 % or a little above, higher than in the chants: a held note has no word
+that would tell a voice from an organ pipe, only how it wanders and how far the singers stand from each other
+([V08_CHANT_NOTES.md](V08_CHANT_NOTES.md), Presets). The mod wheel makes everybody sing harder and brighter.
+
 ## Levels
 
 `tools/preset_stats.cpp` plays a C minor chord through every preset and measures it;
 `python3 tools/make_presets.py Presets --level /tmp/preset_stats` trims each preset's Output so
 that the loudest 0.2 s sits at -20 dB, and keeps the trims in `tools/preset_trims.json`. Add
-`--only "Acoustic Strings"` to level one category and leave the rest alone.
+`--only "Acoustic Strings"` to level one category and leave the rest alone, or `--last 30` for the last thirty of the bank.
 
 Output ends at +6 dB, which is not enough for a pluck that is over in a moment. Short bows, plucks and
 col legno therefore go through one gentle compressor, and its Output takes the trim (`struck()`).
@@ -165,7 +186,8 @@ each plays a chord clean and in level, and plays every 30th through a four-chord
 are in the `test-renders` artifact). Test 25 checks that the 943 presets of 0.6.0 that do not sing with
 the new choir are the old ones, value for value, and that the 180 of Acoustic Strings are spread evenly,
 sound, keep clear of clipping and sit at -20 dB within 1 dB. Test 30 does the same for every preset with
-the choir, test 31 looks at the sixty that chant, and test 32 plays every word of the 24 in colour.
+the choir, test 31 looks at the sixty that chant and at the thirty held choirs behind them, and test 32 plays every word of
+the 24 in colour.
 
 ## Your own presets and packs
 

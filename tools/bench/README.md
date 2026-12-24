@@ -23,7 +23,7 @@ g++ -std=c++20 -O2 -I. tools/bench/hash_presets.cpp -o build/hash_presets -lpthr
 | `chant_trims.py` | Makes the chants equally loud: sings all 101 by one singer and by a group along the keyboard and writes `Source/DSP/ChantTrims.h`. `--check` only says how far they are apart, `--new` adds a row for each word that has none. |
 | `chant_shapes.py` | The throats of the chants: seven kinds of voices as fitted to recorded professionals, and what lies between them. Writes `Source/DSP/ChantShapes.h`. |
 | `cost.py` | What eight notes cost next to the string machine. |
-| `likeness.py` | The pairs of Acoustic Strings presets that sound most alike. `--short` for short bows and plucks. |
+| `likeness.py` | The pairs of Acoustic Strings presets that sound most alike. `--short` for short bows and plucks, `--choirs` for the choirs of the Voices engine that hold their notes (`--last 30`: only pairs with one of the last thirty of the bank). |
 | `as_played.py` | Every Acoustic Strings preset in the kind of phrase it is made for: loudness, peaks, brightness, tail. |
 | `window.cpp`, `build_window.py` | Uses the plugin's window without a screen: any preset and notes, real clicks, drags and typing; takes pictures of it, menus and tool tips included, and says what drawing it costs. (The mouse needs an X server, `Xvfb` for instance: without one the pictures come out, but no click does anything.) |
 | `random_user.py` | Hundreds of random clicks, drags, keys and automation moves in that window: does it ever crash or hang? |

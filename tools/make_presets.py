@@ -4,21 +4,23 @@
     python3 tools/make_presets.py Presets                 # write the bank
     python3 tools/make_presets.py Presets --level TOOL    # ... and level it: TOOL is the built
                                                           # tools/preset_stats.cpp (see its header);
-                                                          # --only "Acoustic Strings" levels one category
+                                                          # --only "Acoustic Strings" levels one category,
+                                                          # --last 30 only the last thirty of the bank
     python3 tools/make_presets.py Presets --list FILE     # ... and list the Acoustic Strings: where each
                                                           # one starts and what was moved from there
 
-1,204 presets. The first 900 are 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the
+1,234 presets. The first 900 are 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the
 same instrument categories in every genre, and in every genre a third Classic, a third Morphing (a
 classic sound that moves by itself), a sixth Unique and a sixth Experimental. The 180 of Acoustic
-Strings follow them, spread the same way, then forty choirs, eight for each genre, and the 84 of
-the category Chants: sixty, twelve for each, and 24 whose words go by the colour of a note.
+Strings follow them, spread the same way, then forty choirs, eight for each genre, the 84 of the
+category Chants: sixty, twelve for each, and 24 whose words go by the colour of a note, and thirty
+choirs that hold a vowel with the voices of the chants, six for each.
 
 One of the 900 is made by a recipe (a kind of sound: a string machine, a bowed section, a monk
 choir ...) from a seed that depends only on its place, so the same presets come out every time. The
 genre bends the recipe (brightness, speed, space), the character adds what its name says. All of
 them but the choirs must stay value for value what they are (render test 25). The Acoustic Strings,
-the forty choirs and the chants are rows of code, one for each preset, further down. Levels come from
+the forty choirs, the chants and the held choirs are rows of code, one for each preset, further down. Levels come from
 tools/preset_trims.json, which --level rewrites from measurements. Edit recipes and rows here,
 never the bank.
 """
@@ -2366,6 +2368,108 @@ def build_chants(taken):
         presets.append(s)
     return presets
 
+# ==============================================================================================
+# Thirty held choirs of trained voices (0.8.0), at the very end of the bank, six for each genre
+# ==============================================================================================
+# The choirs above sing their vowels with the voices of 0.7.0. These hold a vowel with the voices of the chants: seven
+# voice types with throats of their own, in the registers that trained singers use. They stand beside the others in the
+# category Choirs. A row each, as for the chants, with the vowel that is held (Ah, Eh, Ee, Oh or Oo), or four of them: then
+# every chord sings the next one. The voice stands in a room, and nothing else is done to it: no echo, no gate, no phrase.
+# The mod wheel makes everybody sing harder and brighter.
+# Human stands a little higher here than in the chants: a held note has no word that would tell a voice from an organ
+# pipe, only the way it wanders and how far the singers stand from each other. (A recorded professional who holds a note
+# without vibrato wanders by 6 to 8 cents, one singer here by 10 to 13 at 60 %.)
+HELD = dict(CHANTED, voiceHuman=.6, choirVibrato=6.0, velSens=.4, ampAttack=.06, ampRelease=.6)
+MANY = dict(CROWD, voiceHuman=.65)
+
+HELD_CHOIRS = [
+    # ---- Trance ----
+    ("Cathedral of Voices", "Trance", "Classic", "Large", "Twenty trained singers a note, men and women on every key, on a bright 'Ee'.", "Ee",
+     dict(MANY, voiceGender=MIXED, voiceHuman=.7, voiceEffort=.6, voiceMouth=.6), amp(.08, 1.0), hall(.27, 4.8, 1.0, .6), low(70, 1)),
+    ("Sopranos of the Sunrise", "Trance", "Classic", "Voice type", "A section of sopranos on a bright 'Ah'. Play above middle C.", "Ah",
+     dict(voiceType=SOPRANO, voiceSection=8, voiceStage=.9, voiceEffort=.54), amp(.1, 1.0), hall(.28, 5.0, 1.0, .7), low(180)),
+    ("Tenor Banner", "Trance", "Classic", "Voice type", "A section of tenors, proud and open, on 'Ah'.", "Ah",
+     dict(voiceType=TENOR, voiceSection=8, voiceStage=.9, voiceEffort=.6, voiceMouth=.58), amp(.06, .8), hall(.25, 4.2, .95, .6), low(90, 1)),
+    ("Vowel Tide", "Trance", "Morphing", "Vowels in turn", "A large choir that changes its vowel with every chord: Eh, Oh, Ah, Oo.", "Eh Oh Ah Oo",
+     dict(MANY, voiceEffort=.56), amp(.1, 1.0), hall(.27, 4.6, 1.0, .6), low(70, 1)),
+    ("Soprano over the Break", "Trance", "Unique", "Solo", "One trained soprano holds an 'Ah' with a calm vibrato.", "Ah",
+     dict(SOLOIST, voiceType=SOPRANO, voiceHuman=.7, voiceEffort=.56, voiceStage=.45, choirVibrato=5.0), amp(.05, .7), hall(.3, 5.2, 1.0, .8), low(180)),
+    ("Halo of Countertenors", "Trance", "Unique", "Voice type", "A few countertenors on a clear 'Ee', high and far away.", "Ee",
+     dict(FEW, voiceType=COUNTERTENOR, voiceStage=.9, voiceHuman=.65, voiceEffort=.46, choirVibrato=4.0), amp(.15, 1.2), hall(.34, 6.0, 1.0, .8), low(160)),
+
+    # ---- House ----
+    ("Soul Choir Oh", "House", "Classic", "Large", "Men and women at full voice, close to the microphones, on 'Oh'.", "Oh",
+     dict(voiceSection=12, voiceStage=.7, voiceGender=MIXED, voiceEffort=.66, voiceMouth=.62, choirVibrato=8.0), amp(.03, .4), hall(.14, 1.8, .6), low(100, 1)),
+    ("Mezzo Trio", "House", "Classic", "Small", "Three mezzo-sopranos at one microphone on a round 'Oo'.", "Oo",
+     dict(FEW, voiceSingers=3, voiceStage=.4, voiceType=MEZZO, voiceEffort=.46, voiceBreath=.24, choirVibrato=4.0), amp(.03, .35), hall(.13, 1.6, .5, .7), low(140, 1)),
+    ("Baritone Bed", "House", "Classic", "Voice type", "A handful of baritones, warm and even, on 'Oh'.", "Oh",
+     dict(voiceType=BARITONE, voiceSection=4, voiceStage=.6, voiceEffort=.5), amp(.05, .45), hall(.15, 2.0, .6, .6), low(70, 1)),
+    ("Falsetto Stack", "House", "Unique", "Register", "Four tenors in falsetto on 'Ah', soft, with a little air.", "Ah",
+     dict(FEW, voiceStage=.45, voiceType=TENOR, voiceRegister=FALSETTO, voiceEffort=.46, voiceBreath=.26, choirVibrato=3.0), amp(.03, .4), hall(.15, 2.0, .6, .75), low(110)),
+    ("Belted Ah", "House", "Unique", "Register", "Four women who take their chest voice all the way up, on 'Ah'.", "Ah",
+     dict(FEW, voiceStage=.4, voiceGender=FEMALE, voiceRegister=CHEST_VOICE, voiceEffort=.64, voiceMouth=.62, choirVibrato=5.0), amp(.02, .3), hall(.13, 1.5, .5, .7), low(140, 1)),
+    ("Club Vowels", "House", "Morphing", "Vowels in turn", "Four singers, close and dry. Every chord sings the next vowel: Ee, Oh, Ah, Oo.", "Ee Oh Ah Oo",
+     dict(FEW, voiceStage=.45, voiceGender=MIXED, voiceEffort=.56), amp(.02, .3), hall(.13, 1.6, .5), low(90, 1)),
+
+    # ---- Ambient ----
+    ("Mist of Voices", "Ambient", "Classic", "Large", "A whole choir, half aloud and far away, on 'Oh'. It comes slowly.", "Oh",
+     dict(voiceSection=12, voiceStage=1.0, voiceHuman=.65, voiceEffort=.38, voiceBreath=.24, choirVibrato=4.0), amp(.6, 1.8), hall(.42, 8.0, 1.0, .8), low(80)),
+    ("Crypt Basses", "Ambient", "Classic", "Voice type", "Basses in a stone vault on a dark 'Oh'. Play below middle C.", "Oh",
+     dict(voiceType=BASS_VOICE, voiceSection=8, voiceStage=.95, voiceEffort=.44, choirVibrato=3.0), amp(.4, 1.6), hall(.4, 7.5, 1.0, .6), low(40)),
+    ("Altos at Dusk", "Ambient", "Classic", "Voice type", "A section of contraltos, soft and warm, on 'Ah'.", "Ah",
+     dict(voiceType=CONTRALTO, voiceSection=8, voiceStage=.95, voiceEffort=.42, choirVibrato=4.0), amp(.45, 1.6), hall(.4, 7.0, 1.0, .8), low(110)),
+    ("Boys at Vespers", "Ambient", "Unique", "Small", "A few boys with straight, clear voices on 'Oo'.", "Oo",
+     dict(CHILDREN, voiceSection=2, voiceStage=.9, voiceEffort=.42, choirVibrato=0.0), amp(.25, 1.4), hall(.42, 8.0, 1.0, .85), low(170)),
+    ("Slow Vowel Drift", "Ambient", "Morphing", "Vowels in turn", "A soft choir. Every chord sings the next vowel: Oo, Oh, Ah, Eh.", "Oo Oh Ah Eh",
+     dict(voiceSection=8, voiceStage=1.0, voiceHuman=.7, voiceEffort=.4, choirVibrato=4.0), amp(.5, 1.8), hall(.42, 8.0, 1.0, .8), low(80)),
+    ("Straight Tone Mezzo", "Ambient", "Unique", "Solo", "One mezzo-soprano without vibrato, far down the nave, on 'Ah'.", "Ah",
+     dict(SOLOIST, voiceType=MEZZO, voiceStage=.8, voiceHuman=.7, voiceEffort=.44, choirVibrato=0.0), amp(.2, 1.4), hall(.44, 8.5, 1.0, .85), low(150)),
+
+    # ---- Cinematic ----
+    ("Colossus Choir", "Cinematic", "Classic", "Large", "The largest choir at full voice on 'Oh', men and women on every key.", "Oh",
+     dict(MANY, voiceGender=MIXED, voiceEffort=.68, voiceMouth=.64, choirVibrato=7.0), amp(.05, .8), hall(.28, 4.6, 1.0, .5), low(50, 1)),
+    ("Dark Water Basses", "Cinematic", "Classic", "Voice type", "Sixteen basses on a closed 'Oo', low and wide. Play below middle C.", "Oo",
+     dict(MONKS, voiceHuman=.55, voiceEffort=.5), amp(.2, 1.2), hall(.3, 5.0, 1.0, .5), low(35)),
+    ("Northern Women", "Cinematic", "Unique", "Register", "Women in chest voice on a hard, bright 'Eh', as herding calls are sung.", "Eh",
+     dict(voiceGender=FEMALE, voiceRegister=CHEST_VOICE, voiceSection=8, voiceStage=.9, voiceEffort=.66, voiceMouth=.64, choirVibrato=2.0), amp(.04, .9), hall(.3, 5.0, 1.0, .6), low(150)),
+    ("Boy Soprano", "Cinematic", "Classic", "Solo", "One boy, a straight and clear 'Ah', alone in a large hall.", "Ah",
+     dict(SOLOIST, voiceGender=FEMALE, voiceSize=.65, voiceStage=.7, voiceHuman=.75, voiceEffort=.46, choirVibrato=0.0), amp(.08, 1.0), hall(.36, 6.5, 1.0, .8), low(200)),
+    ("Requiem Vowels", "Cinematic", "Morphing", "Vowels in turn", "A dark choir. Every chord sings the next vowel: Oh, Ah, Eh, Oo.", "Oh Ah Eh Oo",
+     dict(MANY, voiceEffort=.6, choirVibrato=5.0), amp(.12, 1.2), hall(.3, 5.0, 1.0, .5), low(50, 1)),
+    ("Tenor Lament", "Cinematic", "Unique", "Solo", "One tenor holds an 'Oh' with the vibrato of his voice.", "Oh",
+     dict(SOLOIST, voiceType=TENOR, voiceStage=.5, voiceEffort=.54), amp(.06, .8), hall(.3, 5.0, 1.0, .7), low(90)),
+
+    # ---- Pop ----
+    ("Studio Ahs", "Pop", "Classic", "Small", "Four session singers on a soft 'Ah', tight and even.", "Ah",
+     dict(FEW, voiceStage=.5, voiceGender=MIXED, voiceRegister=MIXED_VOICE, voiceEffort=.48, choirVibrato=3.0), amp(.03, .3), hall(.15, 1.8, .6, .7), low(100, 1)),
+    ("Studio Oohs", "Pop", "Classic", "Small", "Four session singers on 'Oo', with a little air in the tone.", "Oo",
+     dict(FEW, voiceStage=.5, voiceGender=MIXED, voiceRegister=HEAD_VOICE, voiceHuman=.65, voiceEffort=.42, voiceBreath=.28, choirVibrato=3.0), amp(.04, .35), hall(.15, 1.8, .6, .75), low(100, 1)),
+    ("Last Chorus Crowd", "Pop", "Classic", "Large", "A young crowd for the last chorus: men and women on a wide 'Ah'.", "Ah",
+     dict(voiceSection=12, voiceStage=.85, voiceGender=MIXED, voiceSize=.3, voiceHuman=.65, voiceEffort=.64, voiceMouth=.6, choirVibrato=5.0), amp(.03, .5), hall(.18, 2.4, .75), low(90, 1)),
+    ("Alto Lead", "Pop", "Unique", "Solo", "One contralto, close and warm, holds an 'Ah'.", "Ah",
+     dict(SOLOIST, voiceType=CONTRALTO, voiceStage=.2, voiceEffort=.52), amp(.03, .4), hall(.16, 2.0, .6, .75), low(120)),
+    ("Tenors in the Mix", "Pop", "Classic", "Voice type", "Four tenors in a mixed voice on 'Eh', made to sit behind a lead.", "Eh",
+     dict(FEW, voiceStage=.55, voiceType=TENOR, voiceRegister=MIXED_VOICE, voiceEffort=.5, choirVibrato=3.0), amp(.03, .35), hall(.15, 1.8, .6), low(110, 1)),
+    ("Doo-Wop Vowels", "Pop", "Morphing", "Vowels in turn", "Four singers. Every chord sings the next vowel: Oo, Ah, Oh, Eh.", "Oo Ah Oh Eh",
+     dict(FEW, voiceStage=.45, voiceGender=MIXED, voiceEffort=.5, choirVibrato=3.0), amp(.02, .3), hall(.14, 1.7, .55), low(90, 1)),
+]
+
+def build_held(taken):
+    """The held choirs of trained voices. taken: the names that are already used."""
+    presets = []
+    for name, genre, character, kind, text, vowels, sung, *parts in HELD_CHOIRS:
+        if name in taken: raise SystemExit(f"the name {name} is taken")
+        taken.add(name)
+        s = Sound(rng_for("held", name), genre, "Choirs", .5)
+        s.set(**HELD)
+        for i, vowel in enumerate(vowels.split()): s.p["voiceChant" + (str(i + 1) if i else "")] = CHANT_NUMBERS[vowel]
+        s.set(**sung)
+        s.name, s.character, s.kind, s.recipe, s.fixed_text, s.late = name, character, kind, "held_" + kind.lower().replace(" ", "_"), text, 4
+        for part in parts: part(s)
+        if not any(s.p.get(f"mod{i}Src") == WHEEL for i in range(1, 9)): s.mod(WHEEL, CUTOFF, .35)
+        presets.append(s)
+    return presets
+
 def moved_text(s):
     """What was moved away from the starting point, in the words of the window (for --list)."""
     p, was = s.p, s.start_p
@@ -2410,15 +2514,18 @@ def write_list(presets, path):
     open(path, "w").write("\n".join(lines))
 
 # ==============================================================================================
-def write(presets, out, trims):
-    def attr(text): return escape(str(text), {'"': '&quot;'})
+def in_the_bank(s):
+    """Where a preset stands in the bank. Whatever came later follows what was there: a preset never changes its place."""
     order = {c: i for i, (c, _) in enumerate(CATEGORIES)}      # (a category that came later follows the 900)
     for later in (ACOUSTIC_CATEGORY, CHANT_CATEGORY): order[later] = len(order)
+    return getattr(s, "late", 0), order[s.category], s.name
+
+def write(presets, out, trims):
+    def attr(text): return escape(str(text), {'"': '&quot;'})
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<!-- Jousimies factory presets. Freeware - free to use, free to share. Written by tools/make_presets.py. -->',
              '<JousimiesBank name="Factory" version="1">']
-    # (whatever came later follows what was there: a preset never changes its place)
-    for s in sorted(presets, key=lambda s: (getattr(s, "late", 0), order[s.category], s.name)):
+    for s in sorted(presets, key=in_the_bank):
         p = dict(s.p)
         if getattr(s, "make_up", False): p["fxCOut"] += trims.get(s.name, 0.0)      # (see struck)
         else: p["outputGain"] = clamp(p["outputGain"] + trims.get(s.name, 0.0), -24, 6)
@@ -2440,6 +2547,7 @@ def main():
     acoustic = build_acoustic({s.name for s in presets})
     presets += acoustic + build_choirs({s.name for s in presets + acoustic})
     presets += build_chants({s.name for s in presets})
+    presets += build_held({s.name for s in presets})
     write(presets, out, trims)
     from collections import Counter
     print(len(presets), "presets;", dict(Counter(s.genre for s in presets)), dict(Counter(s.character for s in presets)))
@@ -2454,6 +2562,7 @@ def main():
         tool = sys.argv[sys.argv.index("--level") + 1]
         only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
         some = [s for s in presets if only in (None, s.category)]
+        if "--last" in sys.argv: some = sorted(presets, key=in_the_bank)[-int(sys.argv[sys.argv.index("--last") + 1]):]
         short = {s.name for s in presets if getattr(s, "make_up", False)}
         for round_ in range(3):
             csv = os.path.join("/tmp", "jousimies_preset_stats.csv")

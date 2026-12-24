@@ -9,7 +9,7 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 Status: **version 0.8.0**. All three engines, the trance gate, the FX suite and Bowshots
 work, and two more engines can take the place of the first ones: **Acoustic** (bowed and plucked
 players on wooden instruments, for the string machine) and **Voices** (a choir on a stage that also
-chants, in Latin and in an Elvish of its own, for the machine's choir). 1,204 factory presets with a
+chants, in Latin and in an Elvish of its own, for the machine's choir). 1,234 factory presets with a
 browser, 1,200 Bowshots phrases, and a wide window drawn like a printed front panel. See
 [docs/V07_CHOIR_NOTES.md](docs/V07_CHOIR_NOTES.md) for the choir, [docs/V08_CHANT_NOTES.md](docs/V08_CHANT_NOTES.md) for its chants,
 [docs/V06_ACOUSTIC_NOTES.md](docs/V06_ACOUSTIC_NOTES.md) for the Acoustic engine,
@@ -92,7 +92,7 @@ Source/Plugin/     JUCE processor, parameters, presets, and the window:
   Widgets            the controls every page is made of
   PluginEditor       header, About, computer keyboard; SynthPage with InstrumentPanel, AcousticView, ChantView
                      (the words) and EnvelopeEditor; FxPage; BowshotsPage; PresetsPage
-Presets/           Factory.jbank: the 1,204 factory presets (XML, real units); docs/PRESETS.md describes them
+Presets/           Factory.jbank: the 1,234 factory presets (XML, real units); docs/PRESETS.md describes them
 Resources/Fonts/   Barlow Semi Condensed (SIL OFL 1.1), embedded in the plugin
 Resources/Brand/   the icon, drawn by tools/make_brand.py
 installer/         the Windows installer (Inno Setup) and, in mac/, the one for the Mac, each with a test that tries it

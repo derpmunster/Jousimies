@@ -51,14 +51,18 @@ def side_by_side(function, jobs):
     """function (job) for every job, as many at a time as there are processors, in order."""
     with ThreadPoolExecutor(os.cpu_count()) as pool: return list(pool.map(function, jobs))
 
-def acoustic_presets(part="", bank=None):
-    """The Acoustic Strings presets whose name contains `part`: (name, a function that reads one of its values)."""
+def presets_of(category, part="", bank=None):
+    """The presets of a category whose name contains `part`, in the order of the bank: (name, a function that reads one of its values)."""
     out = []
-    for m in re.finditer(r'<JousimiesPreset name="([^"]*)" category="Acoustic Strings".*?</JousimiesPreset>', open(bank or BANK, encoding="utf-8").read(), re.S):
+    for m in re.finditer(r'<JousimiesPreset name="([^"]*)" category="([^"]*)".*?</JousimiesPreset>', open(bank or BANK, encoding="utf-8").read(), re.S):
         name, text = html.unescape(m.group(1)), m.group(0)
-        if part.lower() in name.lower():
+        if html.unescape(m.group(2)) == category and part.lower() in name.lower():
             out.append((name, lambda i, fallback=0.0, text=text: float((re.search(rf'id="{i}" value="([^"]*)"', text) or [0, fallback])[1])))
     return out
+
+def acoustic_presets(part="", bank=None):
+    """The Acoustic Strings presets whose name contains `part`."""
+    return presets_of("Acoustic Strings", part, bank)
 
 def octave(value):
     """How many semitones up a preset wants to be played: violins alone an octave higher, basses alone an octave lower."""

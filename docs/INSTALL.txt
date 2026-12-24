@@ -64,7 +64,7 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
 
 PRESETS, PACKS AND YOUR OWN SOUNDS
 ----------------------------------
-  The Presets page lists the 1,204 factory presets by category, genre and
+  The Presets page lists the 1,234 factory presets by category, genre and
   character. Click one to load it; the star marks a favourite; the arrows
   beside the name of the preset walk the list as it is filtered.
 
