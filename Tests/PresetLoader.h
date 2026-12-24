@@ -153,6 +153,7 @@ inline EngineParameters parametersFromValues (const std::map<std::string, float>
     L.acMovement = value ("acMovement", L.acMovement);    L.acTexture = value ("acTexture", L.acTexture);
     L.acStrings = std::clamp (ivalue ("acStrings", 0), 0, (int) AcousticStringSet::count - 1);
     L.acViolin = std::clamp (ivalue ("acViolin", 0), 0, (int) AcousticViolin::count - 1);
+    L.acLowStrings = std::clamp (ivalue ("acLowStrings", 0), 0, (int) AcousticLowStrings::count - 1);
     L.acSolo = value ("acSolo", L.acSolo);
     L.acLength = value ("acLength", L.acLength);   L.acKnock = value ("acKnock", L.acKnock);
     L.acSection = std::clamp (ivalue ("acSection", L.acSection), 0, SectionPlayers::kMost);   L.acStage = value ("acStage", L.acStage);

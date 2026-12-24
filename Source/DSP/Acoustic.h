@@ -84,6 +84,12 @@ inline constexpr const char* kAcousticStringSetNames[] = { "Even", "Gut", "Synth
 enum class AcousticViolin : int { full = 0, smooth, bright, count };
 inline constexpr const char* kAcousticViolinNames[] = { "Full", "Smooth", "Bright" };
 
+/** The boxes of the violas, cellos and basses (AcousticBodies). smooth: their big resonances alone,
+    the overtones at rest. full: as complete as the violins' full one, and set against recorded
+    players. New entries only ever go at the end. */
+enum class AcousticLowStrings : int { smooth = 0, full, count };
+inline constexpr const char* kAcousticLowStringsNames[] = { "Smooth", "Full" };
+
 /** How the notes are played. New entries only ever go at the end. */
 enum class AcousticArticulation : int { sustain = 0, staccato, spiccato, marcato, pizzicato, snapPizzicato, tremolo, harmonics, colLegno, count };
 inline constexpr const char* kAcousticArticulationNames[] = { "Sustain", "Staccato", "Spiccato", "Marcato", "Pizzicato", "Snap pizzicato",
@@ -179,6 +185,7 @@ struct AcousticParams
     float core        = 1.0f;   // what the four strings are made of: 0 gut, 1 synthetic, 2 steel (in between as above)
     float solo        = 0.0f;   // the habits of one player alone: 0 none .. 1 a soloist
     float bright      = 0.0f;   // the violins' box: 0 the full one .. 1 the bright one
+    float low         = 0.0f;   // the boxes of the violas, cellos and basses: 0 the smooth ones .. 1 the full ones
     float wood        = 1.0f;   // how much of the violins' small resonances is heard (both: the players know their instruments)
     float tune        = 0.0f;   // how far the instruments are tuned off the usual pitch, in semitones (-0.5 .. 0.5)
     float mute        = 0.0f;   // the mute on the bridge (AcousticBodies): under it a plucked string rings shorter
@@ -347,6 +354,7 @@ public:
         float mute    = 0.0f;    // 0..1, the mute on the bridge
         float bright  = 0.0f;    // the violins: 0 the full box .. 1 the bright one
         float wood    = 1.0f;    // how much of the violins' small resonances is heard
+        float low     = 0.0f;    // the violas, cellos and basses: 0 the smooth boxes .. 1 the full ones
         float ringing = 0.0f;    // how much of the open strings that ring along is heard
         float core    = 1.0f;    // what the strings are made of: 0 gut, 1 synthetic, 2 steel
         float tune    = 0.0f;    // how far the instruments are tuned off the usual pitch, in semitones
@@ -355,7 +363,7 @@ public:
     /** The small resonances of one family's boxes (see the top of the class). */
     struct Wood
     {
-        float level;                 // how much of what went round is added (0: these boxes have none)
+        float level;                 // how much of what went round is added
         float direct;                // what the direct sound keeps of what goes round, so that the two together are as loud as it was alone
         float feedHz;                // only what lies above this goes round (24 dB per octave): below it a box has its few big resonances
         float ringLow;               // seconds to 60 dB down for the lowest of it
@@ -371,9 +379,9 @@ public:
         that the two boxes together give every semitone about the same share: within 0.8 dB,
         measured in semitone bands from 600 Hz to 5 kHz. */
     static constexpr Wood kWood[kFamilies] = {
-        { 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } } },
-        { 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } } },
-        { 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, { { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } } },
+        { 0.320f, 0.747f, 180.0f, 0.28f, 0.065f, 900.0f, { { 389.0f, 539.0f, 925.0f, 1123.0f }, { 433.0f, 653.0f, 863.0f, 1026.0f } } },
+        { 0.318f, 0.747f, 300.0f, 0.24f, 0.055f, 1300.0f, { { 293.0f, 475.0f, 587.0f, 757.0f }, { 338.0f, 461.0f, 581.0f, 731.0f } } },
+        { 0.295f, 0.747f, 480.0f, 0.20f, 0.045f, 1800.0f, { { 179.0f, 273.0f, 365.0f, 479.0f }, { 193.0f, 293.0f, 367.0f, 443.0f } } },
         // (what comes round four lines is 6.3 dB stronger than what went in: 0.321 of it is 1 dB
         // under a direct sound of 0.747, and the two together are as strong as 1)
         { 0.321f, 0.747f, 700.0f, 0.18f, 0.042f, 2000.0f, { { 143.0f, 210.0f, 281.0f, 383.0f }, { 116.0f, 233.0f, 255.0f, 349.0f } } },
@@ -387,15 +395,18 @@ public:
     static constexpr float kRingTopHz[kFamilies]   = { 900.0f, 1300.0f, 2000.0f, 2600.0f };
     static constexpr float kRingLevel[kFamilies]   = { 0.08f, 0.08f, 0.11f, 0.11f };
 
-    /** What the small resonances do at one frequency: what is left of the direct sound plus
-        what came round the lines (a complex gain; 1 for a box without them).
+    /** Every family has two boxes. The violins': the full one, and the bright one it can be turned
+        into. The others': the smooth one, and the full one. Only the full ones have small resonances. */
+    static constexpr bool isFull (int family, bool second) noexcept { return (family == kViolins) != second; }
+
+    /** What the small resonances of a family's full box do at one frequency: what is left of the
+        direct sound plus what came round the lines (a complex gain).
         overtone: which overtone of its note the frequency is (1 the fundamental, 2 the octave
         above it and so on; it need not be whole). 0: a sound that goes round whole, as a click
         or a noise does. */
     static std::complex<float> woodGain (int family, int side, float hz, float overtone = 0.0f) noexcept
     {
         const auto& w = kWood[(size_t) std::clamp (family, 0, kFamilies - 1)];
-        if (w.level <= 0.0f) return { 1.0f, 0.0f };
         using C = std::complex<double>;
         // the lines: out = D (A G out + in), with D the delays, G the losses, A the crossing (each
         // line gets itself minus half the sum of all four)
@@ -444,20 +455,23 @@ public:
 
     /** The filters of one box. side: 0 left, 1 right. size: -1 smaller .. +1 larger instruments.
         mute: 0..1, the mute on the bridge (the hill sinks and moves down, the top goes dull).
-        bright: 0..1, how far the violins' box is turned into the bright one. */
-    static std::array<Section, kSections> design (int family, int side, float size, float mute, float bright = 0.0f) noexcept
+        second: 0..1, how far the family's box is turned into its second one (see isFull). */
+    static std::array<Section, kSections> design (int family, int side, float size, float mute, float second = 0.0f) noexcept
     {
         Box t = kBoxes[(size_t) std::clamp (family, 0, kFamilies - 1)];
-        if (family == kViolins && bright > 0.0f)
+        if (second > 0.0f)
         {
-            // (the same resonances in the same places: gains and tops go from the one box to the other)
-            const float b = std::min (1.0f, bright);
+            // (one resonance of the one goes to one of the other: the violins' stand in the same places)
+            const float b = std::min (1.0f, second);
+            const Box& other = kSecondBoxes[(size_t) std::clamp (family, 0, kFamilies - 1)];
             auto toward = [b] (float& from, float to) noexcept { from += (to - from) * b; };
-            for (int i = 0; i < kPeaks; ++i) toward (t.peaks[i].gainDb, kBrightViolin.peaks[i].gainDb);
-            toward (t.dip.gainDb,  kBrightViolin.dip.gainDb);
-            toward (t.hill.gainDb, kBrightViolin.hill.gainDb);
-            toward (t.topHz,       kBrightViolin.topHz);
-            toward (t.top2Hz,      kBrightViolin.top2Hz);
+            auto peak = [&toward] (Peak& from, const Peak& to) noexcept { toward (from.hz, to.hz); toward (from.gainDb, to.gainDb); toward (from.q, to.q); };
+            toward (t.lowCutHz, other.lowCutHz);
+            for (int i = 0; i < kPeaks; ++i) peak (t.peaks[i], other.peaks[i]);
+            peak (t.dip, other.dip);
+            peak (t.hill, other.hill);
+            toward (t.topHz,  other.topHz);
+            toward (t.top2Hz, other.top2Hz);
         }
         const float m = clampf (mute, 0.0f, 1.0f);
         const float scale = std::exp2 (-clampf (size, -1.0f, 1.0f) * 0.263f) * (side == 0 ? 0.985f : 1.017f);
@@ -506,28 +520,29 @@ public:
 
     /** What the big resonances and the cuts of a box do at one frequency, in dB: all of the box
         but its small resonances. */
-    static float sectionsDb (int family, int side, float size, float mute, float hz, float bright = 0.0f) noexcept
+    static float sectionsDb (int family, int side, float size, float mute, float hz, float second = 0.0f) noexcept
     {
         float db = 0.0f;
-        for (const auto& sec : design (family, side, size, mute, bright))
+        for (const auto& sec : design (family, side, size, mute, second))
             db += 20.0f * std::log10 (std::max (1.0e-6f, std::abs (sectionGain (sec, hz))));
         return db;
     }
 
-    /** What the usual box does to an overtone of a note, as a complex gain: the wave's height and its delay. */
-    static std::complex<float> boxGain (int family, int side, float hz, float overtone) noexcept
+    /** What a family's first or second box does to an overtone of a note, as a complex gain: the wave's height
+        and its delay. */
+    static std::complex<float> boxGain (int family, int side, float hz, float overtone, bool second = false) noexcept
     {
-        std::complex<float> h = woodGain (family, side, hz, overtone);
-        for (const auto& sec : design (family, side, 0.0f, 0.0f)) h *= sectionGain (sec, hz);
+        std::complex<float> h = isFull (family, second) ? woodGain (family, side, hz, overtone) : std::complex<float> (1.0f, 0.0f);
+        for (const auto& sec : design (family, side, 0.0f, 0.0f, second ? 1.0f : 0.0f)) h *= sectionGain (sec, hz);
         return h;
     }
 
     /** What a box does at one frequency, in dB, small resonances and all (for the tests).
         overtone: as for woodGain; left out, it is what the box does to a click. */
-    static float responseDb (int family, int side, float size, float mute, float hz, float overtone = 0.0f) noexcept
+    static float responseDb (int family, int side, float size, float mute, float hz, float overtone = 0.0f, bool second = false) noexcept
     {
-        return sectionsDb (family, side, size, mute, hz)
-             + 20.0f * std::log10 (std::max (1.0e-6f, std::abs (woodGain (family, side, hz, overtone))));
+        const float small = isFull (family, second) ? std::abs (woodGain (family, side, hz, overtone)) : 1.0f;
+        return sectionsDb (family, side, size, mute, hz, second ? 1.0f : 0.0f) + 20.0f * std::log10 (std::max (1.0e-6f, small));
     }
 
     //==============================================================================
@@ -537,7 +552,7 @@ public:
     {
         static constexpr int kPerSemitone = 4, kLowNote = 12, kHighNote = 108;
         static constexpr int kSize = (kHighNote - kLowNote) * kPerSemitone + 1;
-        static constexpr int kBright = kFamilies;      // (the violins' bright box comes after the four families)
+        static constexpr int kBoth = 2 * kFamilies;    // (the four families' first boxes, then their second ones)
 
         /** One way of playing: bowed, what the box does to the level of the note at that pitch (both
             sides together); touched, how loud a harmonic comes out of it (all but its fundamental, so
@@ -545,8 +560,8 @@ public:
             a table of its own: StrokeBodies.) */
         struct Table
         {
-            float db[kFamilies + 1][kSize];
-            float mean[kFamilies + 1];       // the average over the instrument's own notes
+            float db[kBoth][kSize];
+            float mean[kBoth];               // the average over the instrument's own notes
         };
         Table bowed, touched;
         enum class Played { bowed, touched };
@@ -560,14 +575,14 @@ public:
 
         /** The gain that brings a note to the common level: all of what the box does on average,
             and kEvenOut of what it does to this note more or less than to the others.
-            bright: how far the violins' box is turned into the bright one. */
-        float gainFor (int family, float pitch, float bright = 0.0f, Played how = Played::bowed) const noexcept
+            second: how far the family's box is turned into its second one. */
+        float gainFor (int family, float pitch, float second = 0.0f, Played how = Played::bowed) const noexcept
         {
             const Table& t = how == Played::touched ? touched : bowed;
-            if (family != kViolins || bright <= 0.0f) return gainOf (t, family, pitch);
-            if (bright >= 1.0f) return gainOf (t, kBright, pitch);
-            const float full = gainOf (t, family, pitch);
-            return full + (gainOf (t, kBright, pitch) - full) * bright;
+            if (second <= 0.0f) return gainOf (t, family, pitch);
+            if (second >= 1.0f) return gainOf (t, family + kFamilies, pitch);
+            const float first = gainOf (t, family, pitch);
+            return first + (gainOf (t, family + kFamilies, pitch) - first) * second;
         }
 
     private:
@@ -587,7 +602,7 @@ public:
         sr = sampleRate;
         tailBlocks = (int) (0.7f * sr / (float) kControlBlock);   // a box rings on for a third of a second at most
         ringBlocks = (int) (4.0f * sr / (float) kControlBlock);   // and its open strings for four seconds at most
-        lastSize = lastMute = lastBright = 1.0e9f;
+        lastSize = lastMute = lastBright = lastLow = 1.0e9f;
         (void) noteLevels();
         for (int f = 0; f < kFamilies; ++f)
         {
@@ -604,7 +619,7 @@ public:
         for (auto& family : wood) for (auto& side : family) side.reset();
         for (auto& family : open) family.reset();
         for (auto& t : tail) t = 0;
-        goingRound = ringingAlong = false;
+        goingRound = lowGoRound = ringingAlong = false;
     }
 
     /** Puts every family's bus through its two boxes and adds the result into outL / outR
@@ -618,13 +633,15 @@ public:
             for (auto& d : dirty) d = true;
         }
         if (set.bright != lastBright) { lastBright = set.bright; dirty[kViolins] = true; }
+        if (set.low != lastLow)       { lastLow = set.low; for (int f = 0; f < kViolins; ++f) dirty[f] = true; }
 
         // (what is switched off is not worked out, and forgets what it held: switched on again it
         // starts from silence, not from an old note)
-        const bool round = set.wood > 0.0f, rings = set.ringing > 0.0f;
-        if (goingRound && ! round)   for (auto& family : wood) for (auto& side : family) side.reset();
+        const bool round = set.wood > 0.0f, lowRound = set.low > 0.0f, rings = set.ringing > 0.0f;
+        if (goingRound && ! round)   for (auto& side : wood[kViolins]) side.reset();
+        if (lowGoRound && ! lowRound) for (int f = 0; f < kViolins; ++f) for (auto& side : wood[f]) side.reset();
         if (ringingAlong && ! rings) for (auto& family : open) family.reset();
-        goingRound = round; ringingAlong = rings;
+        goingRound = round; lowGoRound = lowRound; ringingAlong = rings;
 
         for (int f = 0; f < kFamilies; ++f)
         {
@@ -664,7 +681,7 @@ public:
                 float* x = side == 0 ? bus.l[f] : bus.r[f];
                 // the small resonances first: they hear the notes' overtones alone, and what comes
                 // round them passes the big resonances with everything else
-                if (round) wood[f][side].process (x, side == 0 ? bus.overL[f] : bus.overR[f], n, set.wood);
+                if (f == kViolins ? round : lowRound) wood[f][side].process (x, side == 0 ? bus.overL[f] : bus.overR[f], n, f == kViolins ? set.wood : set.low);
                 if (rings)
                 {
                     const float g = side == 0 ? open[f].gainL : open[f].gainR;
@@ -731,14 +748,35 @@ private:
           { 1000.0f, 0.0f, 0.9f }, { 2500.0f, 0.0f, 1.2f }, 1800.0f, 4000.0f, 6500.0f },
     };
 
-    // the bright violin: the same resonances, the middle held back by a wide dip, the top lifted by
-    // a wide hill and let out farther
-    static constexpr Box kBrightViolin =
+    // The second box of every family (see isFull).
+    static constexpr Box kSecondBoxes[kFamilies] = {
+        //SECOND
+        // basses
+        { 52.0f,
+          { { 61.0f, 7.6f, 10.0f }, { 82.0f, 2.1f, 10.0f }, { 104.0f, 10.0f, 10.0f }, { 122.0f, 8.0f, 10.0f }, { 141.0f, 4.1f, 5.0f },
+            { 178.0f, 4.0f, 5.0f }, { 284.0f, -3.3f, 5.0f }, { 318.0f, -3.7f, 5.5f }, { 444.0f, 2.1f, 5.0f }, { 787.0f, -2.3f, 5.0f },
+            { 1110.0f, 3.7f, 5.0f }, { 1459.0f, 3.9f, 5.0f }, { 2046.0f, -2.8f, 6.5f } },
+          { 389.0f, 0.0f, 0.9f }, { 1286.0f, 6.0f, 1.1f }, 640.0f, 2470.0f, 4790.0f },
+        // cellos
+        { 84.0f,
+          { { 100.0f, 7.5f, 16.5f }, { 138.0f, 2.8f, 10.0f }, { 170.0f, 7.5f, 19.5f }, { 196.0f, 8.2f, 18.0f }, { 240.0f, -0.8f, 8.0f },
+            { 317.0f, 4.4f, 5.0f }, { 354.0f, 5.6f, 5.0f }, { 464.0f, -2.2f, 11.0f }, { 520.0f, -2.3f, 5.0f }, { 719.0f, 3.0f, 7.0f },
+            { 995.0f, -1.7f, 5.0f }, { 2125.0f, 3.1f, 5.0f }, { 2529.0f, 2.5f, 5.0f } },
+          { 300.0f, -2.5f, 0.9f }, { 996.0f, 5.2f, 1.1f }, 950.0f, 4070.0f, 5370.0f },
+        // violas
+        { 192.0f,
+          { { 228.0f, 9.6f, 10.0f }, { 332.0f, 6.1f, 10.0f }, { 376.0f, 9.1f, 10.0f }, { 449.0f, 10.0f, 10.0f }, { 562.0f, 4.5f, 5.0f },
+            { 899.0f, -3.2f, 14.5f }, { 1513.0f, 3.2f, 6.5f }, { 1965.0f, 0.9f, 10.5f }, { 2504.0f, -1.1f, 10.0f }, { 2803.0f, 1.7f, 5.0f },
+            { 3134.0f, 4.0f, 5.0f }, { 3890.0f, 1.7f, 5.0f }, { 4736.0f, -0.8f, 11.0f } },
+          { 1132.0f, 0.0f, 0.9f }, { 2046.0f, 6.0f, 1.2f }, 1500.0f, 5510.0f, 8750.0f },
+        // the bright violin: the same resonances, the middle held back by a wide dip, the top lifted by
+        // a wide hill and let out farther
         { 208.0f,
           { { 278.0f, 9.0f, 14.0f }, { 405.0f, 3.0f, 16.0f }, { 458.0f, 9.0f, 18.0f }, { 548.0f, 10.0f, 18.0f }, { 690.0f, 5.0f, 10.0f },
             { 880.0f, 5.0f, 10.0f }, { 1150.0f, 4.0f, 9.0f }, { 1480.0f, 4.0f, 8.0f }, { 1820.0f, 5.0f, 8.0f }, { 2250.0f, 4.0f, 8.0f },
             { 2800.0f, 5.0f, 8.0f }, { 3350.0f, 4.0f, 7.0f }, { 4100.0f, 3.0f, 6.0f } },
-          { 1000.0f, -4.0f, 0.9f }, { 2500.0f, 3.5f, 1.2f }, 1800.0f, 5200.0f, 8000.0f };
+          { 1000.0f, -4.0f, 0.9f }, { 2500.0f, 3.5f, 1.2f }, 1800.0f, 5200.0f, 8000.0f },
+    };
 
     // how the lines of the small resonances are fed and heard (the signs keep what comes round
     // from adding up at the bottom), and the two high-passes in front of them
@@ -755,15 +793,15 @@ private:
         NoteLevels t {};
         constexpr int kPerOctave = 96, kGrid = kPerOctave * 10 + 1;      // 16 Hz to 16 kHz
         std::array<float, (size_t) kGrid> power[2];
-        for (int box = 0; box <= kFamilies; ++box)
+        for (int box = 0; box < NoteLevels::kBoth; ++box)
         {
-            const bool brightOne = box == NoteLevels::kBright;       // (which has no small resonances)
-            const int  f = brightOne ? kViolins : box;
+            const bool second = box >= kFamilies;
+            const int  f = box % kFamilies;
             // the big resonances and the cuts on a fine grid first: each side, as power
             for (int side = 0; side < 2; ++side)
                 for (int g = 0; g < kGrid; ++g)
-                    power[side][(size_t) g] = std::pow (10.0f, 0.1f * sectionsDb (f, side, 0.0f, 0.0f, 16.0f * std::exp2 ((float) g / (float) kPerOctave), brightOne ? 1.0f : 0.0f));
-            const bool lines = ! brightOne && kWood[f].level > 0.0f;
+                    power[side][(size_t) g] = std::pow (10.0f, 0.1f * sectionsDb (f, side, 0.0f, 0.0f, 16.0f * std::exp2 ((float) g / (float) kPerOctave), second ? 1.0f : 0.0f));
+            const bool lines = isFull (f, second);
             // then every note: its overtones at a natural bow (a sawtooth, rounded off above twelve
             // times its pitch, see AcousticNote), each one through the box, and what the small
             // resonances make of each (they are too narrow for the grid: worked out where the
@@ -822,7 +860,7 @@ private:
     {
         for (int side = 0; side < 2; ++side)
         {
-            const auto sections = design (family, side, lastSize, lastMute, lastBright);
+            const auto sections = design (family, side, lastSize, lastMute, family == kViolins ? lastBright : lastLow);
             for (int i = 0; i < kSections; ++i)
             {
                 const auto& sec = sections[(size_t) i];
@@ -854,8 +892,6 @@ private:
     {
         void prepare (const Wood& w, int side, float sampleRate)
         {
-            on = w.level > 0.0f;
-            if (! on) { for (auto& b : buffer) b.clear(); return; }
             level  = w.level;
             direct = w.direct;
             const float perSample = sampleRate / 48000.0f;
@@ -899,7 +935,6 @@ private:
             amount: 1 as built, less for weaker resonances (the two stay as loud together). */
         void process (float* x, const float* over, int n, float amount) noexcept
         {
-            if (! on) return;
             const float wet  = level * amount;
             const float less = std::sqrt (std::max (0.0f, 1.0f - amount * amount * (1.0f - direct * direct))) - 1.0f;
             for (int j = 0; j < n; ++j)
@@ -939,7 +974,6 @@ private:
         float  damp[kLines] = { 1.0f, 1.0f, 1.0f, 1.0f }, low[kLines] = { 0.0f, 0.0f, 0.0f, 0.0f };
         float  a1 = 1.0f, a2 = 0.0f, a3 = 0.0f, feedK = 1.0f, level = 0.0f, direct = 1.0f;
         State  feed[2];
-        bool   on = false;
     };
 
     /** The open strings of one instrument that ring along (see the top of the class): a line
@@ -1050,8 +1084,8 @@ private:
     OpenStrings open[kFamilies];
     int   tail[kFamilies] = { 0, 0, 0, 0 }, tailBlocks = 2000, ringBlocks = 12000;
     bool  dirty[kFamilies] = { true, true, true, true };
-    bool  goingRound = false, ringingAlong = false;
-    float sr = 48000.0f, lastSize = 1.0e9f, lastMute = 1.0e9f, lastBright = 1.0e9f;
+    bool  goingRound = false, lowGoRound = false, ringingAlong = false;
+    float sr = 48000.0f, lastSize = 1.0e9f, lastMute = 1.0e9f, lastBright = 1.0e9f, lastLow = 1.0e9f;
 };
 
 //==============================================================================
@@ -2072,8 +2106,10 @@ public:
         const float meet = byItself ? 2.0f / (1.0f + std::sqrt (between * between + (1.0f - between) * (1.0f - between))) : 1.0f;
         using Played = AcousticBodies::NoteLevels::Played;
         const auto manner = touched ? Played::touched : Played::bowed;
-        const float waTarget = (1.0f - between) * levels.gainFor (lower, seenAs, p.bright, manner) * meet;
-        const float wbTarget = between * levels.gainFor (lower + 1, seenAs, p.bright, manner) * meet;
+        // (how far the box of a family is turned into its second one, see AcousticBodies::isFull)
+        const float secondA = lower == AcousticBodies::kViolins ? p.bright : p.low, secondB = lower + 1 == AcousticBodies::kViolins ? p.bright : p.low;
+        const float waTarget = (1.0f - between) * levels.gainFor (lower, seenAs, secondA, manner) * meet;
+        const float wbTarget = between * levels.gainFor (lower + 1, seenAs, secondB, manner) * meet;
         if (first) { waNow = waTarget; wbNow = wbTarget; glNow = gainL; grNow = gainR; }
         const float waStep = (waTarget - waNow) / (float) n, wbStep = (wbTarget - wbNow) / (float) n;
         const float glStep = (gainL - glNow) / (float) n,    grStep = (gainR - grNow) / (float) n;
@@ -2087,8 +2123,8 @@ public:
         // fundamental is its loudness and its place on the stage, and both would sway with every
         // wave of a vibrato if it went round too (measured on high notes: by up to 9 dB, and from
         // one side to the other). So the note passes a high-pass at twice its pitch on its way there.
-        const bool overA = toA && p.wood > 0.0f && AcousticBodies::kWood[lower].level > 0.0f;
-        const bool overB = toB && p.wood > 0.0f && AcousticBodies::kWood[lower + 1].level > 0.0f;
+        const bool overA = toA && (lower == AcousticBodies::kViolins ? p.wood : p.low) > 0.0f;
+        const bool overB = toB && (lower + 1 == AcousticBodies::kViolins ? p.wood : p.low) > 0.0f;
         const bool over  = overA || overB;
         if (over && (first || pitchSlow != overPitch))
         {
@@ -2426,29 +2462,30 @@ private:
     struct Meeting
     {
         static constexpr int kSize = AcousticBodies::NoteLevels::kHighNote - AcousticBodies::NoteLevels::kLowNote + 1;
-        float ahead[kFamilies][kSize];
-        float at (int family, float pitch) const noexcept { return ahead[family][std::clamp ((int) std::lround (pitch) - AcousticBodies::NoteLevels::kLowNote, 0, kSize - 1)]; }
+        float ahead[AcousticBodies::NoteLevels::kBoth][kSize];         // (every family's first box, then every family's second)
+        float at (int box, float pitch) const noexcept { return ahead[box][std::clamp ((int) std::lround (pitch) - AcousticBodies::NoteLevels::kLowNote, 0, kSize - 1)]; }
     };
     static const Meeting& meeting() noexcept { static const auto made = makeMeeting(); return made; }
     static Meeting makeMeeting() noexcept
     {
         constexpr int kOvertones = 6, kSteps = 48;
         Meeting t {};
-        for (int f = 0; f < kFamilies; ++f)
+        for (int box = 0; box < AcousticBodies::NoteLevels::kBoth; ++box)
             for (int i = 0; i < Meeting::kSize; ++i)
             {
+                const int   f  = box % kFamilies;
                 const float f0 = midiNoteToHz ((float) (AcousticBodies::NoteLevels::kLowNote + i));
                 std::complex<float> alike[kOvertones] = {};
                 for (int k = 1; k <= kOvertones; ++k)
                     for (int side = 0; side < 2; ++side)
-                        alike[k - 1] += AcousticBodies::boxGain (f, side, f0 * (float) k, (float) k) * std::conj (StrokeBodies::boxGain (f, side, f0 * (float) k)) / (float) (k * k);
+                        alike[k - 1] += AcousticBodies::boxGain (f, side, f0 * (float) k, (float) k, box >= kFamilies) * std::conj (StrokeBodies::boxGain (f, side, f0 * (float) k)) / (float) (k * k);
                 float best = -1.0e9f;
                 for (int step = 0; step < kSteps; ++step)
                 {
                     const float ahead = (float) step / (float) kSteps;
                     float sum = 0.0f;
                     for (int k = 1; k <= kOvertones; ++k) sum += (alike[k - 1] * std::polar (1.0f, -kTwoPi * (float) k * ahead)).real();
-                    if (sum > best) { best = sum; t.ahead[f][i] = ahead; }
+                    if (sum > best) { best = sum; t.ahead[box][i] = ahead; }
                 }
             }
         return t;
@@ -3093,7 +3130,12 @@ private:
                 setRing (s, m, hz, stickRing);
                 s.wire.setPeriod (sr / hz, kWaysApart, 0);
                 float phase = s.phase;
-                if (startsHeld) { phase += meeting().at (m.between < 0.5f ? m.lower : m.lower + 1, pitchSlow); phase -= std::floor (phase); }
+                if (startsHeld)
+                {
+                    const int family = m.between < 0.5f ? m.lower : m.lower + 1;
+                    phase += meeting().at (family < AcousticBodies::kViolins && p.low >= 0.5f ? family + kFamilies : family, pitchSlow);
+                    phase -= std::floor (phase);
+                }
                 s.hand.begin (planFor (p, m, s, waits, false), hz, phase);
                 if (stick && rng7.nextUnipolar() < 0.35f)
                 {

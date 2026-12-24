@@ -130,6 +130,7 @@ struct LayerParams
     float acTexture        = 0.5f;    // 0..1: what the bow's noise is made of (0 a steady hiss, 0.5 the grain of hair and rosin)
     int   acStrings        = 0;       // see AcousticStringSet in Acoustic.h: 0 even, then gut, synthetic, steel
     int   acViolin         = 0;       // see AcousticViolin in Acoustic.h: 0 full, 1 smooth, 2 bright
+    int   acLowStrings     = 0;       // see AcousticLowStrings in Acoustic.h: the boxes of violas, cellos and basses, 0 smooth, 1 full
     float acSolo           = 0.0f;    // 0..1: the habits of one player alone
     float acLength         = 0.5f;    // 0..1: how long a short stroke sounds (0.5 as players play it)
     float acKnock          = 0.5f;    // 0..1: how much of the wooden box is heard in it (0.5 as measured)
@@ -529,7 +530,7 @@ public:
                          &sSection, &sBow, &sBody, &sSize, &sBright, &sStringVib,
                          &sVoiceBreath, &sVoiceSize, &sVoiceEffort, &sVoiceMouth, &sVoiceStage, &sVoiceNose,
                          &sAcBow, &sAcPosition, &sAcVibrato, &sAcHuman, &sAcSize, &sAcMute, &sAcRosin, &sAcMachine,
-                         &sAcMovement, &sAcTexture, &sAcSolo, &sAcBright, &sAcWood, &sAcLength, &sAcKnock, &sAcStage })
+                         &sAcMovement, &sAcTexture, &sAcSolo, &sAcBright, &sAcWood, &sAcLow, &sAcLength, &sAcKnock, &sAcStage })
             s->prepare (controlRate, 0.03f);
         for (auto* s : { &sAcoustic, &sAcStrung, &sAcCore }) s->prepare (controlRate, 0.02f);   // one string engine hands over to the other in 20 ms, and so does one set of strings to the next
 
@@ -1115,7 +1116,8 @@ public:
             acp.movement = sAcMovement.next();    acp.texture  = sAcTexture.next();
             acp.sustain  = a.ampSustain;          acp.parts    = L.acParts;
             acp.strung   = sAcStrung.next();      acp.core     = sAcCore.next();    acp.solo       = sAcSolo.next();
-            acp.bright   = sAcBright.next();      acp.wood     = sAcWood.next();    acp.colours    = L.acStringColours;
+            acp.bright   = sAcBright.next();      acp.wood     = sAcWood.next();    acp.low        = sAcLow.next();
+            acp.colours  = L.acStringColours;
             acp.tune     = expr.masterTuneSemis - std::round (expr.masterTuneSemis);   // (the whole semitones of Master Tune move the notes, the rest tunes the instruments)
             acp.vibratoRate = expr.vibratoRateHz * (1.0f / 5.0f);
             acp.spread      = expr.voiceSpread;
@@ -1175,7 +1177,7 @@ public:
                 float bl[kControlBlock] = {}, br[kControlBlock] = {};
                 AcousticBodies::Setting boxes;
                 boxes.size    = acp.size;                    boxes.mute = acousticMute;
-                boxes.bright  = acp.bright;                  boxes.wood = acp.wood;
+                boxes.bright  = acp.bright;                  boxes.wood = acp.wood;       boxes.low = acp.low;
                 boxes.ringing = acp.strung * L.acRinging;    boxes.core = acp.core;     boxes.tune = acp.tune;
                 acousticBodies.process (acousticBus, boxes, bl, br, n);
                 acousticStage.process (bl, br, n);
@@ -1481,7 +1483,8 @@ private:
             { &sAcSolo, L.acSolo }, { &sAcLength, L.acLength }, { &sAcKnock, L.acKnock }, { &sAcStage, L.acStage },
             // (Even strings are neither gut nor steel; the bright box and the smooth one have no small resonances)
             { &sAcStrung, L.acStrings > 0 ? 1.0f : 0.0f }, { &sAcCore, L.acStrings > 0 ? (float) (std::min (L.acStrings, 3) - 1) : 1.0f },
-            { &sAcBright, L.acViolin == (int) AcousticViolin::bright ? 1.0f : 0.0f }, { &sAcWood, L.acViolin == (int) AcousticViolin::full ? 1.0f : 0.0f }
+            { &sAcBright, L.acViolin == (int) AcousticViolin::bright ? 1.0f : 0.0f }, { &sAcWood, L.acViolin == (int) AcousticViolin::full ? 1.0f : 0.0f },
+            { &sAcLow, L.acLowStrings == (int) AcousticLowStrings::full ? 1.0f : 0.0f }
         };
 
         for (auto& [s, v] : pairs)
@@ -1571,7 +1574,7 @@ private:
                    sSection, sBow, sBody, sSize, sBright, sStringVib,
                    sVoiceBreath, sVoiceSize, sVoiceEffort, sVoiceMouth, sVoiceStage, sVoiceNose,
                    sAcoustic, sAcBow, sAcPosition, sAcVibrato, sAcHuman, sAcSize, sAcMute, sAcRosin, sAcMachine,
-                   sAcMovement, sAcTexture, sAcStrung, sAcCore, sAcSolo, sAcBright, sAcWood, sAcLength, sAcKnock, sAcStage;
+                   sAcMovement, sAcTexture, sAcStrung, sAcCore, sAcSolo, sAcBright, sAcWood, sAcLow, sAcLength, sAcKnock, sAcStage;
 };
 
 } // namespace jousimies::dsp

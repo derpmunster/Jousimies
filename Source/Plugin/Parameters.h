@@ -186,6 +186,8 @@ namespace ParamIDs
     inline constexpr auto voiceRobot       = "voiceRobot";
     inline constexpr auto voiceType        = "voiceType";
     inline constexpr auto voiceRegister    = "voiceRegister";
+    // The bodies of the lower strings of the Acoustic engine (0.8.0)
+    inline constexpr auto acLowStrings     = "acLowStrings";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -220,7 +222,7 @@ private:
                        *vowelEnvSrc, *vowelEnvAmt, *strSection, *strBow, *strBody, *strBright, *strSize, *strVibrato,
                        *choirEngine, *voiceSingers, *voiceEffort, *voiceBreath, *voiceHuman, *voiceSize, *voiceConsonant, *voiceConStrength, *voiceGender, *voiceMouth, *voiceVibVar, *voiceQuality,
                        *stringEngine, *acPlayers, *acBow, *acPosition, *acVibrato, *acHuman, *acSize, *acMute, *acRosin, *acMachine,
-                       *acArticulation, *acFrill, *acFrillAmount, *acInstrument, *acQuality, *acMovement, *acTexture, *acStrings, *acViolin, *acSolo, *acLength, *acKnock,
+                       *acArticulation, *acFrill, *acFrillAmount, *acInstrument, *acQuality, *acMovement, *acTexture, *acStrings, *acViolin, *acLowStrings, *acSolo, *acLength, *acKnock,
                        *acSection, *acStage, *voiceSection, *voiceStage, *voiceNose, *voiceModel,
                        *voiceChant, *voiceChantPace, *voiceChantLength, *voiceChantKeys, *voiceRobot, *voiceType, *voiceRegister, *voiceWordsBy;
     std::array<std::atomic<float>*, dsp::ChantVerse::kMost - 1> voiceVerse {};

@@ -50,6 +50,13 @@ Geertsen 1965) and also has the many small resonances that make some overtones s
 a vibrato while others stand still (Fletcher and Sanders 1967). Violin offers three of them: Full,
 Smooth (the same balance, overtones at rest) and Bright (less middle, more edge).
 
+Violas, cellos and basses have two each (Low strings, since 0.8.0). Smooth is what they had: the big
+resonances alone, scaled from published ones by size, and overtones at rest. Full is as complete as
+the violins' Full: thirteen resonances set against recorded players, each family's own, and the many
+small ones, so that a vibrato moves the overtones of a viola as it moves a violin's. It is for held
+notes heard close by. On the stage every desk has a full box of its own, and so have the short strokes.
+Smooth stays the default, so songs and presets of before sound as they did.
+
 **Solo** gives one player the habits of a soloist: a held note blooms by 2 dB, the vibrato lives, the
 first bow is saved, the turns are joined. Two players have half of it, three a quarter, four none.
 A soloist also has only one bow and one left hand. A held note that overlaps the one before, or follows it
@@ -182,6 +189,7 @@ Twenty-four parameters, appended after `voiceQuality` (279 in all; the first 255
 | Knock `acKnock` | short strokes: how much of the wooden box is heard in the start | 50 % |
 | Section `acSection` | held notes: how many more players sit behind these, 0 to 16 | Off |
 | Stage `acStage` | held notes: close by, near, on stage, far | 0 % |
+| Low strings `acLowStrings` | Smooth, Full: the boxes of violas, cellos and basses (0.8.0, at the very end of the list) | Smooth |
 
 The rest of the synth keeps its meaning. The AMP envelope is the note's loudness, and Release its
 ring after the key; notes that start themselves (short strokes, marcato, plucks, fortepiano) take
@@ -215,8 +223,9 @@ the other.
 The ornaments, the string cores, Position, Mute, Size and Machine were made by measurement and
 have not been judged one by one.
 
-**The sounds that were approved must not change**: Strings Even, Solo 0 %, Section off and Stage 0 %, sustained
-notes, on each of the three violins. `tools/bench/compare.py` proves it against an older build of the bench.
+**The sounds that were approved must not change**: Strings Even, Solo 0 %, Section off and Stage 0 %, Low strings
+Smooth, sustained notes, on each of the three violins. `tools/bench/compare.py` proves it against an older build
+of the bench.
 
 ## Presets
 
@@ -229,8 +238,8 @@ Render test sections 21 to 29 (`JousimiesRenderTests <dir> 21 27` runs only thos
 | | |
 |---|---|
 | 21 | sustained notes: level, tuning, noise under the tone, the switch to and from the string machine, load |
-| 22 | the bow's travel, the grain of its noise, the violin's box |
-| 23 | the three violins, the four strings, ringing along, the soloist |
+| 22 | the bow's travel, the grain of its noise, the full boxes of all four instruments |
+| 23 | the three violins, the two boxes of the lower strings, the four strings, ringing along, the soloist |
 | 24 | every control under held notes, and the two mod destinations |
 | 25 | the presets: the first 900 value for value, 180 new ones, their spread and level |
 | 26 | short bows and plucks |
@@ -261,6 +270,16 @@ Some figures, all measured at 48 kHz on the final code:
   basses within 2.5. Where two notes of a soloist meet, the level moves by -7 to +1 dB, and a tenth of a
   second later the first one is 29 dB down.
 
+- Low strings, Full against Smooth, next to recorded players (VSCO 2 Community Edition, held notes close by):
+  the overtones of a note are 1.4 to 2.1 dB uneven where they were 0.9 to 1.0 (recorded 1.4 to 2.9), and under
+  the vibrato of one player they move by 1.2 to 3.9 dB where they moved by 0.8 to 1.7 (recorded 3.3). The
+  listening program of the [notes on the chants](V08_CHANT_NOTES.md) (it has learnt 527 kinds of sound, and must
+  not be trusted alone) calls four violas a synthesizer in 7 % of its guesses, with the smooth boxes in 28 %;
+  four cellos in 30 % for 68 (recorded cellos 3 %); four basses in 4 % for 29. One viola is a violin to it in
+  74 %, as a recorded viola is (70 %), where it was 52 %. No note of the three instruments is further than 2.2 dB
+  from the middle one of its range. A chord over all four instruments costs a thirteenth more with the full boxes
+  (9.9 % of a core for 9.2); cellos alone cost the same.
+
 To measure anything yourself: [tools/bench](../tools/bench/README.md).
 
 ## Before changing it
@@ -283,9 +302,8 @@ To measure anything yourself: [tools/bench](../tools/bench/README.md).
 
 ## Left for later
 
-- Boxes for the held notes of violas, cellos and basses as full as the violin's. Theirs have the big
-  resonances but not the small ones, and their figures are scaled from published ones by size. (The
-  short strokes have full boxes of their own.)
+- The full boxes of violas, cellos and basses in the presets. Low strings is Smooth in all of them, as
+  they were approved with it.
 - Slurred notes for a section. A soloist joins them; from four players on every key is a new stroke (a slide
   note is not).
 - A section behind the short strokes that can be set. From four players on they have one more beside each.

@@ -124,9 +124,9 @@ private:
 class AcousticView::Wood : public PictureTab
 {
 public:
-    explicit Wood (JousimiesProcessor& p) : PictureTab (p, "Instrument", { ParamIDs::acInstrument, ParamIDs::acSize, ParamIDs::acMute, ParamIDs::acViolin })
+    explicit Wood (JousimiesProcessor& p) : PictureTab (p, "Instrument", { ParamIDs::acInstrument, ParamIDs::acSize, ParamIDs::acMute, ParamIDs::acViolin, ParamIDs::acLowStrings })
     {
-        setTooltip ("What they play. The picture shows the wooden body as Size, Mute and Violin shape it: the humps are its resonances");
+        setTooltip ("What they play. The picture shows the wooden body as Size, Mute, Violin and Low strings shape it: the humps are its resonances");
     }
 
     void tick()
@@ -146,13 +146,16 @@ public:
         {
             const float lo = 40.0f, hi = 10000.0f, top = 10.0f, bottom = -26.0f;   // dB
             const float size = valueOf (state, ParamIDs::acSize), mute = valueOf (state, ParamIDs::acMute);
-            const float bright = choiceOf (state, ParamIDs::acViolin) == (int) dsp::AcousticViolin::bright ? 1.0f : 0.0f;
+            // (which of its two boxes, see AcousticBodies::isFull)
+            const bool  other  = family() == dsp::AcousticBodies::kViolins ? choiceOf (state, ParamIDs::acViolin) == (int) dsp::AcousticViolin::bright
+                                                                           : choiceOf (state, ParamIDs::acLowStrings) == (int) dsp::AcousticLowStrings::full;
+            const float second = other ? 1.0f : 0.0f;
             const int steps = (int) r.getWidth() / 2;
             bool started = false;
             for (int i = 0; i <= steps; ++i)
             {
                 const float u = (float) i / (float) steps, hz = lo * std::pow (hi / lo, u), x = r.getX() + r.getWidth() * u;
-                const float db = 0.5f * (dsp::AcousticBodies::sectionsDb (family(), 0, size, mute, hz, bright) + dsp::AcousticBodies::sectionsDb (family(), 1, size, mute, hz, bright));
+                const float db = 0.5f * (dsp::AcousticBodies::sectionsDb (family(), 0, size, mute, hz, second) + dsp::AcousticBodies::sectionsDb (family(), 1, size, mute, hz, second));
                 const float y = r.getY() + (top - juce::jlimit (bottom, top, db)) / (top - bottom) * r.getHeight();
                 if (started) curve.lineTo (x, y);
                 else if (db > bottom) { curve.startNewSubPath (x, y); started = true; }     // far below its air resonance a box gives out nothing,
@@ -214,6 +217,7 @@ AcousticView::AcousticView (JousimiesProcessor& p) : processor (p), state (p.get
     instrument->choice (state, 144, 280, 104, acStrings,    "Strings",    "Even: one ideal string for every note. Gut, Synthetic and Steel: four strings on every instrument, each with a colour of its own, and the open ones ring along");
     instrument->choice (state, 256, 280,  92, acViolin,     "Violin",     "The body of the violins. Full has a strong middle and overtones that move with the vibrato, Smooth is the same but calmer, Bright cuts through a mix");
     instrument->choice (state, 356, 280,  84, acQuality,    "Quality",    "How much of the computer the players may use: up to three on a note, up to four, or up to six");
+    instrument->choice (state, 256, 332,  92, acLowStrings, "Low strings", "The bodies of the violas, cellos and basses, for held notes. Full has more of the wood in it, and overtones that move with the vibrato. Smooth is calmer");
     instrument->knob (state,  80, 408, acSize,    "Size",    "The size of the wooden bodies: smaller and tighter, or larger and deeper. The pitch stays where it is");
     instrument->knob (state, 160, 408, acMute,    "Mute",    "The mute on the bridge: it takes the edge off and lays a veil over the top");
     instrument->knob (state, 240, 408, acMachine, "Machine", "Brings the string machine back in under the players, a wide, warm bed. At zero only the players are heard");

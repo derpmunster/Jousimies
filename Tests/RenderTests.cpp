@@ -1704,7 +1704,7 @@ int main (int argc, char** argv)
         }
         return 10.0 * std::log10 (std::max (1e-30, noise) / std::max (1e-30, total - noise));
     };
-    const int kViolins = (int) AcousticInstrument::violins, kCellos = (int) AcousticInstrument::cellos, kBasses = (int) AcousticInstrument::basses;
+    const int kViolins = (int) AcousticInstrument::violins, kViolas = (int) AcousticInstrument::violas, kCellos = (int) AcousticInstrument::cellos, kBasses = (int) AcousticInstrument::basses;
 
     const double twoPi = 6.283185307179586;
 
@@ -2498,21 +2498,22 @@ int main (int argc, char** argv)
             check (ok && lo > 0.0 && hi / lo < 1.15 && *std::min_element (counts, counts + 4) >= 5, "Bow: the same strokes at every sample rate");
         }
 
-        // s) The violin's boxes do what their curve says, small resonances and all: a click through
+        // s) The full boxes do what their curve says, small resonances and all: a click through
         //    the boxes themselves (no players, no stage; all of the click goes round the small
         //    resonances, as a note's overtones do), band by band a quarter tone wide (as a note
         //    under its vibrato meets them), at three sample rates. The players' loudness is evened out
         //    from that curve, so the two have to agree. And the box is still a box: it rings out in a
         //    fraction of a second.
+        for (int family = 3; family >= 0; --family)                // violins, violas, cellos, basses
         {
-            const int family = 3;                                  // violins
+            const bool second = ! AcousticBodies::isFull (family, false);
             double worst = 0.0, longest = 0.0;
             for (double rate : { 44100.0, 48000.0, 96000.0 })
             {
                 auto bodies = std::make_unique<AcousticBodies>();
                 bodies->prepare ((float) rate);
                 AcousticBus bus;
-                const int n = ((int) (0.3 * rate) / kControlBlock) * kControlBlock;
+                const int n = ((int) ((second ? 0.5 : 0.3) * rate) / kControlBlock) * kControlBlock;
                 std::vector<double> ir[2];
                 for (auto& x : ir) x.assign ((size_t) n, 0.0);
                 for (int b = 0; b < n / kControlBlock; ++b)
@@ -2521,7 +2522,9 @@ int main (int argc, char** argv)
                     bus.open (family);
                     if (b == 0) { bus.l[family][0] = bus.r[family][0] = bus.overL[family][0] = bus.overR[family][0] = 1.0f; }
                     float l[kControlBlock] = {}, r[kControlBlock] = {};
-                    bodies->process (bus, {}, l, r, kControlBlock);
+                    AcousticBodies::Setting set;
+                    set.low = second ? 1.0f : 0.0f;
+                    bodies->process (bus, set, l, r, kControlBlock);
                     for (int i = 0; i < kControlBlock; ++i) { ir[0][(size_t) (b * kControlBlock + i)] = l[i]; ir[1][(size_t) (b * kControlBlock + i)] = r[i]; }
                 }
                 for (int side = 0; side < 2; ++side)
@@ -2553,15 +2556,17 @@ int main (int argc, char** argv)
                                 pr = next;
                             }
                             measured += re * re + im * im;
-                            curve += std::pow (10.0, 0.1 * (double) AcousticBodies::responseDb (family, side, 0.0f, 0.0f, (float) hz));
+                            curve += std::pow (10.0, 0.1 * (double) AcousticBodies::responseDb (family, side, 0.0f, 0.0f, (float) hz, 0.0f, second));
                         }
                         worst = std::max (worst, std::abs (10.0 * std::log10 (measured / curve)));
                     }
                 }
             }
-            std::printf ("  the violin's boxes against their curve, in quarter-tone bands at 44.1, 48 and 96 kHz: within %.2f dB; they ring for %.0f ms\n", worst, 1000.0 * longest);
-            check (worst < 1.2, "Body: the violin's boxes do what their curve says, at every sample rate");
-            check (longest < 0.2, "Body: a box rings out within a fifth of a second");
+            static const char* const names[] = { "basses'", "cellos'", "violas'", "violins'" };
+            std::printf ("  the %s full boxes against their curve, in quarter-tone bands at 44.1, 48 and 96 kHz: within %.2f dB; they ring for %.0f ms\n", names[family], worst, 1000.0 * longest);
+            // (the resonances of the larger boxes stand closer together and ring longer: a band holds less of the average)
+            check (worst < (family > 0 ? 1.2 : 1.8), std::string ("Body: the ") + names[family] + " full boxes do what their curve says, at every sample rate");
+            check (longest < (second ? 0.4 : 0.2), std::string ("Body: the ") + names[family] + " boxes ring out within a fifth of a second (the full ones of the lower strings within two fifths)");
         }
 
         // t) A vibrato moves the overtones, each by its own amount. One violin on G4 with its vibrato,
@@ -2640,12 +2645,13 @@ int main (int argc, char** argv)
             check (whole[1] < 4.0 && whole[1] < whole[0] + 2.0, "Body: the tone as a whole stays steady under its vibrato");
         }
 
-        // u) The small resonances change how a box rings, not how loud or how bright it is: the
-        //    violin's curve in third-octave bands with them stays close to the curve without them
+        // u) The small resonances change how a box rings, not how loud or how bright it is: a full
+        //    box's curve in third-octave bands with them stays close to the curve without them
         //    (the direct sound gives up what they add). The curve is the one for what goes round
         //    them: a note's overtones.
+        for (int family = 3; family >= 0; --family)
         {
-            const int family = 3;
+            const bool second = ! AcousticBodies::isFull (family, false);
             double worstBand = 0.0, wholeDb = 0.0, with = 0.0, without = 0.0;
             for (int band = 0; band < 14; ++band)                       // 250 Hz to 5 kHz
             {
@@ -2656,7 +2662,7 @@ int main (int argc, char** argv)
                     const double hz = centre * std::pow (2.0, ((k + 0.5) / 200.0 - 0.5) / 3.0);
                     for (int side = 0; side < 2; ++side)
                     {
-                        const double all = std::pow (10.0, 0.1 * (double) AcousticBodies::responseDb (family, side, 0.0f, 0.0f, (float) hz));
+                        const double all = std::pow (10.0, 0.1 * (double) AcousticBodies::responseDb (family, side, 0.0f, 0.0f, (float) hz, 0.0f, second));
                         const double small = std::norm (AcousticBodies::woodGain (family, side, (float) hz));
                         a += all; b += all / std::max (1e-9, small);
                     }
@@ -2665,8 +2671,9 @@ int main (int argc, char** argv)
                 with += a; without += b;
             }
             wholeDb = 10.0 * std::log10 (with / without);
-            std::printf ("  with its small resonances the violin's box is %.2f dB from the box without them over all, %.2f dB in the third-octave band that differs most\n", wholeDb, worstBand);
-            check (std::abs (wholeDb) < 1.5 && worstBand < 2.5, "Body: the small resonances add neither loudness nor brightness (within 2.5 dB in any third of an octave)");
+            static const char* const names[] = { "basses'", "cellos'", "violas'", "violins'" };
+            std::printf ("  with their small resonances the %s boxes are %.2f dB from the boxes without them over all, %.2f dB in the third-octave band that differs most\n", names[family], wholeDb, worstBand);
+            check (std::abs (wholeDb) < 1.5 && worstBand < 2.5, std::string ("Body: the small resonances of the ") + names[family] + " boxes add neither loudness nor brightness (within 2.5 dB in any third of an octave)");
         }
 
         // v) A note keeps its loudness and its place. Only a note's overtones go round the small
@@ -2750,6 +2757,88 @@ int main (int argc, char** argv)
             check (middle[2] < middle[0] - 1.5 && top[2] > top[0] + 1.5 && over[2] > over[0] + 4.0, "Violin: Bright has less middle and more top than Full");
             check (std::abs (middle[1] - middle[0]) < 2.0 && std::abs (top[1] - top[0]) < 2.0, "Violin: Smooth has the balance of Full");
             check (cello[0] == cello[1] && cello[0] == cello[2], "Violin: the other instruments play the same whichever violin is chosen");
+        }
+
+        // a2) And two boxes for each of the lower strings. Full has their small resonances, so that a
+        //     vibrato moves the overtones; Smooth is what songs of before 0.8.0 were made with. They
+        //     are the business of violas, cellos and basses: a violin does not know which is chosen,
+        //     and none of those three knows what the violins play on. Every note is as loud as its
+        //     neighbours either way.
+        {
+            struct { int instrument, notes[3]; const char* name; } const who[] = { { kViolas, { 50, 57, 64 }, "a viola" }, { kCellos, { 41, 48, 55 }, "a cello" }, { kBasses, { 33, 38, 43 }, "a bass" } };
+            for (const auto& w : who)
+            {
+                double moves[2] = { 0.0, 0.0 };
+                for (int full = 0; full < 2; ++full)
+                {
+                    auto p = bowed (w.instrument);
+                    p.layers.acPlayers = 1; p.layers.acHuman = 0.0f; p.layers.acRosin = 0.0f;
+                    p.layers.acMovement = 0.0f; p.layers.acTexture = 0.0f; p.layers.acVibrato = 0.7f;
+                    p.layers.acLowStrings = full;
+                    int count = 0;
+                    for (int note : w.notes)
+                    {
+                        std::vector<float> L, R;
+                        play (p, { note }, 2.6, L, R);
+                        // how far every overtone between 700 Hz and 4 kHz swells and fades, on average (the spread of its level, in dB)
+                        const double f0 = hzOf (note);
+                        const int n = (int) (std::max (0.03, 5.0 / f0) * kSampleRate), steps = 120;
+                        for (int k = (int) (700.0 / f0) + 1; k * f0 < 4000.0; ++k, ++count)
+                        {
+                            double sum = 0.0, squares = 0.0;
+                            for (int t = 0; t < steps; ++t)
+                            {
+                                const size_t at = (size_t) ((1.0 + 0.01 * t) * kSampleRate);
+                                double re = 0.0, im = 0.0;
+                                for (int i = 0; i < n; ++i)
+                                {
+                                    const double v = (0.5 - 0.5 * std::cos (kTwoPi * i / (n - 1))) * L[at + (size_t) i], turn = kTwoPi * f0 * k / kSampleRate * i;
+                                    re += v * std::cos (turn); im += v * std::sin (turn);
+                                }
+                                const double db = 10.0 * std::log10 (std::max (1e-30, re * re + im * im));
+                                sum += db; squares += db * db;
+                            }
+                            moves[full] += std::sqrt (std::max (0.0, squares / steps - sum * sum / steps / steps));
+                        }
+                    }
+                    moves[full] /= count;
+                }
+                std::printf ("  the vibrato of %s moves its overtones by %.1f dB with the smooth box, %.1f dB with the full one\n", w.name, moves[0], moves[1]);
+                check (moves[1] > moves[0] + 0.8, std::string ("Low strings: with the full box the overtones of ") + w.name + " swell and fade with its vibrato");
+            }
+
+            std::vector<float> violin[2], cello[3], ignored;
+            for (int full = 0; full < 2; ++full)
+            {
+                auto p = bowed (kViolins); p.layers.acLowStrings = full;
+                play (p, { 67 }, 1.0, violin[full], ignored);
+            }
+            for (int choice = 0; choice < (int) AcousticViolin::count; ++choice)
+            {
+                auto p = bowed (kCellos); p.layers.acLowStrings = 1; p.layers.acViolin = choice;
+                play (p, { 48 }, 1.0, cello[choice], ignored);
+            }
+            check (violin[0] == violin[1], "Low strings: the violins play the same whichever boxes the others have");
+            check (cello[0] == cello[1] && cello[0] == cello[2], "Low strings: a full cello plays the same whichever violin is chosen");
+
+            struct { int instrument, low, high; } const range[] = { { kViolas, 48, 84 }, { kCellos, 36, 76 }, { kBasses, 28, 60 } };
+            double furthest = 0.0;
+            for (const auto& r : range)
+            {
+                std::vector<double> levels;
+                for (int note = r.low; note <= r.high; note += 2)
+                {
+                    auto p = steady (r.instrument); p.layers.acLowStrings = 1;
+                    std::vector<float> L, R;
+                    play (p, { note }, 1.4, L, R);
+                    levels.push_back (levelDb (L, R, 0.8, 1.3));
+                }
+                auto sorted = levels;
+                std::sort (sorted.begin(), sorted.end());
+                for (double v : levels) furthest = std::max (furthest, std::abs (v - sorted[sorted.size() / 2]));
+            }
+            std::printf ("  along the ranges of the full violas, cellos and basses no note is further than %.1f dB from the middle one\n", furthest);
+            check (furthest < 3.5, "Low strings: the notes of the full boxes are as even as those of the others");
         }
 
         // b) Which string a note lies on: the highest one whose open note lies below it.
@@ -2917,14 +3006,14 @@ int main (int argc, char** argv)
         {
             double worstStep = -1e9, deepest = 1e9; int recoveries = 0;
             const char* worstName = "";
-            auto change = [&] (const char* name, int players, const std::function<void (LayerParams&)>& from, const std::function<void (LayerParams&)>& to)
+            auto change = [&] (const char* name, int players, const std::function<void (LayerParams&)>& from, const std::function<void (LayerParams&)>& to, int instrument = 1)
             {
-                auto p = bowed (kViolins); p.expression.voiceSpread = 0.4f; p.layers.acPlayers = players;
+                auto p = bowed (instrument); p.expression.voiceSpread = 0.4f; p.layers.acPlayers = players;
                 from (p.layers);
                 auto e = std::make_unique<JousimiesEngine>();
                 e->prepare (kSampleRate); e->setParameters (p, true);
                 int key = 1;
-                for (int n : { 55, 64, 71, 76 }) e->noteOn (key++, n, 0.8f);
+                for (int n : { 55, 64, 71, 76 }) e->noteOn (key++, instrument == kViolins ? n : n - 12, 0.8f);
                 std::vector<float> L, R; bool done = false;
                 const double c = 2.0;
                 render (*e, 3.6, L, R, [&] (double t) { if (! done && t >= c) { to (p.layers); e->setParameters (p); done = true; } });
@@ -2942,13 +3031,15 @@ int main (int argc, char** argv)
             change ("Full to Bright",   4, [] (LayerParams& l) { l.acViolin = 0; },  [] (LayerParams& l) { l.acViolin = 2; });
             change ("Bright to Full",   4, [] (LayerParams& l) { l.acViolin = 2; },  [] (LayerParams& l) { l.acViolin = 0; });
             change ("Smooth to Full",   4, [] (LayerParams& l) { l.acViolin = 1; },  [] (LayerParams& l) { l.acViolin = 0; });
+            change ("low strings, Smooth to Full", 4, [] (LayerParams& l) { l.acLowStrings = 0; }, [] (LayerParams& l) { l.acLowStrings = 1; }, kCellos);
+            change ("low strings, Full to Smooth", 4, [] (LayerParams& l) { l.acLowStrings = 1; }, [] (LayerParams& l) { l.acLowStrings = 0; }, kViolas);
             change ("Even to Gut",      4, [] (LayerParams& l) { l.acStrings = 0; }, [] (LayerParams& l) { l.acStrings = 1; });
             change ("Gut to Steel",     4, [] (LayerParams& l) { l.acStrings = 1; }, [] (LayerParams& l) { l.acStrings = 3; });
             change ("Steel to Even",    4, [] (LayerParams& l) { l.acStrings = 3; }, [] (LayerParams& l) { l.acStrings = 0; });
             change ("Solo 0 to 100 %",  1, [] (LayerParams& l) { l.acSolo = 0.0f; }, [] (LayerParams& l) { l.acSolo = 1.0f; });
             change ("Solo 100 % to 0",  1, [] (LayerParams& l) { l.acSolo = 1.0f; }, [] (LayerParams& l) { l.acSolo = 0.0f; });
-            std::printf ("  eight changes under a held chord: largest step %+.1f dB against the steady sound (%s), deepest hole %.1f dB\n", worstStep, worstName, deepest);
-            check (recoveries == 0 && worstStep < 1.0 && deepest > -4.0, "Violin, Strings and Solo change under a held chord without a click or a hole");
+            std::printf ("  ten changes under a held chord: largest step %+.1f dB against the steady sound (%s), deepest hole %.1f dB\n", worstStep, worstName, deepest);
+            check (recoveries == 0 && worstStep < 1.0 && deepest > -4.0, "Violin, Low strings, Strings and Solo change under a held chord without a click or a hole");
         }
     }
 
@@ -2979,6 +3070,7 @@ int main (int argc, char** argv)
                 { "Texture",    0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acRosin = 1.0f; p.layers.acTexture = v; } },
                 { "Strings",    0.0f, 3.0f, [] (EngineParameters& p, float v) { p.layers.acStrings = (int) v; } },
                 { "Violin",     0.0f, 2.0f, [] (EngineParameters& p, float v) { p.layers.acViolin = (int) v; } },
+                { "Low strings", 0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acInstrument = kCellos; p.layers.acLowStrings = (int) v; } },
                 { "Solo",       0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acPlayers = 1; p.layers.acSolo = v; } },
                 { "Length",     0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acArticulation = (int) AcousticArticulation::tremolo; p.layers.acLength = v; } },
                 { "Knock",      0.0f, 1.0f, [] (EngineParameters& p, float v) { p.layers.acArticulation = (int) AcousticArticulation::tremolo; p.layers.acKnock = v; } },
@@ -2987,7 +3079,7 @@ int main (int argc, char** argv)
                 { "Bow Pressure", -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.modulation.matrix[0] = { ModSource::ampEnv, ModDest::bowPressure, v }; } },
                 { "Bow Position", -1.0f, 1.0f, [] (EngineParameters& p, float v) { p.modulation.matrix[0] = { ModSource::ampEnv, ModDest::bowPosition, v }; } } };
             const auto worst = thrown (controls, [&] { auto p = bowed (0); p.expression.voiceSpread = 0.4f; p.layers.acRosin = 0.0f; return p; });
-            std::printf ("  20 controls thrown from end to end and back: largest step %+.1f dB against the steady sound (%s), above 12 kHz %+.1f dB (%s)\n", worst.step, worst.stepName, worst.burst, worst.burstName);
+            std::printf ("  %d controls thrown from end to end and back: largest step %+.1f dB against the steady sound (%s), above 12 kHz %+.1f dB (%s)\n", (int) controls.size(), worst.step, worst.stepName, worst.burst, worst.burstName);
             check (worst.recoveries == 0 && worst.step < 1.0 && worst.burst < 8.0, "Acoustic: every control moves under held notes without a click");
         }
 
