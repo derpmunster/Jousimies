@@ -25,13 +25,16 @@ They are sung as in church: pure vowels, a rolled R, C before E and I as "ch", G
 
 | Elvish | |
 |---|---|
-| Hard | Torrak (thunder), Vihkar (oath), Skarro (cliff), Rekkor (stone), Tahkur (wolf), Murrok (mountain), Verrak (blood), Kettor (ember), Raskor (iron), Tsarrik (crown), Jahkur (hunter), Sõrrak (ash), Hurrok (storm), Kõrrun (hail), Nahkor (armour), Äkkär (anger), Iskor (strike), Uhkor (threat), Tyrrek (tower), Hõrkan (owl), Kauhtor (dread), Särrök (shard), Louhkan (rock), Drohkan (dragon) |
-| Bright | Sielva (clear), Aurrin (sun), Nievra (snow), Näiro (mist), Yllen (sky), Väirel (river), Sõina (song), Meiru (sea), Vierno (road), Kaivre (spring), Öirin (night), Tuivor (hope) |
-| One syllable | Rahk (frost), Korr (horn), Ruohk (reed), Veihk (brother), Tsirr (spark), Murr (earth), Rõkk (roar), Nesk (nettle), Hyrr (whirl), Järk (mind), Šarr (blade), Čahk (ice) |
+| Hard | Torrak (thunder), Vihkar (oath), Skarro (cliff), Rekkor (stone), Tahkur (wolf), Murrok (mountain), Verrak (blood), Kettor (ember), Raskor (iron), Tsarrik (crown), Jahkur (hunter), Sörräk (ash), Hurrok (storm), Körryn (hail), Nahkor (armour), Äkkär (anger), Iskor (strike), Uhkor (threat), Tyrrek (tower), Hörkän (owl), Kauhtor (dread), Särrök (shard), Louhkan (rock), Drohkan (dragon) |
+| Bright | Sielva (clear), Aurrin (sun), Nievra (snow), Näirö (mist), Yllen (sky), Väirel (river), Söinä (song), Meiru (sea), Vierno (road), Kaivre (spring), Öirin (night), Tuivor (hope) |
+| One syllable | Rahk (frost), Korr (horn), Ruohk (reed), Veihk (brother), Tsirr (spark), Murr (earth), Rökk (roar), Nesk (nettle), Hyrr (whirl), Järk (mind), Šarr (blade), Čahk (ice) |
 
 Elvish is a language of our own that nobody speaks: no word of it is taken from a book. Its hard sounds are those of Finnish,
-Estonian and Sámi: a rolled R, long K and T, a rough H before them, TS and SK, and the vowels Ä, Ö, Y and Õ. The first syllable
-leads, as in Finnish.
+Estonian and Sámi: a rolled R, long K and T, a rough H before them, TS and SK, and the vowels Ä, Ö and Y. It is sung with a
+Finnish accent ([Finnish phonology](https://en.wikipedia.org/wiki/Finnish_phonology)): the first syllable leads and the second is
+lighter, every R is rolled with two taps at least, P, T and K are dry, with the T at the teeth, KK and TT are silent for twice as long
+as K and T, IE and UO begin on a real I and U, a V is next to a vowel and has no hiss, an H is dark and rough behind A, O and U and lighter
+behind I, and no word has A, O or U beside Ä, Ö or Y.
 
 **Held vowels:** Ah, Eh, Ee, Oh and Oo. They sound until the key goes up, whatever Length says, and each of them can stand among the words.
 
@@ -66,9 +69,10 @@ next word is there, the mouth goes straight on to its first consonant, and the p
 the consonant and has arrived soon after it, a little past the note at first. Voice and vibrato never stop.
 
 **Vibrato** (Choir Vibrato) means something else to somebody who sings alone: at nothing they sing a straight tone, at 8 cents, where
-the control starts, they have the vibrato of their voice type, and at its end one 1.6 times as wide. No two notes have the same one: its
-width differs by some 22 % from note to note and its pace by 7 %, no swing is as wide as the one before, and it begins at two thirds of its
-width and grows. So it is with the recorded singers.
+the control starts, a man has the vibrato of his voice type and a woman seven tenths of hers, and at its end both have one 1.6 times as wide
+as the type's. No two notes have the same one: its width differs by some 22 % from note to note and its pace by 7 %, no swing is as wide as
+the one before, and it begins at two thirds of its width (a woman's at half) and has grown 0.4 s later (0.6 s). So it is with the recorded
+singers.
 
 ## Voice types and registers
 
@@ -84,6 +88,9 @@ are, and where along the keyboard they change from one way of swinging to the ne
 | Contralto | F3 to F5 | F4 and D5 | 16.2 cm | 74 cents, 5.0 |
 | Mezzo-soprano | A3 to A5 | F4 and E5 | 15.5 cm | 80 cents, 5.3 |
 | Soprano | C4 to C6 | F4 and F#5 | 14.8 cm | 86 cents, 5.7 |
+
+The vibrato is the type's own. A man who sings alone has it where Choir Vibrato starts, a woman seven tenths of it, and in a choir everybody has
+what the setting says.
 
 **No key is silent.** Where the reach of a voice ends, the next one that can sings on. Over four keys the one goes over into the other,
 through three throats that lie between theirs: there is no key on which the singer changes. By note works the same way: it goes from the
@@ -135,11 +142,11 @@ MIDI file.
 
 ## How it is made
 
-**The plan** (`ChantPlan`): when the note starts, the row of sounds becomes a row of gestures, at most 43, each with a time:
+**The plan** (`ChantPlan`): when the note starts, the row of sounds becomes a row of gestures, at most 46, each with a time:
 what lungs, folds, lips, the tip and the back of the tongue and the nose do from then on, how quickly, and what hisses or puffs.
-The first vowel is there some 75 ms after the key at the latest (82 behind two consonants), because a key cannot be known ahead
-of time: whatever stands before it is sung as quickly as that takes. What stands before the second vowel comes early enough
-for the vowel to be on the beat.
+The mouth opens for the first vowel 75 ms after the key at the latest, 12 ms later for each further consonant before it and
+27 ms later behind an R that rolls in, because a key cannot be known ahead of time: whatever stands before the vowel is sung as
+quickly as that takes. What stands before the second vowel comes early enough for the vowel to be on the beat.
 
 **The directions** (`ChantDirections.h`): what a choir director writes over a word is written down for all 96: which syllable
 leads, how much time it takes, whether it swells or falls, how it is begun, coloured and let go. The leading syllables are the
@@ -162,6 +169,38 @@ all singers of one kind at once. Only every other piece is worked out for a samp
 **The folds** meet gently and swing wide: they are open for 56 to 68 % of a cycle, the less the harder somebody sings. Folds that are pressed
 together buzz, and that is what a throaty voice is. A word that begins with a vowel is begun softly, with folds that are still a little
 apart. A louder voice is a brighter one, by about as much as the recorded singers' are.
+
+**Every sound has a beginning.** Air comes first: the lungs press, a little breath passes folds that still stand apart, and then the folds
+begin to swing and grow over several swings. An L, an M or an N at the start of a word hums in, with as much room as between two vowels.
+Behind a D, a B or a G the voice murmurs behind the shut mouth before it opens, a woman's lungs pressing a little harder for it, because her
+folds need more air to begin. A T, a K or a P is held lightly when the key comes, the tongue of a T or a K begins to let go before it
+opens, and 65 % of the push is there then: the rest builds up. Their hiss lasts as long as the stream is narrowest at the tongue. Once the tongue is twice as far off as the
+folds are apart, the folds are the narrowest place and the burst is over. So a burst is the same for every voice: before that it hung on how
+far a vowel's own narrowest place lay under the jaw, and the same K was a click for a contralto and next to nothing for a tenor. A jaw that is
+up for a consonant never shuts a vowel's way out.
+
+**Between two syllables** of a line the voice dies away, rests and begins again wherever a consonant stands between two vowels: an eyeblink.
+Before a T, a K or a P it is silent for a moment, through an M, an N, an L or a V it sinks and hums on. The breath rests with every
+consonant: the lungs let go to about a third of their push between two words and to about half inside one, and wake again as the mouth
+opens, where the folds meet softly. A woman's rest half as far: next to nothing of a high voice gets through the nose, and with lungs that
+rested as a man's do her M, N and L sank by 16 dB, and by 24 on a high note, where his sink by 10. A choir's rest a little less too. In fast
+music the rest is shorter, and two vowels that meet, as in Dies, have none.
+
+**A rolled R** is a tongue that the breath makes flutter, about 24 times a second, no two taps alike, with the voice going on underneath.
+Between two vowels it taps twice, light and quick (Glori, Kyri). Beside a consonant and at the end of a word three times, strongly (Morti,
+Cor). At the start of a word the tongue lies on the ridge when the key comes, the breath pushes it off, which is the first tap, and it
+taps twice more with the voice (Rex, Regna). A long R taps four or five times (Torrak, Korr). Every tap shuts the mouth and lets a little
+breath out as it opens. The R takes its time from the vowel before it, and in music quicker than a word every 0.4 s it taps once less,
+so the next vowel is on time. A man's taps are 8 to 10 dB deep between 300 and 4000 Hz and come back by 8 to 9 dB in 5 ms, as those of the
+recorded men do (9 dB, 8 in 5 ms). A woman's are deeper, 12 to 14 dB and 9 to 11 in 5 ms, where the recorded women's are shallower (7 and 5):
+a tongue that shuts the mouth cuts a high voice off, while a low one hums on through neck and cheeks. A slit that her tongue leaves at each tap
+(0.18 cm2) brings Glori and Meiru down to 10 dB, but the second tap of Kyri goes under with it, and an R that is too weak was the complaint:
+it was tried and left out.
+
+**Neck and cheeks** let the lowest of a voice through, and they sound only as they move. Air that stands behind a shut mouth or behind a
+tongue that taps presses them outward, and walls that are pressed are stiff: whatever is slower than 60 Hz stays inside then. Without that
+a group that let go of a K together, or rolled a long R, sent a thud below the voices out with it, up to 17 dB over them. Under a vowel
+the walls are at rest and keep back only what is slower than 8 Hz, so a held note has all of its ground tone.
 
 **The floor** (`ChantFloor` in `VoicesChoir.h`): a singer stands on one, and what comes back from it reaches the ear 6 and 14 ms later. With a
 pitch that never stands still every overtone goes up and down by itself then, as it does in every recording of a voice, however dry.
@@ -204,7 +243,7 @@ in all the voices that sing it. The middle half of the singers, levels against t
 | K | 98 to 128 | -19 to -26 | -19 to -23 | a puff of -32 dB, the voice 0 to 33 ms after it |
 | D | about 106 | -17 | -12 | the voice stays: -3 dB below 500 Hz |
 | B | 10 to 77 | -2 to -16 | -1 to -13 | the voice stays: -3 to -8 dB |
-| R | 14 to 21 | -11 to -18 | -8 to -14 | one tap in every place, the voice stays |
+| R | 14 to 21 | -11 to -18 | -8 to -14 | one tap in every place of this motet, three to five where it is rolled; the voice stays |
 | L | 11 to 40 | -9 to -12 | -3 to -8 | |
 | N | 24 to 71 | -13 | -4 | |
 | M | 88 to 110 | -18 to -19 | -4 to -9 | |
@@ -212,6 +251,15 @@ in all the voices that sing it. The middle half of the singers, levels against t
 The vowel is back 14 to 60 ms after the consonant (30 in the middle). A motet is slow, though: its syllables last 0.3 to
 2.5 seconds, and four people on one part begin a vowel 33 ms apart. A chant is sung on a beat. So levels, colours and the way a sound
 opens are those of the recordings, and the lengths are shorter.
+
+**Beginnings, pauses, a rolled R and vibrato** were measured in the same recordings. As a sound starts, the level of a chorister rises by
+7 dB in 5 ms at its fastest (the middle half 5.6 to 8.8), that of an opera singer on a vowel by 12. Between two syllables of a line the level
+dips for 60 ms (a quarter of the dips for over 92) and by 8.5 dB (a quarter by over 16). A rolled R ("irreprehensibilis") has 3 to 5 taps
+42 ms apart, each 16 ms wide and 8.4 dB deep between 300 and 4000 Hz (up to 16), and the voice goes on below. Where three taps or more follow
+each other evenly, those of the men are 9.0 dB deep (the middle half 7.2 to 13.5) and the level comes back by 7.7 dB in 5 ms at its fastest,
+those of the women 6.9 dB (6.1 to 10.3) and 5.0. Every singer has three neighbours and the room in the microphone, so a dry voice dips a
+little further than that. The vibrato of opera women is
+200 cents from top to bottom, that of choir sopranos 25, and the level swings by 3.6 dB with it.
 
 **From print, because the recordings do not have them:** V ([Jongman, Wayland and Wong 2000](https://core.ac.uk/download/213404718.pdf)),
 the taps of a rolled R ([a study of Spanish trills](https://arxiv.org/pdf/2609.17424)), G, NY and NG (as K and N with the tongue
@@ -228,48 +276,89 @@ is measured in [Hauck 2020](https://boris.unibe.ch/149910).
 
 At 48 kHz, groups of four unless it says something else:
 
-- Something is heard 24 ms after the key at the latest, the voice after 121. A word is over 0.39 to 0.97 s after the key, though it is
-  held, and a second after that nothing is left. A held vowel is there after 61 to 87 ms.
-- The second vowel stands on its beat: at most 10 ms behind it up to a quarter of a second after the key, 23 at a third. Sung freely it comes
-  0.49 s after the key, whatever the tempo is, and as quickly as anybody can sing 0.18 s after it.
-- The 101 are within 1.5 dB of their middle, from G2 to G5, the seven voice types within 1.4 dB of whoever sings by note, and from one key to
-  the next the level changes by 3.6 dB at most, in every register.
-- Ten repeats: no two have more than 0.54 in common, and from the softest to the loudest it is 3.6 dB.
+- Something is heard 32 ms after the key at the latest. The voice of the first vowel is within 10 dB of its loudest after 108 ms behind
+  one consonant, after 132 behind two, and after 104 where a word begins with a vowel, which grows out of the breath. A word is over 0.39 to
+  0.94 s after the key, though it is held, and a second after that nothing is left (-72 dB). A held vowel is there after 61 to 85 ms.
+- The second vowel stands on its beat: within 2 ms of it up to a quarter of a second after the key, 12 ms behind it at a third. Sung freely it
+  comes 0.47 s after the key, whatever the tempo is, and as quickly as anybody can sing 0.17 s after it.
+- The 101 are within 1.6 dB of their middle. Single notes of them from G2 to G5 lie 4.7 dB under it to 4.9 over (Öirin on a high G, Tsirr on a
+  low one; before the walls of neck and cheeks were stiff a Rökk in the bass was 9.5 over). The seven voice types are -0.2 to +1.5 dB as loud as
+  whoever sings by note, and from one key to the next the level changes by 3.6 dB at most, in every register.
+- Ten repeats: no two have more than 0.50 in common, and from the softest to the loudest it is 4.5 dB.
 - Of sixteen words tapped a quarter of a second apart all sixteen are sung to the end. In a line that is held from key to key the level falls by
-  10 dB at most between two notes, by 21 where a T or a K closes the mouth.
-- A soprano who holds her note while three other colours move is never more than 1.2 dB off what she sings alone.
-- Against the twenty recorded singers: an U has as much around 3 kHz (-0.7 dB for a man, +2.4 for a woman), a man as much above 4 kHz
+  19 dB at most between two words, where an S and a T close the mouth; keys that are let go early leave gaps of 55 dB.
+- Two colours side by side, Dona over Alle: from key to key the level falls by 4.7 dB, inside the words, where both sink through their N and L
+  for an eyeblink, by 14.7, and by 47 where keys are let go early. A soprano who holds her note while three other colours move is never more than
+  0.9 dB off what she sings alone.
+- Against the twenty recorded singers: an U has as much around 3 kHz (-0.7 dB for a man, +1.5 for a woman), a man as much above 4 kHz
   (+0.8). The gap between the two resonances of an I is not as deep (by 7 dB for a man, 3 for a woman), and the ground tone of an A is weaker (by
-  4 and 5 dB). The pitch of a held vowel trembles by 1.0 cents (man) and 2.6 (woman); recorded it is 0.6 to 1.6.
-- A whistled F6 is 25 dB over all of its overtones and the breath.
-- Eight notes twice a second, in per cent of one core of the machine it was built on: one singer 6, a group of eight 9, the largest
-  choir 15, the robot 3. A chant costs one and a half times to twice as much as the same choir on a vowel, and eight words at once cost no more
-  than one.
+  4 and 5 dB). The pitch of a held vowel trembles by 1.0 cents (man) and 1.4 (woman); recorded it is 0.6 to 1.6.
+- A whistled F6 is 24 dB over all of its overtones and the breath.
+- Eight notes twice a second, in per cent of one core of the machine it was built on: one singer 6 to 8, a group of eight 8 to 13, the largest
+  choir 15 to 18, the robot 3. It goes by the word: one that ends on a held vowel (Domi, Credo) costs the most. A chant costs a little over twice
+  as much as the same choir on a vowel, and eight words at once cost no more than one.
+
+**Beginnings, pauses, the rolled R and the vibrato**, against the recordings and against the version before (0.8.0 as it stood on 23 December):
+
+| | Recorded | Before | Now |
+|---|---|---|---|
+| Fastest rise of the level in 5 ms as a word begins with L, M or N, dB | 7 (choristers, any sound) | 17 | 7 |
+| With D, B or G | | 15 | 9 |
+| With T, K or P | a T 13, a K 8 | 21 | 10 |
+| With a vowel | an opera singer 12 | 5 | 5 |
+| The pause between two syllables of a man's line: how long, how deep | 60 ms, 8.5 dB | 22 ms, 3.8 dB | 39 ms, 9.5 dB |
+| The sharpest switch in that line, dB in 5 ms | | 22 | 8 |
+| The same pause in chords, a word a chord | 28 ms, 7 dB | 9 ms, 4.1 dB | 18 ms, 5.5 dB |
+| A syllable a chord | | 8 ms, 3.1 dB | 17 ms, 7.0 dB |
+| Taps of a rolled R: Glori, Morti, Cor, Torrak, Korr | 3 to 5 where it is rolled | 1, 0 or 1, 2, 2, 2 or 3 | 2, 3, 3, 4, 5 |
+| How far apart they are, ms | 42 | | 45 (34 to 55) |
+| How deep, a man's and a woman's, dB between 300 and 4000 Hz | 9.0 and 6.9 | | 9.8 and 13.5 |
+| How fast back, dB in 5 ms | 7.7 and 5.0 | | 8.8 and 10.3 |
+| An M or an N against the vowels beside it, a man's and a woman's, dB | -4 to -9 | -3 and -6 | -10 and -11 |
+| The vibrato of a woman's line from top to bottom, cents | opera 200, choir 25 | 152 | 109 |
+| How far the level swings with it, dB | 3.6 | 3.6 | 2.5 |
+| The loudest hundredth of a second below 150 Hz under a group, against the word, dB | | up to +17, over it in 21 words | up to +6, in 4 |
+
+A word that begins with a dry T or K of Elvish rises by up to 23 dB in 5 ms for single voices: a burst from silence reads high in this measure,
+and the version before, whose bursts stood at the key with no beginning at all, cannot be read by it. Behind a rolled R at the start of a word
+the mouth opens for the vowel 27 ms later than before, for the voice is up after 35 ms and taps twice more. Heard, 89 of the 96 words keep
+the time of their first vowel within 20 ms of the version before; Ruohk, Rahk, Rökk, Raskor, Crux, Cor and Korr come 21 to 33 ms later. The
+taps of Kyri do not show in the loudness on every key for a man: where an overtone of the note stands on the first resonance of its close
+vowels, that overtone hums on through neck and cheeks. Above 600 Hz, where a tap is heard, they are 10 to 15 dB deep there too. A woman's
+vibrato on a long held note is still about 200 cents wide where the setting starts (a third less than before): in a line her notes are over
+before it has grown.
 
 **From one syllable to the next**, against the choristers of the motet:
 
-| | Recorded | At first | Now |
-|---|---|---|---|
-| Fastest change of sound within a word, dB in 10 ms (the middle of 72 words) | 7 to 8 | 12.4 | 8.5 |
-| How far the voice falls on M, L, B and R between two vowels, dB | 4, 5, 0, 14 | 17 to 27 | 10, 8, 7, 17 |
-| The way to the next note over one of those, ms | 65 | 18 | 43 |
-| How far every overtone of a held note wanders by itself, women, dB | 1.0 to 1.2 | 0.5 to 0.85 | 0.9 to 1.1 |
-| The same, men | 0.7 to 1.6 | 0.4 to 0.5 | 0.5 to 1.35 |
+| | Recorded | At first | Before | Now |
+|---|---|---|---|---|
+| Fastest change of sound within a word, dB in 10 ms (the middle of 72 words) | 7 to 8 | 12.4 | 8.6 | 8.5 |
+| How far the voice falls on M, L, B and R between two vowels, dB | 4, 5, 0, 14 | 17 to 27 | 10, 8, 7, 17 | 15, 12, 10, 22 |
+| How far the pitch sags through one of those on the same note, cents | 101 | | 82 | 95 |
+| The way to the next note over one of those, ms | 65 | 18 | 47 | 45 |
+| How far the pitch shoots past that note, cents | 70 | | 14 | 45 |
+| How far every overtone of a held note wanders by itself, women, dB | 1.0 to 1.2 | 0.5 to 0.85 | 0.9 to 1.1 | 0.8 to 1.0 |
+| The same, men | 0.7 to 1.6 | 0.4 to 0.5 | 0.5 to 1.35 | 0.5 to 1.35 |
 
-Between 0.6 and 4 kHz an M falls by 14 dB for 70 ms (recorded 18 dB, 88 to 110 ms), an N by 14 (13).
+The falls are deeper again than before, and on purpose. The owner heard both and found the line with the deeper falls the more natural one:
+an eyeblink of rest wherever a consonant stands between two vowels. A motet is sung legato in a church, with three neighbours and the room in
+every microphone, and a chant is marked.
 
-What is left: the two lowest overtones of a man lie too still (0.5 and 0.6 dB, recorded 0.8 and 1.0), and behind a K with a T a woman's voice
-comes back 40 to 60 ms late.
+What is left: the two lowest overtones of a man lie too still (0.5 and 0.6 dB, recorded 0.8 and 1.0), behind a K with a T a woman's voice
+comes back 40 to 60 ms late, a woman's taps are deeper than those of the recorded women, and a V at the start of a woman's word is all but
+silent before the vowel leaps up behind it (Vox: 16 to 19 dB in 5 ms).
 
 **Does it sound like people?** A listening program that has learnt 527 kinds of sound (Cnn14 of
 [PANNs](https://zenodo.org/records/3987831)) hears the 53 presets with singers as singing, a choir or a chant 71 % of the time, and as a
-machine or an instrument 11 %; the 22 that sing by note colour 74 and 17 %, with four words at once. It is a judge that must not be trusted alone: a room and long vowels please it, a head voice on Oo or a
+machine or an instrument 13 % (before the beginnings and pauses 72 and 11: no difference it can tell); the 22 that sing by note colour were 74
+and 17 % then, with four words at once. It is a judge that must not be trusted alone: a room and long vowels please it, a head voice on Oo or a
 whistle voice do not, nor do words made only of E, I, Y, Ä and Ö, not even recorded ones, chords of held vowels are an organ to it, and whether it
 hears a man or a woman goes by the pitch. Following it once brought a rough, pressed sound into the voices. The recorded singers are the yardstick.
 
 **Can the words be understood?** A speech recogniser (pocketsphinx, a small one for English) had to pick each word out of the 48 of its
-language, sung by one singer on four notes. Guessing gets 4 of 192. The singers get 95 in Latin and 72 in Elvish, the robot 140 and
-124. It is a weak judge of singing: it got 10 % of the words of the sixteen recorded singers.
+language, sung by a man and a woman, two people each, on four notes: 768 words, of which guessing gets 16. The singers get 260, 150 in Latin and
+110 in Elvish; before the beginnings and pauses it was 245. The robot got 140 and 124 of 192 with one voice. It is a weak judge of singing: it
+got 10 % of the words of the sixteen recorded singers.
 
 ## Presets
 
@@ -282,10 +371,14 @@ cuts into the word; no air of the classic choir (`choirAir` 0); no chorus and no
 Render test section 31 (`JousimiesRenderTests <dir> 31`): the list and the plan of every word at every setting, when they
 speak and that they end, loudness, Pace, Length, the verse and whose turn it is, words that are never cut off, Bowshots and
 slides, repeats, the held vowels and their vibrato, the seven voice types, the registers, the recorded singers, the robot, every
-control thrown under held notes, every sample rate and block size, the cost, the sixty presets. Section 32: words by note colour and by low keys,
-one syllable a key, a held colour under moving ones, lines without holes, notes of known length, a word chosen in the window, the sets, the four
-bars, whatever anybody plays, the cost, the 24 presets by colour. `Tests/MidiTest.cpp` plays the VST3's way in: words by MIDI channel, bends on
+control thrown under held notes, every sample rate and block size, the cost, the sixty presets; the taps of a rolled R, counted in the sound
+of a man and of a woman, and how far apart they are; how fast every kind of sound begins, for one singer and in a chord; the eyeblink
+between two syllables, through an M and before a T, in slow and in fast music; the accent of Elvish; the vibrato of a woman and of a man
+alone; and that nothing thumps under a group that lets go of a K or rolls an R. Section 32: words by note colour and by low keys,
+one syllable a key, a held colour under moving ones, lines without holes from key to key and with an eyeblink inside a word, notes of known
+length, a word chosen in the window, the sets, the four bars, whatever anybody plays, the cost, the 24 presets by colour. `Tests/MidiTest.cpp` plays the VST3's way in: words by MIDI channel, bends on
 one channel, MPE, low keys. The stand-in for FL Studio (`Tests/FLHostTest.cpp`) gives notes colours and lengths, reads the names of the colours, slides
-one colour, and takes the four bars into its piano roll. The real FL Studio has not been asked yet.
+one colour, and takes the four bars into its piano roll. The real FL Studio has not been asked yet. Built with a second compiler that fuses
+multiplications and additions, as the one for Apple's processors does, sections 31 and 32 print the same figures.
 
 A song made with 0.7.1 or before plays the same samples: `tools/bench/hash_presets.cpp` on the old bank says so.
