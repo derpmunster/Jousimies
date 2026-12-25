@@ -8038,6 +8038,67 @@ int main (int argc, char** argv)
             check (std::abs (chord) < 0.05f && shortNote < 0.05f && std::abs (otherColour) < 0.05f && plain == 0.0f,
                    "not the notes of one chord, a short note or another colour, and nothing of it at Human 0");
         }
+
+        // m) How a short stroke begins. At Human 0 every staccato begins as the stroke is written. With Human no two
+        //    begin alike (the bow bites sooner or later, leans in more or less, scratches and knocks more or less), on
+        //    average a shade more gently than written, and a held note has nothing of it. Heard: the approved way of
+        //    playing them is untouched where nothing is read (the proof of the older sounds), and with the reading
+        //    eight staccatos of one violin take longer to reach their loudest moment than at Human 0.
+        {
+            ReadingParams rp; rp.players = 1; rp.alone = true;
+            const auto strokes = [] (ReadingParams q, float lasts, std::vector<NoteReading>& out)
+            {
+                StringReader reader;
+                for (int i = 0; i < 40; ++i) { out.push_back (reader.down (q, 67, 0.6f, 0, lasts)); for (int k = 0; k < 50; ++k) reader.advance (0.01f, k < 20 ? 2u : 0u); }
+            };
+            std::vector<NoteReading> written, alive, again, held;
+            strokes (rp, 0.2f, written);
+            rp.human = 0.5f; strokes (rp, 0.2f, alive); strokes (rp, 0.2f, again); strokes (rp, 0.8f, held);
+            bool plain = true, same = true, heldPlain = true, within = true; int different = 0; float rise = 0.0f, accent = 0.0f, knock = 0.0f;
+            const auto& k = StringReader::kLands;
+            for (size_t i = 0; i < written.size(); ++i)
+            {
+                const auto& b = alive[i].begins;
+                plain     = plain && written[i].begins.rise == 1.0f && written[i].begins.accent == 1.0f && written[i].begins.scratch == 1.0f && written[i].begins.rubs == 1.0f && written[i].begins.knock == 1.0f;
+                heldPlain = heldPlain && held[i].begins.rise == 1.0f && held[i].begins.knock == 1.0f;
+                same      = same && b.rise == again[i].begins.rise && b.knock == again[i].begins.knock;
+                within    = within && b.rise > k.riseSlower * std::exp2 (-k.rise) - 0.01f && b.rise < k.riseSlower * std::exp2 (k.rise) + 0.01f
+                                   && std::abs (b.scratch - 1.0f) <= k.scratch + 1.0e-4f && std::abs (b.rubs - 1.0f) <= k.rubs + 1.0e-4f && b.accent > 0.7f && b.accent < 1.0f;
+                if (i > 0 && b.rise != alive[i - 1].begins.rise) ++different;
+                rise += b.rise / 40.0f; accent += b.accent / 40.0f; knock += b.knock / 40.0f;
+            }
+            std::printf ("  forty staccatos of a soloist at Human 50 %%: the bow takes %.2f times as long to bite on average, leans in %.2f times as hard, the box knocks %.2f times as much\n", rise, accent, knock);
+            check (plain && heldPlain, "How a short stroke begins: as written at Human 0, and a held note has nothing of it");
+            check (same && different == 39 && within && rise > 1.1f && accent < 0.95f && knock < 0.95f,
+                   "with Human no two begin alike, on average a shade more gently, and the same song is played the same way");
+
+            EngineParameters p = oneViolin();
+            double takes[2] = {};
+            for (int kind = 0; kind < 2; ++kind)
+            {
+                p.layers.acHuman = kind == 0 ? 0.5f : 0.0f;
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                const size_t note = (size_t) (0.5 * kSampleRate) / 16 * 16;
+                std::vector<float> L (8 * note), R (L.size());
+                for (size_t at = 0; at < L.size(); at += 16)
+                {
+                    const size_t in = at % note; const NoteKey key = (NoteKey) (1 + at / note);
+                    if (in == 0) { NoteExpression x; x.colour = 0; x.lasts = 0.2f; e->noteOn (key, 67, 0.78f, x); }
+                    if (in == (size_t) (0.2 * kSampleRate) / 16 * 16) e->noteOff (key);
+                    e->render (L.data() + at, R.data() + at, 16);
+                }
+                // (when each stroke is loudest, in windows of 5 ms)
+                for (size_t i = 0; i < 8; ++i)
+                {
+                    double top = -200.0; size_t when = 0;
+                    for (size_t w = 0; w + 240 <= note / 2; w += 48) { const double l = dbOf (L, i * note + w, i * note + w + 240); if (l > top) { top = l; when = w; } }
+                    takes[kind] += 1000.0 * (double) when / kSampleRate / 8.0;
+                }
+            }
+            std::printf ("  eight staccatos of one violin are loudest %.1f ms after their start on average (at Human 0: %.1f ms)\n", takes[0], takes[1]);
+            check (takes[0] > takes[1] && takes[0] < takes[1] + 40.0, "Heard: the bow is set down, not dropped: a stroke takes a little longer to be at its loudest");
+        }
     }
 
     std::printf ("\n%s (%d failure%s)\n", failures > 0 ? "TESTS FAILED" : chosen.empty() ? "ALL TESTS PASSED" : "THE CHOSEN SECTIONS PASSED", failures, failures == 1 ? "" : "s");

@@ -187,6 +187,11 @@ struct AcousticParams
     float rosin       = 0.5f;   // the noise of the bow
     int   instrument  = 0;      // AcousticInstrument
     float vibratoRate = 1.0f;   // the Vibrato Rate knob against its usual 5 Hz
+    /** How this one short stroke or pluck begins, against the way the stroke is written (ShortStroke::Plan): how long
+        the bow takes to bite, how hard it leans in, how much it scratches and rubs, how much the box knocks. All 1:
+        as written. (A note that is read gets its own: AcousticReading.h.) */
+    struct Begins { float rise = 1.0f, accent = 1.0f, scratch = 1.0f, rubs = 1.0f, knock = 1.0f; };
+    Begins begins;
     float spread      = 0.3f;   // the Stereo Spread knob: how far apart the players sit
     float size        = 0.0f;   // the size of the boxes (AcousticBodies), -1 smaller .. +1 larger: the players know their instruments
     float movement    = 0.5f;   // how much of the bow's travel is heard: 0 a bow that only turns .. 0.5 as players bow .. 1 twice that, a restless bow
@@ -3001,6 +3006,8 @@ private:
             plan.hairHz  = 1800.0f;
             plan.knock   = f[StrokeBook::fingerKnock] * knocks * less;
             plan.slap    = how == (int) AcousticArticulation::snapPizzicato ? less * clampf (3.0f * m.velocity01, 0.4f, 3.0f) : 0.0f;
+            plan.rubs   *= p.begins.rubs;
+            plan.knock  *= p.begins.knock;
             return plan;
         }
         // The bow. How high on the instrument the note is decides how soon the string settles; an up-bow has
@@ -3049,6 +3056,11 @@ private:
             plan.rubs    *= 0.5f;
             plan.knock   *= goesOn ? 0.25f : 0.6f;
         }
+        plan.rise    *= p.begins.rise;
+        plan.accent  *= p.begins.accent;
+        plan.scratch  = std::min (1.0f, plan.scratch * p.begins.scratch);
+        plan.rubs    *= p.begins.rubs;
+        plan.knock   *= p.begins.knock;
         return plan;
     }
 

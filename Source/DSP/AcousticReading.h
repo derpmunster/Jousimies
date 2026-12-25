@@ -305,6 +305,7 @@ struct NoteReading
     float lean      = 0.0f;     // the weight the bow has more at the note's start than in its middle, and less at its end (below nothing: the other way round)
     float moves     = 0.0f;     // how far the arm wanders while the note sounds: 1 a soloist at Human 50 %
     uint32_t seed   = 1u;       // where that wandering begins
+    AcousticParams::Begins begins;      // how a short stroke or a pluck begins (all 1: as the stroke is written)
 
     /** How the bow's weight goes along a long note: it grows into the note, and where the end is known, it eases
         toward it (0..1). */
@@ -428,6 +429,11 @@ public:
     // No two notes alike, at Human 50 % and for a soloist (a quartet has 0.8 of it, a desk half): the most either way.
     struct Nuance { float bow, position, rosin, levelDb, vibDeep, vibDelay, attack, length, cents, settles; };
     static constexpr Nuance kNuance       = { 0.03f, 0.015f, 0.08f, 0.6f, 0.12f, 0.10f, 0.30f, 0.04f, 1.2f, 0.2f };
+    // How a short stroke begins, at Human 50 % and for a soloist. Nobody lands a bow twice the same way: it bites a
+    // little sooner or later, leans in more or less, scratches, rubs and knocks more or less. And a player who is
+    // not a machine lands it a shade more gently than the stroke as it is written: the bow is set down, not dropped.
+    struct Lands { float riseSlower, accentLess, knockLess, rise, accent, scratch, rubs, knock; };
+    static constexpr Lands kLands         = { 1.25f, 0.88f, 0.8f, 0.4f, 0.12f, 0.4f, 0.35f, 0.4f };     // the first three: what is gentler; the others: how far one stroke is from the next, either way (rise in octaves)
     static constexpr float kLate          = 0.6f;           // how low a bowed note begins (NoteReading::late) at Human 50 %, and by half of that more or less from one to the next
     static constexpr float kVibratoSlower = 0.92f;          // the vibrato of a read note against the players' own speed (with Human: 6 % faster or slower from note to note)
     static constexpr float kMoodStays     = 0.7f;           // how much of the way the player held the bow for the note before is still there
@@ -505,6 +511,7 @@ public:
         dice.setSeed (0x57A1B0D5u);
         nuance.setSeed (0x2B0E57A9u);
         slideDice.setSeed (0x51D3A7C5u);
+        strokeDice.setSeed (0x6C8E9CF5u);
         heldNow = 0;
         lastKind = -1; lastKindPart = -1; lastKindAt = -100.0;
     }
@@ -741,10 +748,12 @@ public:
             part.mood[1] = kMoodStays * part.mood[1] + (1.0f - kMoodStays) * draws[1];
             if (by > 0.0f)
             {
-                r.bow      += kNuance.bow * by * (0.5f * draws[2] + part.mood[0]);
-                r.position += kNuance.position * by * (0.5f * draws[3] + part.mood[1]);
+                // (a short stroke or a pluck has its own beginning, see kLands: of these it gets a third)
+                const float drawn = startsItself (stroke) ? by * (1.0f / 3.0f) : by;
+                r.bow      += kNuance.bow * drawn * (0.5f * draws[2] + part.mood[0]);
+                r.position += kNuance.position * drawn * (0.5f * draws[3] + part.mood[1]);
                 r.rosin    *= 1.0f + kNuance.rosin * by * draws[4];
-                r.level    *= dbToGain (kNuance.levelDb * by * draws[5]);
+                r.level    *= dbToGain (kNuance.levelDb * drawn * draws[5]);
                 r.vibDeep  *= 1.0f + kNuance.vibDeep * by * draws[6];
                 r.vibDelay  = clampf (r.vibDelay * (1.0f + kNuance.vibDelay * by * draws[7]), 0.25f, 0.6f);
                 r.attack   *= 1.0f + kNuance.attack * by * draws[8];
@@ -755,6 +764,21 @@ public:
             // How a bowed note begins: low, and then it grows; no two alike.
             r.vibRate = kVibratoSlower * (1.0f + 0.06f * std::min (by, 1.5f) * draws[11]);
             if (by > 0.0f && ! startsItself (stroke)) r.late = clampf (kLate * std::min (by, 1.5f) * (1.0f + 0.5f * draws[8]), 0.0f, 1.0f);
+            // How a short stroke or a pluck begins: never twice alike (five draws for every note, whatever is set).
+            {
+                float lands[5];
+                for (auto& d : lands) d = strokeDice.nextBipolar();
+                const float own = std::min (by, 1.5f);
+                if (own > 0.0f && (isShortStroke (stroke) || isPlucked (stroke) || stroke == (int) Stroke::marcato))
+                {
+                    const float gentle = std::min (own, 1.0f);
+                    r.begins.rise    = (1.0f + (kLands.riseSlower - 1.0f) * gentle) * std::exp2 (kLands.rise * own * lands[0]);
+                    r.begins.accent  = (1.0f + (kLands.accentLess - 1.0f) * gentle) * (1.0f + kLands.accent * own * lands[1]);
+                    r.begins.scratch = 1.0f + kLands.scratch * own * lands[2];
+                    r.begins.rubs    = 1.0f + kLands.rubs * own * lands[3];
+                    r.begins.knock   = (1.0f + (kLands.knockLess - 1.0f) * gentle) * (1.0f + kLands.knock * own * lands[4]);
+                }
+            }
             // A held note is not held still: the bow leans, the arm wanders, the line has a shape.
             r.seed = (uint32_t) (draws[10] * 2147483647.0f) | 1u;
             if (by > 0.0f && (held || kind == 3))
@@ -826,6 +850,7 @@ private:
     Random   dice { 0x57A1B0D5u };
     Random   nuance { 0x2B0E57A9u };        // what makes no two notes alike: a generator of its own
     Random   slideDice { 0x51D3A7C5u };     // which slides are carried, how long each takes, which long note slides in: another
+    Random   strokeDice { 0x6C8E9CF5u };    // how each short stroke begins: another
     uint32_t heldNow = 0;                   // the parts that have a key down
     int      lastKind = -1, lastKindPart = -1;      // the kind of stroke that was begun last, in any colour, by whom ..
     double   lastKindAt = -100.0;                   // .. and when

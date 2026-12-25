@@ -287,6 +287,20 @@ lower volume", "every stroke is unique", and the vibrato "too quick, pronounced,
 - Indie Close Violin counts a note as short only under 200 ms, and Folk Fiddle Slides bows every
   note: a tune is sung on the string.
 
+## How a short stroke begins
+
+A staccato, a bounced bow, a marcato and a pluck of a note that is read get a beginning of their
+own (`AcousticParams::Begins`, `kLands` in `AcousticReading.h`, a generator of its own). The stroke
+as it is written in `AcousticStrokes.h` is not changed: where nothing is read, and at Human 0,
+every figure is multiplied by one, and the older sounds keep every sample. With Human, for a
+soloist at 50 %: the bow takes 1.25 times as long to bite and half an octave less or more from
+stroke to stroke (`rise`), it leans in 0.88 times as hard, 12 % more or less (`accent`), it
+scratches and rubs up to 40 and 35 % more or less, and the box knocks 0.8 times as much, 40 % more
+or less. A bow is set down, not dropped, and never twice the same way. Of what makes held notes
+unlike each other (bow weight, place, level) a short stroke gets a third. Measured on one violin,
+eight staccatos are loudest 54 ms after their start against 52 ms: the difference is small on
+purpose, and the level from stroke to stroke already differs by the players' own Human.
+
 What is not there: the players of a desk still slide as one (shorter, but together), a soloist's
 notes still begin exactly where they are written, and what the owner hears as "not strings" in a
 sound (a tone like a voice, an organ or a filter) is the model's tone, which these changes do not
@@ -454,7 +468,7 @@ by hand:
 - Render test 35: what a sound settles about Auto (a to d), the forty Performance Strings in the
   bank (e), every one of them with its phrase (f), notes that are never alike (g, i) and a change
   of stroke that is prepared (h), slides (j), a held note that is not held still (k), a note that
-  comes in under its colour (l).
+  comes in under its colour (l), how a short stroke begins (m).
 - MIDI test 7: channels as colours, with bend, mod wheel and expression of one channel.
 - The stand-in FL host: 334 parameters with the first 309 where 0.8.0 has them, the names of the
   colours, a length from the piano roll, the seventeen bars.

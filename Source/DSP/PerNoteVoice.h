@@ -663,6 +663,7 @@ public:
                 own.vibDeep     = reading.vibDeep * (1.0f + 0.5f * leans) * clampf (1.25f - slides * 0.25f, 0.0f, 1.0f) * (1.0f - 0.7f * clampf (std::abs (reading.glideAt (noteSeconds)) * 2.0f, 0.0f, 1.0f));
                 own.vibDeep    *= 1.0f + StringReader::kMoves.vibrato * reading.moves * armAt[3];
                 own.vibratoRate *= reading.vibRate * (1.0f + 0.04f * reading.moves * armAt[3]);
+                own.begins      = reading.begins;
                 own.vibUnder    = reading.vibUnder;
                 own.tuned       = reading.tuned;
                 own.settles     = reading.settles;
