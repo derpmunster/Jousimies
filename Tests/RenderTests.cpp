@@ -6678,6 +6678,30 @@ int main (int argc, char** argv)
                 for (int j = 0; j < kControlBlock; ++j) heard += (double) outL[j] * outL[j] + (double) outR[j] * outR[j];
             }
             std::printf ("  the grains: at most %d of %d under way; %d blocks with none, %d blocks in which they came back\n", most, GranularLayer::kMaxGrains, runsDry, comesBack);
+
+            // The table a grain fades in and out by: whatever its length, it reads no place beyond the table's end.
+            // (At its last sample a grain can come out at the very end of the table through rounding, and reads the
+            // place after that as well: so the table has two places behind its end, and some lengths do get there.)
+            int furthest = 0;
+            long atTheEnd = 0;
+            for (int n = 64; n <= 400000; ++n)
+            {
+                const float whole = (float) n;
+                float below = whole, above = whole;
+                for (int step = 0; step < 3; ++step)
+                {
+                    for (const float len : { below, above, whole + 0.25f * (float) (step + 1) })
+                    {
+                        const int place = GranularLayer::lastTablePlace (len);
+                        furthest = std::max (furthest, place);
+                        if (place == GranularLayer::kWindowSize + 1) ++atTheEnd;
+                    }
+                    below = std::nextafter (below, 0.0f);
+                    above = std::nextafter (above, 1.0e9f);
+                }
+            }
+            std::printf ("  the fade table of the grains: the furthest place read is %d of %d, and %ld of the lengths tried read that far\n", furthest, GranularLayer::kTablePlaces, atTheEnd);
+            check (furthest == GranularLayer::kWindowSize + 1 && furthest < GranularLayer::kTablePlaces && atTheEnd > 0, "The grains: no length of a grain reads beyond the end of the table it fades by");
             check (reads && most == GranularLayer::kMaxGrains && runsDry > 100 && comesBack > 100 && heard > 1.0, "The grains: none is ever under way beyond the place the layer reads to, with a full pool, none at all, a reset, and when they come back");
         }
 

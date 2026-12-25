@@ -57,8 +57,11 @@ public:
         rng.setSeed (seed);
         positionWalk.prepare (sr / (float) kControlBlock, seed ^ 0x77u, 8.0f);   // very slow drift
 
-        // Hann window table (+1 guard point for interpolation).
-        for (int i = 0; i <= kWindowSize; ++i)
+        // Hann window table, with two more points behind its end. The interpolation reads the place a grain
+        // is at and the one after it; and at its last sample a grain can come out at the very end of the
+        // table through rounding (age times step is then exactly kWindowSize), where the one after it is
+        // the second of the two. That one counts for nothing there, but it has to be a place of the table.
+        for (int i = 0; i < kTablePlaces; ++i)
             window[(size_t) i] = 0.5f - 0.5f * std::cos (kTwoPi * (float) i / (float) kWindowSize);
 
         lastLowpassHz = -1.0f;
@@ -152,6 +155,16 @@ public:
     /** How many grains are under way (for the tests). */
     int grainsUnderWay() const noexcept { int count = 0; for (const auto& g : grains) count += g.active ? 1 : 0; return count; }
 
+    static constexpr int kWindowSize  = 2048;
+    static constexpr int kTablePlaces = kWindowSize + 2;
+    /** The furthest place of the fade table that a grain of this length reads, with the arithmetic of
+        process(): its last sample has the largest whole age below its length (for the tests). */
+    static int lastTablePlace (float lenSamples) noexcept
+    {
+        const float lastAge = std::ceil (lenSamples) - 1.0f, windowInc = (float) kWindowSize / lenSamples;
+        return (int) (lastAge * windowInc) + 1;
+    }
+
 private:
     struct Grain
     {
@@ -207,12 +220,10 @@ private:
         return ((c3 * t + c2) * t + c1) * t + x0;
     }
 
-    static constexpr int kWindowSize = 2048;
-
     float sr = 48000.0f;
     std::vector<float> buffer;
     int mask = 0, writePos = 0;
-    std::array<float, kWindowSize + 1> window {};
+    std::array<float, kTablePlaces> window {};
     std::array<Grain, kMaxGrains> grains {};
     int inUse = 0;                       // one more than the place of the last grain that is under way
     float samplesToNextGrain = 0.0f;
