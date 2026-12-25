@@ -18,13 +18,15 @@
                BOW=1                          a held key plays the preset's Bowshots phrase, if it has one
       keys     the level of one held note after the other, from LO to HI in steps of STEP, in dB
       level    the level of four chords, in dB
-      cpu      what NOTES held notes cost, in per cent of real time
+      cpu      what NOTES held notes cost, in per cent of real time, with denormal numbers off as in the plugin
+               (DENORMALS=1 leaves them on, as the other modes play: see Tests/DenormalsOff.h)
 
     Environment for every mode: SR=48000, BPM=120; for keys, level and cpu: VEL=0.75.
     The Python scripts beside it use it through benchlib.py.
   ==============================================================================
 */
 #include "Tests/PresetLoader.h"
+#include "Tests/DenormalsOff.h"
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -223,6 +225,8 @@ int main (int argc, char** argv)
     else if (mode == "cpu")
     {
         const int notes = std::clamp ((int) number ("NOTES", 8), 1, 32);
+        std::unique_ptr<jousimies::DenormalsOff> asThePlugin;
+        if (std::getenv ("DENORMALS") == nullptr) asThePlugin = std::make_unique<jousimies::DenormalsOff>();
         std::vector<int> chord;
         for (int i = 0; i < notes; ++i) chord.push_back (notes <= 8 ? 48 + 3 * i : 36 + i);
         const auto start = std::chrono::steady_clock::now();

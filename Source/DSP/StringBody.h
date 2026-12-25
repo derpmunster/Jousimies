@@ -87,28 +87,41 @@ public:
         return db;
     }
 
-    void prepare (float sampleRate) noexcept { sr = sampleRate; reset(); }
+    void prepare (float sampleRate) noexcept { sr = sampleRate; made = false; reset(); }
     void reset() noexcept                    { for (auto& f : filters) f = {}; }
 
     /** Filters n samples in place. The settings may change every call. */
     void process (const StringBodyParams& p, float* l, float* r, int n) noexcept
     {
-        const auto sections = design (p);
+        // (what the seven filters count with is worked out anew only when a setting has moved: the
+        // same numbers come out of the same settings, and nearly every block finds them as they were)
+        if (! made || p.body != madeFor.body || p.size != madeFor.size || p.brightness != madeFor.brightness)
+        {
+            const auto sections = design (p);
+            for (int i = 0; i < kNumSections; ++i)
+            {
+                const auto& sec = sections[(size_t) i];
+                const float A = std::pow (10.0f, sec.gainDb / 40.0f);
+                float g = std::tan (kPi * clampf (sec.hz, 10.0f, sr * 0.45f) / sr), k = 1.0f / sec.q;
+                float m0 = 1.0f, m1 = 0.0f, m2 = 0.0f;
+                switch (sec.kind)
+                {
+                    case Kind::highpass:  m1 = -k; m2 = -1.0f; break;
+                    case Kind::bell:      k = 1.0f / (sec.q * A); m1 = k * (A * A - 1.0f); break;
+                    case Kind::lowShelf:  g /= std::sqrt (A); m1 = k * (A - 1.0f); m2 = A * A - 1.0f; break;
+                    case Kind::highShelf: g *= std::sqrt (A); m0 = A * A; m1 = k * (1.0f - A) * A; m2 = 1.0f - A * A; break;
+                }
+                const float a1 = 1.0f / (1.0f + g * (g + k)), a2 = g * a1, a3 = g * a2;
+                counts[(size_t) i] = { a1, a2, a3, m0, m1, m2 };
+            }
+            madeFor = p;
+            made = true;
+        }
         for (int i = 0; i < kNumSections; ++i)
         {
-            const auto& sec = sections[(size_t) i];
             auto& f = filters[(size_t) i];
-            const float A = std::pow (10.0f, sec.gainDb / 40.0f);
-            float g = std::tan (kPi * clampf (sec.hz, 10.0f, sr * 0.45f) / sr), k = 1.0f / sec.q;
-            float m0 = 1.0f, m1 = 0.0f, m2 = 0.0f;
-            switch (sec.kind)
-            {
-                case Kind::highpass:  m1 = -k; m2 = -1.0f; break;
-                case Kind::bell:      k = 1.0f / (sec.q * A); m1 = k * (A * A - 1.0f); break;
-                case Kind::lowShelf:  g /= std::sqrt (A); m1 = k * (A - 1.0f); m2 = A * A - 1.0f; break;
-                case Kind::highShelf: g *= std::sqrt (A); m0 = A * A; m1 = k * (1.0f - A) * A; m2 = 1.0f - A * A; break;
-            }
-            const float a1 = 1.0f / (1.0f + g * (g + k)), a2 = g * a1, a3 = g * a2;
+            const float a1 = counts[(size_t) i].a1, a2 = counts[(size_t) i].a2, a3 = counts[(size_t) i].a3;
+            const float m0 = counts[(size_t) i].m0, m1 = counts[(size_t) i].m1, m2 = counts[(size_t) i].m2;
             float* channel[2] = { l, r };
             for (int c = 0; c < 2; ++c)
             {
@@ -128,8 +141,12 @@ public:
     }
 
 private:
-    struct State { float z1[2] = { 0.0f, 0.0f }, z2[2] = { 0.0f, 0.0f }; };
-    std::array<State, kNumSections> filters {};
+    struct State  { float z1[2] = { 0.0f, 0.0f }, z2[2] = { 0.0f, 0.0f }; };
+    struct Counts { float a1 = 1.0f, a2 = 0.0f, a3 = 0.0f, m0 = 1.0f, m1 = 0.0f, m2 = 0.0f; };
+    std::array<State, kNumSections>  filters {};
+    std::array<Counts, kNumSections> counts {};      // (for the settings in madeFor, at this sample rate)
+    StringBodyParams madeFor;
+    bool  made = false;
     float sr = 48000.0f;
 };
 

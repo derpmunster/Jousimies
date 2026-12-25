@@ -120,6 +120,8 @@ public:
         std::fill (gainHistory.begin(), gainHistory.end(), 1.0f);
         pos = 0;
         gain = 1.0f;
+        least = 1.0f;
+        leastAt = 0;
     }
 
     int getLatencySamples() const noexcept { return lookahead; }
@@ -140,10 +142,17 @@ public:
             delayL[pos] = left[i];
             delayR[pos] = right[i];
 
-            // Minimum gain needed anywhere in the look-ahead window.
-            float target = 1.0f;
-            for (float gh : gainHistory)
-                target = std::min (target, gh);
+            // Minimum gain needed anywhere in the look-ahead window. It is kept from sample to sample
+            // with the place it stands at: the window is only read through again when that one has
+            // just left it (no gain is ever above 1, so the least of them is the target as it is).
+            if (required <= least) { least = required; leastAt = pos; }
+            else if (leastAt == pos)
+            {
+                least = required;
+                for (size_t k = 0; k < len; ++k)
+                    if (gainHistory[k] <= least) { least = gainHistory[k]; leastAt = k; }
+            }
+            const float target = least;
 
             const float coef = target < gain ? attackCoef : releaseCoef;
             gain = target + coef * (gain - target);
@@ -160,8 +169,8 @@ private:
     float sr = 48000.0f;
     int lookahead = 72;
     std::vector<float> delayL, delayR, gainHistory;
-    size_t pos = 0;
-    float gain = 1.0f, attackCoef = 0.9f, releaseCoef = 0.9999f;
+    size_t pos = 0, leastAt = 0;
+    float gain = 1.0f, least = 1.0f, attackCoef = 0.9f, releaseCoef = 0.9999f;
 };
 
 } // namespace jousimies::dsp

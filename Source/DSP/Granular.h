@@ -69,6 +69,7 @@ public:
     {
         std::fill (buffer.begin(), buffer.end(), 0.0f);
         for (auto& g : grains) g.active = false;
+        inUse = 0;
         writePos = 0;
         samplesToNextGrain = 0.0f;
         for (auto& f : lp) f.reset();
@@ -110,8 +111,9 @@ public:
             }
 
             float l = 0.0f, r = 0.0f;
-            for (auto& g : grains)
+            for (int k = 0; k < inUse; ++k)            // (no grain is under way beyond that place)
             {
+                auto& g = grains[(size_t) k];
                 if (! g.active) continue;
 
                 const float wPos = g.age * g.windowInc;
@@ -127,6 +129,7 @@ public:
                 g.age     += 1.0f;
                 if (g.age >= g.length) g.active = false;
             }
+            while (inUse > 0 && ! grains[(size_t) inUse - 1].active) --inUse;
 
             tmpL[i] = l * norm;
             tmpR[i] = r * norm;
@@ -139,6 +142,15 @@ public:
             outR[i] += lp[1].process (tmpR[i]);
         }
     }
+
+    /** True as long as no grain is under way beyond the place the loop above reads to (for the tests). */
+    bool readsEveryGrain() const noexcept
+    {
+        for (int k = inUse; k < kMaxGrains; ++k) if (grains[(size_t) k].active) return false;
+        return true;
+    }
+    /** How many grains are under way (for the tests). */
+    int grainsUnderWay() const noexcept { int count = 0; for (const auto& g : grains) count += g.active ? 1 : 0; return count; }
 
 private:
     struct Grain
@@ -154,10 +166,15 @@ private:
         samplesToNextGrain = (lenSamples / std::max (1.0f, params.overlap)) * (0.7f + 0.6f * rng.nextUnipolar());
 
         Grain* g = nullptr;
+        int place = 0;
         for (auto& c : grains)
+        {
             if (! c.active) { g = &c; break; }
+            ++place;
+        }
         if (g == nullptr)
             return;   // pool full: skip this grain rather than cut one off
+        inUse = std::max (inUse, place + 1);
 
         const float rate = ratio * semitonesToRatio (params.scatterCents * 0.01f * rng.nextBipolar());
 
@@ -197,6 +214,7 @@ private:
     int mask = 0, writePos = 0;
     std::array<float, kWindowSize + 1> window {};
     std::array<Grain, kMaxGrains> grains {};
+    int inUse = 0;                       // one more than the place of the last grain that is under way
     float samplesToNextGrain = 0.0f;
     GranularParams params;
     float lastLowpassHz = -1.0f;

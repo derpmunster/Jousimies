@@ -45,6 +45,10 @@
      32. Which of sixteen words a note sings: by its colour, by low keys or in turn; the sets, four bars for four voices, and
          the 24 presets whose words go by colour.
 
+     33. What every instance does all the time (limiter, string body, grains) gives the same samples as the plain way of
+         doing it, and the engine as the plugin runs it, with denormal numbers off: the same samples wherever there is
+         something to hear, no restart, and what a silent instance costs.
+
     Usage: JousimiesRenderTests [outputDir [section ...]]
            (JousimiesRenderTests /tmp/renders 9b 21 runs those two sections only)
   ==============================================================================
@@ -54,6 +58,7 @@
 #include "../Source/DSP/BowshotsMidi.h"
 #include "../Source/DSP/ChantScore.h"
 #include "PresetStats.h"
+#include "DenormalsOff.h"
 
 #include <algorithm>
 #include <chrono>
@@ -62,6 +67,7 @@
 #include <limits>
 #include <filesystem>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -6374,6 +6380,314 @@ int main (int argc, char** argv)
             check (all && latin == 12 && own == 8 && held == 4 && spread, "Presets by colour: twelve Latin, eight in our own language, four of vowels, sixteen words each, in every genre");
             check (sings, "Presets by colour: every colour sings the word that stands in its place");
         }
+    }
+
+    //==========================================================================
+    if (section ("33", "What every instance does all the time, and the engine as the plugin runs it"))
+    {
+        auto sameBits = [] (const std::vector<float>& a, const std::vector<float>& b)
+        {
+            long different = a.size() == b.size() ? 0 : 1;
+            for (size_t i = 0; i < std::min (a.size(), b.size()); ++i) if (std::memcmp (&a[i], &b[i], sizeof (float)) != 0) ++different;
+            return different;
+        };
+
+        // ---- The limiter keeps the least gain of its look-ahead from sample to sample. The plain way reads the whole
+        //      window through for every sample (as it did up to 0.8.0): both must give the same samples, bit for bit.
+        {
+            struct Plain
+            {
+                std::vector<float> delayL, delayR, history;
+                size_t pos = 0;
+                float  gain = 1.0f, attack = 0.0f, release = 0.0f;
+                void prepare (float sr)
+                {
+                    const int ahead = std::max (1, (int) std::lround (0.0015f * sr));
+                    delayL.assign ((size_t) ahead + 1, 0.0f); delayR = delayL; history.assign ((size_t) ahead + 1, 1.0f);
+                    attack = std::exp (-4.6f / (float) ahead); release = std::exp (-1.0f / (0.150f * sr));
+                    pos = 0; gain = 1.0f;
+                }
+                void process (float* l, float* r, int n, float ceilingDb)
+                {
+                    const float  ceiling = dbToGain (ceilingDb);
+                    const size_t len = delayL.size();
+                    for (int i = 0; i < n; ++i)
+                    {
+                        const float peak = std::max (std::abs (l[i]), std::abs (r[i])), required = peak > ceiling ? ceiling / peak : 1.0f;
+                        history[pos] = required; delayL[pos] = l[i]; delayR[pos] = r[i];
+                        float target = 1.0f;
+                        for (float h : history) target = std::min (target, h);
+                        const float coef = target < gain ? attack : release;
+                        gain = target + coef * (gain - target);
+                        const size_t read = (pos + 1) % len;
+                        l[i] = clampf (delayL[read] * gain, -ceiling, ceiling);
+                        r[i] = clampf (delayR[read] * gain, -ceiling, ceiling);
+                        pos = read;
+                    }
+                }
+            };
+            constexpr int kKinds = 8;
+            const long total = (long) (6.0 * kSampleRate);
+            long different = 0;
+            double plainSeconds = 1.0e9, nowSeconds = 1.0e9;
+            Random dice (33);
+            for (const float sr : { 48000.0f, 44100.0f, 96000.0f })
+                for (int kind = 0; kind < kKinds; ++kind)
+                {
+                    std::vector<float> l ((size_t) total), r ((size_t) total);
+                    float phase = 0.0f;
+                    for (long i = 0; i < total; ++i)
+                    {
+                        const double t = (double) i / (double) sr;
+                        float level = 0.0f;
+                        switch (kind)
+                        {
+                            case 0:  level = 0.3f; break;                                                // never over the ceiling
+                            case 1:  level = 3.0f; break;                                                // always
+                            case 2:  level = std::fmod (t, 1.0) < 0.5 ? 4.0f : 0.0f; break;                // bursts and silence
+                            case 3:  level = 2.0f * (float) std::exp (-3.0 * std::fmod (t, 2.0)); break;  // falls through it
+                            case 4:  level = 0.05f + 2.0f * (float) (std::fmod (t, 3.0) / 3.0); break;      // rises through it
+                            case 5:  level = i % 97 == 0 ? 30.0f : 0.2f; break;                           // lone spikes
+                            case 6:  level = 1.0f + 0.5f * dice.nextBipolar(); break;                     // around it
+                            default: level = std::fmod (t, 2.0) < 1.0 ? 1.5f : 0.0f; break;
+                        }
+                        phase += 220.0f / sr; phase -= std::floor (phase);
+                        l[(size_t) i] = level * (kind == 6 ? dice.nextBipolar() : std::sin (kTwoPi * phase));
+                        r[(size_t) i] = level * (kind == 5 ? dice.nextBipolar() : std::sin (kTwoPi * phase * 1.5f + 0.3f));
+                    }
+                    if (kind == 7)      // (and what is no number at all, too large, too small, or nothing with a sign)
+                    {
+                        l[1000] = std::numeric_limits<float>::quiet_NaN(); r[2000] = std::numeric_limits<float>::infinity(); l[3000] = -std::numeric_limits<float>::infinity();
+                        r[4000] = std::numeric_limits<float>::quiet_NaN(); l[5000] = 1.0e30f; r[6000] = 1.0e-30f; l[7000] = -0.0f;
+                    }
+                    const float ceilings[3] = { -0.1f, -6.0f, -0.5f };
+                    for (int go = 0; go < 2; ++go)
+                    {
+                        SoftLimiter now;  now.prepare (sr);
+                        Plain plain;      plain.prepare (sr);
+                        auto a = l, b = r, c = l, d = r;
+                        const auto t0 = std::chrono::steady_clock::now();
+                        for (long at = 0; at + kControlBlock <= total; at += kControlBlock) plain.process (a.data() + at, b.data() + at, kControlBlock, ceilings[(at / 48000 / 2) % 3]);
+                        const auto t1 = std::chrono::steady_clock::now();
+                        for (long at = 0; at + kControlBlock <= total; at += kControlBlock) now.process (c.data() + at, d.data() + at, kControlBlock, ceilings[(at / 48000 / 2) % 3]);
+                        const auto t2 = std::chrono::steady_clock::now();
+                        if (go == 0)
+                        {
+                            different += sameBits (a, c) + sameBits (b, d);
+                            // (and after a reset in the middle of its work)
+                            now.reset(); plain.prepare (sr);
+                            auto e = l, f = r, g = l, h = r;
+                            plain.process (e.data(), f.data(), 4000, -0.1f); now.process (g.data(), h.data(), 4000, -0.1f);
+                            different += sameBits (e, g) + sameBits (f, h);
+                        }
+                        if (sr == 48000.0f && kind < 2) { plainSeconds = std::min (plainSeconds, std::chrono::duration<double> (t1 - t0).count()); nowSeconds = std::min (nowSeconds, std::chrono::duration<double> (t2 - t1).count()); }
+                    }
+                }
+            std::printf ("  the limiter: %ld samples different from the plain way; 6 s cost %.2f ms the plain way and %.2f ms now\n", different, 1000.0 * plainSeconds, 1000.0 * nowSeconds);
+            check (different == 0, "The limiter: the same samples as reading its whole look-ahead through for every sample (never, always and now and then over the ceiling, spikes, no numbers; three sample rates; after a reset)");
+            check (nowSeconds < 0.5 * plainSeconds, "The limiter: less than half the work of the plain way");
+        }
+
+        // ---- The string body keeps what its seven filters count with for as long as Body, Size and Brightness stand
+        //      still. The plain way works them out before every block: the same samples, bit for bit.
+        {
+            struct Plain
+            {
+                float z1[StringBody::kNumSections][2] = {}, z2[StringBody::kNumSections][2] = {};
+                void process (const StringBodyParams& p, float sr, float* l, float* r, int n)
+                {
+                    const auto sections = StringBody::design (p);
+                    for (int i = 0; i < StringBody::kNumSections; ++i)
+                    {
+                        const auto& sec = sections[(size_t) i];
+                        const float A = std::pow (10.0f, sec.gainDb / 40.0f);
+                        float g = std::tan (kPi * clampf (sec.hz, 10.0f, sr * 0.45f) / sr), k = 1.0f / sec.q;
+                        float m0 = 1.0f, m1 = 0.0f, m2 = 0.0f;
+                        switch (sec.kind)
+                        {
+                            case StringBody::Kind::highpass:  m1 = -k; m2 = -1.0f; break;
+                            case StringBody::Kind::bell:      k = 1.0f / (sec.q * A); m1 = k * (A * A - 1.0f); break;
+                            case StringBody::Kind::lowShelf:  g /= std::sqrt (A); m1 = k * (A - 1.0f); m2 = A * A - 1.0f; break;
+                            case StringBody::Kind::highShelf: g *= std::sqrt (A); m0 = A * A; m1 = k * (1.0f - A) * A; m2 = 1.0f - A * A; break;
+                        }
+                        const float a1 = 1.0f / (1.0f + g * (g + k)), a2 = g * a1, a3 = g * a2;
+                        float* channel[2] = { l, r };
+                        for (int c = 0; c < 2; ++c)
+                        {
+                            float s1 = z1[i][c], s2 = z2[i][c];
+                            float* x = channel[c];
+                            for (int j = 0; j < n; ++j)
+                            {
+                                const float v3 = x[j] - s2, v1 = a1 * s1 + a2 * v3, v2 = s2 + a2 * s1 + a3 * v3;
+                                s1 = 2.0f * v1 - s1;
+                                s2 = 2.0f * v2 - s2;
+                                x[j] = m0 * x[j] + m1 * v1 + m2 * v2;
+                            }
+                            z1[i][c] = s1; z2[i][c] = s2;
+                        }
+                    }
+                }
+            };
+            long different = 0;
+            int  stood = 0, moved = 0;
+            Random dice (34);
+            for (const float sr : { 48000.0f, 44100.0f })
+            {
+                StringBody now;
+                now.prepare (48000.0f);                        // (what it kept for another sample rate must not be used)
+                { float l[kControlBlock] = {}, r[kControlBlock] = {}; now.process ({ 0.6f, 0.35f, 0.5f }, l, r, kControlBlock); }
+                now.prepare (sr);
+                Plain plain;
+                const int blocks = (int) (8.0 * sr / kControlBlock);
+                std::vector<float> a, b, c, d;
+                StringBodyParams p { 0.6f, 0.35f, 0.5f }, before = p;
+                float phase = 0.0f;
+                for (int block = 0; block < blocks; ++block)
+                {
+                    const double t = block * kControlBlock / (double) sr;
+                    // two seconds as they are, two with every setting on its way, then steps now and then, back to the first ones, and silence
+                    if (t >= 2.0 && t < 4.0) { p.body = 0.6f + 0.2f * (float) (t - 2.0); p.size = 0.35f + 0.3f * (float) (t - 2.0); p.brightness = 0.5f - 0.2f * (float) (t - 2.0); }
+                    else if (t >= 4.0 && t < 6.0 && block % 97 == 0) { p.body = dice.nextUnipolar(); p.size = dice.nextUnipolar(); p.brightness = dice.nextUnipolar(); }
+                    else if (t >= 6.0) p = { 0.6f, 0.35f, 0.5f };
+                    (p.body == before.body && p.size == before.size && p.brightness == before.brightness ? stood : moved) += 1;
+                    before = p;
+                    float l[kControlBlock], r[kControlBlock];
+                    for (int j = 0; j < kControlBlock; ++j)
+                    {
+                        phase += 196.0f / sr; phase -= std::floor (phase);
+                        const float loud = t < 7.0 ? 0.3f : 0.0f;                       // (the last second: nothing comes in, the filters ring out)
+                        l[j] = loud * (2.0f * phase - 1.0f + 0.2f * dice.nextBipolar());
+                        r[j] = loud * (1.0f - 2.0f * phase + 0.2f * dice.nextBipolar());
+                    }
+                    float l2[kControlBlock], r2[kControlBlock];
+                    std::copy (l, l + kControlBlock, l2); std::copy (r, r + kControlBlock, r2);
+                    now.process (p, l, r, kControlBlock);
+                    plain.process (p, sr, l2, r2, kControlBlock);
+                    a.insert (a.end(), l, l + kControlBlock);   b.insert (b.end(), r, r + kControlBlock);
+                    c.insert (c.end(), l2, l2 + kControlBlock); d.insert (d.end(), r2, r2 + kControlBlock);
+                }
+                different += sameBits (a, c) + sameBits (b, d);
+            }
+            std::printf ("  the string body: %ld samples different from the plain way, over %d blocks whose settings stood and %d whose settings had moved\n", different, stood, moved);
+            check (different == 0 && stood > 1000 && moved > 1000, "The string body: the same samples as working its filters out before every block, with the settings standing, moving and stepping, at two sample rates");
+        }
+
+        // ---- The grains: the layer reads only as far as its last grain that is under way. None may ever be beyond that.
+        {
+            GranularLayer layer;
+            layer.prepare ((float) kSampleRate, 0x51u);
+            GranularParams gp;
+            Random dice (35);
+            bool reads = true;
+            int  most = 0, runsDry = 0, comesBack = 0;
+            float phase = 0.0f;
+            double heard = 0.0;
+            const int blocks = (int) (40.0 * kSampleRate / kControlBlock);
+            for (int block = 0; block < blocks; ++block)
+            {
+                const double t = block * kControlBlock / kSampleRate;
+                // settings on the move: short and long grains, few and so many that the pool is full; every eight seconds two without new grains
+                if (block % 300 == 0) { gp.grainSeconds = 0.02f + 0.5f * dice.nextUnipolar(); gp.overlap = 1.0f + 40.0f * dice.nextUnipolar(); gp.pitchSemis = -12.0f + 24.0f * dice.nextUnipolar(); gp.positionSeconds = 0.1f + dice.nextUnipolar(); }
+                const bool spawns = std::fmod (t, 8.0) < 6.0;
+                if (t > 20.0 && t < 20.01) layer.reset();                                          // (in the middle of its work)
+                float l[kControlBlock], r[kControlBlock], outL[kControlBlock] = {}, outR[kControlBlock] = {};
+                for (int j = 0; j < kControlBlock; ++j) { phase += 330.0f / (float) kSampleRate; phase -= std::floor (phase); l[j] = r[j] = 0.4f * std::sin (kTwoPi * phase); }
+                layer.setParameters (gp);
+                layer.process (l, r, outL, outR, kControlBlock, spawns);
+                reads = reads && layer.readsEveryGrain();
+                const int underWay = layer.grainsUnderWay();
+                most = std::max (most, underWay);
+                if (! spawns && underWay == 0) ++runsDry;
+                if (spawns && underWay > 0 && std::fmod (t, 8.0) < 0.5) ++comesBack;
+                for (int j = 0; j < kControlBlock; ++j) heard += (double) outL[j] * outL[j] + (double) outR[j] * outR[j];
+            }
+            std::printf ("  the grains: at most %d of %d under way; %d blocks with none, %d blocks in which they came back\n", most, GranularLayer::kMaxGrains, runsDry, comesBack);
+            check (reads && most == GranularLayer::kMaxGrains && runsDry > 100 && comesBack > 100 && heard > 1.0, "The grains: none is ever under way beyond the place the layer reads to, with a full pool, none at all, a reset, and when they come back");
+        }
+
+        // ---- The engine as the plugin runs it: denormal numbers off (Tests/DenormalsOff.h). Every other test plays it
+        //      with them on. What there is to hear must be the same, sample for sample, and nothing may go wrong when
+        //      a tail has died away to exactly nothing.
+        if (jousimies::DenormalsOff::works)
+        {
+            struct Take { std::vector<float> l, r; int restarts = 0; };
+            auto play = [] (const EngineParameters& patch, bool asThePlugin, double tail)
+            {
+                std::unique_ptr<jousimies::DenormalsOff> off;
+                if (asThePlugin) off = std::make_unique<jousimies::DenormalsOff>();
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate);
+                e->setParameters (patch, true);
+                Take take;
+                const int chord[] = { 48, 55, 60, 64, 72 };
+                for (int k = 0; k < 5; ++k) e->noteOn ((NoteKey) (k + 1), chord[k], 0.5f + 0.1f * (float) k);
+                render (*e, 1.5, take.l, take.r);
+                for (int k = 0; k < 5; ++k) e->noteOff ((NoteKey) (k + 1));
+                render (*e, tail, take.l, take.r);
+                for (int k = 0; k < 3; ++k) e->noteOn ((NoteKey) (k + 11), chord[k] + 2, 0.7f);      // (and out of that silence)
+                render (*e, 1.0, take.l, take.r);
+                for (int k = 0; k < 3; ++k) e->noteOff ((NoteKey) (k + 11));
+                render (*e, 2.0, take.l, take.r);
+                take.restarts = e->getRecoveryCount();
+                return take;
+            };
+            auto fromFactory = [] (const std::string& name)
+            {
+                for (const auto& p : factoryBank()) if (p.name == name) return presets::parametersFrom (p.text);
+                std::printf ("  !! no factory preset called %s\n", name.c_str());
+                ++failures;
+                return EngineParameters {};
+            };
+            auto dry = measurementPreset();
+            dry.engineA.ampRelease = 0.05f;
+            struct Case { const char* name; EngineParameters patch; double tail; };
+            const std::vector<Case> cases = { { "a dry string machine", dry, 4.0 }, { "Solina Strings 77", loadPreset ("Solina Strings 77"), 8.0 }, { "Pizzicato Machine", loadPreset ("Pizzicato Machine"), 6.0 },
+                                              { "Frozen Cathedral", loadPreset ("Frozen Cathedral"), 6.0 }, { "TEST FX Chain", loadPreset ("TEST FX Chain"), 6.0 },
+                                              { "Violins and Aahs", fromFactory ("Violins and Aahs"), 5.0 }, { "Full String Orchestra", fromFactory ("Full String Orchestra"), 5.0 },
+                                              { "Elven Snow", fromFactory ("Elven Snow"), 5.0 }, { "Cathedral of Voices", fromFactory ("Cathedral of Voices"), 5.0 } };
+            bool same = true, whole = true;
+            long small = 0, silentAtTheEnd = 0;
+            for (const auto& c : cases)
+            {
+                const Take tests = play (c.patch, false, c.tail), plugin = play (c.patch, true, c.tail);
+                long loud = 0, tiny = 0, noNumber = 0;
+                for (const auto* pair : { &tests.l, &tests.r })
+                {
+                    const auto& a = *pair; const auto& b = pair == &tests.l ? plugin.l : plugin.r;
+                    for (size_t i = 0; i < a.size(); ++i)
+                    {
+                        if (! std::isfinite (b[i])) ++noNumber;
+                        if (std::memcmp (&a[i], &b[i], sizeof (float)) == 0) continue;
+                        (std::abs (a[i]) > 1.0e-30f || std::abs (b[i]) > 1.0e-30f ? loud : tiny) += 1;
+                    }
+                }
+                // (the last tenth of a second of the first tail)
+                const size_t endOfTail = (size_t) ((1.5 + c.tail) * kSampleRate);
+                bool silent = true;
+                for (size_t i = endOfTail - 4800; i < endOfTail; ++i) silent = silent && plugin.l[i] == 0.0f && plugin.r[i] == 0.0f;
+                std::printf ("  %-22s %ld samples differ where there is something to hear, %ld where there is not; restarts %d and %d; %s at the end of its tail\n",
+                             c.name, loud, tiny, tests.restarts, plugin.restarts, silent ? "exactly silent" : "not yet nothing");
+                same  = same && loud == 0;
+                whole = whole && noNumber == 0 && tests.restarts == 0 && plugin.restarts == 0;
+                small += tiny;
+                silentAtTheEnd += silent ? 1 : 0;
+            }
+            check (same, "As the plugin runs it: the same samples as in every other test, wherever there is something to hear (nine sounds, their tails, and notes out of the silence)");
+            check (whole, "As the plugin runs it: no restart, and never a sample that is no number");
+            check (small > 0 && silentAtTheEnd >= 2, "As the plugin runs it: a tail dies away to exactly nothing, where the tests go on counting with numbers too small to hear");
+
+            // What an instance costs when nothing is played, and with eight keys held: the least of several goes, in turn.
+            {
+                const jousimies::DenormalsOff asThePlugin;
+                const auto patch = loadPreset ("Solina Strings 77");
+                const auto loads = costs ({ patch, patch }, 3.0, [n = 0] (JousimiesEngine& e, int block) mutable { if (block == 0) { if (n++ % 2 == 1) eightKeys (e, 0); } },
+                                          [] (const std::vector<double>& least) { return least[0] < 3.0; });
+                std::printf ("  Solina Strings 77 as the plugin runs it: silent %.2f %%, eight keys held %.2f %% of one core\n", loads[0], loads[1]);
+                check (loads[0] < 5.0, "A silent instance costs under 5 % of one core on this machine");
+                check (loads[0] < loads[1], "A silent instance costs less than one that plays");
+            }
+        }
+        else std::printf ("  (this computer cannot switch denormal numbers off: the engine is not played as the plugin runs it)\n");
     }
 
     std::printf ("\n%s (%d failure%s)\n", failures > 0 ? "TESTS FAILED" : chosen.empty() ? "ALL TESTS PASSED" : "THE CHOSEN SECTIONS PASSED", failures, failures == 1 ? "" : "s");

@@ -8,6 +8,7 @@ two presets sound alike, what does a note cost. Nothing here ships with the plug
 # from the root of the repository; Python needs numpy, nothing else
 g++ -std=c++20 -O2 -I. tools/bench/bench.cpp -o build/bench
 g++ -std=c++20 -O2 -I. tools/bench/hash_presets.cpp -o build/hash_presets -lpthread
+g++ -std=c++20 -O2 -I. tools/bench/load.cpp -o build/load -lpthread
 ```
 
 | | |
@@ -23,6 +24,7 @@ g++ -std=c++20 -O2 -I. tools/bench/hash_presets.cpp -o build/hash_presets -lpthr
 | `chant_trims.py` | Makes the chants equally loud: sings all 101 by one singer and by a group along the keyboard and writes `Source/DSP/ChantTrims.h`. `--check` only says how far they are apart, `--new` adds a row for each word that has none. |
 | `chant_shapes.py` | The throats of the chants: seven kinds of voices as fitted to recorded professionals, and what lies between them. Writes `Source/DSP/ChantShapes.h`. |
 | `cost.py` | What eight notes cost next to the string machine. |
+| `load.cpp` | What every preset of a bank costs the processor, played as the plugin plays it: before a note, with eight keys held, with the same keys struck twice a second, and in its costliest block. Says if a preset ever makes the engine start itself clean. |
 | `likeness.py` | The pairs of Acoustic Strings presets that sound most alike. `--short` for short bows and plucks, `--choirs` for the choirs of the Voices engine that hold their notes (`--last 30`: only pairs with one of the last thirty of the bank). |
 | `weakest.py` | The weakest of the first 900 presets, those of the string machine without the choirs and the Bowshots phrases: uneven in loudness along the keyboard, thin, or too much like another one, each against the others of its recipe. `--bank FILE` measures another bank, `--keep FILE` remembers what was played, `--names FILE` prints the figures of those presets. |
 | `as_played.py` | Every Acoustic Strings preset in the kind of phrase it is made for: loudness, peaks, brightness, tail. |
@@ -87,3 +89,18 @@ Each of these has given a wrong answer once.
   before a T or K, so compare the gaps themselves with care.
 - **Load is a ratio.** A busy computer moves every figure by a fifth. Compare two things in the same
   run, in turns, and read the last column of `cost.py`.
+- **The plugin plays with denormal numbers off, and a program of your own does not.** A host gets the engine inside
+  `juce::ScopedNoDenormals`. Without it a tail that has died away is counted on with numbers far too small to hear, and
+  every one of them costs the processor many times a normal one: a string preset read 43 to 50 % of a core twenty seconds
+  after its last note where the plugin needs 2, one pizzicato preset 49 % where it needs 5, and eight held notes of a
+  costly preset 21 % where it needs 12. `load.cpp` and the `cpu` mode of `bench.cpp` switch them off
+  (`Tests/DenormalsOff.h`; `DENORMALS=1` leaves them on). `hash_presets.cpp` and the load checks in `Tests/` leave them
+  on: the samples are compared the strict way, and the limits there are kept the dear way. Render test 33 plays both
+  ways and finds the same samples wherever there is something to hear.
+- **One thread for a figure.** Three measuring threads on four logical cores read a third to nine tenths too much, the
+  costly presets most, and a busy minute reads half as much again whatever runs. For a figure play alone, old and new in
+  turn, and take the least of several goes; more threads are good for an order only.
+- **What an instance costs before a note.** The effects, the limiter, the string body and the grains run whether a key
+  is down or not: 1.4 to 1.6 % of a core here, where eight held notes of a string machine preset cost 3.4. A song with
+  twenty instances pays that twenty times, so it is worth a look after every change to something that always runs
+  (`load.cpp`, the column `silent`).
