@@ -412,16 +412,31 @@ cuts into the word; no air of the classic choir (`choirAir` 0); no chorus and no
   choirs of 0.7.0 (0.27 from the width of recorded choirs in the middle of both, 2.5 and 2.6 dB outside their colour).
 - *What the listening program hears* in four chords, three rows of them, each preset in its own room. In the middle one of the
   forty choirs of 0.7.0: people 4 %, an organ or a synthesizer 102 %. Chords of held vowels are an organ to it. In the middle one
-  of these thirty: 65 % and 5 % at Human 50 %, 80 % and 3 % at 60 %. That is why Human stands at 60 % here and at 65 to 75 % where
-  a voice is far away, soft or alone without vibrato. A large soft choir on Oo stays an organ to it whatever is set (that preset
-  sings Oh), and one soprano with all of her vibrato is a theremin to it (36 %; with five eighths of it 3 %, and a singer).
-  With all of it she swings 237 cents from top to bottom and with five eighths 158, 5.7 times a second; recorded women swing
-  170 cents on soft long notes and 227 on loud ones, 5.2 times a second, a quarter of them 5.7 times or more (VocalSet).
-  The program is a weak judge by itself, so it is one measure of several here.
+  of these thirty: 65 % and 5 % with Human at 50 % everywhere, 80 % and 5 % as they are. That is why Human stands at 60 % for a
+  section and at 65 to 75 % where a voice is far away, soft or alone without vibrato. A large soft choir on Oo stays an organ to
+  it whatever is set (that preset sings Oh), and one soprano with all of her vibrato is a theremin to it (36 %; with half of it
+  2 %, and a singer). With all of it she swings 237 cents from top to bottom and with half of it 121, 5.7 to 5.9 times a second;
+  recorded women swing 170 cents on soft long notes and 227 on loud ones, 5.2 times a second, a quarter of them 5.7 times or
+  more, and recorded men 136 and 184 cents (VocalSet). The program is a weak judge by itself, so it is one measure of several
+  here.
+- *Three or four on a note, and who sings alone.* Nothing hides how far each of a few is from the pitch, and voices a fifth of a
+  semitone apart beat as fast as a vibrato swings. Three singers of one part of a recorded choir on a held note (Choral Singing
+  Dataset, a microphone each, added up) are 14 to 23 cents from their middle: the root mean square over a steady second, read
+  off the width of overtones two to five, so vibrato, wander and how far they stand apart all count. From the lowest to the
+  highest they stand 14 to 18 cents apart, and four of a part read as three do. Three mezzo-sopranos on 'Oo' are 26 cents from
+  their middle here with Human at 50 % and a quarter of the vibrato (35 at 60 % and half of it), four on a note 34 to 40 at
+  50 % (39 to 46 at 60 %), a section 35 to 47. The recorded figure is reached at 35 %, and there the three are one organ pipe
+  to the listening program (people 23 %, an organ 85 %; at 50 % 81 and 12 %). Letting two or three stand half as far apart
+  did no better (26 cents, people 49 %, an organ 38 %): what is left is their wander, and that is the life of a held note. So
+  three or four on a note stand at 50 % (`CLOSE`; four on a soft 'Oo' at 58 %, where the program hears as little of an organ
+  as before), and who sings alone with a vibrato has less of it than the voice type brings along: the soprano swings 121 cents
+  from top to bottom, the tenor 174 and the contralto 159. Who sings straight, and the countertenors far away on 'Ee', keep
+  all of Human.
 - *No two alike.* `tools/bench/likeness.py --choirs --last 30` writes down a row of figures (bands from start to tail, movement,
-  width) for the 206 presets of the bank in which the choir holds its notes. The closest pair with a new one is 1.49 apart
-  (Soprano over the Break and Whistle Voice, which whistles only from the second D over middle C up); the closest two that were
-  in the bank before are 0.92 apart, and the middle of all pairs is 7.7. Eight of the thirty got another vowel on the way.
+  width) for the 206 presets of the bank in which the choir holds its notes. The closest pair with a new one is 1.53 apart
+  (Colossus Choir and Requiem Vowels, which begins on the same 'Oh'); the closest two that were in the bank before are 0.92
+  apart, and the middle of all pairs is 7.7. Eight of the thirty got another vowel on the way. (The scripts play the bench
+  that `JOUSIMIES_BENCH` names or `build/bench`, which no build renews: one of an older engine gives other figures.)
 - *Cost.* Eight held notes of the largest take 17 to 19 % of one core, as the largest choirs that were in the bank do.
 
 ## Tests

@@ -123390,7 +123390,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="6.5"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -123405,7 +123405,7 @@
     <Param id="voiceSingers" value="1"/>
     <Param id="voiceEffort" value="0.52"/>
     <Param id="voiceBreath" value="0.2"/>
-    <Param id="voiceHuman" value="0.6"/>
+    <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>
@@ -123680,7 +123680,7 @@
     <Param id="voiceSingers" value="4"/>
     <Param id="voiceEffort" value="0.64"/>
     <Param id="voiceBreath" value="0.2"/>
-    <Param id="voiceHuman" value="0.6"/>
+    <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>
@@ -124048,7 +124048,7 @@
     <Param id="voiceSingers" value="4"/>
     <Param id="voiceEffort" value="0.56"/>
     <Param id="voiceBreath" value="0.2"/>
-    <Param id="voiceHuman" value="0.6"/>
+    <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>
@@ -124419,7 +124419,7 @@
     <Param id="voiceSingers" value="4"/>
     <Param id="voiceEffort" value="0.5"/>
     <Param id="voiceBreath" value="0.2"/>
-    <Param id="voiceHuman" value="0.6"/>
+    <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>
@@ -124515,7 +124515,7 @@
     <Param id="voiceSingers" value="4"/>
     <Param id="voiceEffort" value="0.46"/>
     <Param id="voiceBreath" value="0.26"/>
-    <Param id="voiceHuman" value="0.6"/>
+    <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>
@@ -124775,7 +124775,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="4.0"/>
+    <Param id="choirVibrato" value="2.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -124790,7 +124790,7 @@
     <Param id="voiceSingers" value="3"/>
     <Param id="voiceEffort" value="0.46"/>
     <Param id="voiceBreath" value="0.24"/>
-    <Param id="voiceHuman" value="0.6"/>
+    <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>
@@ -125240,7 +125240,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="5.0"/>
+    <Param id="choirVibrato" value="4.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -125255,7 +125255,7 @@
     <Param id="voiceSingers" value="1"/>
     <Param id="voiceEffort" value="0.56"/>
     <Param id="voiceBreath" value="0.2"/>
-    <Param id="voiceHuman" value="0.7"/>
+    <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>
@@ -125621,7 +125621,7 @@
     <Param id="voiceSingers" value="4"/>
     <Param id="voiceEffort" value="0.48"/>
     <Param id="voiceBreath" value="0.2"/>
-    <Param id="voiceHuman" value="0.6"/>
+    <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>
@@ -125714,7 +125714,7 @@
     <Param id="voiceSingers" value="4"/>
     <Param id="voiceEffort" value="0.42"/>
     <Param id="voiceBreath" value="0.28"/>
-    <Param id="voiceHuman" value="0.65"/>
+    <Param id="voiceHuman" value="0.58"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>
@@ -125841,7 +125841,7 @@
     <Param id="mod1Amt" value="0.35"/>
   </JousimiesPreset>
   <JousimiesPreset name="Tenor Lament" category="Choirs" genre="Cinematic" character="Unique" version="1"
-                   description="One tenor holds an 'Oh' with the vibrato of his voice.">
+                   description="One tenor holds an 'Oh' with a warm vibrato.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -125885,7 +125885,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="6.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -125900,7 +125900,7 @@
     <Param id="voiceSingers" value="1"/>
     <Param id="voiceEffort" value="0.54"/>
     <Param id="voiceBreath" value="0.2"/>
-    <Param id="voiceHuman" value="0.6"/>
+    <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>
@@ -125991,7 +125991,7 @@
     <Param id="voiceSingers" value="4"/>
     <Param id="voiceEffort" value="0.5"/>
     <Param id="voiceBreath" value="0.2"/>
-    <Param id="voiceHuman" value="0.6"/>
+    <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>

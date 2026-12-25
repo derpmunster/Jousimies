@@ -2381,11 +2381,19 @@ def build_chants(taken):
 # category Choirs. A row each, as for the chants, with the vowel that is held (Ah, Eh, Ee, Oh or Oo), or four of them: then
 # every chord sings the next one. The voice stands in a room, and nothing else is done to it: no echo, no gate, no phrase.
 # The mod wheel makes everybody sing harder and brighter.
-# Human stands a little higher here than in the chants: a held note has no word that would tell a voice from an organ
-# pipe, only the way it wanders and how far the singers stand from each other. (A recorded professional who holds a note
-# without vibrato wanders by 6 to 8 cents, one singer here by 10 to 13 at 60 %.)
+# Human stands a little higher here than in the chants, for a section: a held note has no word that would tell a voice
+# from an organ pipe, only the way it wanders and how far the singers stand from each other.
+# Three or four on a note keep closer to the pitch than a section does (CLOSE): nothing hides how far each of them is from
+# it, and voices a fifth of a semitone apart beat as fast as a vibrato swings. Three singers of a recorded choir on one
+# note are 14 to 23 cents from their middle (root mean square: their vibratos, their wander and how far they stand apart,
+# all together). Three are 26 here and four 34 to 41 (a section 35 to 47); closer than that, three on a held 'Oo' are
+# one organ pipe to the listening program. Who sings alone with a vibrato has half to four fifths of what the voice type
+# brings along: 121 cents from top to bottom for the soprano, 174 for the tenor, 159 for the contralto (recorded
+# soloists: women 170 on soft notes and 227 on loud ones, men 136 and 184). Who sings straight keeps all of Human: it is
+# the only thing that tells such a voice from a pipe. (docs/V08_CHANT_NOTES.md, "Thirty held choirs")
 HELD = dict(CHANTED, voiceHuman=.6, choirVibrato=6.0, velSens=.4, ampAttack=.06, ampRelease=.6)
 MANY = dict(CROWD, voiceHuman=.65)
+CLOSE = dict(FEW, voiceHuman=.5)                         # three or four on a note
 
 HELD_CHOIRS = [
     # ---- Trance ----
@@ -2398,7 +2406,7 @@ HELD_CHOIRS = [
     ("Vowel Tide", "Trance", "Morphing", "Vowels in turn", "A large choir that changes its vowel with every chord: Eh, Oh, Ah, Oo.", "Eh Oh Ah Oo",
      dict(MANY, voiceEffort=.56), amp(.1, 1.0), hall(.27, 4.6, 1.0, .6), low(70, 1)),
     ("Soprano over the Break", "Trance", "Unique", "Solo", "One trained soprano holds an 'Ah' with a calm vibrato.", "Ah",
-     dict(SOLOIST, voiceType=SOPRANO, voiceHuman=.7, voiceEffort=.56, voiceStage=.45, choirVibrato=5.0), amp(.05, .7), hall(.3, 5.2, 1.0, .8), low(180)),
+     dict(SOLOIST, voiceType=SOPRANO, voiceHuman=.5, voiceEffort=.56, voiceStage=.45, choirVibrato=4.0), amp(.05, .7), hall(.3, 5.2, 1.0, .8), low(180)),
     ("Halo of Countertenors", "Trance", "Unique", "Voice type", "A few countertenors on a clear 'Ee', high and far away.", "Ee",
      dict(FEW, voiceType=COUNTERTENOR, voiceStage=.9, voiceHuman=.65, voiceEffort=.46, choirVibrato=4.0), amp(.15, 1.2), hall(.34, 6.0, 1.0, .8), low(160)),
 
@@ -2406,15 +2414,15 @@ HELD_CHOIRS = [
     ("Soul Choir Oh", "House", "Classic", "Large", "Men and women at full voice, close to the microphones, on 'Oh'.", "Oh",
      dict(voiceSection=12, voiceStage=.7, voiceGender=MIXED, voiceEffort=.66, voiceMouth=.62, choirVibrato=8.0), amp(.03, .4), hall(.14, 1.8, .6), low(100, 1)),
     ("Mezzo Trio", "House", "Classic", "Small", "Three mezzo-sopranos at one microphone on a round 'Oo'.", "Oo",
-     dict(FEW, voiceSingers=3, voiceStage=.4, voiceType=MEZZO, voiceEffort=.46, voiceBreath=.24, choirVibrato=4.0), amp(.03, .35), hall(.13, 1.6, .5, .7), low(140, 1)),
+     dict(CLOSE, voiceSingers=3, voiceStage=.4, voiceType=MEZZO, voiceEffort=.46, voiceBreath=.24, choirVibrato=2.0), amp(.03, .35), hall(.13, 1.6, .5, .7), low(140, 1)),
     ("Baritone Bed", "House", "Classic", "Voice type", "A handful of baritones, warm and even, on 'Oh'.", "Oh",
      dict(voiceType=BARITONE, voiceSection=4, voiceStage=.6, voiceEffort=.5), amp(.05, .45), hall(.15, 2.0, .6, .6), low(70, 1)),
     ("Falsetto Stack", "House", "Unique", "Register", "Four tenors in falsetto on 'Ah', soft, with a little air.", "Ah",
-     dict(FEW, voiceStage=.45, voiceType=TENOR, voiceRegister=FALSETTO, voiceEffort=.46, voiceBreath=.26, choirVibrato=3.0), amp(.03, .4), hall(.15, 2.0, .6, .75), low(110)),
+     dict(CLOSE, voiceStage=.45, voiceType=TENOR, voiceRegister=FALSETTO, voiceEffort=.46, voiceBreath=.26, choirVibrato=3.0), amp(.03, .4), hall(.15, 2.0, .6, .75), low(110)),
     ("Belted Ah", "House", "Unique", "Register", "Four women who take their chest voice all the way up, on 'Ah'.", "Ah",
-     dict(FEW, voiceStage=.4, voiceGender=FEMALE, voiceRegister=CHEST_VOICE, voiceEffort=.64, voiceMouth=.62, choirVibrato=5.0), amp(.02, .3), hall(.13, 1.5, .5, .7), low(140, 1)),
+     dict(CLOSE, voiceStage=.4, voiceGender=FEMALE, voiceRegister=CHEST_VOICE, voiceEffort=.64, voiceMouth=.62, choirVibrato=5.0), amp(.02, .3), hall(.13, 1.5, .5, .7), low(140, 1)),
     ("Club Vowels", "House", "Morphing", "Vowels in turn", "Four singers, close and dry. Every chord sings the next vowel: Ee, Oh, Ah, Oo.", "Ee Oh Ah Oo",
-     dict(FEW, voiceStage=.45, voiceGender=MIXED, voiceEffort=.56), amp(.02, .3), hall(.13, 1.6, .5), low(90, 1)),
+     dict(CLOSE, voiceStage=.45, voiceGender=MIXED, voiceEffort=.56), amp(.02, .3), hall(.13, 1.6, .5), low(90, 1)),
 
     # ---- Ambient ----
     ("Mist of Voices", "Ambient", "Classic", "Large", "A whole choir, half aloud and far away, on 'Oh'. It comes slowly.", "Oh",
@@ -2441,22 +2449,22 @@ HELD_CHOIRS = [
      dict(SOLOIST, voiceGender=FEMALE, voiceSize=.65, voiceStage=.7, voiceHuman=.75, voiceEffort=.46, choirVibrato=0.0), amp(.08, 1.0), hall(.36, 6.5, 1.0, .8), low(200)),
     ("Requiem Vowels", "Cinematic", "Morphing", "Vowels in turn", "A dark choir. Every chord sings the next vowel: Oh, Ah, Eh, Oo.", "Oh Ah Eh Oo",
      dict(MANY, voiceEffort=.6, choirVibrato=5.0), amp(.12, 1.2), hall(.3, 5.0, 1.0, .5), low(50, 1)),
-    ("Tenor Lament", "Cinematic", "Unique", "Solo", "One tenor holds an 'Oh' with the vibrato of his voice.", "Oh",
-     dict(SOLOIST, voiceType=TENOR, voiceStage=.5, voiceEffort=.54), amp(.06, .8), hall(.3, 5.0, 1.0, .7), low(90)),
+    ("Tenor Lament", "Cinematic", "Unique", "Solo", "One tenor holds an 'Oh' with a warm vibrato.", "Oh",
+     dict(SOLOIST, voiceType=TENOR, voiceStage=.5, voiceHuman=.5, voiceEffort=.54, choirVibrato=6.0), amp(.06, .8), hall(.3, 5.0, 1.0, .7), low(90)),
 
     # ---- Pop ----
     ("Studio Ahs", "Pop", "Classic", "Small", "Four session singers on a soft 'Ah', tight and even.", "Ah",
-     dict(FEW, voiceStage=.5, voiceGender=MIXED, voiceRegister=MIXED_VOICE, voiceEffort=.48, choirVibrato=3.0), amp(.03, .3), hall(.15, 1.8, .6, .7), low(100, 1)),
+     dict(CLOSE, voiceStage=.5, voiceGender=MIXED, voiceRegister=MIXED_VOICE, voiceEffort=.48, choirVibrato=3.0), amp(.03, .3), hall(.15, 1.8, .6, .7), low(100, 1)),
     ("Studio Oohs", "Pop", "Classic", "Small", "Four session singers on 'Oo', with a little air in the tone.", "Oo",
-     dict(FEW, voiceStage=.5, voiceGender=MIXED, voiceRegister=HEAD_VOICE, voiceHuman=.65, voiceEffort=.42, voiceBreath=.28, choirVibrato=3.0), amp(.04, .35), hall(.15, 1.8, .6, .75), low(100, 1)),
+     dict(CLOSE, voiceStage=.5, voiceGender=MIXED, voiceRegister=HEAD_VOICE, voiceHuman=.58, voiceEffort=.42, voiceBreath=.28, choirVibrato=3.0), amp(.04, .35), hall(.15, 1.8, .6, .75), low(100, 1)),
     ("Last Chorus Crowd", "Pop", "Classic", "Large", "A young crowd for the last chorus: men and women on a wide 'Ah'.", "Ah",
      dict(voiceSection=12, voiceStage=.85, voiceGender=MIXED, voiceSize=.3, voiceHuman=.65, voiceEffort=.64, voiceMouth=.6, choirVibrato=5.0), amp(.03, .5), hall(.18, 2.4, .75), low(90, 1)),
     ("Alto Lead", "Pop", "Unique", "Solo", "One contralto, close and warm, holds an 'Ah'.", "Ah",
-     dict(SOLOIST, voiceType=CONTRALTO, voiceStage=.2, voiceEffort=.52), amp(.03, .4), hall(.16, 2.0, .6, .75), low(120)),
+     dict(SOLOIST, voiceType=CONTRALTO, voiceStage=.2, voiceHuman=.5, voiceEffort=.52, choirVibrato=6.5), amp(.03, .4), hall(.16, 2.0, .6, .75), low(120)),
     ("Tenors in the Mix", "Pop", "Classic", "Voice type", "Four tenors in a mixed voice on 'Eh', made to sit behind a lead.", "Eh",
-     dict(FEW, voiceStage=.55, voiceType=TENOR, voiceRegister=MIXED_VOICE, voiceEffort=.5, choirVibrato=3.0), amp(.03, .35), hall(.15, 1.8, .6), low(110, 1)),
+     dict(CLOSE, voiceStage=.55, voiceType=TENOR, voiceRegister=MIXED_VOICE, voiceEffort=.5, choirVibrato=3.0), amp(.03, .35), hall(.15, 1.8, .6), low(110, 1)),
     ("Doo-Wop Vowels", "Pop", "Morphing", "Vowels in turn", "Four singers. Every chord sings the next vowel: Oo, Ah, Oh, Eh.", "Oo Ah Oh Eh",
-     dict(FEW, voiceStage=.45, voiceGender=MIXED, voiceEffort=.5, choirVibrato=3.0), amp(.02, .3), hall(.14, 1.7, .55), low(90, 1)),
+     dict(CLOSE, voiceStage=.45, voiceGender=MIXED, voiceEffort=.5, choirVibrato=3.0), amp(.02, .3), hall(.14, 1.7, .55), low(90, 1)),
 ]
 
 def build_held(taken):
