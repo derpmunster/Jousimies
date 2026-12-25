@@ -287,6 +287,31 @@ lower volume", "every stroke is unique", and the vibrato "too quick, pronounced,
 - Indie Close Violin counts a note as short only under 200 ms, and Folk Fiddle Slides bows every
   note: a tune is sung on the string.
 
+## Slides as hands make them, and how the bow catches the string
+
+A hand that shifts does not rub the whole way along the string as a pitch wheel bends a note: the
+finger is light on the way, lands just short of the note and rolls into it (what string players
+call a portamento, a slide at one end of the interval). So of a slurred leap only the landing is
+heard (`glideHeard`): of a tone 1.3 semitones, of a fifth 1.7, of an octave 2; of a slide that is
+carried up to twice as much, never more than a fourth. The time is as before. While the finger
+slides the bow is lighter and the tone duller, and a carried slide begins with the lightest bow
+(its level dips by up to 45 %). A slide by the pitch wheel lightens the bow too.
+
+No two catches of the string are alike (`kBite`, a generator of its own): for a soloist at Human
+50 % about 45 of 100 bowed starts are clean; in 30 the string slips for a moment under a bow that
+is too light (airy, the note a little later), in 25 it creaks under one that is too heavy, for 35
+to 80 ms. After Guettler and Askenfelt, who found that only 20 to 50 % of a player's bowed attacks
+are clean ones. At Human 0 every catch is the same clean one.
+
+A note that comes in under its colour now grows in over a second more (`kComesIn`) and keeps its
+level back longer; and a colour that has rested for a second and comes in with a held note or a
+tremolo while another colour plays is an entry, which grows in 0.7 times as far (`kEnters`).
+
+The demo phrases of the sounds that were sent back are new, four of them from real music written
+down from memory: the theme of Haydn's quartet op. 76 no. 3 (Pop Verse Quartet), the beginning of
+Vivaldi's "Spring" (All-Round Chamber Strings, Intelligent Strings), of Bach's Air (Indie Warm
+Pizzicato: the bass plucked, the tune bowed) and of Saint-Saens' "The Swan" (Indie Solo Cello).
+
 ## How a short stroke begins
 
 A staccato, a bounced bow, a marcato and a pluck of a note that is read get a beginning of their
@@ -468,7 +493,8 @@ by hand:
 - Render test 35: what a sound settles about Auto (a to d), the forty Performance Strings in the
   bank (e), every one of them with its phrase (f), notes that are never alike (g, i) and a change
   of stroke that is prepared (h), slides (j), a held note that is not held still (k), a note that
-  comes in under its colour (l), how a short stroke begins (m).
+  comes in under its colour (l), how a short stroke begins (m), how the bow
+  catches the string (n).
 - MIDI test 7: channels as colours, with bend, mod wheel and expression of one channel.
 - The stand-in FL host: 334 parameters with the first 309 where 0.8.0 has them, the names of the
   colours, a length from the piano roll, the seventeen bars.

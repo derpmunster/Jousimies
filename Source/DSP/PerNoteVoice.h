@@ -526,7 +526,7 @@ public:
                 alive    = moves.levelDb * reading.moves * armAt[2] + StringReader::kLeanDb * (reading.lean / StringReader::kLean) * reading.leanAt (noteSeconds);
             }
             readTo    = slide + reading.cents * 0.01f;
-            readLevel = reading.level * dbToGain (alive) * reading.glideLevel (noteSeconds) * (1.0f - 0.2f * clampf ((slides - 4.0f) * (1.0f / 40.0f), 0.0f, 1.0f))
+            readLevel = reading.level * dbToGain (alive) * reading.glideLevel (noteSeconds) * (1.0f - 0.3f * clampf ((slides - 2.0f) * (1.0f / 20.0f), 0.0f, 1.0f))
                       * (g.partLevel != nullptr ? g.partLevel[reading.part] : 1.0f);
             m.pitchNote += readTo;
             exactPitch  += readTo;
@@ -652,9 +652,13 @@ public:
                 const float leant = std::abs (bendAt), leans = clampf (std::min (leant * 2.0f, 1.5f - leant), 0.0f, 1.0f) * clampf (1.0f - slides * 0.25f, 0.0f, 1.0f);
                 // A held note is not held still: the arm finds another weight and another place on the string every third
                 // of a second or so and walks there, and the bow leans from one of its ends to the other.
-                own.bow         = clampf (own.bow + reading.bow + reading.arc * reading.arcAt (noteSeconds) + reading.lean * reading.leanAt (noteSeconds) + armIs[0], 0.0f, 1.0f);
+                // (while a finger slides the bow is light, and so is the tone; and no two catches of the string are alike)
+                const float catches = reading.biteAt (noteSeconds);
+                const float light   = 0.5f * (1.0f - reading.glideLevel (noteSeconds)) + 0.1f * clampf ((slides - 2.0f) * (1.0f / 20.0f), 0.0f, 1.0f);
+                own.bow         = clampf (own.bow + reading.bow + reading.arc * reading.arcAt (noteSeconds) + reading.lean * reading.leanAt (noteSeconds) + armIs[0]
+                                          + reading.biteBow * catches - light, 0.0f, 1.0f);
                 own.position    = clampf (own.position + reading.position + armIs[1], 0.0f, 1.0f);
-                own.rosin       = clampf (own.rosin * reading.rosin, 0.0f, 1.0f);
+                own.rosin       = clampf (own.rosin * reading.rosin * (1.0f + reading.bite * catches), 0.0f, 1.0f);
                 own.frillAmount = reading.frillAmount;
                 if (reading.length >= 0.0f) own.length = reading.length;
                 own.vibAfter    = reading.vibDelay;

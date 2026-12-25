@@ -7291,25 +7291,27 @@ int main (int argc, char** argv)
                 else               { played  (evs, 0.1, 1, 69, 0.6f, 0, twos[k].firstLasts); played  (evs, second, 2, twos[k].to, 0.6f, twos[k].colour, 1.0); }
                 perform (p, evs, 2.8, L, R);
                 seconds[k] = readings[1].glideSeconds; from[k] = readings[1].glideFrom; level[k] = readings[1].level; voices[k] = mostVoices;
-                // (when the pitch is half way there: every 2 ms, the first moment it is nearer the new note than the old one)
+                // (when the finger has all but landed: every 2 ms, the first moment the pitch is within a third of a semitone of the new note)
                 half[k] = 99.0;
-                for (double dt = 0.0; dt < 0.5 && half[k] > 90.0; dt += 0.002) if (pitchAt (L, second + dt, 300.0, 1200.0, 0.016) > 0.5 * (69.0 + twos[k].to)) half[k] = dt;
+                for (double dt = 0.0; dt < 0.5 && half[k] > 90.0; dt += 0.002) if (std::abs (pitchAt (L, second + dt, 300.0, 1200.0, 0.016) - (double) twos[k].to) < 0.33) half[k] = dt;
                 double least = 0.0;
                 for (double t = second - 0.03; t < second + 0.3; t += 0.005) least = std::min (least, levelDb (L, R, t, t + 0.02) - levelDb (L, R, second - 0.25, second - 0.05));
                 dip[k]    = least;
                 before[k] = 10.0 * std::log10 (power (L, second + 0.15, 0.2, hzOf (69)) / power (L, second - 0.3, 0.2, hzOf (69)));
                 rough[k]  = roughest (L, second - 0.02, second + 0.3) / std::max (1.0e-9, roughest (L, 0.4, 0.75));
-                std::printf ("  %-30s the finger slides %+5.1f semitones in %3.0f ms (heard: half way after %3.0f ms); the level dips %+5.1f dB; of the A4 %+6.1f dB are left; voices %d; roughest step %.1f times the tone's own\n",
+                std::printf ("  %-30s the finger is heard to slide %+5.1f semitones in %3.0f ms (heard: all but there after %3.0f ms); the level dips %+5.1f dB; of the A4 %+6.1f dB are left; voices %d; roughest step %.1f times the tone's own\n",
                              twos[k].name, from[k], 1000.0f * seconds[k], half[k] > 90.0 ? -1.0 : 1000.0 * half[k], dip[k], before[k], voices[k], rough[k]);
             }
             check (within (seconds[0], 0.0275, 1.0e-4) && within (seconds[1], 0.06, 1.0e-4) && within (seconds[2], 0.09, 1.0e-4) && seconds[3] == 0.0f && within (seconds[4], 0.18, 1.0e-4),
                    "Legato: the finger gets there in 28 ms for a tone, 60 ms for a fifth, 90 ms for an octave; Legato glide makes it fall at once or take twice as long");
-            check (within (half[0], 0.014, 0.012) && within (half[1], 0.03, 0.015) && within (half[2], 0.045, 0.02) && half[3] < 0.03 && within (half[4], 0.09, 0.03),
-                   "and that is what is heard: the pitch is half way there after half that time");
+            // (a hand that shifts is heard only as it lands: of a tone 1.3 semitones, of a fifth 1.7, of an octave 2)
+            check (within (from[0], StringReader::glideHeard ((float) (69 - twos[0].to), false), 1.0e-4) && std::abs (from[1]) > 1.6f && std::abs (from[1]) < 1.8f && std::abs (from[2]) > 1.9f && std::abs (from[2]) < 2.1f
+                   && half[0] < seconds[0] + 0.02 && half[1] > 0.004 && half[1] < seconds[1] + 0.02 && half[2] > 0.004 && half[2] < seconds[2] + 0.02 && half[3] < 0.03 && half[4] > 0.02 && half[4] < seconds[4] + 0.03,
+                   "and that is what is heard: the finger lands a tone or two short of a leap and rolls into the note in that time");
             // (the level where two notes of a soloist meet: see section 29 c, which allows 9 dB over 30 ms)
             check (dip[0] > -8.0 && dip[1] > -8.0 && dip[2] > -8.0 && dip[4] > -8.0 && before[0] < -15.0 && before[1] < -15.0 && voices[0] <= 2,
                    "a slur has no new start: the level does not fall into a hole, and the note before is gone");
-            check (seconds[5] > 0.05f && from[5] == -7.0f, "a played line is slurred the same way");
+            check (seconds[5] > 0.05f && from[5] == StringReader::glideHeard (-7.0f, false), "a played line is slurred the same way");
             check (seconds[6] == 0.0f && within (level[6], dbToGain (StringReader::kUpBowDb), 1.0e-6) && seconds[7] == 0.0f && dip[7] < -20.0,
                    "notes that touch turn the bow and do not slide; after a gap the note is a new one");
             check (seconds[8] == 0.0f && from[8] == 0.0f && level[8] == 1.0f && before[8] > -3.0 && voices[8] == 2,
@@ -8018,8 +8020,9 @@ int main (int argc, char** argv)
         }
 
         // l) A note that comes in under sounding notes of its colour begins far below them and grows: a tremolo that
-        //    gets another pitch, a long note added to a chord. Not the notes of one chord, not a short note, not a
-        //    note of another colour, and nothing of it at Human 0.
+        //    gets another pitch, a long note added to a chord. Not the notes of one chord, not a short note, and
+        //    nothing of it at Human 0. A colour that has rested and comes in with a long note while another plays is an
+        //    entry: it grows in too, less far.
         {
             ReadingParams rp; rp.human = 0.5f; rp.players = 6; rp.lanes[1] = (int) StrokeLane::tremolo;
             const auto comes = [] (ReadingParams q, int colour, float lasts, float after, int secondColour)
@@ -8034,9 +8037,9 @@ int main (int argc, char** argv)
                         shortNote = comes (rp, 0, 0.3f, 1.5f, 0), otherColour = comes (rp, 0, 3.0f, 1.5f, 10), plain = comes (still, 1, 3.0f, 1.5f, 1);
             std::printf ("  a note that comes in under its colour takes longer to grow: a tremolo %.0f ms, a long bowed note %.0f ms, a note of its chord %.0f ms, a short one %.0f ms, another colour %.0f ms, at Human 0 %.0f ms\n",
                          1000.0f * tremolo, 1000.0f * longNote, 1000.0f * chord, 1000.0f * shortNote, 1000.0f * otherColour, 1000.0f * plain);
-            check (tremolo > 0.3f && longNote > 0.3f, "A note that comes in under sounding notes of its colour grows in over a third of a second more");
-            check (std::abs (chord) < 0.05f && shortNote < 0.05f && std::abs (otherColour) < 0.05f && plain == 0.0f,
-                   "not the notes of one chord, a short note or another colour, and nothing of it at Human 0");
+            check (tremolo > 0.8f && longNote > 0.8f, "A note that comes in under sounding notes of its colour grows in over most of a second more");
+            check (std::abs (chord) < 0.05f && shortNote < 0.05f && plain == 0.0f, "not the notes of one chord or a short note, and nothing of it at Human 0");
+            check (otherColour > 0.5f * longNote && otherColour < 0.9f * longNote, "a colour that has rested and comes in while another plays grows in too, less far");
         }
 
         // m) How a short stroke begins. At Human 0 every staccato begins as the stroke is written. With Human no two
@@ -8098,6 +8101,34 @@ int main (int argc, char** argv)
             }
             std::printf ("  eight staccatos of one violin are loudest %.1f ms after their start on average (at Human 0: %.1f ms)\n", takes[0], takes[1]);
             check (takes[0] > takes[1] && takes[0] < takes[1] + 40.0, "Heard: the bow is set down, not dropped: a stroke takes a little longer to be at its loudest");
+        }
+
+        // n) How the bow catches the string of a bowed note. At Human 0 every catch is the same clean one. With Human
+        //    about every second one is clean, in the others the string slips under a light bow or creaks under a heavy
+        //    one, for a few hundredths of a second; a short stroke has a beginning of its own and none of this.
+        {
+            ReadingParams rp; rp.players = 1; rp.alone = true;
+            const auto bowed = [] (ReadingParams q, float lasts, std::vector<NoteReading>& out)
+            {
+                StringReader reader;
+                for (int i = 0; i < 200; ++i) { out.push_back (reader.down (q, 60 + i % 12, 0.6f, 0, lasts)); for (int k = 0; k < 100; ++k) reader.advance (0.01f, k < 70 ? 2u : 0u); }
+            };
+            std::vector<NoteReading> written, alive, again, shorts;
+            bowed (rp, 0.8f, written);
+            rp.human = 0.5f; bowed (rp, 0.8f, alive); bowed (rp, 0.8f, again); bowed (rp, 0.15f, shorts);
+            int clean = 0, slips = 0, creaks = 0; bool plain = true, same = true, none = true, brief = true;
+            for (size_t i = 0; i < alive.size(); ++i)
+            {
+                plain = plain && written[i].bite == 0.0f && written[i].biteBow == 0.0f;
+                none  = none && shorts[i].bite == 0.0f && shorts[i].biteBow == 0.0f;
+                same  = same && alive[i].bite == again[i].bite && alive[i].biteBow == again[i].biteBow;
+                brief = brief && alive[i].biteFor >= StringReader::kBite.least && alive[i].biteFor <= StringReader::kBite.most && alive[i].biteAt (1.0f) == 0.0f;
+                (alive[i].biteBow == 0.0f ? clean : alive[i].biteBow < 0.0f ? slips : creaks) += 1;
+            }
+            std::printf ("  two hundred bowed notes of a soloist at Human 50 %%: %d clean catches, %d where the string slips, %d where it creaks\n", clean, slips, creaks);
+            check (plain && none, "How the bow catches the string: the same clean catch at Human 0, and a short stroke has none of it");
+            check (same && brief && clean > 70 && clean < 110 && slips > 40 && slips < 80 && creaks > 30 && creaks < 70,
+                   "with Human about every second catch is clean, the others slip or creak for a moment, and the same song is played the same way");
         }
     }
 

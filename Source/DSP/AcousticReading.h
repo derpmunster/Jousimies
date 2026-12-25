@@ -306,6 +306,11 @@ struct NoteReading
     float moves     = 0.0f;     // how far the arm wanders while the note sounds: 1 a soloist at Human 50 %
     uint32_t seed   = 1u;       // where that wandering begins
     AcousticParams::Begins begins;      // how a short stroke or a pluck begins (all 1: as the stroke is written)
+    // how the bow catches the string of a bowed note: no two catches are alike
+    float bite      = 0.0f;     // so many times more of the bow's noise at the very start ..
+    float biteBow   = 0.0f;     // .. with the bow this much heavier (it creaks) or lighter (it slips) ..
+    float biteFor   = 0.05f;    // .. and both are gone after about this long (seconds)
+    float biteAt (float seconds) const noexcept { return seconds < 8.0f * biteFor ? std::exp (-seconds / biteFor) : 0.0f; }
 
     /** How the bow's weight goes along a long note: it grows into the note, and where the end is known, it eases
         toward it (0..1). */
@@ -335,7 +340,9 @@ struct NoteReading
     float glideLevel (float seconds) const noexcept
     {
         if (glideDip <= 0.0f || glideSeconds <= 0.0f || seconds >= glideSeconds) return 1.0f;
-        return 1.0f - glideDip * std::sin (kPi * clampf (seconds / glideSeconds, 0.0f, 1.0f));
+        const float x = clampf (seconds / glideSeconds, 0.0f, 1.0f);
+        // (a slide that is carried begins with a light bow, and the weight comes back as the finger arrives)
+        return 1.0f - glideDip * std::sin (kPi * (glideLate > 0.0f ? std::sqrt (x) : x));
     }
 
     /** The key of a bowed note has gone up: how long the string is heard after it, in seconds to 60 dB down (below
@@ -446,7 +453,15 @@ public:
     static constexpr float kPoiseLighter  = 0.04f;          // both with a bow this much lighter
     static constexpr float kPoiseSofterDb = -3.0f;          // a short stroke or a pluck is this much softer
     static constexpr float kPoiseLonger   = 0.08f;          // and a short stroke this much longer (of Length)
-    static constexpr float kComesIn       = 0.6f;           // a note that comes in under sounding notes of its colour grows in over this much longer
+    /** How the bow catches the string (for a soloist at Human 50 %): the share of clean starts and of starts where
+        the string slips (the rest creak), how much more of the bow's noise each kind has at its very start, how much
+        lighter or heavier the bow is then, how much later a start that slips is there, and how long the catch takes. */
+    struct Bite { float clean, slips, cleanNoise, slipNoise, creakNoise, bow, slipLater, least, most; };
+    static constexpr Bite kBite = { 0.45f, 0.3f, 0.5f, 1.2f, 1.4f, 0.1f, 0.15f, 0.035f, 0.08f };
+    static constexpr float kComesIn       = 1.0f;           // a note that comes in under sounding notes of its colour grows in over this much longer
+    static constexpr float kEntersAfter   = 1.0f;           // a colour that has rested this long and comes in with a held note or a tremolo while others play: an entry ..
+    static constexpr float kEnters        = 0.7f;           // .. which grows in this much as far
+    static constexpr float kComesInLate   = 0.5f;           // and both keep their level back this much longer (of NoteReading::late)
     // A held note is not held still (see the top of the file): at Human 50 % and for a soloist, as kNuance.
     static constexpr float kLean          = 0.05f;          // of Bow: a down-bow is this much heavier at its start and lighter at its end ..
     static constexpr float kLeanDb        = 0.8f;           // .. and this much louder and softer
@@ -512,6 +527,7 @@ public:
         nuance.setSeed (0x2B0E57A9u);
         slideDice.setSeed (0x51D3A7C5u);
         strokeDice.setSeed (0x6C8E9CF5u);
+        biteDice.setSeed (0x3B1E55A9u);
         heldNow = 0;
         lastKind = -1; lastKindPart = -1; lastKindAt = -100.0;
     }
@@ -534,13 +550,22 @@ public:
     }
     /** How much the bow lets up while it does: nothing for a step, a fifth of the level for an octave. */
     static float glideDip (float semitones) noexcept { return 0.2f * clampf ((std::abs (semitones) - 2.0f) * 0.1f, 0.0f, 1.0f); }
+    /** How much of the way is heard. A hand that shifts does not rub the whole way along the string as a wheel bends
+        a note: the finger is lifted or light on the way, lands just short of the note and rolls into it. A step is a
+        finger put down; of a fifth about a tone and a half is heard, of an octave two tones. A slide that is carried
+        is meant to be heard: up to twice as much, never more than a fourth. */
+    static float glideHeard (float semitones, bool carried) noexcept
+    {
+        const float far = std::abs (semitones), heard = std::min (far, (carried ? 2.4f : 1.2f) + (carried ? 0.14f : 0.07f) * far);
+        return semitones < 0.0f ? -heard : heard;
+    }
 
     /** The note that was read last is slurred from another one, so many semitones away: how its finger gets there.
         (Three draws for every slur, whatever is set.) */
     void glides (NoteReading& r, float semitones, const ReadingParams& rp) noexcept
     {
         const float human = clampf (rp.human * 2.0f, 0.0f, 2.0f), vary = slideDice.nextBipolar(), which = slideDice.nextUnipolar(), how = slideDice.nextUnipolar();
-        r.glideFrom    = semitones;
+        r.glideFrom    = glideHeard (semitones, false);
         // (a desk does not slide as one finger: the more players, the shorter, and the fewer slides are meant)
         const float size = rp.players <= 1 ? 1.0f : rp.players <= 4 ? 0.8f : 0.6f, meant = rp.players <= 1 ? 1.0f : rp.players <= 4 ? 0.7f : 0.4f;
         r.glideSeconds = glideSeconds (semitones, rp.glide) * size;
@@ -552,6 +577,8 @@ public:
         {
             r.glideSeconds *= kCarriedTimes;
             r.glideLate     = 0.5f + 0.5f * how;
+            r.glideFrom     = glideHeard (semitones, true);
+            r.glideDip      = std::min (0.45f, 0.15f + 1.5f * r.glideDip);
         }
     }
 
@@ -723,7 +750,9 @@ public:
             // (keys of its colour are down, and it is not one of their chord: it comes in under them)
             const bool under = ((heldNow >> r.part) & 1u) != 0 && since >= kChord && ! r.again
                             && (kind == 3 || (kind == 0 && known && lasts >= r.longFrom));
-            part.comesIn = under ? std::min (human, 1.5f) : 0.0f;
+            const bool enters = ! under && (heldNow & ~(1u << r.part)) != 0 && rest >= kEntersAfter && ! r.again
+                             && (kind == 3 || (kind == 0 && known && lasts >= r.longFrom));
+            part.comesIn = under ? std::min (human, 1.5f) : enters ? kEnters * std::min (human, 1.5f) : 0.0f;
         }
         if (part.comesIn > 0.0f && ! startsItself (stroke)) r.attack += kComesIn * part.comesIn;
         if (r.poise > 0.0f)
@@ -764,6 +793,21 @@ public:
             // How a bowed note begins: low, and then it grows; no two alike.
             r.vibRate = kVibratoSlower * (1.0f + 0.06f * std::min (by, 1.5f) * draws[11]);
             if (by > 0.0f && ! startsItself (stroke)) r.late = clampf (kLate * std::min (by, 1.5f) * (1.0f + 0.5f * draws[8]), 0.0f, 1.0f);
+            if (part.comesIn > 0.0f && ! startsItself (stroke)) r.late = std::min (1.0f, r.late + kComesInLate * part.comesIn);
+            // How the bow catches the string. Of the bowed starts of a good player about every second one is clean; in
+            // the others the string slips under a bow that is too light before it catches (airy, a moment late), or
+            // creaks under one that is too heavy. (Three draws for every note, whatever is set.)
+            {
+                const float which = biteDice.nextUnipolar(), much = biteDice.nextUnipolar(), lasts = biteDice.nextUnipolar();
+                if (by > 0.0f && ! startsItself (stroke) && ! r.again)
+                {
+                    const float own = std::min (by, 1.5f);
+                    r.biteFor = kBite.least + (kBite.most - kBite.least) * lasts;
+                    if (which < kBite.clean)                    r.bite = kBite.cleanNoise * much * own;
+                    else if (which < kBite.clean + kBite.slips) { r.bite = kBite.slipNoise * much * own; r.biteBow = -kBite.bow * own * (0.5f + 0.5f * much); r.attack *= 1.0f + kBite.slipLater * own; }
+                    else                                        { r.bite = (kBite.creakNoise + kBite.creakNoise * much) * own; r.biteBow = kBite.bow * own * (0.5f + 0.5f * much); }
+                }
+            }
             // How a short stroke or a pluck begins: never twice alike (five draws for every note, whatever is set).
             {
                 float lands[5];
@@ -849,6 +893,7 @@ private:
     KeyGuess key;
     Random   dice { 0x57A1B0D5u };
     Random   nuance { 0x2B0E57A9u };        // what makes no two notes alike: a generator of its own
+    Random   biteDice { 0x3B1E55A9u };      // how the bow catches the string of each bowed note: another one again
     Random   slideDice { 0x51D3A7C5u };     // which slides are carried, how long each takes, which long note slides in: another
     Random   strokeDice { 0x6C8E9CF5u };    // how each short stroke begins: another
     uint32_t heldNow = 0;                   // the parts that have a key down
