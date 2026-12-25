@@ -127,11 +127,29 @@ WHAT IS NEW IN 0.8.0
       types and registers, 9 choirs on one word or one vowel, 12 Latin
       verses, 11 in Elvish, 7 for the robot, and 24 for writing by note
       colour (their names end in "in Colour").
+    - 30 more Choirs hold a vowel with these voices: whole choirs, sections
+      of one voice type, small groups, soloists and registers.
+
+  Strings (Acoustic, the Instrument half)
+    - Low strings: Smooth is what violas, cellos and basses had. Full has
+      more of the wood in it. The presets keep Smooth.
+    - Legato: a section joins the notes of a tune under one bow, as a
+      soloist does. In FL Studio every note colour is a part of its own, in
+      other programs every MIDI channel. It is off in every preset.
+    - Soft starts: turned up, a soft key swells in as a quiet note is
+      bowed, and a loud key starts at once. At nothing in every preset.
+
+  Forty of the older presets are made anew: the ones that were uneven along
+  the keyboard, thin, or nearly the same as another. They keep their names
+  and places. A project keeps the sound it was saved with.
 
   A Mac installer, beside the one for Windows.
 
   Presets that only sing need less computing power: the string machine rests
-  while nobody hears it.
+  while nobody hears it. A silent instance needs about a fifth less.
+
+  A damaged project or sound file can no longer leave Jousimies silent
+  until it is loaded again.
 
   In FL Studio's hint bar a value names its unit once ("55 %  Natural").
 

@@ -39,8 +39,10 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **Fuller violas, cellos and basses.** Low strings, on the Instrument half of Acoustic, chooses their wooden bodies for held notes: Smooth is what they had, Full has more of the wood in it, and overtones that move with the vibrato as a violin's do. The presets keep Smooth, as they were made with it.
 - **Legato for sections.** A switch beside it. On, a section joins the notes of a tune under one bow, as a soloist does: the next note is there at once, the one before does not ring on, and every vibrato goes on. In FL Studio every note colour is a part of its own, so a tune keeps to itself over chords; in other hosts every MIDI channel is. It is off in every preset: there every key is a new stroke, as before.
 - **Soft starts.** A knob on the same half. Turned up, a soft key swells in slowly, as a quiet note is bowed, and a loud key starts at once: recorded players differ in this more than in anything else between soft and loud. It is at nothing in every preset: there a soft key starts as quickly as a loud one, as before.
+- **Forty of the older presets are made anew:** the ones whose notes were uneven along the keyboard, whose chords were thin, or that had a near twin in the bank. They keep their names and places. A project keeps the sound it was saved with; whoever chooses one of the forty again gets the new one.
 - **A Mac installer.** It asks which parts you want and whether they are for everybody or only for you.
-- Presets that only sing need less computing power: the string machine rests while nobody hears it.
+- Presets that only sing need less computing power: the string machine rests while nobody hears it. And every instance needs less while nothing changes: a silent one about a fifth less.
+- A damaged project or sound file can no longer leave Jousimies silent until it is loaded again: a value that is no number gets what the control has when nothing is set. The same goes for anything of that kind a host sends.
 - In FL Studio's hint bar a value names its unit once.
 - Projects made with 0.7 and earlier load and sound as before: the twenty-six new parameters are added at the end.
 
