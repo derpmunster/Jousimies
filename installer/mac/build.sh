@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Makes the Mac installer, on a Mac:
-#   installer/mac/build.sh 0.8.0
+#   installer/mac/build.sh 1.0.0
 # It takes the folder Jousimies-<version>-Mac that the build puts together (.github/workflows/build.yml) and packs it into
 # Jousimies-<version>-Mac-Installer.pkg. Four parts to choose from: the VST3 plugin, the Audio Unit, the app, and the guide
 # that always comes along. It goes to the places every Mac music program looks in, of everybody or of one user.

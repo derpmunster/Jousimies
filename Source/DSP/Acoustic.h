@@ -1235,7 +1235,8 @@ private:
     A soloist also has only one bow and one left hand, so a note that follows another one goes on
     from it (goOnFrom): the same person, whose vibrato goes on, and a new finger under the same
     bow. The bow turns with the note where its hair ends, on an accent, or when the same pitch
-    comes again. Nothing slides from note to note: that is what the ornaments are for.
+    comes again. Nothing slides from note to note there: that is what the ornaments are for.
+    (Where the players read the notes, the finger does slide under a slur: AcousticReading.h.)
 
     THE SHORT STROKES (staccato, spiccato, plucks, tremolo, the wood of the bow, and the start of a
     marcato) have strings, boxes and a stage of their own: see AcousticStrokes.h for what a hand does to a

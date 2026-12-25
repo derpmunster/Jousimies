@@ -9,7 +9,7 @@
     python3 tools/make_presets.py Presets --list FILE     # ... and list the Acoustic Strings: where each
                                                           # one starts and what was moved from there
 
-1,234 presets. The first 900 are 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the
+1,235 presets. The first 900 are 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the
 same instrument categories in every genre, and in every genre a third Classic, a third Morphing (a
 classic sound that moves by itself), a sixth Unique and a sixth Experimental. The 180 of Acoustic
 Strings follow them, spread the same way, then forty choirs, eight for each genre, the 84 of the

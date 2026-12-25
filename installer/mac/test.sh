@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tries the Mac installer out on a build machine: for one user, over an older version, and for everybody.
-#   installer/mac/test.sh 0.8.0          (beside Jousimies-0.8.0-Mac and its installer)
+#   installer/mac/test.sh 1.0.0          (beside Jousimies-1.0.0-Mac and its installer)
 # This is for a machine that is thrown away afterwards, not for your own.
 set -uo pipefail
 version="$1"; package="$PWD/Jousimies-$version-Mac"; installer="$package-Installer.pkg"

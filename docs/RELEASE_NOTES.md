@@ -2,16 +2,34 @@ Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of t
 
 ## Download and install
 
-- **Windows, the quick way:** `Jousimies-0.8.0-Windows-Installer.exe`. It finds your FL Studio and puts in the FL Studio plugin, the VST3 plugin and the standalone app, whichever you want. Close FL Studio first. Jousimies is not signed by a company, so Windows may show a blue box the first time: click More info, then Run anyway.
-- **Windows, by hand:** `Jousimies-0.8.0-Windows.zip`. Nothing has to be installed and the app runs from anywhere, also from a USB stick.
-- **Mac, the quick way:** `Jousimies-0.8.0-Mac-Installer.pkg`, for Intel and Apple Silicon: the VST3 plugin, the Audio Unit and the standalone app, whichever you want, for everybody on the Mac or only for you. macOS stops it the first time, because Jousimies is not sold through Apple: click Done, open System Settings > Privacy & Security, scroll down and click Open Anyway. What it has put in opens without a question.
-- **Mac, by hand:** `Jousimies-0.8.0-Mac.zip`, with the same three.
+- **Windows, the quick way:** `Jousimies-1.0.0-Windows-Installer.exe`. It finds your FL Studio and puts in the FL Studio plugin, the VST3 plugin and the standalone app, whichever you want. Close FL Studio first. Jousimies is not signed by a company, so Windows may show a blue box the first time: click More info, then Run anyway.
+- **Windows, by hand:** `Jousimies-1.0.0-Windows.zip`. Nothing has to be installed and the app runs from anywhere, also from a USB stick.
+- **Mac, the quick way:** `Jousimies-1.0.0-Mac-Installer.pkg`, for Intel and Apple Silicon: the VST3 plugin, the Audio Unit and the standalone app, whichever you want, for everybody on the Mac or only for you. macOS stops it the first time, because Jousimies is not sold through Apple: click Done, open System Settings > Privacy & Security, scroll down and click Open Anyway. What it has put in opens without a question.
+- **Mac, by hand:** `Jousimies-1.0.0-Mac.zip`, with the same three.
 
 The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL.txt` in the zips has the steps. On Windows by hand, in short:
 
 - **FL Studio (recommended there):** copy the folder `FL Studio\Jousimies` into `...\Image-Line\FL Studio <version>\Plugins\Fruity\Generators\`, then scan for plugins. Only this native version gets FL Studio's slide notes and per-note pitch, pan, volume, Mod X and Mod Y.
 - **VST3:** copy `VST3\Jousimies.vst3` to `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** run `Standalone\Jousimies.exe`. It can be played from the computer keyboard.
+
+## New in 1.0.0
+
+**Intelligent strings: the players read the notes**
+- **One sound for every stroke.** A string player does not change instruments to pluck a note. With **Intelligent** on, on the new picture **Notes** of the Acoustic panel, every note is read before it is played: no key switches, no second preset. The sound for it is **Intelligent Strings**.
+- **The colour of a note chooses its stroke.** In FL Studio's piano roll: colour 1 reads by itself (Auto), 2 is bowed, 3 staccato, 4 spiccato, 5 pizzicato, 6 tremolo, 7 marcato, 8 harmonics, 9 snap pizzicato, 10 col legno, and 11 to 16 read by themselves again, as parts of their own. A click on a colour gives it another stroke, and FL Studio shows the names in its colour picker. In other programs the MIDI channel is the colour.
+- **Auto goes by the length of the note.** Under 150 ms it is plucked by a soft key and bounced by a hard one, under 400 ms it is a staccato as long as its note, longer it is bowed, and from 1.2 s on with the whole bow, a vibrato that grows and a soft key that swells in. One pitch more than six times a second becomes a tremolo.
+- **Velocity is more than loudness, in every colour.** Up to 35 the bow is slow and over the fingerboard, with hardly a vibrato; 36 to 75 is plain; 76 to 105 is accented, with more rosin, and a staccato is hammered; from 106 the bow bites at the bridge and a pluck snaps. FL Studio's usual velocity of 78 % is already accented.
+- **One colour, one line.** Notes of a colour that overlap are slurred under one bow and the finger slides: 50 ms for a tone, 120 ms for a fifth, 180 ms for an octave, and **Legato glide** makes it fall at once or take twice as long. Notes that touch turn the bow. Detached notes go down-bow and up-bow in turn. Notes of different colours are different players: they never slide into each other and never stop each other.
+- **Slide notes and bends** move a finger along the string: thrown far it lands a shade past the place and settles, and a small slow bend widens the vibrato instead. In FL Studio a slide note bends only the notes of its own colour.
+- **On a played keyboard** nobody knows how long a note will be. It begins with the bow, and a key let go at once leaves the string ringing like a pluck (a soft key) or a bounced bow (a hard one). A true pluck there needs the colour, or the channel, that plucks.
+- **Intonation**, from Perfect over Natural to Expressive: the leading note and the major third of the key 8 and then 16 cents high, a soloist 4 and 8 over the others, a fast run up to 7.5 and 15 either way, every note beginning a little off and settling, a vibrato whose middle lies under the note, and every colour with a middle of its own.
+- **Frills** (the Amount beside Frill): a long note after a rest slides in from below, a very soft long note high up becomes a harmonic, a very short note a step under or over a long one is its grace note, and long notes turn the bow.
+- **Stroke sensitivity**, **Vibrato delay** and **Solo to section** (from one soloist to 22 players with one control) are on the same panel.
+- **To piano roll** writes seventeen bars of test phrases into your pattern, every stroke in its colour. In other programs you drag the same bars into the song as MIDI.
+- Mod wheel and expression (controller 11) belong to the MIDI channel they come on while Intelligent is on.
+- Not there yet, and not faked: martelé as a stroke of its own (a firm staccato stands in), the rub of a fingertip that slides, and intonation by the chord that sounds (the key is heard from what has been played).
+- With Intelligent off nothing has changed: every sound of 0.8.0 plays as it did. 1,235 presets.
 
 ## New in 0.8.0
 

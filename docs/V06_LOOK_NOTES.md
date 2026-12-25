@@ -100,6 +100,14 @@ colour out of it. The preset, the instrument and the main knobs must still be th
   | Bowshots, a phrase playing | 5.2 % | 5.2 % |
   | Presets | 1.3 % | 1.6 %, for the level in the header |
 
+## The one set of colours that is not the panel's own
+
+The Notes part of the Acoustic panel shows the sixteen note colours of a piano roll, so that a
+colour there can be found here (`Colours::note` in `JousimiesLookAndFeel.h`). They are a likeness of
+FL Studio's stock note colours, sixteen pale hues around the wheel from its green: FL Studio keeps its
+palette with its theme, lets the user change it, and gives a plugin no way to ask for it. They are
+small swatches beside a number, never a fill, a text or a state: what is on or sounding stays gold.
+
 ## Traps
 
 - JUCE's look-and-feel has colours of its own left in it (the buttons of a window's title bar, its

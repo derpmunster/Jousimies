@@ -1,10 +1,10 @@
-JOUSIMIES 0.8.0 - INSTALLING ON WINDOWS
+JOUSIMIES 1.0.0 - INSTALLING ON WINDOWS
 =======================================
 
 Jousimies is freeware. There is no activation and no account, and it never
 goes online.
 
-The quick way is the installer, Jousimies-0.8.0-Windows-Installer.exe, a
+The quick way is the installer, Jousimies-1.0.0-Windows-Installer.exe, a
 download of its own beside this one. It finds your FL Studio, puts every part
 in its place and can take all of it away again.
 
@@ -64,7 +64,7 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
 
 PRESETS, PACKS AND YOUR OWN SOUNDS
 ----------------------------------
-  The Presets page lists the 1,234 factory presets by category, genre and
+  The Presets page lists the 1,235 factory presets by category, genre and
   character. Click one to load it; the star marks a favourite; the arrows
   beside the name of the preset walk the list as it is filtered.
 
@@ -80,8 +80,40 @@ PRESETS, PACKS AND YOUR OWN SOUNDS
   Nothing is ever sent anywhere: these are plain files on your disk.
 
 
-WHAT IS NEW IN 0.8.0
+WHAT IS NEW IN 1.0.0
 --------------------
+  Intelligent strings (Acoustic, the picture "Notes")
+    - One sound for every stroke. With Intelligent on, the players read
+      the notes: no key switches. The preset is "Intelligent Strings".
+    - In FL Studio's piano roll the colour of a note chooses its stroke, in
+      other programs its MIDI channel. Colour 1 reads by itself (Auto),
+      2 is bowed, 3 staccato, 4 spiccato, 5 pizzicato, 6 tremolo,
+      7 marcato, 8 harmonics, 9 snap pizzicato, 10 col legno, and 11 to 16
+      read by themselves again. Click a colour on the panel to give it
+      another stroke. FL Studio shows the names in its colour picker.
+    - Auto goes by the length of a note: under 150 ms it is plucked (a soft
+      key) or bounced (a hard one), under 400 ms staccato, longer bowed,
+      and from 1.2 s on with the whole bow. One pitch more than six times
+      a second is a tremolo.
+    - Velocity changes the sound in every colour: soft is slow and over
+      the fingerboard, hard bites near the bridge. FL Studio's usual
+      velocity of 78 % is already accented.
+    - Notes of one colour that overlap are slurred, and the finger slides.
+      Notes of different colours are different players: they never stop
+      each other. A slide note bends only the notes of its own colour.
+    - On a played keyboard nobody knows how long a note will be: it begins
+      with the bow, and a key let go at once leaves the string ringing.
+    - Stroke sensitivity, Legato glide, Vibrato delay and Intonation
+      (Perfect, Natural, Expressive) are on the same panel, with Solo to
+      section. Frills are the Amount beside Frill.
+    - "To piano roll" writes seventeen bars of test phrases into the open
+      pattern; in other programs "Drag as MIDI" does the same.
+    - Mod wheel and expression (controller 11) belong to the MIDI channel
+      they come on, while Intelligent is on.
+
+
+ALSO NEW SINCE 0.7: WHAT CAME WITH 0.8.0
+----------------------------------------
   The choir chants, in Latin and in Elvish
     - 96 short words of one or two syllables. One key, one word. 48 are
       Latin: Resu, Domi, Incar, Lumi, Glori, Sanctu, Kyri, Rex and 40 more.
