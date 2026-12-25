@@ -4843,7 +4843,8 @@ int main (int argc, char** argv)
             struct Event { double at; bool down; size_t key; };
             std::vector<Event> events;
             for (size_t k = 0; k < keys.size(); ++k) { events.push_back ({ keys[k].at, true, k }); events.push_back ({ keys[k].at + keys[k].lasts, false, k }); }
-            std::sort (events.begin(), events.end(), [] (const Event& a, const Event& b) { return a.at < b.at || (a.at == b.at && ! a.down && b.down); });
+            // (keys that go down together do so in the order they stand in: who is the first note of a chord is theirs to say, not the sort's)
+            std::stable_sort (events.begin(), events.end(), [] (const Event& a, const Event& b) { return a.at < b.at || (a.at == b.at && ! a.down && b.down); });
             size_t next = 0; const double start = (double) L.size() / kSampleRate;
             render (e, seconds, L, R, [&] (double t)
             {
