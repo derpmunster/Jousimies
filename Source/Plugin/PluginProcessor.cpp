@@ -87,8 +87,9 @@ void JousimiesProcessor::startBlock (double bpm, double ppq, bool isPlaying) noe
     engineParams.fx.order = fxOrder.load();
     engine.setParameters (engineParams, snapParameters);
     snapParameters = false;
-    // (where the MIDI channel of a note says which word it sings, the channels have no other meaning: MPE rests)
-    const bool byChannel = params.wordsBy() == dsp::WordsBy::colour && params.verse().count > 0;
+    // (where the MIDI channel of a note says which word it sings, or how Intelligent strings play it, the channels have
+    // no other meaning: MPE rests)
+    const bool byChannel = (params.wordsBy() == dsp::WordsBy::colour && params.verse().count > 0) || params.readsNotes();
     router.configure (params.mpeEnabled() && ! byChannel, params.perNoteBendRange(), params.masterBendRange());
 
     if (panicRequested.exchange (false))
@@ -126,14 +127,40 @@ juce::String JousimiesProcessor::getNoteName (int note) const
     return juce::MidiMessage::getMidiNoteName (note, true, true, octave);
 }
 
+juce::String JousimiesProcessor::getLaneFor (int colour) const
+{
+    if (! params.readsNotes() || colour < 0 || colour >= dsp::ReadingParams::kColours) return {};
+    return dsp::kStrokeLaneNames[params.laneOf (colour)];
+}
+
+juce::String JousimiesProcessor::getColourName (int colour) const
+{
+    const auto word = getWordFor (dsp::WordsBy::colour, colour), lane = getLaneFor (colour);
+    return word.isEmpty() ? lane : lane.isEmpty() ? word : word + ", " + lane;
+}
+
+std::vector<dsp::BowMidiEvent> JousimiesProcessor::getStrokeScore() const
+{
+    int lanes[dsp::ReadingParams::kColours];
+    for (int i = 0; i < dsp::ReadingParams::kColours; ++i) lanes[i] = params.laneOf (i);
+    return dsp::strokeScore (lanes);
+}
+
 int JousimiesProcessor::getWordsStamp() const noexcept
 {
+    // (the lanes of Intelligent strings first: 0 while they are off, as it was before there were any)
+    int lanes = 0;
+    if (params.readsNotes())
+    {
+        lanes = 1;
+        for (int i = 0; i < dsp::ReadingParams::kColours; ++i) lanes = lanes * 31 + params.laneOf (i) + 1;
+    }
     const auto verse = params.verse();
     const auto by = params.wordsBy();
-    if (verse.count == 0 || by == dsp::WordsBy::turn) return 0;
+    if (verse.count == 0 || by == dsp::WordsBy::turn) return lanes;
     int stamp = (int) by;
     for (int i = 0; i < verse.count; ++i) stamp = stamp * 31 + verse.word[i] * 16 + verse.turn[i] + 1;
-    return stamp;
+    return stamp * 31 + lanes;
 }
 
 void JousimiesProcessor::finishBlock (const float* left, const float* right, int numSamples) noexcept

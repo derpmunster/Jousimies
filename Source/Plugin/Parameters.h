@@ -192,6 +192,14 @@ namespace ParamIDs
     inline constexpr auto acLegato         = "acLegato";
     // How slowly a soft key swells in on the held notes of the Acoustic engine (0.8.0)
     inline constexpr auto acSoftStarts     = "acSoftStarts";
+    // Intelligent strings (1.0.0): every note of the Acoustic engine is read, and played as its colour, its length, its
+    // velocity and the notes around it say. How the notes of each of the sixteen colours are played, and its controls.
+    inline constexpr auto acIntelligent    = "acIntelligent";
+    inline juce::String acLaneAt (int colour) { return "acLane" + juce::String (colour + 1); }
+    inline constexpr auto acStrokeSense    = "acStrokeSense";
+    inline constexpr auto acGlide          = "acGlide";
+    inline constexpr auto acVibratoDelay   = "acVibratoDelay";
+    inline constexpr auto acIntonation     = "acIntonation";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -214,6 +222,13 @@ public:
     /** The words of the chants (none where nobody chants), and how it is settled which of them a key sings. */
     dsp::ChantVerse verse() const noexcept;
     dsp::WordsBy wordsBy() const noexcept  { return (dsp::WordsBy) (int) std::lround (voiceWordsBy->load()); }
+    /** Intelligent strings are on: every note of the Acoustic engine is read. And the lane of a colour, 0..15 (a StrokeLane). */
+    bool readsNotes() const noexcept       { return stringEngine->load() > 0.5f && acIntelligent->load() > 0.5f; }
+    int  laneOf (int colour) const noexcept
+    {
+        const int lane = (int) std::lround (acLane[(size_t) juce::jlimit (0, dsp::ReadingParams::kColours - 1, colour)]->load());
+        return juce::jlimit (0, (int) dsp::StrokeLane::count - 1, lane);
+    }
 
 private:
     std::atomic<float>* get (juce::AudioProcessorValueTreeState& s, const juce::String& id);
@@ -234,7 +249,9 @@ private:
                        *stringEngine, *acPlayers, *acBow, *acPosition, *acVibrato, *acHuman, *acSize, *acMute, *acRosin, *acMachine,
                        *acArticulation, *acFrill, *acFrillAmount, *acInstrument, *acQuality, *acMovement, *acTexture, *acStrings, *acViolin, *acLowStrings, *acLegato, *acSoftStarts, *acSolo, *acLength, *acKnock,
                        *acSection, *acStage, *voiceSection, *voiceStage, *voiceNose, *voiceModel,
-                       *voiceChant, *voiceChantPace, *voiceChantLength, *voiceChantKeys, *voiceRobot, *voiceType, *voiceRegister, *voiceWordsBy;
+                       *voiceChant, *voiceChantPace, *voiceChantLength, *voiceChantKeys, *voiceRobot, *voiceType, *voiceRegister, *voiceWordsBy,
+                       *acIntelligent, *acStrokeSense, *acGlide, *acVibratoDelay, *acIntonation;
+    std::array<std::atomic<float>*, dsp::ReadingParams::kColours> acLane {};
     std::array<std::atomic<float>*, dsp::ChantVerse::kMost - 1> voiceVerse {};
     std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};
     std::array<std::atomic<float>*, 2> lfoShape {}, lfoRate {}, lfoSync {}, lfoDiv {};

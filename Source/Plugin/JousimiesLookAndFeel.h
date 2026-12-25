@@ -16,6 +16,11 @@
       gold    only what is on, or sounding at this moment
       red     only what calls for care: too loud, delete, panic
 
+    One more set of colours is not the panel's own: the sixteen note colours of
+    FL Studio's piano roll (Colours::note). They appear only as the small swatches
+    of the legend that says how the strings play each colour, so that it can be
+    read against the piano roll at a glance.
+
     The colours are inspired by those of the Liiga team Jukurit. Only the colours:
     no team artwork is used anywhere.
 
@@ -51,6 +56,17 @@ namespace Colours
     // The signals
     inline const juce::Colour gold    { 0xffffd400 };   // on, or sounding now
     inline const juce::Colour red     { 0xffed1d24 };   // careful
+
+    /** The note colours of FL Studio's piano roll, first to sixteenth, for the swatches of a legend. FL Studio hands no table
+        of them to a plugin, and its user can change them (they are kept with its theme), so these are a likeness of the ones
+        it comes with: sixteen pale hues, a sixteenth of the wheel apart, from its green through blue, violet, red and yellow
+        back towards green. What counts is the number that is printed beside a swatch. */
+    inline juce::Colour note (int index)
+    {
+        static constexpr juce::uint32 wheel[16] = { 0xff9adba0, 0xff9adbb9, 0xff9adbd1, 0xff9accdb, 0xff9ab4db, 0xff9a9bdb, 0xffb19adb, 0xffc99adb,
+                                                    0xffdb9ad5, 0xffdb9abc, 0xffdb9aa3, 0xffdba89a, 0xffdbc19a, 0xffdbda9a, 0xffc4db9a, 0xffacdb9a };
+        return juce::Colour (wheel[index & 15]);
+    }
 }
 
 /** Distances, in units of the 1840 x 880 design. Everything stands on multiples of eight. */

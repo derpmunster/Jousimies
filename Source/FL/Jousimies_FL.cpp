@@ -234,8 +234,8 @@ public:
         else if (section == FPN_VoiceLevelHint)
             text = index == 0 ? "Brightness of this note: the same as an MPE slide (CC74)"
                               : "Pressure of this note: opens its filter and adds vibrato, like aftertouch";
-        else if (section == FPN_VoiceColor)                                    // the words of the chants, by note colour ..
-            text = proc->getWordFor (jousimies::dsp::WordsBy::colour, index);
+        else if (section == FPN_VoiceColor)                                    // the words of the chants, by note colour, and how Intelligent strings play each colour ..
+            text = proc->getColourName (index);
         else if (section == FPN_Semitone)                                      // .. or by low keys
             text = proc->getWordFor (jousimies::dsp::WordsBy::lowKeys, index - jousimies::dsp::ChantVerse::kLowKeys);
         inPlainLetters (text).copyToUTF8 (name, 255);
@@ -449,6 +449,8 @@ public:
 
     /** What "To piano roll" does on the Words panel. */
     bool writeFourBars()                                                     { return toPianoRoll (proc->getChantScore()); }
+    /** And on the Notes part of the Acoustic panel: seventeen bars that show what Intelligent strings read. */
+    bool writeStrokeBars()                                                   { return toPianoRoll (proc->getStrokeScore()); }
 
 private:
     using Lock = std::lock_guard<std::recursive_mutex>;
@@ -633,6 +635,16 @@ extern "C" __attribute__ ((visibility ("default"))) bool JousimiesWriteFourBars 
 #endif
 {
     return static_cast<FLPlugin*> (plugin)->writeFourBars();
+}
+
+// The same on the Notes part of the Acoustic panel.
+#if JUCE_WINDOWS
+extern "C" __declspec (dllexport) bool JousimiesWriteStrokeBars (TFruityPlug* plugin)
+#else
+extern "C" __attribute__ ((visibility ("default"))) bool JousimiesWriteStrokeBars (TFruityPlug* plugin)
+#endif
+{
+    return static_cast<FLPlugin*> (plugin)->writeStrokeBars();
 }
 
 #if JUCE_WINDOWS

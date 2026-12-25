@@ -129,6 +129,7 @@ struct Player
 juce::MidiMessage on (int channel, int note)   { return juce::MidiMessage::noteOn (channel, note, 0.8f); }
 juce::MidiMessage off (int channel, int note)  { return juce::MidiMessage::noteOff (channel, note); }
 juce::MidiMessage bend (int channel, float ofRange) { return juce::MidiMessage::pitchWheel (channel, juce::jlimit (0, 16383, 8192 + (int) std::lround (ofRange * 8191.0f))); }
+juce::MidiMessage controller (int channel, int number, int value) { return juce::MidiMessage::controllerEvent (channel, number, value); }
 } // namespace
 
 int main()
@@ -333,6 +334,92 @@ int main()
                      withThem, again, synth.getEngine().getRecoveryCount());
         check (mended && withThem > -60.0 && std::abs (again - before) < 6.0 && ! heardNoNumber && synth.getEngine().getRecoveryCount() == 0,
                "and what a host sends as no number never reaches the engine");
+    }
+
+    // 7) Intelligent strings, where no piano roll colours the notes: the MIDI channel of a note is its colour. MPE rests
+    //    meanwhile, as it does for the words of a chant, so a channel is a part: its bend, its mod wheel and its
+    //    expression are its notes' own, and a note goes on from the last one of its channel alone.
+    {
+        // (one player on a note: the level of a note that six play together goes up and down as they beat)
+        const auto strings = [] (Player& p)
+        {
+            p.plain();
+            p.set (ids::stringEngine, 1.0f); p.set (ids::acIntelligent, 1.0f); p.set (ids::acFrillAmount, 0.0f); p.set (ids::acPlayers, 1.0f);
+        };
+
+        // (the channels as the plugin opens: 2 is bowed, 5 plucked, 1 reads by itself, and a key that is held there is bowed)
+        Player p;
+        strings (p);
+        check (p.synth.getState().getRawParameterValue (ids::mpeEnabled)->load() > 0.5f, "(MPE is switched on, as it is when the plugin opens)");
+        p.play (0.3, { on (2, 64), on (5, 69), on (1, 60) });
+        const double bowedEarly = p.level (64.0, 0.2), pluckedEarly = p.level (69.0, 0.2);
+        p.play (1.1);
+        const double bowedLate = p.level (64.0, 0.2), pluckedLate = p.level (69.0, 0.2);
+        std::printf ("      three held keys, after 0.3 s and after 1.4 s: E4 on channel 2 %.1f and %.1f dB, A4 on channel 5 %.1f and %.1f dB\n", bowedEarly, bowedLate, pluckedEarly, pluckedLate);
+        check (bowedLate > bowedEarly - 6.0 && pluckedLate < pluckedEarly - 20.0 && p.get().getStrokeNow (1) == (int) dsp::AcousticArticulation::sustain,
+               "Intelligent strings: channel 2 is bowed and channel 5 plucked, at the same time");
+        check (p.get().getColourName (4) == "Pizzicato" && p.get().getColourName (0) == "Auto", "and each says so by name");
+        p.play (0.6, { off (5, 69) });
+
+        // a bend (two semitones, as far as it goes) on channel 2 alone
+        const double under = p.level (60.0);
+        p.play (0.6, { bend (2, 1.0f) });
+        std::printf ("      after a bend on channel 2: E4 %.1f dB, F#4 %.1f dB; C4 on channel 1 %.1f dB (before %.1f), D4 %.1f dB\n", p.level (64.0), p.level (66.0), p.level (60.0), under, p.level (62.0));
+        check (p.level (66.0) > p.level (64.0) + 12.0 && std::abs (p.level (60.0) - under) < 3.0 && p.level (60.0) > p.level (62.0) + 12.0,
+               "a bend moves the notes of its channel and no other ones, though MPE is switched on");
+        p.play (0.8, { bend (2, 0.0f) });
+
+        // expression (controller 11): half way is 12 dB under all of it, for the notes of that channel
+        const double loud2 = p.level (64.0), loud1 = p.level (60.0);
+        p.play (0.6, { controller (2, 11, 64) });
+        const double soft2 = p.level (64.0), still1 = p.level (60.0);
+        p.play (0.6, { controller (2, 11, 127) });
+        const double back2 = p.level (64.0);
+        std::printf ("      E4 on channel 2 %.1f dB, with its expression at 64 %.1f dB, at 127 again %.1f dB; C4 on channel 1 %+.1f dB meanwhile\n", loud2, soft2, back2, still1 - loud1);
+        check (std::abs (soft2 - 0.5 * (loud2 + back2) + 11.9) < 2.5 && std::abs (still1 - loud1) < 2.5 && std::abs (back2 - loud2) < 3.0,
+               "expression makes the notes of its channel softer, and no other ones");
+
+        // the mod wheel (here it bends the pitch by two semitones): that of channel 1 is not that of channel 2
+        p.set (ids::modSrc (0), (float) dsp::ModSource::modWheel); p.set (ids::modDst (0), (float) dsp::ModDest::pitch); p.set (ids::modAmt (0), 1.0f / 12.0f);
+        p.play (0.6, { controller (1, 1, 127) });
+        std::printf ("      the mod wheel of channel 1, set to bend: C4 %.1f dB, D4 %.1f dB; E4 on channel 2 %.1f dB, F#4 %.1f dB\n", p.level (60.0), p.level (62.0), p.level (64.0), p.level (66.0));
+        check (p.level (62.0) > p.level (60.0) + 12.0 && p.level (64.0) > p.level (66.0) + 12.0, "the mod wheel of a channel is its notes' own");
+
+        // "reset all controllers" lets go of the channel's notes, as it always has here; the next ones find its wheel down
+        // and its expression whole
+        p.play (0.3, { controller (1, 11, 40) });
+        p.play (1.5, { controller (1, 121, 0) });
+        const double gone = p.level (62.0);
+        p.play (0.9, { on (1, 60) });
+        std::printf ("      after \"reset all controllers\" on channel 1: D4 %.1f dB; a new C4 there %.1f dB (the first one %.1f), D4 %.1f dB\n", gone, p.level (60.0), loud1, p.level (62.0));
+        check (gone < -60.0 && p.level (60.0) > p.level (62.0) + 12.0 && std::abs (p.level (60.0) - loud1) < 4.0,
+               "\"reset all controllers\" puts the wheel of its channel down and makes its expression whole");
+        p.play (0.3, { off (1, 60), off (2, 64) });
+
+        // a line: the next note of the channel goes on under the same bow, and a note of another channel is somebody else's
+        double left[2];
+        for (int other = 0; other < 2; ++other)
+        {
+            Player q;
+            strings (q);
+            q.set (ids::ampRelease, 1.2f);
+            q.play (0.8, { on (2, 69) });
+            const double before = q.level (69.0);
+            q.play (0.5, { on (other == 1 ? 11 : 2, 72), off (2, 69) });
+            left[other] = q.level (69.0) - before;
+            q.play (2.5, { off (2, 72), off (11, 72) });
+            if (other == 1) check (q.get().getNumActiveVoices() == 0, "(and when the keys are up nothing goes on sounding)");
+        }
+        std::printf ("      of the note before, half a second on: %.0f dB are left where the next one is on its channel, %.0f dB where it is on another\n", left[0], left[1]);
+        check (left[0] < -18.0 && left[1] > left[0] + 8.0, "a note goes on from the last one of its channel, and no other");
+
+        // switched off, the channels are MPE's again
+        Player r;
+        strings (r);
+        r.set (ids::acIntelligent, 0.0f);
+        r.play (0.6, { on (2, 60), on (3, 64) });
+        r.play (0.6, { bend (3, 7.0f / 48.0f) });
+        check (r.level (71.0) > r.level (64.0) + 15.0 && r.get().getColourName (4).isEmpty(), "switched off, MPE is as it was and the channels have no names");
     }
 
     std::printf ("\n%s\n", bad == 0 ? "ALL MIDI CHECKS PASSED" : "SOME MIDI CHECKS FAILED");

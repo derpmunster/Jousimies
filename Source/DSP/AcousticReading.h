@@ -1,0 +1,607 @@
+/*
+  ==============================================================================
+    Jousimies - AcousticReading.h
+
+    INTELLIGENT STRINGS: the players read the notes.
+
+    A string player does not change instruments to pluck a note. They read what
+    is written and change their hands. With Intelligent on (acIntelligent), every
+    note of the Acoustic engine is read before it is played, and gets the stroke,
+    the ornament and the intonation that its place in the music asks for. No key
+    switches. What is read:
+
+      1. the COLOUR of the note: in FL Studio's piano roll, elsewhere its MIDI
+         channel. A colour is a row of desks of its own, and has a way of
+         playing (StrokeLane). The first colour reads by itself (Auto).
+      2. how LONG the note is, where the host says so when it starts (FL Studio
+         does for the notes of its piano roll: that is all the looking ahead
+         there is). Where nobody knows, the key going up tells: see below.
+      3. how HARD the key is struck: four dynamics, which change the sound and
+         not only the loudness (Dynamics).
+      4. what was played BEFORE it in its colour: how long ago, how far away,
+         how fast (legato, bows that go down and up in turn, tremolo, a grace
+         note, a slide into a note after a rest).
+      5. what goes on while it sounds: its bend (a slide note of FL Studio is
+         one), the mod wheel, expression and pressure. All of them belong to the
+         note or to its colour, never to the whole instrument.
+
+    Nothing here is left to chance but how far a fast run strays (kLoose): the
+    same notes are played the same way every time.
+
+    ------------------------------------------------------------------------
+    THE STROKE OF A NOTE IN AUTO (StringReader::down)
+
+      by its length, where it is known:
+        under 150 ms (kVeryShort), or under a sixteenth of the song up to 250 ms
+            a key softer than Stroke sensitivity (64 at 50 %)      PIZZICATO
+            a harder one                                           SPICCATO
+        under 400 ms (kShort)                                      STACCATO, as long as the note
+        under 1.2 s (kLong)                                        BOWED, a new bow for every note,
+                                                                   a slight vibrato after 300 ms
+        longer                                                     BOWED with the whole bow: a soft key
+                                                                   swells in twice as slowly, the vibrato
+                                                                   grows for 0.9 s, the bow gains weight
+        the same pitch again within a sixth of a second            TREMOLO, from the second note on
+      by its velocity, on top of that:
+        106 and over, a pluck                                      SNAP PIZZICATO (Bartok)
+        76 and over, a staccato                                    hammered: see MARTELE below
+        24 and under (at Frills 50 %), from G5 up, 1.2 s or more   a HARMONIC
+
+    WHERE NOBODY KNOWS THE LENGTH (a played keyboard, a host that does not say)
+    a note in Auto begins bowed, with the start its velocity asks for, and the
+    key going up decides what it was (NoteReading::endsAfter):
+        up within 150 ms    the string is left to ring, as a plucked one (a soft key: 0.45 s on
+                            violins .. 1.1 s on basses) or as a bounced bow leaves it (a hard
+                            key: 0.22 .. 0.36 s)
+        up within 400 ms    the bow stops on the string: 60 to 100 ms
+        later               the Release of the sound
+    So a short tap is a short ringing note, though it began with the bow: a
+    pluck needs a finger from the first moment, which only a known length or the
+    Pizzicato colour can give.
+
+    THE OTHER COLOURS play their stroke whatever the length, and velocity, length
+    and bend shape it all the same: a forced pluck snaps at ff, a forced staccato
+    is as long as its note, a forced bow goes from the fingerboard to the bridge.
+
+    ------------------------------------------------------------------------
+    THE FOUR DYNAMICS (Dynamics; every figure runs from the soft end of its
+    dynamic to the loud one, and goes over into the next within seven velocities)
+
+        velocity      the bow comes in   where it sits        weight   rosin     vibrato
+        1 to 35  pp   150 to 86 ms       over the fingerboard  lighter  -2 dB     hardly any, late
+        36 to 75 mp   38 to 21 ms        natural               as set   as set    as set
+        76 to 105 f   14 to 6 ms         nearer the bridge     firmer   +2 dB     deeper, sooner
+        106 to 127 ff 5 to 3 ms          at the bridge         hardest  +4 dB     deepest, soonest
+    (On top of what the players do with velocity anyway: see AcousticNote::render.)
+
+    ------------------------------------------------------------------------
+    ONE COLOUR, ONE LINE
+      Notes of one colour that overlap are slurred: the same players, no new
+      start, and the finger slides (glideSeconds: 40 ms for a semitone, 60 ms for
+      a minor third, 120 ms for a fifth, 180 ms for an octave or more, at Legato
+      glide 50 %; twice that at 100 %, a finger that falls at 0 %). Notes that
+      touch, or leave less than 60 ms between them, are the same players with a
+      turned bow (detache). After a longer gap the note is a new one, and the bow
+      goes down and up in turn in every colour, an up-bow 1.5 dB softer; after
+      0.9 s of rest it begins down-bow again.
+      Notes of different colours never join and never stop each other: they are
+      other desks (divisi).
+
+    ------------------------------------------------------------------------
+    NOT THERE YET, and not faked ([MISSING - needs model]):
+      MARTELE as a stroke of its own. A hammered stroke presses the string
+        before the bow moves and stops dead. The nearest thing here is a firm
+        staccato, a tenth longer than a plain one: that is what a hard key gets.
+      THE RUB OF A FINGERTIP that slides along the string. A slide here is the
+        pitch alone, and the bow lets up on the way (glideDip).
+      Intonation by the CHORD that sounds. The key of the music is guessed from
+        what has been played (KeyGuess), not from the notes that sound together.
+  ==============================================================================
+*/
+#pragma once
+
+#include "Acoustic.h"
+
+namespace jousimies::dsp
+{
+
+/** How the notes of a colour are played. automatic: read note by note (see the top of the file). The others
+    play one stroke of AcousticArticulation whatever comes. New entries only ever go at the end: sounds and
+    automation store the index. */
+enum class StrokeLane : int { automatic = 0, bowed, staccato, spiccato, pizzicato, tremolo, marcato, harmonics, snapPizzicato, colLegno, count };
+inline constexpr const char* kStrokeLaneNames[] = { "Auto", "Bowed", "Staccato", "Spiccato", "Pizzicato", "Tremolo", "Marcato",
+                                                    "Harmonics", "Snap pizzicato", "Col legno" };
+/** The parameters that hold a lane have room for this many: the list can grow at its end without moving a lane's
+    place in a host's automation. */
+inline constexpr int kStrokeLaneSlots = 32;
+
+/** The stroke a colour plays (automatic: bowed, until the note has been read). */
+inline constexpr int strokeOfLane (int lane) noexcept
+{
+    constexpr AcousticArticulation strokes[(int) StrokeLane::count] = {
+        AcousticArticulation::sustain, AcousticArticulation::sustain, AcousticArticulation::staccato, AcousticArticulation::spiccato,
+        AcousticArticulation::pizzicato, AcousticArticulation::tremolo, AcousticArticulation::marcato, AcousticArticulation::harmonics,
+        AcousticArticulation::snapPizzicato, AcousticArticulation::colLegno };
+    return (int) strokes[lane >= 0 && lane < (int) StrokeLane::count ? lane : 0];
+}
+
+/** The colours as they come: the first one reads (FL Studio's own green, and MIDI channel 1, which is where everything
+    arrives that knows nothing of colours), the next nine play one stroke each, and the last six read again: parts of
+    their own for whoever writes divisi. */
+inline constexpr int kLaneOfColour[16] = {
+    (int) StrokeLane::automatic, (int) StrokeLane::bowed,     (int) StrokeLane::staccato,      (int) StrokeLane::spiccato,
+    (int) StrokeLane::pizzicato, (int) StrokeLane::tremolo,   (int) StrokeLane::marcato,       (int) StrokeLane::harmonics,
+    (int) StrokeLane::snapPizzicato, (int) StrokeLane::colLegno, (int) StrokeLane::automatic,  (int) StrokeLane::automatic,
+    (int) StrokeLane::automatic, (int) StrokeLane::automatic, (int) StrokeLane::automatic,     (int) StrokeLane::automatic };
+
+/** What the player has set: the controls of Intelligent strings, and what else a note is read by. */
+struct ReadingParams
+{
+    static constexpr int kColours = 16;
+    int   lanes[kColours] = { kLaneOfColour[0],  kLaneOfColour[1],  kLaneOfColour[2],  kLaneOfColour[3],  kLaneOfColour[4],  kLaneOfColour[5],
+                              kLaneOfColour[6],  kLaneOfColour[7],  kLaneOfColour[8],  kLaneOfColour[9],  kLaneOfColour[10], kLaneOfColour[11],
+                              kLaneOfColour[12], kLaneOfColour[13], kLaneOfColour[14], kLaneOfColour[15] };
+    float sense      = 0.5f;    // Stroke sensitivity: a very short note softer than this is plucked (0.5: velocity 64)
+    float glide      = 0.5f;    // Legato glide: 0 the finger falls .. 0.5 as players slide .. 1 twice as slowly
+    float vibrato    = 0.5f;    // the Vibrato knob (so that no vibrato gets wider than kVibratoMost)
+    float vibDelay   = 0.4f;    // Vibrato delay: seconds until it begins at mp, 0.25 .. 0.6
+    float frills     = 0.5f;    // Frills: 0 none .. 1 all of them, as far as they go
+    float intonation = 0.5f;    // Intonation: 0 perfect .. 0.5 natural .. 1 expressive
+    int   frill      = 0;       // the Frill of the panel: what a note gets where nothing else is chosen for it
+    float length     = 0.5f;    // the Length of the panel: a short stroke is as long as its note, and by this much longer or shorter
+    bool  alone      = false;   // one player to a note, and nobody behind: a soloist
+    float sixteenth  = 0.0f;    // seconds a sixteenth of the song lasts (0: it stands still)
+};
+
+/** The four dynamics: what a key's velocity does to the bow, besides how loud the note is. Every row has eight
+    figures: for the soft and the loud end of pp, mp, f and ff, at the velocities of kAt. In between they run straight,
+    also from one dynamic into the next (from 32 to 39, from 72 to 79, from 102 to 109): a key that is one step harder
+    is never another instrument. */
+struct Dynamics
+{
+    static constexpr int kPlaces = 8;
+    static constexpr float kAt[kPlaces]         = { 1.0f,   32.0f,  39.0f, 72.0f, 79.0f, 102.0f, 109.0f, 127.0f };
+    // how long the bow takes to bring a held note in, in ms, on top of the Attack of the sound
+    static constexpr float kAttackMs[kPlaces]   = { 150.0f, 86.0f,  38.5f, 21.5f, 14.0f, 6.0f,   4.7f,   3.0f };
+    // where the bow sits, against Position: toward the fingerboard (sul tasto) or the bridge (sul ponticello)
+    static constexpr float kPosition[kPlaces]   = { -0.12f, -0.08f, 0.0f,  0.0f,  0.04f, 0.08f,  0.18f,  0.25f };
+    // its weight, against Bow
+    static constexpr float kBow[kPlaces]        = { -0.06f, -0.03f, 0.0f,  0.0f,  0.05f, 0.08f,  0.12f,  0.18f };
+    // its noise, against Rosin
+    static constexpr float kRosin[kPlaces]      = { 0.8f,   0.85f,  1.0f,  1.0f,  1.2f,  1.3f,   1.45f,  1.6f };
+    // how deep the vibrato gets, against Vibrato (at 50 %: 15 cents either way)
+    static constexpr float kVibDeep[kPlaces]    = { 0.1f,   0.35f,  0.9f,  1.1f,  1.3f,  1.6f,   1.75f,  1.9f };
+    // and when it begins, against Vibrato delay
+    static constexpr float kVibDelay[kPlaces]   = { 1.5f,   1.4f,   1.05f, 0.95f, 0.85f, 0.75f,  0.7f,   0.65f };
+
+    // From which velocity on a staccato is hammered, and a pluck snaps (the first of f, the first of ff).
+    static constexpr float kHammered = 75.5f, kSnaps = 105.5f;
+
+    static float at (const float (&row)[kPlaces], float velocity127) noexcept
+    {
+        if (velocity127 <= kAt[0]) return row[0];
+        for (int i = 1; i < kPlaces; ++i)
+            if (velocity127 <= kAt[i]) return row[i - 1] + (row[i] - row[i - 1]) * (velocity127 - kAt[i - 1]) / (kAt[i] - kAt[i - 1]);
+        return row[kPlaces - 1];
+    }
+};
+
+/** What a note has been read as: told to its voice when it starts (PerNoteVoice::read). reads false: it is played as
+    the panel says, and nothing here is looked at. */
+struct NoteReading
+{
+    // The lengths that part the strokes, in seconds (see the top of the file).
+    static constexpr float kVeryShort = 0.15f, kSixteenthMost = 0.25f, kShort = 0.4f, kLong = 1.2f;
+
+    bool  reads     = false;
+    int   part      = 0;        // whose line it belongs to: 1..16 the colours, 0 a note without one
+    int   lane      = 0;        // StrokeLane of its colour
+    int   stroke    = 0;        // AcousticArticulation
+    int   frill     = 0;        // AcousticFrill
+    float frillAmount = 0.5f;
+    bool  watched   = false;    // nobody has said how long it lasts
+    bool  rings     = false;    // a key that is let go at once leaves the string ringing (Auto)
+    bool  again     = false;    // the same pitch comes again so soon that it is a tremolo: the string that still rings is bowed on
+    int   graceOf   = -1;       // the key of the grace note that leads into it (-1: there is none)
+    float lasts     = 0.0f;     // seconds, where the host has said (0: it has not)
+    float veryShort = kVeryShort;   // what counted as very short when it began (the song's sixteenth may)
+    float pluckBelow = 0.5f;    // the velocity under which a very short note is a pluck
+    // the bow
+    float attack    = 0.0f;     // seconds it takes to bring a held note in, on top of Attack
+    float bow       = 0.0f;     // its weight, against Bow
+    float position  = 0.0f;     // its place, against Position
+    float rosin     = 1.0f;     // its noise, against Rosin
+    float arc       = 0.0f;     // how much weight it gains on the way into a long note
+    float length    = -1.0f;    // the Length of a short stroke (below nothing: the panel's)
+    int   bowGoes   = 0;        // a held note begins 1 down-bow, -1 up-bow, 0 as it comes
+    float level     = 1.0f;     // an up-bow has less weight
+    float bowLasts  = 1.0f;     // how long a full bow is made to last, against a desk player's 2 to 3 s
+    float turnTime  = 1.0f, turnDeep = 1.0f;    // a turn of the bow, against a desk player's 40 to 70 ms and 3 to 5 dB
+    // the left hand
+    float vibDeep   = 1.0f;     // the vibrato's depth, against Vibrato
+    float vibDelay  = -1.0f;    // seconds until it begins (below nothing: as the players have it)
+    float vibGrows  = 0.3f;     // and how long it takes to grow
+    float vibUnder  = 0.0f;     // cents its middle lies under the note
+    float cents     = 0.0f;     // where the finger is put, against the keyboard's pitch
+    float settles   = 0.0f;     // how far off the note begins (AcousticParams::settles)
+    float tuned     = -1.0f;    // how far apart the desk tunes (AcousticParams::tuned)
+    float glideFrom = 0.0f;     // the finger slides in from so many semitones away ..
+    float glideSeconds = 0.0f;  // .. in this time (0: it falls)
+    float glideDip  = 0.0f;     // and the bow lets up by this much on the way
+
+    /** How the bow's weight goes along a long note: it grows into the note, and where the end is known, it eases
+        toward it (0..1). */
+    float arcAt (float seconds) const noexcept
+    {
+        if (arc <= 0.0f) return 0.0f;
+        if (lasts > 0.0f) return std::sin (kPi * clampf (seconds / lasts, 0.0f, 1.0f));
+        const float x = clampf ((seconds - 0.3f) * (1.0f / 1.2f), 0.0f, 1.0f);
+        return x * x * (3.0f - 2.0f * x);
+    }
+
+    /** Where the sliding finger is: how many semitones off the note, so long after its start; and how much of its
+        level the note has meanwhile. */
+    float glideAt (float seconds) const noexcept
+    {
+        if (glideSeconds <= 0.0f || seconds >= glideSeconds) return 0.0f;
+        const float x = clampf (seconds / glideSeconds, 0.0f, 1.0f);
+        return glideFrom * (1.0f - x * x * (3.0f - 2.0f * x));
+    }
+    float glideLevel (float seconds) const noexcept
+    {
+        if (glideDip <= 0.0f || glideSeconds <= 0.0f || seconds >= glideSeconds) return 1.0f;
+        return 1.0f - glideDip * std::sin (kPi * clampf (seconds / glideSeconds, 0.0f, 1.0f));
+    }
+
+    /** The key of a bowed note has gone up: how long the string is heard after it, in seconds to 60 dB down (below
+        nothing: for as long as the Release of the sound says). heldFor: how long the key was down. place: 0 basses ..
+        3 violins. See the top of the file. */
+    float endsAfter (float heldFor, float velocity01, float place) const noexcept
+    {
+        if (! reads || stroke != (int) AcousticArticulation::sustain) return -1.0f;
+        const float low = clampf (1.0f - place * (1.0f / 3.0f), 0.0f, 1.0f);
+        if (rings && heldFor < veryShort) return velocity01 < pluckBelow ? 0.45f + 0.65f * low : 0.22f + 0.14f * low;
+        if (heldFor < kShort)             return 0.06f + 0.04f * low;
+        return -1.0f;
+    }
+};
+
+/** Which key the music is in, by ear: every note that is played is remembered for a while, and what is remembered is
+    held against the twenty-four keys. The figures are Krumhansl and Kessler's (1982): how well each of the twelve
+    notes fits a major and a minor key, by the judgement of listeners. A key is only named when four different notes
+    have been heard, and only given up for one that fits clearly better. */
+class KeyGuess
+{
+public:
+    static constexpr float kMajor[12] = { 6.35f, 2.23f, 3.48f, 2.33f, 4.38f, 4.09f, 2.52f, 5.19f, 2.39f, 3.66f, 2.29f, 2.88f };
+    static constexpr float kMinor[12] = { 6.33f, 2.68f, 3.52f, 5.38f, 2.60f, 3.53f, 2.54f, 4.75f, 3.98f, 2.69f, 3.34f, 3.17f };
+    static constexpr float kRemembers = 12.0f;      // seconds after which a note counts for a third of what it did
+    static constexpr float kClearly   = 0.05f;      // how much better another key has to fit (of 1)
+
+    void reset() noexcept { for (auto& h : heard) h = 0.0f; key = -1; }
+
+    /** A note is played. weight: 1 for a note like any other, more for one that is known to last. gone: seconds since
+        the note before. */
+    void hear (int midiNote, float weight, float gone) noexcept
+    {
+        const float left = std::exp (-std::max (0.0f, gone) * (1.0f / kRemembers));
+        float all = 0.0f, mean = 0.0f;
+        int   different = 0;
+        for (auto& h : heard) h *= left;
+        heard[(size_t) (((midiNote % 12) + 12) % 12)] += weight;
+        for (const float h : heard) { all += h; if (h > 0.15f) ++different; }
+        if (all < 1.0f) key = -1;                       // (it has been quiet for long: what was is forgotten)
+        if (different < 4) return;
+        mean = all * (1.0f / 12.0f);
+        float spread = 0.0f;
+        for (const float h : heard) spread += (h - mean) * (h - mean);
+        if (spread <= 0.0f) return;
+        float fits[24], best = -2.0f;
+        int   which = -1;
+        for (int k = 0; k < 24; ++k)
+        {
+            const auto& profile = k < 12 ? kMajor : kMinor;
+            float pm = 0.0f, ps = 0.0f, both = 0.0f;
+            for (const float p : profile) pm += p;
+            pm *= 1.0f / 12.0f;
+            for (int i = 0; i < 12; ++i)
+            {
+                const float p = profile[i] - pm;
+                ps   += p * p;
+                both += p * (heard[(size_t) ((i + k) % 12)] - mean);
+            }
+            fits[k] = both / std::sqrt (ps * spread);
+            if (fits[k] > best) { best = fits[k]; which = k; }
+        }
+        if (key < 0 || best > fits[key] + kClearly) key = which;
+    }
+
+    bool isKnown() const noexcept { return key >= 0; }
+    bool isMajor() const noexcept { return key >= 0 && key < 12; }
+    /** Which step of the key a note is: 0 its keynote .. 11 the semitone under it (-1: no key is known). */
+    int  stepOf (int midiNote) const noexcept { return key < 0 ? -1 : (((midiNote - key) % 12) + 12) % 12; }
+    /** For the tests: 0..11 C major .. B major, 12..23 C minor .. B minor, -1 none. */
+    int  get() const noexcept { return key; }
+
+private:
+    float heard[12] = {};
+    int   key = -1;
+};
+
+//==============================================================================
+/** Reads the notes of the Acoustic engine (see the top of the file). One of these for the whole instrument: it
+    remembers, for every colour, what was played there and when. */
+class StringReader
+{
+public:
+    static constexpr int kColours = ReadingParams::kColours;
+    static constexpr int kParts   = kColours + 1;           // a note without a colour is a part of its own
+
+    // ---- Time ----------------------------------------------------------------------------------
+    static constexpr float kChord         = 0.03f;          // notes that begin within this are one chord, and one stroke of the bow
+    static constexpr float kTremoloWithin = 1.0f / 6.0f;    // the same pitch again within this: more than six notes a second
+    static constexpr float kBowRests      = 0.9f;           // after so long a rest a colour begins down-bow again
+    static constexpr float kHandMoves     = 0.15f;          // from a pluck to the bow a hand needs this long: a bowed note that comes sooner comes in softer
+    static constexpr float kUpBowDb       = -1.5f;          // an up-bow against a down-bow
+    // ---- A staccato as long as its note ----------------------------------------------------------
+    static constexpr float kStaccatoShare = 0.55f;          // the bow is on the string for this much of the note ..
+    static constexpr float kStaccatoBow   = 0.13f;          // .. where a plain staccato takes this long (seconds, Length 50 %)
+    static constexpr float kHammeredLonger = 0.05f;         // a hammered one: a tenth longer (in units of Length), and firmer by
+    static constexpr float kHammeredFirmer = 0.05f;
+    // ---- A long note -----------------------------------------------------------------------------
+    static constexpr float kArc           = 0.06f;          // the weight the bow gains into it (of Bow; about 3 dB of upper overtones)
+    static constexpr float kBowLasts      = 1.5f;           // its bows are saved: the first turn comes after some 3 s (2.3 to 3.6 s)
+    static constexpr float kTurnTime      = 0.727f;         // and takes 30 to 50 ms
+    // ---- Vibrato ---------------------------------------------------------------------------------
+    static constexpr float kVibratoMost   = 36.0f;          // cents either way: no vibrato gets wider
+    static constexpr float kVibratoSlight = 0.8f;           // a note under 1.2 s has this much of it, after 300 ms
+    static constexpr float kVibratoGrown  = 1.25f;          // a long one grows to this much, within 0.9 s
+    static constexpr float kVibratoUnder  = 10.0f;          // cents: how far under the note its middle lies (Intonation 100 %)
+    // ---- Frills (at Frills 50 %) -------------------------------------------------------------------
+    static constexpr float kFrillsFrom    = 0.1f;           // below this much of Frills there are none
+    static constexpr float kSlideInRest   = 0.5f;           // a long note after so long a rest slides in: 45 cents in 78 ms ..
+    static constexpr float kSlideInMost   = 75.5f;          // .. unless its key is struck this hard (an accent does not creep)
+    static constexpr int   kHarmonicFrom  = 79;             // from G5 up a long note with a very soft key is a harmonic
+    static constexpr float kGraceWithin   = 0.25f;          // a very short note this soon before a longer one, a step away: a grace note
+    static constexpr float kGraceFalls    = 0.05f;          // the finger falls from it onto the note in this time
+    // ---- Intonation: cents at Natural (50 %), and what Expressive (100 %) adds ------------------------
+    static constexpr float kLeading[2]    = { 8.0f, 8.0f };     // the leading note and the major third of the key are played high: 8, then 16
+    static constexpr float kSolo[2]       = { 4.0f, 4.0f };     // a soloist plays a shade over the others: 4, then 8
+    static constexpr float kLoose[2]      = { 7.5f, 7.5f };     // a fast run strays: up to 7.5 either way, then 15 ..
+    static constexpr float kLooseFrom     = 4.0f, kLooseAll = 8.0f;   // .. from four notes a second on, all of it at eight
+    static constexpr float kSettles[2]    = { 0.7f, 0.3f };     // a note begins off: 7 to 17.5 cents, then 10 to 25 (see AcousticParams::settles)
+    static constexpr float kTuned[2]      = { 1.0f, 1.0f };     // the players of a desk sit 3 to 6 cents off its middle, then 6 to 12 (at Human 50 %: see AcousticParams::tuned)
+    static constexpr float kUnder[2]      = { 0.5f, 0.5f };     // of kVibratoUnder: 5, then 10
+    static constexpr float kCentres[2]    = { 1.0f, 0.5f };     // of kCentre
+    // Where each colour has its middle, in cents: no two desks agree to the cent. The first colour is the pitch itself.
+    static constexpr float kCentre[kColours] = { 0.0f, 3.0f, -3.0f, 2.0f, -4.0f, 4.0f, -2.0f, 1.0f, -1.0f, 3.5f, -3.5f, 2.5f, -2.5f, 1.5f, -1.5f, 0.5f };
+
+    void reset() noexcept
+    {
+        clock = 0.0;
+        for (auto& p : parts) p = {};
+        key.reset();
+        lastHeard = -100.0;
+        dice.setSeed (0x57A1B0D5u);
+    }
+
+    /** Time goes by (once per control block). held: a bit for every part that has a key down. */
+    void advance (float seconds, uint32_t held) noexcept
+    {
+        clock += (double) seconds;
+        for (int i = 0; i < kParts; ++i) if (((held >> i) & 1u) != 0) parts[i].lastSound = clock;
+    }
+
+    /** How long a finger takes to slide so many semitones, in seconds (see the top of the file). */
+    static float glideSeconds (float semitones, float glide) noexcept
+    {
+        const float far = std::abs (semitones);
+        const float ms  = far <= 1.0f ? 40.0f * far : far <= 3.0f ? 40.0f + 10.0f * (far - 1.0f)
+                        : far <= 7.0f ? 60.0f + 15.0f * (far - 3.0f) : far <= 12.0f ? 120.0f + 12.0f * (far - 7.0f) : 180.0f;
+        return 0.001f * ms * 2.0f * clampf (glide, 0.0f, 1.0f);
+    }
+    /** How much the bow lets up while it does: nothing for a step, a fifth of the level for an octave. */
+    static float glideDip (float semitones) noexcept { return 0.2f * clampf ((std::abs (semitones) - 2.0f) * 0.1f, 0.0f, 1.0f); }
+
+    /** The Length that makes a staccato as long as its note. */
+    static float staccatoLength (float lasts, float knob) noexcept
+    {
+        return clampf (0.5f + std::log2 (std::max (0.02f, kStaccatoShare * lasts) / kStaccatoBow) * (1.0f / 3.0f) + (clampf (knob, 0.0f, 1.0f) - 0.5f), 0.0f, 1.0f);
+    }
+
+    /** A key goes down: how its note is played. colour: 0..15, or -1 where nobody has said. lasts: seconds, 0 where
+        nobody knows. (What only the voices can tell is settled by the engine afterwards: which note it goes on from,
+        and from where its finger slides. See JousimiesEngine::startVoice.) */
+    NoteReading down (const ReadingParams& rp, int midiNote, float velocity01, int colour, float lasts) noexcept
+    {
+        using Stroke = AcousticArticulation;
+        NoteReading r;
+        r.reads = true;
+        r.part  = colour < 0 ? 0 : 1 + std::min (colour, kColours - 1);
+        r.lane  = colour < 0 ? (int) StrokeLane::automatic : std::clamp (rp.lanes[std::min (colour, kColours - 1)], 0, (int) StrokeLane::count - 1);
+        auto& part = parts[r.part];
+
+        const float hard   = clampf (velocity01, 0.0f, 1.0f), vel = hard * 127.0f;
+        const bool  known  = lasts > 0.0f, reading = r.lane == (int) StrokeLane::automatic;
+        const float since  = (float) std::min (100.0, clock - part.lastOnset);      // seconds since the note before it began, in its colour
+        const float rest   = (float) std::min (100.0, clock - part.lastSound);      // and for how long no key of its colour has been down
+        const float again  = (float) std::min (100.0, clock - part.lastAt (midiNote));   // and since this pitch was last played there
+        const bool  chord  = since < kChord;                                        // it begins with the note before it
+        r.watched    = ! known;
+        r.rings      = reading;
+        r.lasts      = known ? lasts : 0.0f;
+        r.veryShort  = std::max (NoteReading::kVeryShort, std::min (NoteReading::kSixteenthMost, 0.97f * rp.sixteenth));
+        r.pluckBelow = clampf (rp.sense, 0.0f, 1.0f);
+
+        // How fast this colour is being played, in notes a second, over its last three notes (a chord is one note, and
+        // one quick note is no run).
+        if (! chord)
+        {
+            part.pace = since < 1.0f && part.gap < 1.0f ? 2.0f / std::max (since + part.gap, 0.1f) : 0.0f;
+            part.gap  = since;
+        }
+
+        // ---- The stroke ------------------------------------------------------------------------
+        int stroke = strokeOfLane (r.lane);
+        if (reading)
+        {
+            if (known && lasts < r.veryShort)                 stroke = (int) (hard < r.pluckBelow ? Stroke::pizzicato : Stroke::spiccato);
+            else if (known && lasts < NoteReading::kShort)    stroke = (int) Stroke::staccato;
+            // (the same pitch again, sooner than a sixth of a second after it was last played, and not a note that is known to be held)
+            if (again < kTremoloWithin && again >= kChord && (! known || lasts < NoteReading::kShort))
+            {
+                stroke  = (int) Stroke::tremolo;
+                r.again = true;
+            }
+            // (a very soft key, high up, for long: the finger only touches the string)
+            const float softest = 0.08f + 0.22f * clampf (rp.frills, 0.0f, 1.0f);       // velocity 24 at Frills 50 %
+            if (stroke == (int) Stroke::sustain && known && lasts >= NoteReading::kLong && midiNote >= kHarmonicFrom
+                && rp.frills >= kFrillsFrom && hard <= softest)
+                stroke = (int) Stroke::harmonics;
+        }
+        if (stroke == (int) Stroke::pizzicato && vel >= Dynamics::kSnaps) stroke = (int) Stroke::snapPizzicato;
+        r.stroke = stroke;
+        const bool held   = stroke == (int) Stroke::sustain || stroke == (int) Stroke::harmonics;      // a bow that is drawn for as long as the key is down
+        const bool bowed  = ! isPlucked (stroke);
+        const bool isLong = held && (! known || lasts >= NoteReading::kLong);
+
+        // ---- The bow: the four dynamics ----------------------------------------------------------
+        r.position = Dynamics::at (Dynamics::kPosition, vel);
+        r.bow      = Dynamics::at (Dynamics::kBow, vel);
+        r.rosin    = Dynamics::at (Dynamics::kRosin, vel);
+        if (! startsItself (stroke))
+        {
+            r.attack = 0.001f * Dynamics::at (Dynamics::kAttackMs, vel);
+            // (a long note with a soft key swells in twice as slowly; from mf on as any other)
+            if (held && known && lasts >= NoteReading::kLong) r.attack *= 1.0f + clampf ((0.6f - hard) * (1.0f / 0.3f), 0.0f, 1.0f);
+            // (the hand has just plucked: the bow is not back on the string yet)
+            const float plucked = (float) std::min (100.0, clock - part.lastPluck);
+            if (plucked < kHandMoves) r.attack += 0.5f * (kHandMoves - plucked);
+        }
+        if (stroke == (int) Stroke::staccato)
+        {
+            const bool hammered = vel >= Dynamics::kHammered;                       // (what stands in for a martele)
+            r.length = known ? staccatoLength (lasts, rp.length) : clampf (rp.length, 0.0f, 1.0f);
+            if (hammered) { r.length = std::min (1.0f, r.length + kHammeredLonger); r.bow += kHammeredFirmer; }
+        }
+        if (held)
+        {
+            // Down and up in turn, in every colour; the notes of a chord are one stroke. (A note that goes on from
+            // another one keeps that one's bow, or turns it: the engine sees to that.)
+            if ((float) std::min (100.0, clock - part.lastBow) > kChord) { part.wasUp = part.up; part.up = rest < kBowRests ? ! part.up : false; }
+            part.lastBow = clock;
+            r.bowGoes  = part.up ? -1 : 1;
+            r.level    = part.up ? dbToGain (kUpBowDb) : 1.0f;
+            r.bowLasts = kBowLasts;
+            r.turnTime = kTurnTime;
+            r.turnDeep = 0.2f + 0.8f * clampf (rp.frills, 0.0f, 1.0f);              // (a turn of 1.8 to 3 dB at Frills 50 %, all of its 3 to 5 at the top)
+            if (isLong) r.arc = kArc;
+        }
+
+        // ---- The left hand: vibrato ----------------------------------------------------------------
+        const float knob  = clampf (rp.vibrato, 0.0f, 1.0f);
+        const float cents = knob <= 0.5f ? 30.0f * knob : 15.0f + 22.0f * (knob - 0.5f);      // (what the Vibrato knob stands for, see AcousticNote::render)
+        r.vibDeep  = Dynamics::at (Dynamics::kVibDeep, vel);
+        r.vibDelay = clampf (clampf (rp.vibDelay, 0.25f, 0.6f) * Dynamics::at (Dynamics::kVibDelay, vel), 0.25f, 0.6f);
+        if (held && known && lasts < NoteReading::kLong) { r.vibDelay = 0.3f; r.vibDeep *= kVibratoSlight; r.vibGrows = 0.3f; }
+        else                                             { r.vibDeep *= kVibratoGrown; r.vibGrows = 0.9f; }
+        r.vibDeep = std::min (r.vibDeep, kVibratoMost / std::max (1.0f, cents));
+        // (no vibrato on a pluck, on the wood, or on a bow that is gone at once; a tremolo keeps what the players give it)
+        if (hasItsString (stroke) && stroke != (int) Stroke::tremolo) r.vibDeep = 0.0f;
+
+        // ---- Intonation ----------------------------------------------------------------------------
+        const float natural = clampf (rp.intonation * 2.0f, 0.0f, 1.0f), expressive = clampf (rp.intonation * 2.0f - 1.0f, 0.0f, 1.0f);
+        const auto  by = [natural, expressive] (const float (&both)[2]) noexcept { return both[0] * natural + both[1] * expressive; };
+        key.hear (midiNote, known ? std::min (2.0f, 0.5f + lasts) : 1.0f, (float) std::min (100.0, clock - lastHeard));
+        lastHeard = clock;
+        const int step = key.stepOf (midiNote);
+        if (step == 11 || (step == 4 && key.isMajor())) r.cents += by (kLeading);
+        if (rp.alone)                                   r.cents += by (kSolo);
+        if (r.part > 0)                                 r.cents += kCentre[r.part - 1] * by (kCentres);
+        // (the one thing here that is drawn: a generator of its own. The same pitch again is the same finger, which
+        // has not moved: a tremolo does not wander from stroke to stroke.)
+        const float strays = midiNote == part.lastNote ? part.lastStray : dice.nextBipolar();
+        part.lastStray = strays;
+        r.cents  += strays * by (kLoose) * clampf ((part.pace - kLooseFrom) / (kLooseAll - kLooseFrom), 0.0f, 1.0f);
+        r.settles = by (kSettles);
+        r.tuned   = by (kTuned);
+        r.vibUnder = kVibratoUnder * by (kUnder);
+
+        // ---- Frills --------------------------------------------------------------------------------
+        const float frills = clampf (rp.frills, 0.0f, 1.0f);
+        r.frill       = rp.frill;
+        r.frillAmount = frills;
+        if (stroke == (int) Stroke::sustain && frills >= kFrillsFrom && known && rp.frill == (int) AcousticFrill::none)
+        {
+            // A grace note: a very short note just before a longer one, a step away. It has been played already, as its
+            // own length said. The longer one takes it up: its finger falls from there (see JousimiesEngine::startVoice).
+            const int away = std::abs (midiNote - part.lastNote);
+            if (lasts >= NoteReading::kShort && part.lastNote >= 0 && part.lastLasts > 0.0f && part.lastLasts < r.veryShort
+                && since >= kChord && since < kGraceWithin && (away == 1 || away == 2))
+                r.graceOf = part.lastNote;
+            // A slide into a long note after a rest: the finger lands 30 to 55 cents flat and rolls up, in 68 to 90 ms.
+            else if (lasts >= NoteReading::kLong && rest >= kSlideInRest && vel < kSlideInMost)
+            {
+                r.frill       = (int) AcousticFrill::scoop;
+                r.frillAmount = 0.1f + 0.4f * frills;
+                r.settles    *= 0.3f;                       // (it does not miss the note on top of that)
+            }
+        }
+
+        // ---- What the next note will want to know ------------------------------------------------------
+        part.remember (midiNote, clock);
+        part.lastOnset = clock;
+        part.lastNote  = midiNote;
+        part.lastLasts = known ? lasts : 0.0f;
+        if (! bowed) part.lastPluck = clock;
+        return r;
+    }
+
+    /** The note that was read last goes on under the bow of the one before it (a slur): the bow of its colour has not
+        turned after all, and the note has the weight of the stroke it is a part of. */
+    void slurs (NoteReading& r, float levelBefore) noexcept
+    {
+        auto& part = parts[(size_t) std::clamp (r.part, 0, kParts - 1)];
+        part.up   = part.wasUp;
+        r.bowGoes = 0;
+        r.level   = levelBefore;
+    }
+
+    /** For the tests and the window: the key the music is in (KeyGuess::get), and how fast a colour is played. */
+    int   keyNow() const noexcept             { return key.get(); }
+    float paceOf (int part) const noexcept    { return parts[(size_t) std::clamp (part, 0, kParts - 1)].pace; }
+
+private:
+    struct Part
+    {
+        static constexpr int kRemembered = 16;
+        double lastOnset = -100.0, lastSound = -100.0, lastBow = -100.0, lastPluck = -100.0;
+        int    lastNote = -1, next = 0;
+        float  lastLasts = 0.0f, pace = 0.0f, gap = 100.0f, lastStray = 0.0f;
+        bool   up = false, wasUp = false;
+        int    notes[kRemembered] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+        double times[kRemembered] = {};
+
+        void remember (int midiNote, double at) noexcept
+        {
+            // (a pitch that is there already keeps its place: a repeated chord does not push itself out)
+            int where = -1;
+            for (int i = 0; i < kRemembered; ++i) if (notes[i] == midiNote) where = i;
+            if (where < 0) { where = next; next = (next + 1) % kRemembered; }
+            notes[where] = midiNote;
+            times[where] = at;
+        }
+        double lastAt (int midiNote) const noexcept
+        {
+            for (int i = 0; i < kRemembered; ++i) if (notes[i] == midiNote) return times[i];
+            return -100.0;
+        }
+    };
+
+    double   clock = 0.0, lastHeard = -100.0;
+    Part     parts[kParts];
+    KeyGuess key;
+    Random   dice { 0x57A1B0D5u };
+};
+
+} // namespace jousimies::dsp

@@ -90,7 +90,10 @@ RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cu
     stringEngine=(0, 1), acPlayers=(1, 6), acBow=(0, 1), acPosition=(0, 1), acVibrato=(0, 1), acHuman=(0, 1), acSize=(-1, 1), acMute=(0, 1),
     acRosin=(0, 1), acMachine=(0, 1), acArticulation=(0, 8), acFrill=(0, 9), acFrillAmount=(0, 1), acInstrument=(0, 4), acQuality=(0, 2),
     acMovement=(0, 1), acTexture=(0, 1), acStrings=(0, 3), acViolin=(0, 2), acSolo=(0, 1),
-    acLength=(0, 1), acKnock=(0, 1), acSection=(0, 16), acStage=(0, 1))
+    acLength=(0, 1), acKnock=(0, 1), acSection=(0, 16), acStage=(0, 1),
+    acLowStrings=(0, 1), acLegato=(0, 1), acSoftStarts=(0, 1),
+    acIntelligent=(0, 1), acStrokeSense=(0, 1), acGlide=(0, 1), acVibratoDelay=(.25, .6), acIntonation=(0, 1))
+for _i in range(1, 17): RANGES[f"acLane{_i}"] = (0, 31)
 for _e in ("amp", "f", "mod"):
     for _s in "ADR": RANGES[f"{_e}Curve{_s}"] = (-1, 1)
 for _i in (1, 2):
@@ -2479,6 +2482,35 @@ def build_held(taken):
         presets.append(s)
     return presets
 
+# ==============================================================================================
+# Intelligent Strings (1.0.0), at the end of the bank: the one sound that reads every note. How a note is played is
+# settled by its length, its velocity, the notes around it and its colour (Source/DSP/AcousticReading.h), so the
+# patch itself is plain: the orchestra by key, a desk of four with four more behind, the full bodies down low, a
+# quick envelope (the reading brings a note in as its velocity says), and a hall. The mod wheel is the dynamics of
+# its colour: it leans on the bow.
+# ==============================================================================================
+READING = [
+    ("Intelligent Strings", "Cinematic", "Unique", "orchestra",
+     "The players read every note: plucked, bounced, bowed or slurred. Its colour can choose the stroke.",
+     dict(acIntelligent=1, acSection=4, acStage=.6, acLowStrings=1, acSoftStarts=0.0, acFrillAmount=.5,
+          acStrokeSense=.5, acGlide=.5, acVibratoDelay=.4, acIntonation=.5),
+     amp(.02, .3, 1.0, ampCurveR=-.3), hall(.24, 2.4, .8), more(velSens=.6, spread=.7)),
+]
+
+def build_reading(taken):
+    """The sounds that read their notes. taken: the names that are already used."""
+    presets = []
+    for name, genre, character, start, text, moved, *parts in READING:
+        if name in taken: raise SystemExit(f"the name {name} is taken")
+        taken.add(name)
+        s = Sound(rng_for("reading", name), genre, ACOUSTIC_CATEGORY, .5)
+        s.set(**HEARD); s.set(**STARTS[start][1]); s.set(**moved)
+        s.name, s.character, s.kind, s.start, s.recipe, s.fixed_text, s.late = name, character, "Reading", start, "acoustic_reading", text, 5
+        for part in parts: part(s)
+        s.mod(WHEEL, BOWPRESS, .3)
+        presets.append(s)
+    return presets
+
 def moved_text(s):
     """What was moved away from the starting point, in the words of the window (for --list)."""
     p, was = s.p, s.start_p
@@ -2661,6 +2693,7 @@ def main():
     presets += acoustic + build_choirs({s.name for s in presets + acoustic})
     presets += build_chants({s.name for s in presets})
     presets += build_held({s.name for s in presets})
+    presets += build_reading({s.name for s in presets})
     make_anew(presets)
     os.makedirs(out, exist_ok=True)
     write(presets, out, trims)

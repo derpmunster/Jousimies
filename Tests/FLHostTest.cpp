@@ -271,9 +271,11 @@ int main (int argc, char** argv)
 #ifdef _WIN32
     auto safetyNets = (Count) GetProcAddress (lib, "JousimiesSafetyNetCount");
     auto writeFourBars = (Write) GetProcAddress (lib, "JousimiesWriteFourBars");
+    auto writeStrokeBars = (Write) GetProcAddress (lib, "JousimiesWriteStrokeBars");
 #else
     auto safetyNets = (Count) dlsym (lib, "JousimiesSafetyNetCount");
     auto writeFourBars = (Write) dlsym (lib, "JousimiesWriteFourBars");
+    auto writeStrokeBars = (Write) dlsym (lib, "JousimiesWriteStrokeBars");
 #endif
 
     Host host {};
@@ -284,11 +286,11 @@ int main (int argc, char** argv)
     if (! plug) return 1;
     std::printf ("      %d parameters\n", plug->Info->NumParams);
     // FL Studio stores automation and controller links by a parameter's position, so new ones only ever
-    // go at the end. The number stands for the names of the first 283, in their order, as they are in
-    // 0.7.1 (FNV-1a over the names, one per line).
+    // go at the end. The number stands for the names of the first 309, in their order, as they are in
+    // 0.8.0 (FNV-1a over the names, one per line).
     {
-        const int kCount = 309, kSettled = 283;
-        const uint64_t kNames = 0xe64dde1fdd9d8141ull;
+        const int kCount = 330, kSettled = 309;
+        const uint64_t kNames = 0xb285e0f3f5c59fedull;
         uint64_t h = 14695981039346656037ull;
         for (int i = 0; i < std::min (kSettled, plug->Info->NumParams); ++i)
         {
@@ -298,7 +300,7 @@ int main (int argc, char** argv)
             h = (h ^ (uint8_t) '\n') * 1099511628211ull;
         }
         std::printf ("      the first %d parameters stand for %016llx\n", kSettled, (unsigned long long) h);
-        check (plug->Info->NumParams == kCount && h == kNames, "all 309 parameters are there, and the first 283 are where they were");
+        check (plug->Info->NumParams == kCount && h == kNames, "all 330 parameters are there, and the first 309 are where they were");
     }
     // The Acoustic engine is off when the plugin opens, and its controls start at the sound it was tuned at. The choir's
     // start at nothing: a song that knows nothing of them keeps its singers.
@@ -323,7 +325,24 @@ int main (int argc, char** argv)
             if (i >= 0) plug->GetName (FPN_ParamValue, i, plug->ProcessParam (i, 0, REC_GetValue), text);
             if (i != 255 + k || std::strncmp (text, start[k][1], std::strlen (start[k][1])) != 0) { right = false; std::printf ("      %s is number %d and reads \"%s\"\n", start[k][0], i, text); }
         }
-        check (right, "the last fifty-one, the Acoustic engine's and the choir's, start where they should");
+        check (right, "fifty-one of the Acoustic engine and the choir start where they should");
+        // The strings that read their notes (1.0.0) are the last: off when the plugin opens, every note colour on the stroke it comes with.
+        static const char* const reading[][2] = {
+            { "Acoustic Intelligent", "Off" },
+            { "Acoustic Colour 1", "Auto" }, { "Acoustic Colour 2", "Bowed" }, { "Acoustic Colour 3", "Staccato" }, { "Acoustic Colour 4", "Spiccato" },
+            { "Acoustic Colour 5", "Pizzicato" }, { "Acoustic Colour 6", "Tremolo" }, { "Acoustic Colour 7", "Marcato" }, { "Acoustic Colour 8", "Harmonics" },
+            { "Acoustic Colour 9", "Snap pizzicato" }, { "Acoustic Colour 10", "Col legno" }, { "Acoustic Colour 11", "Auto" }, { "Acoustic Colour 12", "Auto" },
+            { "Acoustic Colour 13", "Auto" }, { "Acoustic Colour 14", "Auto" }, { "Acoustic Colour 15", "Auto" }, { "Acoustic Colour 16", "Auto" },
+            { "Acoustic Stroke Sensitivity", "Velocity 64" }, { "Acoustic Legato Glide", "50 %" }, { "Acoustic Vibrato Delay", "400 ms" }, { "Acoustic Intonation", "50 %  Natural" } };
+        right = true;
+        for (int k = 0; k < (int) std::size (reading); ++k)
+        {
+            char text[300] = {};
+            const int i = param (reading[k][0]);
+            if (i >= 0) plug->GetName (FPN_ParamValue, i, plug->ProcessParam (i, 0, REC_GetValue), text);
+            if (i != 309 + k || std::strcmp (text, reading[k][1]) != 0) { right = false; std::printf ("      %s is number %d and reads \"%s\"\n", reading[k][0], i, text); }
+        }
+        check (right && plug->Info->NumParams == 309 + (int) std::size (reading), "the last twenty-one, of the strings that read their notes, start where they should");
         // FL shows these texts in its hint bar: a value names its unit once, whatever else it says.
         int twice = 0;
         for (int i = 0; i < plug->Info->NumParams; ++i)
@@ -543,6 +562,58 @@ int main (int argc, char** argv)
         for (const char* word : { "Voices Word 1", "Voices Word 2", "Voices Word 3" }) choice (word, "None");
         choice ("Voices Words By", "In turn"); choice ("Choir Engine", "Classic"); setp ("XY Strings-Choir", 0.5f); setp ("Voices Model", 0); setp ("Voices Chant Length", 0.75f);
         for (int& c : colourOf) c = 0;
+        render (300);
+
+        // 5b) Intelligent strings: the colour of a note chooses its stroke, FL shows what every colour plays, and a note whose length
+        //     FL knows is read before it sounds.
+        namesAsked = 0; plug->Idle_Public();
+        const bool bare = nameOf (FPN_VoiceColor, 0).empty();
+        choice ("String Engine", "Acoustic"); setp ("XY Strings-Choir", 0); setp ("Acoustic Intelligent", 1);
+        plug->Idle_Public();
+        std::printf ("      FL calls the first colour \"%s\", the fifth \"%s\" and the ninth \"%s\"\n", nameOf (FPN_VoiceColor, 0).c_str(), nameOf (FPN_VoiceColor, 4).c_str(), nameOf (FPN_VoiceColor, 8).c_str());
+        check (bare && nameOf (FPN_VoiceColor, 0) == "Auto" && nameOf (FPN_VoiceColor, 4) == "Pizzicato" && nameOf (FPN_VoiceColor, 8) == "Snap pizzicato" && (namesAsked >> FPN_VoiceColor & 1) != 0,
+               "Intelligent strings: the note colours carry the names of their strokes");
+        namesAsked = 0; choice ("Acoustic Colour 5", "Tremolo"); plug->Idle_Public();
+        const bool renamed = nameOf (FPN_VoiceColor, 4) == "Tremolo" && (namesAsked >> FPN_VoiceColor & 1) != 0;
+        choice ("Acoustic Colour 5", "Pizzicato"); plug->Idle_Public();
+        check (renamed && nameOf (FPN_VoiceColor, 4) == "Pizzicato", "and FL is told when a colour gets another stroke");
+
+        // a key that is held for a second: the colour that bows sounds on, the colour that plucks has rung out
+        const auto held = [&] (int tag, int colour, int ticks, float vol, double* first = nullptr)
+        {
+            colourOf[tag] = colour; ticksOf[tag] = ticks;
+            const size_t from = outL.size();
+            on (tag, 6900, 0, vol); render (190); off (tag);
+            const double early = energy (outL, from + 2400, from + 12000), late = energy (outL, from + 36000, from + 45600);
+            if (first != nullptr) *first = energy (outL, from, from + 1200) / (energy (outL, from, from + 12000) + 1e-12);
+            render (300);
+            ticksOf[tag] = 0;
+            return 10.0 * std::log10 ((late + 1e-12) / (early + 1e-12));
+        };
+        const double bowedOn = held (20, 1, 0, 0.6f), pluckedOn = held (21, 4, 0, 0.6f);
+        std::printf ("      a held A4, its last fifth of a second against its first: colour 2 (bowed) %+.1f dB, colour 5 (pizzicato) %+.1f dB\n", bowedOn, pluckedOn);
+        check (bowedOn > -6.0 && pluckedOn < -20.0, "Intelligent strings: a note is bowed or plucked as its colour says");
+
+        // the first colour reads by itself: a soft note that FL says is very short is plucked from its first moment (most of what
+        // sounds in its first quarter second is there in the first fortieth), one of unknown length begins with the bow
+        double plucked = 0.0, bowed = 0.0;
+        held (22, 0, 8, 0.3f, &plucked); held (23, 0, 0, 0.3f, &bowed);
+        std::printf ("      a soft A4 in the first colour, the share of its first 25 ms in its first 250 ms: %.3f where FL says it is very short, %.3f where it does not say\n", plucked, bowed);
+        check (plucked > 5.0 * bowed && plucked > 0.02, "Intelligent strings: FL tells how long a note will be, and a very short soft one is plucked");
+
+        // seventeen bars that show it all: into the piano roll, every stroke in its colour
+        written.clear();
+        {
+            const bool done = writeStrokeBars != nullptr && writeStrokeBars (plug); std::set<int> used; int last = 0;
+            for (const auto& n : written) { used.insert (n.Color); last = std::max (last, n.Position + n.Length); }
+            std::printf ("      %d notes, %.2f bars, in %d colours\n", (int) written.size(), last / 384.0, (int) used.size());
+            check (done && written.size() == 64 && used == std::set<int> { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 } && last == 6518 && ! emptiesFirst,
+                   "seventeen bars of test phrases go to the piano roll, every stroke in its colour");
+        }
+        setp ("Acoustic Intelligent", 0); choice ("String Engine", "Classic"); setp ("XY Strings-Choir", 0.5f);
+        for (int& c : colourOf) c = 0;
+        namesAsked = 0; plug->Idle_Public();
+        check (nameOf (FPN_VoiceColor, 0).empty() && (namesAsked >> FPN_VoiceColor & 1) != 0, "switched off, the colours have no names again");
         render (300);
     }
 

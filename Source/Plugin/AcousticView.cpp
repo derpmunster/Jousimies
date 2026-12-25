@@ -73,7 +73,8 @@ private:
 class AcousticView::Bows : public PictureTab
 {
 public:
-    explicit Bows (JousimiesProcessor& p) : PictureTab (p, "Playing", { ParamIDs::stringEngine, ParamIDs::acArticulation, ParamIDs::acPlayers, ParamIDs::acQuality, ParamIDs::acSection })
+    explicit Bows (JousimiesProcessor& p)
+        : PictureTab (p, "Playing", { ParamIDs::stringEngine, ParamIDs::acArticulation, ParamIDs::acPlayers, ParamIDs::acQuality, ParamIDs::acSection, ParamIDs::acIntelligent })
     {
         setTooltip ("What the players do. The picture shows their bows on the string as they travel, or their fingers when they pluck it");
         places.fill (0.5f);
@@ -95,14 +96,15 @@ public:
     {
         const int quality = choiceOf (state, ParamIDs::acQuality);
         const int players = juce::jmin (choiceOf (state, ParamIDs::acPlayers), quality <= 0 ? 3 : quality == 1 ? 4 : dsp::AcousticNote::kMaxPlayers);   // what the quality lets through
-        const int behind  = isHeld (choiceOf (state, ParamIDs::acArticulation)) ? choiceOf (state, ParamIDs::acSection) : 0;                             // they have no bows in the picture
-        paintFrame (g, juce::String (players) + (behind > 0 ? " + " + juce::String (behind) : juce::String()) + (players + behind == 1 ? " player" : " players"));
+        const bool read    = valueOf (state, ParamIDs::acIntelligent) > 0.5f;                                                                             // (then a note can be anything: drawn as bowed)
+        const int behind  = read || isHeld (choiceOf (state, ParamIDs::acArticulation)) ? choiceOf (state, ParamIDs::acSection) : 0;                     // they have no bows in the picture
+        paintFrame (g, juce::String (players + behind) + (players + behind == 1 ? " player" : " players"));
 
         const auto r = field();
         const bool sounds = sounding > 0 && choiceOf (state, ParamIDs::stringEngine) == 1;
-        const float string = r.getCentreX(), length = 80.0f, gap = r.getHeight() / (float) players;
+        const float string = r.getCentreX(), length = juce::jmin (80.0f, r.getWidth() * 0.5f), gap = r.getHeight() / (float) players;
         const int  how     = choiceOf (state, ParamIDs::acArticulation);
-        const bool plucked = dsp::isPlucked (how) && how != (int) dsp::AcousticArticulation::colLegno;      // (the wood of a bow is still a bow)
+        const bool plucked = ! read && dsp::isPlucked (how) && how != (int) dsp::AcousticArticulation::colLegno;      // (the wood of a bow is still a bow)
         g.setColour (Colours::soft);
         g.fillRect (string - 0.6f, r.getY(), 1.2f, r.getHeight());
         for (int i = 0; i < players; ++i)
@@ -176,19 +178,209 @@ private:
     int lastFamily = dsp::AcousticBus::kFamilies - 1;
 };
 
+/** The sixteen note colours in small, and whether the notes are read. */
+class AcousticView::Lanes : public PictureTab
+{
+public:
+    explicit Lanes (JousimiesProcessor& p) : PictureTab (p, "Notes", { ParamIDs::stringEngine, ParamIDs::acIntelligent })
+    {
+        setTooltip (p.hasNoteColours() ? "How the players read the notes. The colour of a note in the piano roll chooses its stroke: here is what each colour plays"
+                                       : "How the players read the notes. The MIDI channel of a note chooses its stroke: here is what each channel plays");
+    }
+
+    void tick()                                                 { if (changed (0.0f)) repaint(); }
+
+    void paint (juce::Graphics& g) override
+    {
+        const bool on = valueOf (state, ParamIDs::acIntelligent) > 0.5f;
+        paintFrame (g, {});
+        print (g, on ? "On" : "Off", (float) getWidth() - 10.0f, 20.0f, letters (Size::small, on ? Weight::medium : Weight::regular),
+               on ? Colours::gold : Colours::soft, Align::right);
+        const auto all = field();
+        constexpr float gap = 2.0f;
+        const float w = (all.getWidth() - 7.0f * gap) / 8.0f, h = (all.getHeight() - gap) * 0.5f;
+        for (int i = 0; i < dsp::ReadingParams::kColours; ++i)
+        {
+            g.setColour (Colours::note (i).withMultipliedAlpha (on ? 1.0f : kDimmed));
+            g.fillRect (juce::Rectangle<float> (all.getX() + (float) (i % 8) * (w + gap), all.getY() + (float) (i / 8) * (h + gap), w, h));
+        }
+    }
+};
+
+/** One of the sixteen note colours: its swatch, its number, and how its notes are played. A click opens the list of strokes, the
+    wheel goes through it. While a note of the colour sounds, its stroke is printed in gold: for a colour that reads by itself,
+    the stroke it has chosen. */
+class AcousticView::StrokePlace : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    StrokePlace (JousimiesProcessor& p, int colourIndex)
+        : processor (p), state (p.getState()), colour (colourIndex), param (*state.getParameter (ParamIDs::acLaneAt (colourIndex))),
+          attachment (param, [this] (float v) { lane = juce::jlimit (0, last, juce::roundToInt (v)); describe(); repaint(); })
+    {
+        attachment.sendInitialUpdate();
+        setTitle ((processor.hasNoteColours() ? "Colour " : "MIDI channel ") + juce::String (colour + 1));
+    }
+
+    /** The stroke that sounds in this colour now (a dsp::AcousticArticulation), or -1. */
+    void setSounding (int stroke)                           { if (stroke != sounding) { sounding = stroke; repaint(); } }
+
+    void mouseEnter (const juce::MouseEvent&) override      { repaint(); }
+    void mouseExit (const juce::MouseEvent&) override       { repaint(); }
+    void mouseDown (const juce::MouseEvent& e) override     { if (e.mods.isPopupMenu()) showParameterMenu (*this, param); else showMenu(); }
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) override
+    {
+        if (std::abs (wheel.deltaY) > 0.0f) setParameterValue (state, ParamIDs::acLaneAt (colour), (float) ((lane + (wheel.deltaY > 0.0f ? last : 1)) % (last + 1)));
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        g.fillAll (isMouseOver() ? Colours::raised : Colours::well);
+        g.setColour (Colours::note (colour));
+        g.fillRect (0, 0, swatch, getHeight());
+        const float baseline = (float) getHeight() * 0.5f + 5.5f;
+        const bool sounds = sounding >= 0;
+        print (g, juce::String (colour + 1), (float) swatch + 4.0f, baseline, letters (Size::small), sounds ? Colours::gold : Colours::soft);
+        // (a colour that reads by itself shows what it has read while it sounds)
+        const auto word = sounds && lane == (int) dsp::StrokeLane::automatic ? nameOfStroke (sounding) : juce::String (kShort[lane]);
+        print (g, word, (float) nameAt, baseline, letters (Size::small, Weight::medium), sounds ? Colours::gold : Colours::print, Align::left, (float) (getWidth() - nameAt - 2));
+    }
+
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+    {
+        struct Value : public juce::AccessibilityTextValueInterface
+        {
+            explicit Value (StrokePlace& p) : place (p) {}
+            bool isReadOnly() const override                             { return true; }
+            juce::String getCurrentValueAsString() const override        { return place.param.getCurrentValueAsText(); }
+            void setValueAsString (const juce::String&) override         {}
+            StrokePlace& place;
+        };
+        return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::comboBox,
+            juce::AccessibilityActions().addAction (juce::AccessibilityActionType::press,    [this] { showMenu(); })
+                                        .addAction (juce::AccessibilityActionType::showMenu, [this] { showMenu(); }),
+            juce::AccessibilityHandler::Interfaces { std::make_unique<Value> (*this) });
+    }
+
+private:
+    static constexpr int swatch = 6, nameAt = 28, last = (int) dsp::StrokeLane::count - 1;
+    // (as the list of strokes has them, but for the one that is too long for its place)
+    static constexpr const char* kShort[] = { "Auto", "Bowed", "Staccato", "Spiccato", "Pizzicato", "Tremolo", "Marcato", "Harmonics", "Snap", "Col legno" };
+    static_assert (std::size (kShort) == (size_t) dsp::StrokeLane::count);
+
+    /** A stroke as the legend calls it: by the colour that plays nothing else. */
+    static juce::String nameOfStroke (int stroke)
+    {
+        for (int l = 1; l <= last; ++l)
+            if (dsp::strokeOfLane (l) == stroke) return kShort[l];
+        return kShort[0];
+    }
+
+    void describe()
+    {
+        const auto who = (processor.hasNoteColours() ? "Notes in colour " : "Notes on MIDI channel ") + juce::String (colour + 1);
+        setTooltip (lane == (int) dsp::StrokeLane::automatic
+                        ? who + " are read one by one: short ones are plucked or bounced, long ones bowed, the same note fast is a tremolo. Click to give the colour one stroke"
+                        : who + " are played " + juce::String (dsp::kStrokeLaneNames[lane]).toLowerCase() + ". Their velocity and length still shape the stroke. Click to choose another");
+    }
+
+    void showMenu()
+    {
+        juce::PopupMenu menu;
+        for (int l = 0; l <= last; ++l)
+        {
+            menu.addItem (l + 1, dsp::kStrokeLaneNames[l], true, l == lane);
+            if (l == 0) menu.addSeparator();
+        }
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this),
+                            [safe = juce::Component::SafePointer<StrokePlace> (this)] (int id)
+                            {
+                                if (safe != nullptr && id > 0) setParameterValue (safe->state, ParamIDs::acLaneAt (safe->colour), (float) (id - 1));
+                            });
+    }
+
+    JousimiesProcessor& processor;
+    APVTS& state;
+    const int colour;
+    juce::RangedAudioParameter& param;
+    int lane = 0, sounding = -1;
+    juce::ParameterAttachment attachment;
+};
+
+/** Solo to section: how many play a note, from one soloist to a desk of six with sixteen more behind it. One line for three
+    settings that are also on the other parts of the panel: Players, Section, and Solo (the habits of a soloist, for one to three). */
+class AcousticView::GroupSetting : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    explicit GroupSetting (APVTS& s) : state (s)
+    {
+        setTitle ("Solo to section");
+        setTooltip ("How many play a note: one soloist, a desk of up to six, or the desk with up to sixteen more behind it. It sets Players, Section and Solo");
+        setMouseCursor (juce::MouseCursor::LeftRightResizeCursor);
+    }
+
+    void tick()                                             { if (const int n = players(); n != shown) { shown = n; repaint(); } }
+    void mouseEnter (const juce::MouseEvent&) override      { repaint(); }
+    void mouseExit (const juce::MouseEvent&) override       { repaint(); }
+    void mouseDown (const juce::MouseEvent& e) override     { from = players(); mouseDrag (e); }
+    void mouseDrag (const juce::MouseEvent& e) override
+    {
+        const int wanted = e.mouseWasDraggedSinceMouseDown()
+                               ? juce::jlimit (1, kMost, from + juce::roundToInt ((float) e.getDistanceFromDragStartX() * (float) (kMost - 1) / (float) juce::jmax (1, getWidth())))
+                               : from;
+        if (wanted != players()) set (wanted);
+    }
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) override
+    {
+        if (std::abs (wheel.deltaY) > 0.0f) set (juce::jlimit (1, kMost, players() + (wheel.deltaY > 0.0f ? 1 : -1)));
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        const float w = (float) getWidth();
+        const bool active = isMouseOver() || isMouseButtonDown();
+        if (active) { g.setColour (Colours::raised.withAlpha (0.55f)); g.fillRect (getLocalBounds()); }
+        const int n = players();
+        print (g, "Solo to section", 0.0f, 16.0f, letters (Size::small), Colours::soft);
+        print (g, n == 1 ? juce::String ("Soloist") : juce::String (n) + " players", w, 16.0f, letters (Size::body, Weight::medium), Colours::print, Align::right, w);
+        hairline (g, 0.0f, w, 24.0f, active ? Colours::soft : Colours::line);
+        g.setColour (Colours::print);
+        g.fillRect ((float) (n - 1) / (float) (kMost - 1) * (w - 4.0f), 21.0f, 4.0f, 6.0f);
+    }
+
+private:
+    static constexpr int kDesk = dsp::AcousticNote::kMaxPlayers, kMost = kDesk + 16;
+
+    int players() const
+    {
+        return juce::jlimit (1, kMost, choiceOf (state, ParamIDs::acPlayers) + choiceOf (state, ParamIDs::acSection));
+    }
+
+    void set (int n)
+    {
+        setParameterValue (state, ParamIDs::acPlayers, (float) juce::jmin (n, kDesk));
+        setParameterValue (state, ParamIDs::acSection, (float) juce::jmax (0, n - kDesk));
+        setParameterValue (state, ParamIDs::acSolo, n == 1 ? 1.0f : n == 2 ? 0.5f : n == 3 ? 0.25f : 0.0f);
+    }
+
+    APVTS& state;
+    int from = 1, shown = 0;
+};
+
 //==============================================================================
 AcousticView::AcousticView (JousimiesProcessor& p) : processor (p), state (p.getState())
 {
     using namespace ParamIDs;
-    choice (state, 40, 136, 128, acArticulation, "Articulation", "How a note is played. Sustain, Marcato, Tremolo and Harmonics last as long as the key. The others have a length of their own: "
-                                                                 "there Bow is the force of the hand, and Position where it meets the string");
+    articulation = &choice (state, 40, 136, 128, acArticulation, "Articulation", "How a note is played. Sustain, Marcato, Tremolo and Harmonics last as long as the key. The others have a length of their own: "
+                                                                 "there Bow is the force of the hand, and Position where it meets the string. While Intelligent is on (under Notes), every note colour has its own");
     choice (state, 176, 136, 144, acFrill, "Frill", "What decorates every note. Each player does it a little differently. Short strokes and plucks leave out what they are too short for");
     fine (state, { 336, 136, 104, Grid::named }, acFrillAmount, "Amount", "How far the frill goes: how deep the scoop, how wide the slide, how fast the trill, how long the swell");
 
-    bows = &add<Bows> ({ 40, 192, 196, 72 }, processor);
-    wood = &add<Wood> ({ 244, 192, 196, 72 }, processor);
-    bows->onClick = [this] { showHalf (0); };
-    wood->onClick = [this] { showHalf (1); };
+    bows  = &add<Bows>  ({ 40, 192, 136, 72 }, processor);
+    wood  = &add<Wood>  ({ 184, 192, 144, 72 }, processor);
+    lanes = &add<Lanes> ({ 336, 192, 104, 72 }, processor);
+    bows->onClick  = [this] { showHalf (0); };
+    wood->onClick  = [this] { showHalf (1); };
+    lanes->onClick = [this] { showHalf (2); };
 
     playing = &add<Page> (kWindow);
     playing->knob (state,  80, 304, acPlayers,  "Players",  "How many share a note, from one to six. Each has a bow, a tuning, a vibrato and a timing of their own. Quality sets how many are allowed");
@@ -225,7 +417,41 @@ AcousticView::AcousticView (JousimiesProcessor& p) : processor (p), state (p.get
     instrument->knob (state, 320, 408, acSolo,    "Solo",    "The habits of a soloist, for notes with one to three players: a note blooms, the vibrato lives, and notes that follow one another are joined under one bow");
     instrument->knob (state, 400, 408, acSoftStarts, "Soft starts", "Held notes: a soft key swells in slowly, as a quiet note is bowed. Loud keys start at once");
 
-    showHalf (0);
+    // Notes: whether the players read them, what each of the sixteen colours plays, and what the reading goes by.
+    const bool colours = p.hasNoteColours();
+    notes = &add<Page> (kWindow);
+    notes->lamp (state, 40, 272, acIntelligent, "Intelligent",
+                 colours ? "The players read every note. Its length, its velocity, the notes around it and its colour in the piano roll settle how it is played. Off, Articulation plays every note the same way"
+                         : "The players read every note. Its length, its velocity, the notes around it and its MIDI channel settle how it is played (MPE rests then). Off, Articulation plays every note the same way");
+    group = &notes->add<GroupSetting> ({ 148, 272, 168, 28 }, state);
+    for (int i = 0; i < dsp::ReadingParams::kColours; ++i)
+        places[(size_t) i] = &notes->add<StrokePlace> ({ 40 + (i % 4) * 101, 308 + (i / 4) * 26, 97, 23 }, p, i);
+    notes->fine (state, {  40, 420, 112, Grid::named }, acStrokeSense,  "Stroke sensitivity", "A colour on Auto: a very short note softer than this is plucked, a harder one is bounced off the string");
+    notes->fine (state, { 160, 420,  88, Grid::named }, acGlide,        "Legato glide",       "How slowly a finger slides to the next note where two notes of one colour overlap. At nothing it falls into place");
+    notes->fine (state, { 256, 420,  88, Grid::named }, acVibratoDelay, "Vibrato delay",      "How long a note is held before its vibrato begins. Soft notes wait longer, loud ones less. Short notes get none");
+    notes->fine (state, { 352, 420,  88, Grid::named }, acIntonation,   "Intonation",         "How far the players leave the tuning of a piano: leading notes and major thirds a little high, notes that settle into pitch, fast runs that stray. At Perfect none of it");
+
+    // Seventeen bars that show what is read: into the piano roll of FL Studio, or as a MIDI file to drag into the song.
+    const juce::Rectangle<int> last4 { 326, 273, 114, Grid::field };
+    if (p.sendToPianoRoll)
+    {
+        auto& button = notes->add<WordButton> (last4, "To piano roll");
+        button.setTooltip ("Writes seventeen bars into the open pattern that show what is read: a melody, a colour for every stroke, slides, short against long notes. For 80 to 140 beats a minute");
+        button.onClick = [&p] { if (p.sendToPianoRoll) p.sendToPianoRoll (p.getStrokeScore()); };
+    }
+    else
+    {
+        auto& drag = notes->add<MidiDragButton> (last4, [&p]
+        {
+            MidiDragButton::Music music { "Intelligent strings, seventeen bars", {} };
+            music.bytes = dsp::bowMidiFile (p.getStrokeScore(), p.getHostBpm(), music.name.toStdString());
+            return music;
+        });
+        drag.setTooltip ("Drag this into your song: seventeen bars that show what is read. A melody, a MIDI channel for every stroke, slurs, short against long notes. For 80 to 140 beats a minute");
+    }
+
+    wasRead = valueOf (state, acIntelligent) > 0.5f;
+    showHalf (wasRead ? 2 : 0);
 }
 
 AcousticView::~AcousticView() = default;
@@ -234,21 +460,32 @@ void AcousticView::showHalf (int half)
 {
     playing->setVisible (half == 0);
     instrument->setVisible (half == 1);
+    notes->setVisible (half == 2);
     bows->setShown (half == 0);
     wood->setShown (half == 1);
+    lanes->setShown (half == 2);
 }
 
 void AcousticView::tick()
 {
     const bool off = choiceOf (state, ParamIDs::stringEngine) == 0;
     setDimmed (off);
+    // While the notes are read a colour can play anything: held notes and short strokes have all four of their settings, as a
+    // marcato does, and the one Articulation for all notes rests. A sound that reads its notes opens on what it reads.
+    const bool read    = valueOf (state, ParamIDs::acIntelligent) > 0.5f;
     const int  how     = choiceOf (state, ParamIDs::acArticulation);
-    const bool marcato = how == (int) dsp::AcousticArticulation::marcato, held = isHeld (how);
+    const bool both    = read || how == (int) dsp::AcousticArticulation::marcato, held = isHeld (how);
     for (size_t i = 0; i < 4; ++i)
     {
-        lastKnobs[i]->setVisible (! marcato && held == (i < 2));
-        lastFine[i]->setVisible (marcato);
+        lastKnobs[i]->setVisible (! both && held == (i < 2));
+        lastFine[i]->setVisible (both);
     }
+    grey (*articulation, off || read);
+    if (read != wasRead) { wasRead = read; if (read) showHalf (2); }
+    for (int i = 0; i < dsp::ReadingParams::kColours; ++i)
+        places[(size_t) i]->setSounding (read && ! off ? processor.getStrokeNow (i) : -1);
+    group->tick();
+    lanes->tick();
 
     const auto& view = processor.getEngine().getModView();
     const bool sounding = ! off && processor.getNumActiveVoices() > 0;

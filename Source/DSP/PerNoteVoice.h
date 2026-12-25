@@ -17,6 +17,7 @@
 #pragma once
 
 #include "Acoustic.h"
+#include "AcousticReading.h"
 #include "EngineA.h"
 #include "Modulation.h"
 #include "Voices.h"
@@ -75,6 +76,10 @@ struct GlobalModState
 {
     float lfo1 = 0.0f, lfo2 = 0.0f, modWheel = 0.0f;
     float choirAmount = 0.0f;   // 0..1 effective choir layer level (drives choir vibrato)
+    // Intelligent strings: the mod wheel and the expression of every part (StringReader::kParts of each; a note that
+    // is read has those of its colour, see NoteReading::part)
+    const float* partWheel = nullptr;
+    const float* partLevel = nullptr;
 };
 
 class PerNoteVoice
@@ -157,8 +162,11 @@ public:
             vibratoPhase = 0.0f;
             choirVibPhase = randomSeed.nextUnipolar();
             stringVibPhase = choirVibPhase;
+            bendAt = expr.pitchBendSemis;
+            bendSpeed = 0.0f;
         }
 
+        endsWithin  = -1.0f;
         bowFresh    = ! engine.isActive();
         settled     = false;
         noteSeconds = 0.0f;
@@ -196,6 +204,8 @@ public:
         // Note-off velocity / FL per-note release: 0.5 = as set, 0 = 1.4x longer, 1 = 0.7x.
         const float scale = std::exp2 ((0.5f - clampf (releaseVelocity01, 0.0f, 1.0f)) * 1.0f);
         releaseScale = scale;
+        // (a bowed note that is read: for how long its key was down says what kind of note it was, see NoteReading::endsAfter)
+        endsWithin = reading.reads && settled ? reading.endsAfter (noteSeconds, velocity, players.instrumentNow()) : -1.0f;
         engine.releaseNote (scale);
         modEnv.noteOff (scale);
     }
@@ -221,13 +231,14 @@ public:
     /** This note has just started, and the players of another one go on to it (see AcousticNote::goOnFrom). That one
         is over: if its key is up it ends at once, otherwise as soon as it is let go.
         legato: they play legato (Legato), so the players behind go on with them.
+        turns: the bow turns with the note, whatever else is the case (a note that is read, and only touches the one before).
         leans: below nothing for soloists. A desk leans into every note under the same bow, as its players do with
         their bows: this is the level the note sets out from, against that of the note before (1: no leaning at all).
         And a note of a desk that is held on beside the next one is a part of its own (kOwnPart). */
-    void goOnFrom (PerNoteVoice& before, bool legato = false, float leans = -1.0f) noexcept
+    void goOnFrom (PerNoteVoice& before, bool legato = false, float leans = -1.0f, bool turns = false) noexcept
     {
         const bool desk = leans >= 0.0f;
-        const bool newBow = before.note == note || velocity > before.velocity + 0.15f;
+        const bool newBow = turns || before.note == note || velocity > before.velocity + 0.15f;
         const auto how = players.goOnFrom (before.players, newBow, legato);
         engine.goOnFrom (before.engine, how == AcousticNote::Joined::slurred ? (desk ? leans : 1.0f) : desk ? std::min (leans, 0.6f) : 0.6f);
         joining = 0.0f;
@@ -258,6 +269,51 @@ public:
     {
         if (playersOut && midiNote == note && noteSeconds > 0.025f && (isPlucked (articulation) || isShortStroke (articulation)))
             playersEnv.stopWithin (0.03f);
+    }
+
+    /** Intelligent strings (AcousticReading.h): what this note has been read as, told right after it was started. A note
+        that is not read is told so too. */
+    void read (const NoteReading& r) noexcept
+    {
+        if (r.reads && ! reading.reads) { bendAt = bendSmoother.get(); bendSpeed = 0.0f; }
+        reading = r;
+    }
+    bool  isRead() const noexcept    { return reading.reads; }
+    int   getPart() const noexcept   { return reading.part; }
+    const NoteReading& getReading() const noexcept { return reading; }
+    float heldFor() const noexcept   { return noteSeconds; }
+    /** For how long its key stays down yet, where the host has said how long the note is (below nothing: nobody knows). */
+    float staysFor() const noexcept  { return expression.lasts > 0.0f ? expression.lasts - noteSeconds : -1.0f; }
+    /** Where its finger is now, as a key of the keyboard: with its bend and its slide, without any vibrato. */
+    float soundsAt() const noexcept  { return playedAt; }
+    /** The players of this note, which is read, can go on to another one of its colour now (see canHandOn; a slide into
+        the note has long been finished by then). atOnce: however young it is (a grace note). */
+    bool canLeadOn (bool atOnce = false) const noexcept
+    {
+        return reading.reads && engine.isActive() && ! hasPending && ! handedOn && settled
+            && (frill == 0 || (frill == (int) AcousticFrill::scoop && noteSeconds > 0.3f))
+            && articulation == (int) AcousticArticulation::sustain && (atOnce || noteSeconds > 0.08f) && (held || sinceUp < 0.06f);
+    }
+    /** The same pitch is played again in this note's colour (see playedAgain: other colours are other players, and
+        their strings ring on). */
+    void playedAgain (int midiNote, int part) noexcept { if (reading.reads && reading.part == part) playedAgain (midiNote); }
+    /** A note that was plucked or bounced turns out to be the grace note of the next one, which takes its string over. */
+    void stopsWithin (float seconds) noexcept { if (playersOut) playersEnv.stopWithin (seconds); }
+    /** It sounds this pitch in that colour (a tremolo that is played note by note looks for the string it is on) .. */
+    bool canBeBowedOn (int midiNote, int part) const noexcept
+    {
+        return reading.reads && reading.part == part && ! hasPending && note == midiNote && (engine.isActive() || playersOut);
+    }
+    /** .. and it does so on a string that was plucked, struck or shaken, and still rings: the next stroke can be played
+        on it. (A bowed note that rings out is another matter: that one makes way.) */
+    bool ringsOnItsString() const noexcept { return settled && hasItsString (articulation); }
+    /** Its string is wanted by another note of its colour: it is gone within so many seconds, key or no key. */
+    void makeWay (float seconds) noexcept
+    {
+        if (hasPending) return;
+        if (held) release();
+        endsWithin = seconds;
+        if (playersOut) playersEnv.stopWithin (seconds);
     }
 
     /** What this note is to sing of a chant (Chants.h), told right after it was started: which word of the verse, all of it or one
@@ -375,7 +431,20 @@ public:
         else if (besideNext >= 0.0f) besideNext += dt;
 
         // ---- Per-note expression (control rate, smoothed) -----------------------
-        const float bend     = bendSmoother.process (expression.pitchBendSemis);
+        float bend           = bendSmoother.process (expression.pitchBendSemis);
+        float slides = 0.0f;                 // (a note that is read: how fast its bend moves, in semitones a second)
+        if (reading.reads)
+        {
+            // A note that is read: its bend is a finger that slides along the string. A finger has weight, so it takes
+            // a few hundredths of a second to get somewhere, and where it is thrown far it lands a shade past the place
+            // and settles (a hundredth and a half of the way: 18 cents after an octave, nothing to speak of after a step).
+            constexpr float kTurns = kTwoPi * 12.0f, kDamped = 0.8f;
+            bendSpeed += (kTurns * kTurns * (expression.pitchBendSemis - bendAt) - 2.0f * kDamped * kTurns * bendSpeed) * dt;
+            bendAt    += bendSpeed * dt;
+            if (std::abs (bendAt - expression.pitchBendSemis) < 1.0e-4f && std::abs (bendSpeed) < 1.0e-3f) { bendAt = expression.pitchBendSemis; bendSpeed = 0.0f; }
+            bend   = bendAt;
+            slides = std::abs (bendSpeed);
+        }
         const float pressure = pressureSmoother.process (expression.pressure);
         const float timbre   = timbreSmoother.process (expression.timbre);
         const float pan      = panSmoother.process (expression.pan);
@@ -391,7 +460,7 @@ public:
         sources[(size_t) ModSource::velocity] = velocity;
         sources[(size_t) ModSource::pressure] = pressure;
         sources[(size_t) ModSource::timbre]   = (timbre - 0.5f) * 2.0f;
-        sources[(size_t) ModSource::modWheel] = g.modWheel;
+        sources[(size_t) ModSource::modWheel] = reading.reads && g.partWheel != nullptr ? g.partWheel[reading.part] : g.modWheel;
         sources[(size_t) ModSource::keyTrack] = clampf (((float) note - 60.0f) / 48.0f, -1.0f, 1.0f);
         sources[(size_t) ModSource::random]   = randomValue;
         sources[(size_t) ModSource::filterEnv] = engine.getFilterEnvLevel();
@@ -429,6 +498,21 @@ public:
         VoiceModulation m;
         m.pitchNote     = (float) note + ep.masterTuneSemis + bend + (vibrato + choirVibrato) + mod[(size_t) ModDest::pitch];
         exactPitch      = (float) note + ep.masterTuneSemis + bend + mod[(size_t) ModDest::pitch];
+        // A note that is read, on the Acoustic engine: where its finger is put (its intonation), and the slide from the
+        // note before it. While a finger slides the bow lets up; an up-bow has less weight; and the expression of its
+        // colour is how loud the whole part plays.
+        float readTo = 0.0f, readLevel = 1.0f;
+        if (reading.reads && ap != nullptr)
+        {
+            const float slide = reading.glideAt (noteSeconds);
+            readTo    = slide + reading.cents * 0.01f;
+            readLevel = reading.level * reading.glideLevel (noteSeconds) * (1.0f - 0.2f * clampf ((slides - 4.0f) * (1.0f / 40.0f), 0.0f, 1.0f))
+                      * (g.partLevel != nullptr ? g.partLevel[reading.part] : 1.0f);
+            m.pitchNote += readTo;
+            exactPitch  += readTo;
+            playedAt = (float) note + bend + slide;
+        }
+        else playedAt = (float) note + bend;
         m.cutoffOctaves = pressure * ep.pressureToCutoffOct
                         + (timbre - 0.5f) * 2.0f * ep.timbreToCutoffOct
                         + mod[(size_t) ModDest::cutoff];
@@ -440,7 +524,8 @@ public:
         float gl, gr;
         // (Every voice has a place of its own between left and right. When the Acoustic engine holds a note, its desks on
         // the stage are that, and a soloist stands in one place, whichever note they play.)
-        const int   how   = settled || ap == nullptr ? articulation : ap->articulation;
+        const int   asked = ap == nullptr ? articulation : reading.reads ? reading.stroke : ap->articulation;      // (how the note is to be played: as the panel says, or as it was read)
+        const int   how   = settled || ap == nullptr ? articulation : asked;
         float aside = ap != nullptr && ! hasItsString (how) ? (1.0f - ap->stage) * (1.0f - ap->alone()) : 1.0f;
         if (vp != nullptr && vp->asChoir) aside *= vp->sharesOneBreath() || (vp->chants && vp->robot) ? 0.0f : 1.0f - vp->stage;      // (the same for singers; the robot stands in the middle)
         // (The same people sing every word of a verse: the first note of a chord, and whoever sings a line alone, stands in the
@@ -450,6 +535,7 @@ public:
         equalPowerPan (pan + side * ep.voiceSpread * 0.35f * aside + mod[(size_t) ModDest::pan], gl, gr);
         m.gainL = gl * velGain * volume * modVol;
         m.gainR = gr * velGain * volume * modVol;
+        if (readLevel != 1.0f) { m.gainL *= readLevel; m.gainR *= readLevel; }
 
         EngineAParams a = p;
         a.resonance   = clampf (p.resonance + mod[(size_t) ModDest::resonance], 0.0f, 0.95f);
@@ -462,7 +548,8 @@ public:
             // the classic choir needs its saws). Every player has their own vibrato, so the note's
             // pitch goes to them without any; Cutoff, the filter envelope, velocity and whatever is
             // routed to the cutoff say how bright the bow may get.
-            const float plainPitch = (float) note + ep.masterTuneSemis + bend + mod[(size_t) ModDest::pitch];
+            float plainPitch = (float) note + ep.masterTuneSemis + bend + mod[(size_t) ModDest::pitch];
+            if (reading.reads) plainPitch += readTo;
             const float brightHz   = a.cutoffHz * std::exp2 (a.keyTrack * (plainPitch - 60.0f) * (1.0f / 12.0f)
                                                              + engine.getFilterEnvLevel() * a.filterEnvOctaves
                                                              + velocity * a.velocityToCutoff * a.velocitySens
@@ -476,11 +563,13 @@ public:
             a.ampRelease = rings <= 1.0f ? a.ampRelease * rings : std::max (a.ampRelease, std::min (a.ampRelease * rings, 4.0f));
             a.ampRelease = std::max (a.ampRelease, players.fallTime());      // (a note that falls off takes the time it takes)
             if (handedOn && ! held && besideNext < kOwnPart) a.ampRelease = std::min (a.ampRelease, kHandedOn);      // (its players have gone on to the next)
+            else if (endsWithin > 0.0f && ! held) a.ampRelease = endsWithin;                                          // (a note that is read, and was short: see release)
             // Soft starts: a soft key swells in, as a quiet note is bowed (acousticSwellsIn). The longer that takes
             // against the note's own Attack, the straighter the swell. Whatever sounds with the note swells with it.
             // Not for a note that starts itself: a short stroke, a pluck, a marcato and a fortepiano are their own start.
             float swellsIn = 0.0f;         // (how much of the note's start is a soft key's swell)
-            if (ap->softStarts > 0.0f && ! startsItself (how, settled ? frill : frillFor (how, ap->frill)))
+            const int frillAsked = reading.reads ? reading.frill : ap->frill;
+            if (ap->softStarts > 0.0f && ! startsItself (how, settled ? frill : frillFor (how, frillAsked)))
             {
                 const float longer = clampf (ap->softStarts, 0.0f, 1.0f) * acousticSwellsIn (velocity);
                 if (longer > 0.0f)
@@ -490,6 +579,16 @@ public:
                     a.ampCurveA += (AdsrEnvelope::kStraightAttack - a.ampCurveA) * swellsIn;
                     a.ampAttack  = whole;
                 }
+            }
+            // A note that is read: its velocity says how long the bow takes to bring it in (Dynamics in AcousticReading.h),
+            // on top of all that. A slow one comes in as a soft key does: in a straight line, the bow at its weight.
+            if (reading.reads && reading.attack > 0.0f && ! startsItself (how, settled ? frill : frillFor (how, frillAsked)))
+            {
+                const float whole = a.ampAttack + reading.attack, share = reading.attack / whole;
+                const float slow  = clampf (reading.attack * 10.0f, 0.0f, 1.0f);          // (all of that from a tenth of a second on)
+                swellsIn     = std::max (swellsIn, share * slow);
+                a.ampCurveA += (AdsrEnvelope::kStraightAttack - a.ampCurveA) * share * slow;
+                a.ampAttack  = whole;
             }
             const bool machinePlays = classicGain > 1.0e-4f || (choirL != nullptr && ! sung);
             if (machinePlays && engine.isActive())
@@ -522,6 +621,30 @@ public:
             own.swellsIn = engine.isSwellingIn() ? swellsIn : 0.0f;
             own.bow      = clampf (own.bow      + bowPressSmoother.process (pressBy), 0.0f, 1.0f);
             own.position = clampf (own.position + bowPlaceSmoother.process (placeBy), 0.0f, 1.0f);
+            if (reading.reads)
+            {
+                // What the reading says of the bow and of the left hand (AcousticReading.h). A bend that is small and slow
+                // is not a slide: the hand leans into the note, and its vibrato widens by up to a half (all of that at a
+                // quarter tone, nothing of it from a tone and a half on, or when the bend moves faster than four semitones
+                // a second).
+                const float leant = std::abs (bendAt), leans = clampf (std::min (leant * 2.0f, 1.5f - leant), 0.0f, 1.0f) * clampf (1.0f - slides * 0.25f, 0.0f, 1.0f);
+                own.bow         = clampf (own.bow + reading.bow + reading.arc * reading.arcAt (noteSeconds), 0.0f, 1.0f);
+                own.position    = clampf (own.position + reading.position, 0.0f, 1.0f);
+                own.rosin       = clampf (own.rosin * reading.rosin, 0.0f, 1.0f);
+                own.frillAmount = reading.frillAmount;
+                if (reading.length >= 0.0f) own.length = reading.length;
+                own.vibAfter    = reading.vibDelay;
+                own.vibGrows    = reading.vibGrows;
+                own.vibDeep     = reading.vibDeep * (1.0f + 0.5f * leans);
+                own.vibUnder    = reading.vibUnder;
+                own.tuned       = reading.tuned;
+                own.settles     = reading.settles;
+                own.turnTime    = reading.turnTime;
+                own.turnDeep    = reading.turnDeep;
+                own.bowLasts    = reading.bowLasts;
+                own.bowGoes     = reading.bowGoes;
+                if (ap->bowings != nullptr) own.bowing = ap->bowings + reading.part;      // (every colour turns its own bows)
+            }
 
             // How the note is played is settled when it starts. A note that starts itself (a short
             // stroke, a marcato, a fortepiano, a pluck) has a volume envelope of its own, the same one without its
@@ -531,7 +654,7 @@ public:
             // before a key can stop it (ringsAtLeast). The players may so be heard after the
             // string voice has ended, or be done while the key is still down.
             const bool isNew = ! settled;
-            if (isNew) { articulation = ap->articulation; frill = frillFor (articulation, ap->frill); settled = true; }
+            if (isNew) { articulation = asked; frill = frillFor (articulation, frillAsked); settled = true; }
             own.articulation = articulation;
             own.frill        = frill;
             float level = engine.getLevel();
@@ -540,7 +663,9 @@ public:
             {
                 playersEnv.setParameters (a.ampAttack, a.ampDecay, a.ampSustain, a.ampRelease, a.ampCurveA, a.ampCurveD, a.ampCurveR);
                 if (isNew) playersEnv.startAtPeak();
-                if (! held && ! playersEnv.isReleasing() && ! isShortStroke (articulation) && noteSeconds >= players.ringsAtLeast()) playersEnv.noteOff (releaseScale);
+                // (A pluck that was read from a very short note has no key to stop it with: its string rings as long as it does.)
+                const bool ringsOut = reading.reads && reading.rings && isPlucked (articulation);
+                if (! held && ! ringsOut && ! playersEnv.isReleasing() && ! isShortStroke (articulation) && noteSeconds >= players.ringsAtLeast()) playersEnv.noteOff (releaseScale);
                 for (int i = 0; i < n; ++i) playersEnv.process();
                 level = playersEnv.getLevel();
             }
@@ -660,6 +785,11 @@ private:
     static constexpr float kOwnPart = 0.3f;
     float besideNext = -1.0f;
     float releaseScale = 1.0f;
+    // Intelligent strings: what the note was read as; in how many seconds it is to be gone once its key is up (below
+    // nothing: as Release says); where the finger that follows its bend is, and how fast it moves (semitones, and
+    // semitones a second); and where it plays now (see soundsAt).
+    NoteReading reading;
+    float endsWithin = -1.0f, bendAt = 0.0f, bendSpeed = 0.0f, playedAt = 60.0f;
     float sr = 48000.0f;
     int voiceIndex = 0;
 

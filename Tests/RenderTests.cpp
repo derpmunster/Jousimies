@@ -48,6 +48,11 @@
      33. What every instance does all the time (limiter, string body, grains) gives the same samples as the plain way of
          doing it, and the engine as the plugin runs it, with denormal numbers off: the same samples wherever there is
          something to hear, no restart, and what a silent instance costs.
+      1.0.0:
+     34. Intelligent strings: what a note is read as (stroke by length and velocity, the four dynamics, bows in turn,
+         intonation in cents, vibrato), and what is heard of it: plucks and bows, taps on a played keyboard, slurs and
+         slides, bends, a tremolo note by note, colours that leave each other alone, nothing that hangs, the cost, the
+         sound that comes with it and the seventeen bars of test phrases.
 
     Usage: JousimiesRenderTests [outputDir [section ...]]
            (JousimiesRenderTests /tmp/renders 9b 21 runs those two sections only)
@@ -57,6 +62,7 @@
 #include "../Source/DSP/JousimiesEngine.h"
 #include "../Source/DSP/BowshotsMidi.h"
 #include "../Source/DSP/ChantScore.h"
+#include "../Source/DSP/AcousticScore.h"
 #include "PresetStats.h"
 #include "DenormalsOff.h"
 
@@ -5665,11 +5671,11 @@ int main (int argc, char** argv)
         //    every register and every held vowel has some of its own; twelve sing a Latin verse and eleven in our own language,
         //    and seven are the robot's. No Latin word stands alone twice, and nothing repeats a word or cuts it off: no echo, no
         //    gate, no phrase. (That each of them is in level is checked in section 30.) The 24 behind them, whose words go by
-        //    colour, are looked at in section 32, and the thirty held choirs at the end of the bank in q).
+        //    colour, are looked at in section 32, and the thirty held choirs behind them in q).
         {
             const auto& bank = factoryBank();
             std::map<std::string, int> genres; std::map<int, int> types, registers, vowels; std::multiset<std::string> single;
-            int early = 0, verses = 0, own = 0, robots = 0; bool all = bank.size() == 1234, alone = true, named = true;
+            int early = 0, verses = 0, own = 0, robots = 0; bool all = bank.size() >= 1234, alone = true, named = true;
             for (size_t i = 0; i < std::min<size_t> (1180, bank.size()); ++i)
             {
                 const auto p = presets::parametersFrom (bank[i].text);
@@ -5699,16 +5705,17 @@ int main (int argc, char** argv)
             check (alone && different.count ("Resu") + different.count ("Domi") + different.count ("Incar") + different.count ("Lumi") == 4, "Resu, Domi, Incar and Lumi are among them, and nothing repeats a word or cuts it off");
         }
 
-        // q) Thirty held choirs of the same voices, at the very end of the bank and in the category Choirs, six for each genre.
+        // q) Thirty held choirs of the same voices, behind the chants (what came into the bank later stands behind them) and in
+        //    the category Choirs, six for each genre.
         //    Each holds a vowel, or four of them, of which every chord sings the next, for as long as its keys are down. None is
         //    the robot's, and nothing says a vowel again or cuts it off: no echo, no gate, no phrase. (That each of them is in
         //    level is checked in section 30.)
         {
             const auto& bank = factoryBank();
             constexpr size_t kFirst = 1204, kMany = 30;
-            std::map<std::string, int> genres; std::set<int> held; int four = 0; bool all = bank.size() == kFirst + kMany, alone = true;
+            std::map<std::string, int> genres; std::set<int> held; int four = 0; bool all = bank.size() >= kFirst + kMany, alone = true;
             std::vector<double> moves (kMany, 100.0); std::vector<std::string> said (kMany);
-            for (size_t i = kFirst; i < bank.size(); ++i)
+            for (size_t i = kFirst; i < std::min (kFirst + kMany, bank.size()); ++i)
             {
                 const auto p = presets::parametersFrom (bank[i].text);
                 const auto& l = p.layers;
@@ -5753,8 +5760,8 @@ int main (int argc, char** argv)
                 most = std::max (most, moves[k]);
                 if (said[k] == "01230") ++turning; else turns = turns && said[k] == "00000";
             }
-            std::printf ("  %d held choirs behind the chants: a chord that is held moves by at most %.1f dB from its second second to its fourth; %d of them sing four vowels in turn\n", (int) bank.size() - (int) std::min (kFirst, bank.size()), most, turning);
-            check (all && held.size() == 5 && genres["Trance"] == 6 && genres["House"] == 6 && genres["Ambient"] == 6 && genres["Cinematic"] == 6 && genres["Pop"] == 6, "thirty held choirs of the chants' voices at the very end of the bank, six for each genre, on all five vowels");
+            std::printf ("  %d held choirs behind the chants: a chord that is held moves by at most %.1f dB from its second second to its fourth; %d of them sing four vowels in turn\n", (int) std::min (kFirst + kMany, bank.size()) - (int) std::min (kFirst, bank.size()), most, turning);
+            check (all && held.size() == 5 && genres["Trance"] == 6 && genres["House"] == 6 && genres["Ambient"] == 6 && genres["Cinematic"] == 6 && genres["Pop"] == 6, "thirty held choirs of the chants' voices behind the chants, six for each genre, on all five vowels");
             check (alone && most < 3.0, "Held choirs: a vowel sounds for as long as its keys are down, and nothing says it again or cuts it off");
             check (four == 5 && turning == 5 && turns, "Held choirs: five of them sing the next of four vowels with every chord, the others their one");
         }
@@ -6459,7 +6466,7 @@ int main (int argc, char** argv)
         {
             const auto& bank = factoryBank();
             const std::vector<int> vowels { numberOf ("Ah"), numberOf ("Eh"), numberOf ("Ee"), numberOf ("Oh"), numberOf ("Oo") }, four { vowels[0], vowels[1], vowels[3], vowels[4] };
-            std::map<std::string, int> genres; int latin = 0, own = 0, held = 0, robots = 0, syllables = 0; bool all = bank.size() == 1234, sings = true;
+            std::map<std::string, int> genres; int latin = 0, own = 0, held = 0, robots = 0, syllables = 0; bool all = bank.size() >= 1234, sings = true;
             for (size_t i = 1180; i < std::min<size_t> (1204, bank.size()); ++i)
             {
                 auto p = presets::parametersFrom (bank[i].text);
@@ -6821,6 +6828,763 @@ int main (int argc, char** argv)
             }
         }
         else std::printf ("  (this computer cannot switch denormal numbers off: the engine is not played as the plugin runs it)\n");
+    }
+
+    // =========================================================================
+    // 34. Intelligent strings (1.0.0): the players of the Acoustic engine read the notes (AcousticReading.h). First what a
+    //     note is read as, before anything sounds; then what is heard of it.
+    // =========================================================================
+    if (section ("34", "Intelligent strings: the players read the notes"))
+    {
+        using Stroke = AcousticArticulation;
+        const auto called = [] (int stroke) { return stroke >= 0 && stroke < (int) Stroke::count ? kAcousticArticulationNames[stroke] : "nothing"; };
+        const int kPizzicato = (int) Stroke::pizzicato, kSpiccato = (int) Stroke::spiccato, kStaccato = (int) Stroke::staccato, kSustain = (int) Stroke::sustain,
+                  kTremolo = (int) Stroke::tremolo, kHarmonics = (int) Stroke::harmonics, kSnap = (int) Stroke::snapPizzicato;
+        const auto within = [] (double value, double of, double by) { return std::abs (value - of) <= by; };
+
+        // a) The colour that reads by itself, where the host says how long a note is: its length chooses the stroke, its
+        //    velocity between a pluck and a bounced bow.
+        {
+            ReadingParams rp;
+            const auto one = [&rp] (float lasts, float velocity127, int colour = 0, int midi = 69)
+            {
+                StringReader reader;
+                return reader.down (rp, midi, velocity127 / 127.0f, colour, lasts);
+            };
+            struct Row { float lasts, velocity; int stroke; };
+            const Row rows[] = { { 0.06f, 30, kPizzicato }, { 0.10f, 63, kPizzicato }, { 0.10f, 64, kSpiccato }, { 0.10f, 120, kSpiccato }, { 0.149f, 40, kPizzicato },
+                                 { 0.151f, 40, kStaccato }, { 0.30f, 60, kStaccato }, { 0.399f, 110, kStaccato },
+                                 { 0.401f, 60, kSustain }, { 0.8f, 20, kSustain }, { 1.19f, 90, kSustain }, { 1.2f, 60, kSustain }, { 4.0f, 127, kSustain } };
+            bool right = true;
+            for (const auto& row : rows)
+            {
+                const auto r = one (row.lasts, row.velocity);
+                if (r.stroke != row.stroke) { right = false; std::printf ("  !! %.3f s at velocity %.0f is read as %s\n", row.lasts, row.velocity, called (r.stroke)); }
+            }
+            check (right, "Auto: under 150 ms a soft note is plucked and a hard one bounced, under 400 ms it is a staccato, from there on it is bowed");
+
+            const auto medium = one (0.8f, 60), whole = one (2.0f, 60), softWhole = one (2.0f, 30), softMedium = one (0.8f, 30);
+            check (medium.vibDelay == 0.3f && medium.vibGrows == 0.3f && medium.arc == 0.0f && whole.arc == StringReader::kArc && whole.vibGrows == 0.9f
+                   && within (whole.vibDeep / medium.vibDeep, StringReader::kVibratoGrown / StringReader::kVibratoSlight, 1.0e-4),
+                   "Auto: a note under 1.2 s has a slight vibrato after 300 ms, a longer one the whole bow and a vibrato that grows for 0.9 s");
+            check (within (softWhole.attack, 2.0 * softMedium.attack, 1.0e-6) && one (2.0f, 80).attack == one (0.8f, 80).attack,
+                   "Auto: a long note with a soft key swells in twice as slowly, one with a hard key does not");
+
+            rp.sense = 0.25f; const int lower  = one (0.1f, 40).stroke;
+            rp.sense = 0.75f; const int higher = one (0.1f, 90).stroke;
+            rp.sense = 0.5f;
+            check (lower == kSpiccato && higher == kPizzicato, "Stroke sensitivity: the velocity under which a very short note is plucked");
+
+            rp.sixteenth = 15.0f / 70.0f;  const int slow = one (0.2f, 40).stroke;                                           // (70 beats a minute: a sixteenth lasts 214 ms)
+            rp.sixteenth = 15.0f / 120.0f; const int usual = one (0.2f, 40).stroke;                                          // (120: 125 ms, and it stays at 150)
+            rp.sixteenth = 15.0f / 40.0f;  const int slower = one (0.24f, 40).stroke, notOver = one (0.26f, 40).stroke;      // (40: 375 ms, and it stays at 250)
+            rp.sixteenth = 0.0f;
+            check (slow == kPizzicato && usual == kStaccato && slower == kPizzicato && notOver == kStaccato, "In a slow song a note under a sixteenth is very short too, up to 250 ms");
+
+            const auto plain = one (0.3f, 60), hammered = one (0.3f, 90);
+            std::printf ("  a staccato of 0.2 / 0.3 / 0.39 s has Length %.2f / %.2f / %.2f; hammered (velocity 90) %.2f, and the bow %.3f firmer\n",
+                         one (0.2f, 60).length, plain.length, one (0.39f, 60).length, hammered.length, hammered.bow - Dynamics::at (Dynamics::kBow, 90.0f));
+            check (within (plain.length, StringReader::staccatoLength (0.3f, 0.5f), 1.0e-6) && one (0.39f, 60).length > plain.length + 0.05f && plain.length > one (0.2f, 60).length + 0.1f,
+                   "A staccato is as long as its note");
+            check (within (hammered.length - plain.length, StringReader::kHammeredLonger, 1.0e-6) && within (hammered.bow - Dynamics::at (Dynamics::kBow, 90.0f), StringReader::kHammeredFirmer, 1.0e-6)
+                   && one (0.3f, 75).length == plain.length && one (0.3f, 76).length > plain.length,
+                   "From velocity 76 on a staccato is hammered: firmer, and a tenth longer (what stands in for a martele)");
+
+            // (frills that are read off the note itself)
+            const int touched = one (2.0f, 20, 0, 84).stroke, lowDown = one (2.0f, 20, 0, 72).stroke, notSoft = one (2.0f, 40, 0, 84).stroke, notLong = one (1.0f, 20, 0, 84).stroke;
+            const auto slid = one (2.0f, 60), struck = one (2.0f, 90), shorter = one (0.8f, 60);
+            rp.frills = 0.0f;
+            const auto bare = one (2.0f, 60); const int untouched = one (2.0f, 20, 0, 84).stroke;
+            rp.frills = 0.5f;
+            check (touched == kHarmonics && lowDown == kSustain && notSoft == kSustain && notLong == kSustain && untouched == kSustain,
+                   "Frills: a long note from G5 up with a very soft key is a harmonic, and no other one");
+            check (slid.frill == (int) AcousticFrill::scoop && within (slid.frillAmount, 0.3, 1.0e-6) && struck.frill == 0 && shorter.frill == 0 && bare.frill == 0,
+                   "Frills: a long note after a rest slides in from below, unless its key is struck hard");
+            {
+                StringReader reader;
+                reader.down (rp, 67, 0.5f, 0, 0.5f); reader.advance (0.5f, 1u << 1); reader.advance (0.1f, 0);
+                const auto next = reader.down (rp, 69, 0.5f, 0, 2.0f);
+                check (next.frill == 0, "and not where the colour has only just played");
+            }
+            {
+                const auto before = [&rp] (int grace, float graceLasts, int graceColour)
+                {
+                    StringReader reader;
+                    reader.down (rp, grace, 0.45f, graceColour, graceLasts); reader.advance (0.0625f, 1u << (graceColour + 1));
+                    return reader.down (rp, 69, 0.3f, 0, 1.4f).graceOf;
+                };
+                check (before (68, 0.06f, 0) == 68 && before (71, 0.06f, 0) == 71 && before (66, 0.06f, 0) == -1 && before (68, 0.3f, 0) == -1 && before (68, 0.06f, 1) == -1,
+                       "Frills: a very short note a step away, just before a longer one of its colour, is its grace note");
+            }
+        }
+
+        // b) The same pitch again, more than six times a second: a tremolo from the second note on. In one colour only.
+        {
+            ReadingParams rp;
+            const auto run = [&rp] (float every, float lasts, int colours = 1)
+            {
+                StringReader reader; int tremolos = 0;
+                for (int k = 0; k < 8; ++k)
+                {
+                    const auto r = reader.down (rp, 76, 0.6f, k % colours, lasts);
+                    tremolos += r.stroke == kTremolo && r.again ? 1 : 0;
+                    reader.advance (every, 0);
+                }
+                return tremolos;
+            };
+            std::printf ("  eight E5 in a row, of 0.1 s: every 125 ms %d are a tremolo, every 150 ms %d, every 180 ms %d; held notes %d; two colours in turn %d; where nobody knows their length %d\n",
+                         run (0.125f, 0.1f), run (0.15f, 0.1f), run (0.18f, 0.1f), run (0.125f, 0.5f), run (0.125f, 0.1f, 2), run (0.125f, 0.0f));
+            check (run (0.125f, 0.1f) == 7 && run (0.15f, 0.1f) == 7 && run (0.125f, 0.0f) == 7, "Auto: one pitch more than six times a second is a tremolo from the second note on");
+            check (run (0.18f, 0.1f) == 0 && run (0.125f, 0.5f) == 0 && run (0.125f, 0.1f, 2) == 0, "and not when it is slower, when the notes are held, or when two colours play it in turn");
+        }
+
+        // c) Every other colour plays its stroke whatever the length of the note; velocity shapes it all the same.
+        {
+            ReadingParams rp; bool forced = true;
+            for (int colour = 1; colour <= 9; ++colour)
+                for (const float lasts : { 0.0f, 0.1f, 0.3f, 2.0f })
+                    for (const float velocity : { 30.0f, 90.0f })
+                    {
+                        StringReader reader;
+                        forced = forced && reader.down (rp, 69, velocity / 127.0f, colour, lasts).stroke == strokeOfLane (rp.lanes[colour]);
+                    }
+            check (forced, "A colour with a stroke of its own plays it, whatever the length of the note");
+
+            StringReader reader;
+            const auto softPluck = reader.down (rp, 69, 40.0f / 127.0f, 4, 0.5f),  hardPluck = reader.down (rp, 69, 110.0f / 127.0f, 4, 0.5f);
+            const auto softBow   = reader.down (rp, 69, 20.0f / 127.0f, 1, 2.0f),  hardBow   = reader.down (rp, 69, 120.0f / 127.0f, 1, 2.0f);
+            const auto softShort = reader.down (rp, 69, 30.0f / 127.0f, 2, 0.3f),  hardShort = reader.down (rp, 69, 100.0f / 127.0f, 2, 0.3f);
+            std::printf ("  the colour that bows: velocity 20 puts the bow %+.2f of Position and brings it in over %.0f ms, velocity 120 %+.2f and %.1f ms\n",
+                         softBow.position, 1000.0f * softBow.attack, hardBow.position, 1000.0f * hardBow.attack);
+            check (softPluck.stroke == kPizzicato && hardPluck.stroke == kSnap, "there too: a pluck snaps from velocity 106 on");
+            check (softBow.position < -0.08f && hardBow.position > 0.15f && softBow.attack > 0.08f && hardBow.attack < 0.006f && softBow.rosin < 1.0f && hardBow.rosin > 1.4f,
+                   "a soft bow is slow and over the fingerboard, a hard one bites at the bridge");
+            check (hardShort.length > softShort.length && hardShort.bow > softShort.bow + 0.1f, "and a staccato is hammered by a hard key");
+
+            // (the colours can be given other strokes; a note that has no colour reads by itself whatever they say)
+            rp.lanes[0] = (int) StrokeLane::pizzicato; rp.lanes[4] = (int) StrokeLane::automatic;
+            StringReader other;
+            const auto first = other.down (rp, 69, 0.5f, 0, 2.0f), fifth = other.down (rp, 69, 0.5f, 4, 2.0f), none = other.down (rp, 69, 0.5f, -1, 2.0f);
+            check (first.stroke == kPizzicato && fifth.stroke == kSustain && none.stroke == kSustain && none.part == 0 && first.part == 1 && fifth.part == 5,
+                   "The colours can be given other strokes, and a note without a colour reads by itself");
+        }
+
+        // d) The four dynamics: what the velocity of a key does to the bow. One step harder is never another instrument.
+        {
+            const auto ms = [] (float v) { return Dynamics::at (Dynamics::kAttackMs, v); };
+            bool falls = true; float widest = 0.0f;
+            for (int v = 2; v <= 127; ++v)
+            {
+                falls  = falls && ms ((float) v) <= ms ((float) v - 1.0f);
+                widest = std::max (widest, ms ((float) v - 1.0f) - ms ((float) v));
+                for (const auto* row : { &Dynamics::kPosition, &Dynamics::kBow, &Dynamics::kRosin, &Dynamics::kVibDeep })
+                    falls = falls && Dynamics::at (*row, (float) v) >= Dynamics::at (*row, (float) v - 1.0f);
+            }
+            std::printf ("  the bow comes in over %.0f / %.0f ms at velocity 1 / 32, %.1f / %.1f at 39 / 72, %.1f / %.1f at 79 / 102, %.1f / %.1f at 109 / 127; the most that one velocity changes: %.1f ms\n",
+                         ms (1), ms (32), ms (39), ms (72), ms (79), ms (102), ms (109), ms (127), widest);
+            check (ms (1) == 150.0f && ms (32) >= 80.0f && ms (39) <= 40.0f && ms (72) >= 20.0f && ms (79) <= 15.0f && ms (102) >= 5.0f && ms (109) <= 5.0f && ms (127) == 3.0f,
+                   "The four dynamics: the bow comes in over 150 to 80 ms (pp), 40 to 20 (mp, mf), 15 to 5 (f) and under 5 (ff)");
+            check (falls && widest < 7.0f, "and from one velocity to the next nothing jumps: the dynamics go over into each other");
+            check (Dynamics::at (Dynamics::kPosition, 20.0f) < 0.0f && Dynamics::at (Dynamics::kPosition, 60.0f) == 0.0f && Dynamics::at (Dynamics::kPosition, 120.0f) > 0.2f
+                   && Dynamics::at (Dynamics::kVibDeep, 20.0f) < 0.3f && Dynamics::at (Dynamics::kRosin, 90.0f) > 1.2f,
+                   "pp is over the fingerboard with hardly a vibrato, mf as the sound is set, f has more rosin, ff sits at the bridge");
+        }
+
+        // e) Notes that do not go on from one another: the bow goes down and up in turn, in every colour by itself, an up-bow
+        //    1.5 dB softer. A chord is one stroke, and after a rest the bow begins down again.
+        {
+            ReadingParams rp; StringReader reader;
+            const auto bowedNote = [&] (int colour, int midi, float lasts, float restAfter)
+            {
+                const auto r = reader.down (rp, midi, 0.5f, colour, lasts);
+                reader.advance (lasts, 1u << (colour + 1)); reader.advance (restAfter, 0);
+                return r;
+            };
+            int goes[6]; float levels[6];
+            for (int k = 0; k < 3; ++k) { const auto r = bowedNote (0, 60 + 2 * k, 0.45f, 0.15f); goes[k] = r.bowGoes; levels[k] = r.level; }
+            const auto other = reader.down (rp, 72, 0.5f, 1, 0.45f);                              // (another colour comes in: its bow is its own)
+            for (int k = 3; k < 5; ++k) { const auto r = bowedNote (0, 60 + 2 * k, 0.45f, 0.15f); goes[k] = r.bowGoes; levels[k] = r.level; }
+            reader.advance (1.0f, 0);
+            const auto rested = bowedNote (0, 72, 0.45f, 0.15f);
+            const auto low = reader.down (rp, 60, 0.5f, 0, 0.45f); reader.advance (0.01f, 1u << 1);
+            const auto high = reader.down (rp, 64, 0.5f, 0, 0.45f);
+            std::printf ("  five notes of one colour: bows %+d %+d %+d %+d %+d (an up-bow at %.2f of the level), another colour between them %+d, after a second of rest %+d, a chord %+d %+d\n",
+                         goes[0], goes[1], goes[2], goes[3], goes[4], levels[1], other.bowGoes, rested.bowGoes, low.bowGoes, high.bowGoes);
+            check (goes[0] == 1 && goes[1] == -1 && goes[2] == 1 && goes[3] == -1 && goes[4] == 1 && within (levels[1], dbToGain (StringReader::kUpBowDb), 1.0e-6) && levels[0] == 1.0f,
+                   "Detached notes: down-bow and up-bow in turn, the up-bow 1.5 dB softer");
+            check (other.bowGoes == 1 && rested.bowGoes == 1 && low.bowGoes == high.bowGoes && low.bowGoes == -1,
+                   "every colour has a bow of its own, after a rest it begins down again, and a chord is one stroke");
+        }
+
+        // f) Intonation, in cents. Natural (50 %): the leading note and the major third of the key 8 high, a soloist 4 high,
+        //    a fast run up to 7.5 either way, every colour with a middle of its own. Expressive (100 %): 16, 8, 15. Perfect: nothing.
+        {
+            ReadingParams rp;
+            const auto after = [&rp] (std::initializer_list<int> scale, int midi, int colour = 0, int* key = nullptr)
+            {
+                StringReader reader;
+                for (const int n : scale) { reader.down (rp, n, 0.5f, colour, 0.5f); reader.advance (0.5f, 0); }
+                const auto r = reader.down (rp, midi, 0.5f, colour, 0.5f);
+                if (key != nullptr) *key = reader.keyNow();
+                return r;
+            };
+            const std::initializer_list<int> cMajor = { 60, 62, 64, 65, 67, 69, 71, 72 }, aMinor = { 57, 59, 60, 62, 64, 65, 68, 69 };
+            float cents[3][6]; int keys[2] = { -1, -1 };
+            for (int k = 0; k < 3; ++k)
+            {
+                rp.intonation = 0.5f * (float) k;
+                cents[k][0] = after (cMajor, 71, 0, &keys[0]).cents;    // the leading note of C major
+                cents[k][1] = after (cMajor, 64).cents;                 // its third
+                cents[k][2] = after (cMajor, 67).cents;                 // its fifth
+                cents[k][3] = after (cMajor, 60).cents;                 // the keynote
+                cents[k][4] = after (aMinor, 68, 0, &keys[1]).cents;    // the leading note of A minor
+                cents[k][5] = after (aMinor, 60).cents;                 // its third, a minor one
+            }
+            std::printf ("  after a scale of C major (key heard: %d) B / E / G / C are played %+.0f / %+.0f / %+.0f / %+.0f cents at Natural, %+.0f / %+.0f / %+.0f / %+.0f at Expressive; in A minor (%d) G# %+.0f and C %+.0f\n",
+                         keys[0], cents[1][0], cents[1][1], cents[1][2], cents[1][3], cents[2][0], cents[2][1], cents[2][2], cents[2][3], keys[1], cents[1][4], cents[1][5]);
+            check (keys[0] == 0 && keys[1] == 21, "The key of the music is heard from what is played: C major, A minor");
+            check (cents[1][0] == 8.0f && cents[1][1] == 8.0f && cents[1][2] == 0.0f && cents[1][3] == 0.0f && cents[1][4] == 8.0f && cents[1][5] == 0.0f,
+                   "Intonation, Natural: the leading note and the major third are 8 cents high, keynote, fifth and a minor third where they are");
+            check (cents[2][0] == 16.0f && cents[2][1] == 16.0f && cents[2][2] == 0.0f && cents[2][4] == 16.0f, "Expressive: 16 cents");
+            bool perfect = true;
+            for (int i = 0; i < 6; ++i) perfect = perfect && cents[0][i] == 0.0f;
+
+            // a soloist, the colours, and how a note begins
+            rp.intonation = 0.5f; rp.alone = true;
+            const float soloNatural = after ({}, 67).cents;
+            rp.intonation = 1.0f;
+            const float soloExpressive = after ({}, 67).cents;
+            rp.alone = false;
+            bool centres = true;
+            for (int k = 1; k <= 2; ++k)
+                for (int colour = 0; colour < 16; ++colour)
+                {
+                    rp.intonation = 0.5f * (float) k;
+                    centres = centres && within (after ({}, 67, colour).cents, StringReader::kCentre[colour] * (k == 1 ? 1.0f : 1.5f), 1.0e-5);
+                }
+            rp.intonation = 0.5f; const auto natural    = after ({}, 67, 5);
+            rp.intonation = 1.0f; const auto expressive = after ({}, 67, 5);
+            rp.intonation = 0.0f; rp.alone = true;
+            const auto exact = after (cMajor, 71, 5);
+            rp.alone = false;
+            std::printf ("  a soloist %+.0f and %+.0f cents; the sixth colour %+.1f and %+.1f; a note begins %.2f and %.2f of 10 to 25 cents off, a desk tunes %.1f and %.1f of 3 to 6 cents off its middle, the vibrato sits %.0f and %.0f cents under the note\n",
+                         soloNatural, soloExpressive, natural.cents, expressive.cents, natural.settles, expressive.settles, natural.tuned, expressive.tuned, natural.vibUnder, expressive.vibUnder);
+            check (soloNatural == 4.0f && soloExpressive == 8.0f && centres, "a soloist plays 4 and 8 cents over the others, and every colour has a middle of its own, up to 4 and 6 cents off");
+            check (within (natural.settles, 0.7, 1.0e-6) && expressive.settles == 1.0f && natural.tuned == 1.0f && expressive.tuned == 2.0f && natural.vibUnder == 5.0f && expressive.vibUnder == 10.0f,
+                   "a note begins 7 to 17 cents off and then 10 to 25, a desk tunes 3 to 6 cents off its middle and then 6 to 12, the vibrato sits 5 and then 10 cents under the note");
+            check (perfect && exact.cents == 0.0f && exact.settles == 0.0f && exact.tuned == 0.0f && exact.vibUnder == 0.0f, "Perfect: every note where the keyboard has it, from its first moment");
+
+            // a run (three pitches: no key is heard from them), ten notes a second and three
+            float most[3] = {}, slowMost = 0.0f; bool same = true;
+            for (int k = 1; k <= 2; ++k)
+            {
+                rp.intonation = 0.5f * (float) k;
+                StringReader fast, again, slow;
+                const int run[3] = { 60, 62, 67 };
+                for (int i = 0; i < 90; ++i)
+                {
+                    const float c = fast.down (rp, run[i % 3], 0.5f, 0, 0.09f).cents;
+                    same = same && c == again.down (rp, run[i % 3], 0.5f, 0, 0.09f).cents;
+                    fast.advance (0.1f, 0); again.advance (0.1f, 0);
+                    if (i >= 2) most[k] = std::max (most[k], std::abs (c));
+                    slowMost = std::max (slowMost, std::abs (slow.down (rp, run[i % 3], 0.5f, 0, 0.25f).cents));
+                    slow.advance (0.3f, 0);
+                }
+            }
+            std::printf ("  a run of ten notes a second strays up to %.1f cents at Natural and %.1f at Expressive; one of three notes a second %.1f\n", most[1], most[2], slowMost);
+            check (most[1] > 5.0f && most[1] <= 7.5f && most[2] > 10.0f && most[2] <= 15.0f && slowMost == 0.0f, "a fast run strays up to 7.5 and then 15 cents either way, a slow one not at all");
+            check (same, "and the same notes are played the same way every time");
+        }
+
+        // g) Vibrato: when it begins and how deep it gets. Vibrato delay is the time at mp; a hard key begins sooner, a soft one
+        //    later, within 250 to 600 ms. No vibrato gets wider than 36 cents, and a pluck has none.
+        {
+            ReadingParams rp;
+            const auto one = [&rp] (float velocity127, float lasts = 2.0f, int colour = 0) { StringReader reader; return reader.down (rp, 69, velocity127 / 127.0f, colour, lasts); };
+            const float depth = 15.0f;                                                             // (cents either way that Vibrato 50 % stands for)
+            std::printf ("  a long note at Vibrato 50 %% and Vibrato delay 400 ms: velocity 20 begins after %.0f ms and gets %.1f cents deep, 60 %.0f ms and %.1f, 90 %.0f ms and %.1f, 120 %.0f ms and %.1f\n",
+                         1000.0f * one (20).vibDelay, depth * one (20).vibDeep, 1000.0f * one (60).vibDelay, depth * one (60).vibDeep,
+                         1000.0f * one (90).vibDelay, depth * one (90).vibDeep, 1000.0f * one (120).vibDelay, depth * one (120).vibDeep);
+            check (within (one (56).vibDelay, 0.4, 0.005) && one (20).vibDelay > 0.55f && one (120).vibDelay < 0.3f && depth * one (20).vibDeep < 5.0f
+                   && depth * one (60).vibDeep > 15.0f && depth * one (60).vibDeep < 22.0f && depth * one (120).vibDeep > 30.0f,
+                   "Vibrato: after 400 ms at mp, sooner and deeper for a hard key (15 to 35 cents), late and hardly there at pp");
+            bool kept = true;
+            for (const float delay : { 0.25f, 0.4f, 0.6f })
+                for (const float knob : { 0.2f, 0.5f, 1.0f })
+                    for (int v = 1; v <= 127; v += 7)
+                    {
+                        rp.vibDelay = delay; rp.vibrato = knob;
+                        const auto r = one ((float) v);
+                        const float cents = (knob <= 0.5f ? 30.0f * knob : 15.0f + 22.0f * (knob - 0.5f)) * r.vibDeep;
+                        kept = kept && r.vibDelay >= 0.25f && r.vibDelay <= 0.6f && cents <= StringReader::kVibratoMost + 1.0e-3f;
+                    }
+            rp.vibDelay = 0.4f; rp.vibrato = 0.5f;
+            check (kept, "it never begins before 250 ms or after 600, and never gets wider than 36 cents");
+            check (one (60, 0.1f).vibDeep == 0.0f && one (60, 0.3f).vibDeep == 0.0f && one (60, 2.0f, 4).vibDeep == 0.0f && one (60, 2.0f, 9).vibDeep == 0.0f && one (60, 2.0f, 5).vibDeep > 0.0f,
+                   "and a plucked string, a short bow or the wood of the bow has none");
+        }
+
+        // ---- What is heard ---------------------------------------------------------------------------------------------
+        // What is played: keys with a colour and, where the host knows it, a length; bends; all at their times.
+        struct Ev { double at; int type; int key; int note; float velocity; int colour; float lasts; float value; };       // type 0 a key down, 1 up, 2 its bend
+        std::unique_ptr<JousimiesEngine> last;                                   // (the engine of the phrase that was played last, to ask it things)
+        std::vector<NoteReading> readings;                                       // (what every key down was read as, in their order)
+        int mostVoices = 0;                                                      // (and the most voices that sounded at once)
+        const auto perform = [&] (const EngineParameters& p, std::vector<Ev> evs, double seconds, std::vector<float>& L, std::vector<float>& R,
+                                  const std::function<void (JousimiesEngine&, double)>& tick = {})
+        {
+            last = std::make_unique<JousimiesEngine>();
+            auto& e = *last;
+            e.prepare (kSampleRate); e.setParameters (p, true);
+            std::stable_sort (evs.begin(), evs.end(), [] (const Ev& a, const Ev& b) { return a.at < b.at; });
+            const size_t total = (size_t) (seconds * kSampleRate) / (size_t) kControlBlock * (size_t) kControlBlock;
+            L.assign (total, 0.0f); R.assign (total, 0.0f);
+            readings.clear(); mostVoices = 0;
+            size_t next = 0;
+            for (size_t at = 0; at < total; at += (size_t) kControlBlock)
+            {
+                const double t = (double) at / kSampleRate;
+                for (; next < evs.size() && evs[next].at <= t + 1.0e-9; ++next)
+                {
+                    const auto& ev = evs[next];
+                    if (ev.type == 0)
+                    {
+                        NoteExpression x; x.colour = ev.colour; x.lasts = ev.lasts; x.pitchBendSemis = ev.value;
+                        e.noteOn ((NoteKey) ev.key, ev.note, ev.velocity, x);
+                        const PerNoteVoice* newest = nullptr;
+                        for (const auto& v : e.getVoices()) if (v.isActive() && (newest == nullptr || v.getAge() > newest->getAge())) newest = &v;
+                        readings.push_back (newest != nullptr ? newest->getReading() : NoteReading {});
+                    }
+                    else if (ev.type == 1) e.noteOff ((NoteKey) ev.key);
+                    else e.setNotePitchBend ((NoteKey) ev.key, ev.value);
+                }
+                if (tick) tick (e, t);
+                e.render (L.data() + at, R.data() + at, kControlBlock);
+                mostVoices = std::max (mostVoices, e.getNumActiveVoices());
+            }
+            return e.getRecoveryCount();
+        };
+        const auto keyDown = [] (double at, int key, int midi, float velocity, int colour = 0, float lasts = 0.0f) { return Ev { at, 0, key, midi, velocity, colour, lasts, 0.0f }; };
+        const auto keyUp   = [] (double at, int key) { return Ev { at, 1, key, 0, 0.0f, 0, 0.0f, 0.0f }; };
+        const auto bendTo  = [] (double at, int key, float semitones) { return Ev { at, 2, key, 0, 0.0f, 0, 0.0f, semitones }; };
+        // a note of the piano roll: the host says how long it is when it begins, and lets it go when that is over
+        const auto written = [&] (std::vector<Ev>& evs, double at, int key, int midi, float velocity, int colour, double lasts)
+        {
+            evs.push_back (keyDown (at, key, midi, velocity, colour, (float) lasts)); evs.push_back (keyUp (at + lasts, key));
+        };
+        // and one that is played: nobody knows how long the key will stay down
+        const auto played = [&] (std::vector<Ev>& evs, double at, int key, int midi, float velocity, int colour, double held)
+        {
+            evs.push_back (keyDown (at, key, midi, velocity, colour)); evs.push_back (keyUp (at + held, key));
+        };
+        // The pitch around a moment, as a note of the keyboard with its cents: the lag at which the sound is most like itself
+        // (the first such lag, not an octave under it).
+        const auto pitchAt = [] (const std::vector<float>& x, double t, double lowestHz = 150.0, double highestHz = 1500.0, double window = 0.03)
+        {
+            const long from = (long) ((t - 0.5 * window) * kSampleRate), n = (long) (window * kSampleRate);
+            const int first = (int) (kSampleRate / highestHz), lastLag = (int) (kSampleRate / lowestHz);
+            if (from < 0 || from + n + lastLag + 2 >= (long) x.size()) return 0.0;
+            std::vector<double> like ((size_t) lastLag + 2, 0.0);
+            for (int lag = first - 1; lag <= lastLag + 1; ++lag)
+            {
+                double both = 0.0, a = 0.0, b = 0.0;
+                for (long i = 0; i < n; ++i) { const double u = x[(size_t) (from + i)], v = x[(size_t) (from + i + lag)]; both += u * v; a += u * u; b += v * v; }
+                like[(size_t) lag] = both / std::sqrt (a * b + 1.0e-30);
+            }
+            double best = -1.0, bestLag = 0.0;
+            for (int lag = first; lag <= lastLag; ++lag)
+                if (like[(size_t) lag] > like[(size_t) lag - 1] && like[(size_t) lag] >= like[(size_t) lag + 1] && like[(size_t) lag] > best + 0.02)
+                {
+                    const double y0 = like[(size_t) lag - 1], y1 = like[(size_t) lag], y2 = like[(size_t) lag + 1];
+                    best = y1; bestLag = lag + 0.5 * (y0 - y2) / (y0 - 2.0 * y1 + y2);
+                }
+            return bestLag > 0.0 ? 69.0 + 12.0 * std::log2 (kSampleRate / bestLag / 440.0) : 0.0;
+        };
+        // The largest step from one sample to the next over a stretch: a click is a step that the tone itself never takes.
+        const auto roughest = [] (const std::vector<float>& x, double from, double to)
+        {
+            double worst = 0.0;
+            for (size_t i = (size_t) (from * kSampleRate) + 1; i < (size_t) (to * kSampleRate) && i < x.size(); ++i) worst = std::max (worst, (double) std::abs (x[i] - x[i - 1]));
+            return worst;
+        };
+        // How long after a moment the sound is so many dB under what it was just before it, in seconds (20 ms at a time).
+        const auto goneAfter = [&] (const std::vector<float>& L, const std::vector<float>& R, double at, double dB)
+        {
+            const double before = levelDb (L, R, at - 0.02, at);
+            for (double t = at; t + 0.02 < (double) L.size() / kSampleRate; t += 0.005)
+                if (levelDb (L, R, t, t + 0.02) < before - dB) return t - at;
+            return 99.0;
+        };
+        const auto reads = [] (EngineParameters p) { p.layers.acIntelligent = true; return p; };
+        const auto desk = reads (bowed (kViolins)), soloist = reads (steady (kViolins));
+
+        // h) The colour that reads by itself, in sound. A4 on the violins, its length known: a pluck is loudest at once and
+        //    rings on after its key; a staccato is over with its note; a long soft note takes its time to come in.
+        {
+            struct One { const char* name; float lasts, velocity; int stroke; };
+            const One ones[] = { { "0.1 s, soft", 0.1f, 0.3f, kPizzicato }, { "0.1 s, hard", 0.1f, 0.8f, kSpiccato }, { "0.3 s", 0.3f, 0.5f, kStaccato },
+                                 { "0.8 s", 0.8f, 0.5f, kSustain }, { "2 s, soft", 2.0f, 0.25f, kSustain }, { "2 s, hard", 2.0f, 0.9f, kSustain } };
+            bool right = true; int recoveries = 0;
+            double loudestAt[6], rings[6], comesIn[6];
+            for (int k = 0; k < 6; ++k)
+            {
+                std::vector<Ev> evs; std::vector<float> L, R;
+                written (evs, 0.1, 1, 69, ones[k].velocity, 0, ones[k].lasts);
+                recoveries += perform (desk, evs, 3.6, L, R);
+                right = right && readings.size() == 1 && readings[0].stroke == ones[k].stroke;
+                double top = -200.0; loudestAt[k] = 0.0;
+                for (double t = 0.1; t < 3.4; t += 0.005) { const double l = levelDb (L, R, t, t + 0.02); if (l > top) { top = l; loudestAt[k] = t - 0.1; } }
+                rings[k]   = levelDb (L, R, 0.1 + ones[k].lasts + 0.15, 0.1 + ones[k].lasts + 0.17) - top;
+                comesIn[k] = levelDb (L, R, 0.14, 0.18) - levelDb (L, R, 0.7, 0.9);
+                std::printf ("  %-12s %-10s loudest %3.0f ms after its start (%.1f dB); 150 ms after its key is up %+.1f dB of that; 40 to 80 ms in, against 0.6 to 0.8 s: %+.1f dB\n",
+                             ones[k].name, called (readings.empty() ? -1 : readings[0].stroke), 1000.0 * loudestAt[k], top, rings[k], comesIn[k]);
+            }
+            check (right && recoveries == 0, "Auto plays what it read: a pluck, a bounced bow, a staccato, a bow");
+            check (loudestAt[0] < 0.03 && rings[0] > -30.0 && rings[2] < rings[0] - 10.0, "a pluck is loudest at once and rings on after its key, a staccato is over with its note");
+            check (comesIn[4] < -10.0 && comesIn[5] > -6.0 && loudestAt[4] > 0.3, "a long soft note swells in, a long hard one is there at once");
+        }
+
+        // i) Where nobody knows how long a note will be (a keyboard that is played, a host that does not say), the note begins
+        //    with the bow and the key going up decides what it was: let go within 150 ms the string rings on, as a plucked one
+        //    after a soft key and as a bounced bow leaves it after a hard one; within 400 ms the bow stops on the string; later
+        //    the sound has its Release.
+        {
+            struct Tap { const char* name; int instrument, note; float velocity; double held; };
+            const Tap taps[] = { { "violins, a soft tap", kViolins, 69, 0.3f, 0.08 }, { "violins, a hard tap", kViolins, 69, 0.8f, 0.08 }, { "violins, a quarter second", kViolins, 69, 0.5f, 0.25 },
+                                 { "violins, held", kViolins, 69, 0.5f, 0.8 }, { "basses, a soft tap", kBasses, 40, 0.3f, 0.08 } };
+            double gone[5]; bool bowedFirst = true;
+            for (int k = 0; k < 5; ++k)
+            {
+                auto p = reads (bowed (taps[k].instrument)); p.engineA.ampRelease = 0.3f;
+                std::vector<Ev> evs; std::vector<float> L, R;
+                played (evs, 0.1, 1, taps[k].note, taps[k].velocity, 0, taps[k].held);
+                perform (p, evs, 3.5, L, R);
+                bowedFirst = bowedFirst && readings[0].stroke == kSustain && readings[0].watched;
+                gone[k] = goneAfter (L, R, 0.1 + taps[k].held, 40.0);
+                std::printf ("  %-26s read as %s; 40 dB down %.2f s after the key is up\n", taps[k].name, called (readings[0].stroke), gone[k]);
+            }
+            check (bowedFirst, "A played note begins with the bow, whatever becomes of it");
+            check (gone[0] > 0.2 && gone[0] > 1.5 * gone[1] && gone[1] > gone[2] && gone[2] < 0.1, "let go at once it rings on, longer after a soft key than after a hard one; let go a little later the bow stops on the string");
+            check (gone[3] > 1.5 * gone[2] && gone[4] > 1.5 * gone[0], "a held note has the Release of the sound, and a bass string rings longer than a violin's");
+        }
+
+        // j) One colour is one line. A note that begins while the last one of its colour is still held goes on under the same
+        //    bow, and the finger slides there: 50 ms for a tone, 120 for a fifth, 180 for an octave at Legato glide 50 %. Notes
+        //    that touch have the same players and a turned bow; after a gap the note is a new one. A note of another colour is
+        //    somebody else's: nothing slides, and nothing is stopped.
+        {
+            struct Two { const char* name; int to; double overlap; int colour; float glide; bool known; double firstLasts; };
+            const Two twos[] = { { "a tone up, slurred",          71, 0.1, 0, 0.5f, true, 0.8 },  { "a fifth up, slurred",        76, 0.1, 0, 0.5f, true, 0.8 },
+                                 { "an octave up, slurred",       81, 0.1, 0, 0.5f, true, 0.8 },  { "a fifth, Legato glide 0",     76, 0.1, 0, 0.0f, true, 0.8 },
+                                 { "an octave, Legato glide 100", 81, 0.1, 0, 1.0f, true, 0.8 },  { "a fifth, played (no length)", 76, 0.1, 0, 0.5f, false, 0.8 },
+                                 { "a fifth up, touching",        76, 0.0, 0, 0.5f, true, 0.8 },  { "a fifth up, after 0.2 s",     76, -0.2, 0, 0.5f, true, 0.8 },
+                                 { "a fifth up, another colour",  76, 0.1, 10, 0.5f, true, 1.8 }, { "a fifth over a note that stays", 76, 0.1, 0, 0.5f, true, 1.8 } };
+            constexpr int count = 10;
+            double half[count], dip[count], before[count], rough[count]; float seconds[count], from[count], level[count]; int voices[count];
+            for (int k = 0; k < count; ++k)
+            {
+                auto p = soloist; p.layers.acGlide = twos[k].glide;
+                const double second = 0.1 + 0.8 - twos[k].overlap;
+                std::vector<Ev> evs; std::vector<float> L, R;
+                if (twos[k].known) { written (evs, 0.1, 1, 69, 0.6f, 0, twos[k].firstLasts); written (evs, second, 2, twos[k].to, 0.6f, twos[k].colour, 1.0); }
+                else               { played  (evs, 0.1, 1, 69, 0.6f, 0, twos[k].firstLasts); played  (evs, second, 2, twos[k].to, 0.6f, twos[k].colour, 1.0); }
+                perform (p, evs, 2.8, L, R);
+                seconds[k] = readings[1].glideSeconds; from[k] = readings[1].glideFrom; level[k] = readings[1].level; voices[k] = mostVoices;
+                // (when the pitch is half way there: every 2 ms, the first moment it is nearer the new note than the old one)
+                half[k] = 99.0;
+                for (double dt = 0.0; dt < 0.5 && half[k] > 90.0; dt += 0.002) if (pitchAt (L, second + dt, 300.0, 1200.0, 0.016) > 0.5 * (69.0 + twos[k].to)) half[k] = dt;
+                double least = 0.0;
+                for (double t = second - 0.03; t < second + 0.3; t += 0.005) least = std::min (least, levelDb (L, R, t, t + 0.02) - levelDb (L, R, second - 0.25, second - 0.05));
+                dip[k]    = least;
+                before[k] = 10.0 * std::log10 (power (L, second + 0.15, 0.2, hzOf (69)) / power (L, second - 0.3, 0.2, hzOf (69)));
+                rough[k]  = roughest (L, second - 0.02, second + 0.3) / std::max (1.0e-9, roughest (L, 0.4, 0.75));
+                std::printf ("  %-30s the finger slides %+5.1f semitones in %3.0f ms (heard: half way after %3.0f ms); the level dips %+5.1f dB; of the A4 %+6.1f dB are left; voices %d; roughest step %.1f times the tone's own\n",
+                             twos[k].name, from[k], 1000.0f * seconds[k], half[k] > 90.0 ? -1.0 : 1000.0 * half[k], dip[k], before[k], voices[k], rough[k]);
+            }
+            check (within (seconds[0], 0.05, 1.0e-4) && within (seconds[1], 0.12, 1.0e-4) && within (seconds[2], 0.18, 1.0e-4) && seconds[3] == 0.0f && within (seconds[4], 0.36, 1.0e-4),
+                   "Legato: the finger slides 50 ms for a tone, 120 ms for a fifth, 180 ms for an octave; Legato glide makes it fall at once or take twice as long");
+            check (within (half[0], 0.025, 0.015) && within (half[1], 0.06, 0.02) && within (half[2], 0.09, 0.025) && half[3] < 0.03 && within (half[4], 0.18, 0.04),
+                   "and that is what is heard: the pitch is half way there after half that time");
+            // (the level where two notes of a soloist meet: see section 29 c, which allows 9 dB over 30 ms)
+            check (dip[0] > -8.0 && dip[1] > -8.0 && dip[2] > -8.0 && dip[4] > -8.0 && before[0] < -15.0 && before[1] < -15.0 && voices[0] <= 2,
+                   "a slur has no new start: the level does not fall into a hole, and the note before is gone");
+            check (seconds[5] > 0.1f && from[5] == -7.0f, "a played line is slurred the same way");
+            check (seconds[6] == 0.0f && within (level[6], dbToGain (StringReader::kUpBowDb), 1.0e-6) && seconds[7] == 0.0f && dip[7] < -20.0,
+                   "notes that touch turn the bow and do not slide; after a gap the note is a new one");
+            check (seconds[8] == 0.0f && from[8] == 0.0f && level[8] == 1.0f && before[8] > -3.0 && voices[8] == 2,
+                   "another colour is somebody else: nothing slides, and the first note sounds on to its end");
+            check (seconds[9] == 0.0f && before[9] > -3.0 && voices[9] == 2, "and so is a note of the same colour that stays for long beside the next one: a chord, not a line");
+            double worst = 0.0;
+            for (int k = 0; k < count; ++k) if (k != 7) worst = std::max (worst, rough[k]);
+            check (worst < 2.5, "none of it clicks");
+        }
+
+        // k) A bend is a finger that slides along the string (and a slide note of FL Studio is a bend of the note it slides).
+        //    Thrown far, the finger lands a shade past the place and settles; a slow bend it follows; and a small slow one is
+        //    no slide at all: the hand leans into the note, and its vibrato widens.
+        {
+            std::vector<Ev> evs; std::vector<float> L, R;
+            written (evs, 0.1, 1, 64, 0.6f, 0, 2.0); evs.push_back (bendTo (0.8, 1, 12.0f));
+            const int recoveries = perform (soloist, evs, 2.4, L, R);
+            const double base = pitchAt (L, 0.7, 250.0, 1400.0);
+            double highest = 0.0, highestAt = 0.0, there = 99.0;
+            for (double dt = 0.004; dt < 0.3; dt += 0.004)
+            {
+                const double pitch = pitchAt (L, 0.8 + dt, 250.0, 1400.0, 0.012);
+                if (pitch > highest) { highest = pitch; highestAt = dt; }
+                if (there > 90.0 && pitch > base + 11.5) there = dt;
+            }
+            const double settled = pitchAt (L, 1.2, 250.0, 1400.0), over = 100.0 * (highest - base - 12.0);
+            const double rough = roughest (L, 0.79, 1.1) / std::max (1.0e-9, roughest (L, 0.45, 0.75));
+            std::printf ("  an octave at once: within half a semitone after %.0f ms, %.0f cents past it at %.0f ms, %+.1f cents off 0.4 s on; roughest step %.1f times the tone's own\n",
+                         1000.0 * there, over, 1000.0 * highestAt, 100.0 * (settled - base - 12.0), rough);
+            check (recoveries == 0 && there < 0.08 && over > 5.0 && over < 40.0 && highestAt < 0.15 && std::abs (settled - base - 12.0) < 0.06,
+                   "A bend that is thrown far: there within 80 ms, a shade past the place, and settled");
+            check (rough < 2.5, "and it does not click");
+
+            // two semitones in half a second, told to the note every 16 samples as a host does
+            evs.clear();
+            written (evs, 0.1, 1, 64, 0.6f, 0, 2.0);
+            for (int i = 0; i <= 1500; ++i) evs.push_back (bendTo (0.8 + i / 3000.0, 1, 2.0f * (float) i / 1500.0f));
+            perform (soloist, evs, 2.4, L, R);
+            const double middle = pitchAt (L, 1.05, 250.0, 1400.0, 0.02) - base, end = pitchAt (L, 1.6, 250.0, 1400.0) - base;
+            // (the tone's own steps on the way: the largest of the same note held at every eighth of a tone between the two.
+            // The box of a violin answers every pitch differently, so the steps of a tone are not the same along a slide.)
+            double own = 0.0;
+            for (int i = 0; i <= 8; ++i)
+            {
+                std::vector<Ev> still; std::vector<float> SL, SR;
+                written (still, 0.1, 1, 64, 0.6f, 0, 1.0); still[0].value = 0.25f * (float) i;
+                perform (soloist, still, 1.0, SL, SR);
+                own = std::max (own, roughest (SL, 0.45, 0.95));
+            }
+            const double smooth = roughest (L, 0.8, 1.3) / std::max (1.0e-9, own);
+            std::printf ("  two semitones in half a second: half way through the pitch is %.2f semitones up, at the end %.2f; roughest step %.2f times the largest of the tone held anywhere on the way\n", middle, end, smooth);
+            check (within (middle, 0.92, 0.12) && within (end, 2.0, 0.05) && smooth < 1.3, "A slow bend is followed, a fiftieth of a second behind, and nothing zips");
+
+            // a quarter tone, slowly: the vibrato is half as wide again (one player with a vibrato, and nothing else that moves)
+            auto p = reads (bowed (kViolins)); p.layers.acPlayers = 1; p.layers.acHuman = 0.0f; p.layers.acMovement = 0.0f; p.layers.acTexture = 0.0f; p.layers.acRosin = 0.0f;
+            double wide[2];
+            for (int leant = 0; leant < 2; ++leant)
+            {
+                evs.clear();
+                written (evs, 0.1, 1, 69, 0.5f, 0, 4.0);
+                if (leant == 1) for (int i = 0; i <= 3000; ++i) evs.push_back (bendTo (1.0 + i / 3000.0, 1, 0.5f * (float) i / 3000.0f));
+                perform (p, evs, 4.3, L, R);
+                double sum = 0.0, squares = 0.0; int n = 0;
+                for (double t = 2.6; t < 3.6; t += 0.004) { const double pitch = pitchAt (L, t, 300.0, 700.0, 0.012); sum += pitch; squares += pitch * pitch; ++n; }
+                wide[leant] = 100.0 * 2.0 * std::sqrt (2.0) * std::sqrt (std::max (0.0, squares / n - (sum / n) * (sum / n)));        // (from top to bottom, for a vibrato that swings evenly)
+            }
+            std::printf ("  the vibrato of a held A4 is %.0f cents from top to bottom; with the note bent up a quarter tone, slowly, %.0f cents\n", wide[0], wide[1]);
+            check (wide[0] > 28.0 && wide[0] < 50.0 && within (wide[1] / wide[0], 1.5, 0.2), "A small slow bend is no slide: the hand leans into the note, and the vibrato is half as wide again");
+        }
+
+        // l) One pitch more than six times a second, in sound: from the second note on the strokes are bowed on the string that
+        //    still rings. One voice plays them all, the string never falls silent between them, and nothing clicks.
+        {
+            std::vector<Ev> evs; std::vector<float> L, R, HL, HR;
+            for (int k = 0; k < 12; ++k) written (evs, 0.1 + 0.125 * k, 1 + k, 76, 0.6f, 0, 0.1);
+            const int recoveries = perform (desk, evs, 4.0, L, R);
+            int tremolos = 0;
+            for (size_t k = 1; k < readings.size(); ++k) tremolos += readings[k].stroke == kTremolo && readings[k].again ? 1 : 0;
+            const int voices = mostVoices, atTheEnd = last->getNumActiveVoices(), first = readings.empty() ? -1 : readings[0].stroke;
+            const size_t count = readings.size();
+            const auto spread = [&] (const std::vector<float>& l, const std::vector<float>& r)
+            {
+                double lowest = 0.0, highest = -200.0;
+                for (double t = 0.4; t < 1.55; t += 0.005) { const double db = levelDb (l, r, t, t + 0.02); lowest = std::min (lowest, db); highest = std::max (highest, db); }
+                return highest - lowest;
+            };
+            // (against a tremolo that the colour for it plays under one held key)
+            evs.clear(); written (evs, 0.1, 1, 76, 0.6f, 5, 1.5);
+            perform (desk, evs, 4.0, HL, HR);
+            const double rough = roughest (L, 0.2, 1.7) / std::max (1.0e-9, roughest (HL, 0.2, 1.7));
+            std::printf ("  twelve E5, eight a second: %d of them a tremolo on the ringing string, at most %d voices; from stroke to stroke the level moves by %.1f dB (a held tremolo: %.1f dB); roughest step %.2f times that of the held one; %d voices 2.4 s after the last\n",
+                         tremolos, voices, spread (L, R), spread (HL, HR), rough, atTheEnd);
+            check (recoveries == 0 && count == 12 && first == kSpiccato && tremolos == 11 && voices <= 2, "A tremolo that is played note by note stays on one string");
+            check (spread (L, R) < 22.0 && rough < 2.0 && atTheEnd == 0, "it never falls silent between the strokes, does not click, and ends");
+        }
+
+        // m) Hands. In the colour that reads by itself the same players pluck and bow: a bowed note that comes 50 ms after a
+        //    pluck comes in 50 ms later than it would, for the hand has to get back to the bow. A colour that plucks and a
+        //    colour that bows are different players: on the same pitch at the same time they do not stop each other, where
+        //    one colour that plucks a pitch twice stops its own string first.
+        {
+            std::vector<Ev> evs; std::vector<float> L, R;
+            written (evs, 0.1, 1, 62, 0.3f, 0, 0.05); written (evs, 0.15, 2, 69, 0.5f, 0, 1.0);
+            perform (desk, evs, 1.5, L, R);
+            const float after = readings[1].attack; const int pluck = readings[0].stroke;
+            evs.clear(); written (evs, 0.15, 2, 69, 0.5f, 0, 1.0);
+            perform (desk, evs, 1.5, L, R);
+            std::printf ("  a bowed note comes in over %.0f ms; 50 ms after a pluck of its colour over %.0f ms\n", 1000.0f * readings[0].attack, 1000.0f * after);
+            check (pluck == kPizzicato && within (after - readings[0].attack, 0.5 * (StringReader::kHandMoves - 0.05), 1.0e-4), "From a pluck to the bow a hand needs its time");
+
+            const auto soundsOn = [&] (int colour)
+            {
+                evs.clear();
+                written (evs, 0.1, 1, 69, 0.5f, colour, 0.9);                  // (a pluck that is let ring)
+                written (evs, 0.5, 2, 69, 0.5f, 4, 0.9);                       // (and the same pitch plucked in the colour that plucks)
+                perform (desk, evs, 0.75, L, R);
+                int sounding = 0;
+                for (const auto& v : last->getVoices()) sounding += v.isActive() && v.getLevel() > 1.0e-3f ? 1 : 0;
+                return sounding;
+            };
+            const int own = soundsOn (4), others = soundsOn (8);
+            std::printf ("  A4 plucked twice, 0.4 s apart, both keys held: a quarter second after the second pluck %d string is left to ring where both were of one colour, %d where they were of two\n", own, others);
+            check (own == 1 && others == 2, "A colour stops its own string when it plays the pitch again, and never another colour's");
+
+            evs.clear();
+            written (evs, 0.1, 1, 69, 0.5f, 1, 2.2);
+            for (int k = 0; k < 3; ++k) written (evs, 0.5 + 0.5 * k, 2 + k, 69, 0.6f, 4, 0.3);
+            perform (soloist, evs, 2.6, L, R);
+            std::vector<float> AL, AR;
+            evs.clear(); written (evs, 0.1, 1, 69, 0.5f, 1, 2.2);
+            perform (soloist, evs, 2.6, AL, AR);
+            const double with = levelDb (L, R, 2.0, 2.25), alone = levelDb (AL, AR, 2.0, 2.25);
+            std::printf ("  a bowed A4 with the same pitch plucked three times in another colour: %.1f dB at its end, alone %.1f dB\n", with, alone);
+            check (within (with, alone, 1.5), "and a bowed note goes on under the plucks of another colour");
+        }
+
+        // n) Whatever is played and changed: notes in every colour and without one, lengths that are known and lengths that
+        //    are not, bends, tremolos, chords, more notes than there are voices, while the colours get other strokes and the
+        //    switch itself goes off and on. It stays in bounds, nothing restarts, and when the keys are up nothing hangs.
+        {
+            uint32_t seed = 0x1234567u;
+            const auto dice = [&seed] { seed = seed * 1664525u + 1013904223u; return (double) (seed >> 8) * (1.0 / 16777216.0); };
+            auto p = reads (bowed (kViolins)); p.layers.acSection = 2; p.layers.acStage = 0.6f; p.layers.acFrillAmount = 0.7f;
+            std::vector<Ev> evs; std::vector<float> L, R;
+            double t = 0.05; int key = 1, notes = 0;
+            while (t < 5.0)
+            {
+                const int colour = (int) (dice() * 17.0) - 1;
+                const int midi = 40 + (int) (dice() * 50.0);
+                const float velocity = (float) (0.02 + 0.98 * dice());
+                const double lasts = dice() < 0.5 ? 0.03 + 0.4 * dice() : 0.2 + 2.5 * dice() * dice();
+                if (dice() < 0.6) written (evs, t, key, midi, velocity, colour, lasts); else played (evs, t, key, midi, velocity, colour, lasts);
+                if (dice() < 0.25) evs.push_back (bendTo (t + 0.5 * lasts * dice(), key, (float) (24.0 * dice() - 12.0)));
+                if (dice() < 0.1) for (int again = 1; again < 6; ++again) { written (evs, t + 0.11 * again, key + 1000 * again, midi, velocity, colour, 0.09); ++notes; }
+                ++key; ++notes;
+                t += dice() < 0.3 ? 0.0 : 0.02 + 0.12 * dice();
+            }
+            double changeAt = 0.4; int changes = 0;
+            const auto changing = [&] (JousimiesEngine& e, double now)
+            {
+                if (now < changeAt || now > 5.5) return;
+                changeAt += 0.35;
+                auto q = p;
+                for (int& lane : q.layers.acLanes) lane = (int) (dice() * (double) StrokeLane::count);
+                q.layers.acIntelligent  = ++changes % 4 != 0;
+                q.layers.acGlide        = (float) dice(); q.layers.acIntonation = (float) dice(); q.layers.acStrokeSense = (float) dice();
+                q.layers.acVibratoDelay = 0.25f + 0.35f * (float) dice(); q.layers.acFrillAmount = (float) dice();
+                e.setParameters (q);
+            };
+            const int recoveries = perform (p, evs, 11.0, L, R, changing);
+            bool finite = true; double peak = 0.0;
+            for (size_t i = 0; i < L.size(); ++i) { finite = finite && std::isfinite (L[i]) && std::isfinite (R[i]); peak = std::max (peak, (double) std::max (std::abs (L[i]), std::abs (R[i]))); }
+            std::printf ("  %d notes in five seconds, %d changes of the settings under them: at most %d voices, peak %.2f, %d restarts, %d voices six seconds after the last key\n",
+                         notes, changes, mostVoices, peak, recoveries, last->getNumActiveVoices());
+            check (finite && peak < 1.01 && recoveries == 0, "Whatever is played and changed, it stays in bounds and never restarts");
+            check (last->getNumActiveVoices() == 0 && levelDb (L, R, 10.5, 11.0) < -100.0, "and no note hangs");
+        }
+
+        // o) Switched off, nothing of it is left: the colours, the four controls and what the notes carry change no sample.
+        {
+            auto a = bowed (kViolins); a.layers.acSection = 2; a.layers.acStage = 0.5f;
+            auto b = a;
+            for (int& lane : b.layers.acLanes) lane = (int) StrokeLane::pizzicato;
+            b.layers.acStrokeSense = 0.1f; b.layers.acGlide = 1.0f; b.layers.acVibratoDelay = 0.6f; b.layers.acIntonation = 1.0f;
+            std::vector<Ev> evs; std::vector<float> L[2], R[2];
+            written (evs, 0.1, 1, 60, 0.3f, 0, 0.1); written (evs, 0.3, 2, 67, 0.9f, 4, 0.3); written (evs, 0.5, 3, 72, 0.5f, 1, 1.0); written (evs, 1.4, 4, 76, 0.5f, 1, 0.8);
+            played (evs, 0.6, 5, 55, 0.7f, 9, 1.2); evs.push_back (bendTo (1.0, 3, 2.0f));
+            perform (a, evs, 3.0, L[0], R[0]);
+            const bool readNothing = readings.size() == 5 && ! readings[0].reads && ! readings[4].reads;
+            perform (b, evs, 3.0, L[1], R[1]);
+            size_t differ = 0;
+            for (size_t i = 0; i < L[0].size(); ++i) differ += L[0][i] != L[1][i] || R[0][i] != R[1][i] ? 1 : 0;
+            check (readNothing && differ == 0 && levelDb (L[0], R[0], 0.5, 2.0) > -60.0, "Intelligent off: the colours and the new controls change no sample");
+        }
+
+        // p) What reading costs: sixteen held notes in four colours and short ones over them, with the sound that comes with
+        //    it, as the plugin runs it. Against the same sound and the same keys with the switch off.
+        {
+            const auto& bank = factoryBank();
+            EngineParameters sound; bool found = false;
+            for (const auto& preset : bank) if (preset.name == "Intelligent Strings") { sound = presets::parametersFrom (preset.text); found = true; }
+            auto plain = sound; plain.layers.acIntelligent = false;
+            const auto phrase = [] (JousimiesEngine& e, int block)
+            {
+                if (block == 0)
+                    for (int i = 0; i < 16; ++i)
+                    {
+                        NoteExpression x; x.colour = (i % 4 == 0) ? 0 : (i % 4 == 1) ? 1 : (i % 4 == 2) ? 10 : 11;
+                        e.noteOn ((NoteKey) (i + 1), 36 + 3 * i, 0.4f + 0.03f * (float) i, x);
+                    }
+                if (block % 24 == 12)                                      // (four times a second: a pluck, and a very short note for Auto to read)
+                {
+                    const int n = block / 24;
+                    NoteExpression pluck, quick; pluck.colour = 4; pluck.lasts = 0.2f; quick.colour = 12; quick.lasts = 0.1f;
+                    e.noteOn ((NoteKey) (100 + n % 4), 60 + 2 * (n % 5), 0.6f, pluck);
+                    e.noteOn ((NoteKey) (200 + n % 4), 72 + 2 * (n % 5), 0.3f + 0.1f * (float) (n % 5), quick);
+                }
+                if (block % 24 == 20) { const int n = block / 24; e.noteOff ((NoteKey) (100 + n % 4)); e.noteOff ((NoteKey) (200 + n % 4)); }
+            };
+            std::unique_ptr<jousimies::DenormalsOff> asThePlugin;
+            if (jousimies::DenormalsOff::works) asThePlugin = std::make_unique<jousimies::DenormalsOff>();
+            const auto loads = costs ({ plain, sound }, 4.0, phrase, [] (const std::vector<double>& c) { return c[1] < 1.2 * c[0]; });
+            std::printf ("  sixteen held notes and eight short ones a second with \"Intelligent Strings\": %.1f %% of one core, with the switch off %.1f %%\n", loads[1], loads[0]);
+            check (found && loads[1] < 1.3 * loads[0], "Reading the notes costs little: sixteen notes and more cost under 1.3 times what they cost with the switch off");
+        }
+
+        // q) The sound that comes with it, and the seventeen bars of test phrases.
+        {
+            const auto& bank = factoryBank();
+            int reading = 0; bool asItShould = false;
+            for (size_t i = 0; i < bank.size(); ++i)
+            {
+                const auto p = presets::parametersFrom (bank[i].text);
+                if (! p.layers.acIntelligent) continue;
+                ++reading;
+                bool lanes = true;
+                for (int c = 0; c < ReadingParams::kColours; ++c) lanes = lanes && p.layers.acLanes[c] == kLaneOfColour[c];
+                asItShould = i + 1 == bank.size() && bank[i].name == "Intelligent Strings" && bank[i].category == kAcousticStrings && p.layers.stringEngine == 1 && lanes
+                             && p.layers.acArticulation == kSustain && ! p.layers.choirOn && p.layers.acIntonation == 0.5f && p.layers.acGlide == 0.5f;
+            }
+            check (reading == 1 && asItShould, "The bank: \"Intelligent Strings\" is its last sound and the only one that reads, with the colours as they come");
+
+            const auto score = strokeScore (kLaneOfColour);
+            std::set<int> colours; double ends = 0.0; bool inOrder = true;
+            for (size_t i = 0; i < score.size(); ++i) { colours.insert (score[i].colour); ends = std::max (ends, score[i].at + score[i].len); }
+            std::printf ("  the test phrases: %d notes in %d colours, %.1f beats\n", (int) score.size(), (int) colours.size(), ends);
+            check (score.size() == 64 && colours.size() == 11 && *colours.begin() == 0 && *colours.rbegin() == 10 && within (ends, 67.9, 1.0e-6) && ends <= 4.0 * kStrokeScoreBars && inOrder,
+                   "\"To piano roll\": seventeen bars, 64 notes, every stroke in its colour");
+            int allAuto[16] = {}, onlyOne[16];
+            for (int& lane : onlyOne) lane = (int) StrokeLane::bowed;
+            onlyOne[3] = (int) StrokeLane::automatic;
+            const auto bare = strokeScore (allAuto), single = strokeScore (onlyOne);
+            bool third = true; int bowedNotes = 0;
+            for (const auto& n : single) { third = third && (n.colour == 3 || n.colour == 0); bowedNotes += n.colour == 0 ? 1 : 0; }
+            check (bare.size() == 64 - 18 && single.size() == 64 - 16 - 3 && third && bowedNotes == 2, "a stroke that no colour plays is left out of them, and they follow the colours as they are set");
+
+            // played, at 120 beats a minute (one violin): every stroke is there, and the phrases are read as they are meant
+            std::vector<Ev> evs; std::vector<float> L, R;
+            for (size_t i = 0; i < score.size(); ++i) written (evs, 0.1 + 0.5 * score[i].at, (int) i + 1, score[i].note, score[i].vel, score[i].colour, 0.5 * score[i].len);
+            const int recoveries = perform (soloist, evs, 0.1 + 0.5 * ends + 3.0, L, R);
+            std::stable_sort (evs.begin(), evs.end(), [] (const Ev& a, const Ev& b) { return a.at < b.at; });
+            std::map<int, std::set<int>> strokes; int slurs = 0, graces = 0, slideIns = 0, wrong = 0; size_t k = 0;
+            for (const auto& ev : evs)
+            {
+                if (ev.type != 0) continue;
+                const auto& r = readings[k++];
+                strokes[ev.colour].insert (r.stroke);
+                slurs += r.glideSeconds > 0.0f && r.graceOf < 0 ? 1 : 0; graces += r.graceOf >= 0 ? 1 : 0; slideIns += r.frill == (int) AcousticFrill::scoop ? 1 : 0;
+                if (ev.colour >= 1 && ev.colour <= 9 && r.stroke != strokeOfLane (kLaneOfColour[ev.colour]) && ! (ev.colour == 4 && r.stroke == kSnap)) ++wrong;
+            }
+            std::printf ("  played: the first colour reads %d different strokes, %d slurs, %d grace note, %d slides into a note; %d restarts, %d voices at the end\n",
+                         (int) strokes[0].size(), slurs, graces, slideIns, recoveries, last->getNumActiveVoices());
+            check (recoveries == 0 && wrong == 0 && strokes[0].count (kSustain) && strokes[0].count (kStaccato) && strokes[0].count (kPizzicato) && strokes[0].count (kSpiccato) && strokes[0].count (kTremolo),
+                   "played, the first colour plucks, bounces, plays staccato, tremolo and bowed, and the others play their strokes");
+            check (slurs >= 8 && graces == 1 && slideIns >= 2 && last->getNumActiveVoices() == 0, "its slurs, its grace note and its slides into a note are found, and it ends");
+        }
     }
 
     std::printf ("\n%s (%d failure%s)\n", failures > 0 ? "TESTS FAILED" : chosen.empty() ? "ALL TESTS PASSED" : "THE CHOSEN SECTIONS PASSED", failures, failures == 1 ? "" : "s");

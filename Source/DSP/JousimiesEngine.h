@@ -143,6 +143,17 @@ struct LayerParams
     float acKnock          = 0.5f;    // 0..1: how much of the wooden box is heard in it (0.5 as measured)
     int   acSection        = 0;       // 0..16: how many more players sit behind those of a held note (AcousticSection.h)
     float acStage          = 0.0f;    // 0 the players are close .. 1 they are heard from their desks on the stage
+    // Intelligent strings (AcousticReading.h): every note is read, and played as its colour, its length, its velocity
+    // and the notes around it say. Off, nothing of it is heard.
+    bool  acIntelligent    = false;
+    int   acLanes[ReadingParams::kColours] = { kLaneOfColour[0],  kLaneOfColour[1],  kLaneOfColour[2],  kLaneOfColour[3],      // StrokeLane of every note colour
+                                               kLaneOfColour[4],  kLaneOfColour[5],  kLaneOfColour[6],  kLaneOfColour[7],
+                                               kLaneOfColour[8],  kLaneOfColour[9],  kLaneOfColour[10], kLaneOfColour[11],
+                                               kLaneOfColour[12], kLaneOfColour[13], kLaneOfColour[14], kLaneOfColour[15] };
+    float acStrokeSense    = 0.5f;    // 0..1: the velocity under which a very short note is plucked and over which the bow is bounced (0.5: velocity 64)
+    float acGlide          = 0.5f;    // 0..1: how long the finger takes from note to note under a slur (0 it falls, 0.5: 40 to 180 ms, 1 twice that)
+    float acVibratoDelay   = 0.4f;    // seconds before the vibrato of a held note begins at mp (0.25 to 0.6)
+    float acIntonation     = 0.5f;    // 0 as the keyboard is tuned .. 0.5 as players tune .. 1 expressive
     int   acParts          = AcousticPart::all;   // for the test bench only: which parts of the bow run
     float acRinging        = 1.0f;    // for the test bench only: the open strings that ring along (1 as built, 0 none)
     float acStringColours  = 1.0f;    // for the test bench only: how far the four strings differ in colour (1 as built)
@@ -558,6 +569,8 @@ public:
         acousticBodies.reset();
         acousticStage.reset();
         acousticBowing.reset();
+        reader.reset();
+        for (auto& b : partBowing) b.reset();
         strokeBodies.reset();
         strokeStage.reset();
         sectionStage.reset();
@@ -593,6 +606,18 @@ public:
     void beginVerse() noexcept { chantTurns.beginVerse(); }
 
     void setModWheel (float value01) noexcept { modWheel = clampf (value01, 0.0f, 1.0f); }
+    /** Intelligent strings: the mod wheel and the expression of one colour of notes, 0..15; below nothing: of them all,
+        and of the notes without a colour. A note that is read hears those of its colour; every other note hears
+        setModWheel alone, and no expression. (Expression as a controller sends it, 0..1: the level follows its square,
+        so half way is 12 dB under all of it. A value that is no number changes nothing.) */
+    void setPartWheel (int colour, float value01) noexcept
+    {
+        if (std::isfinite (value01)) forPart (colour, [this, v = clampf (value01, 0.0f, 1.0f)] (int part) { partWheelTo[part] = v; });
+    }
+    void setPartExpression (int colour, float value01) noexcept
+    {
+        if (std::isfinite (value01)) forPart (colour, [this, v = clampf (value01, 0.0f, 1.0f)] (int part) { partLevelTo[part] = v * v; });
+    }
 
     //==============================================================================
     // Note & per-note expression API. NoteKey is host-defined (see PerNoteVoice.h).
@@ -688,12 +713,25 @@ private:
     {
         ++ageCounter;
 
+        // Intelligent strings: the note is read first (AcousticReading.h), and then the notes of its colour that
+        // sound are looked at (joinLine). Otherwise:
         // A plucked string, or one that is struck with a short bow, does not ring on from before when
         // the same note is played again.
-        if (targets.layers.stringEngine == 1 && (isPlucked (targets.layers.acArticulation) || isShortStroke (targets.layers.acArticulation)))
-            for (auto& v : voices) v.playedAgain (midiNote);
-
-        PerNoteVoice* const before = noteBefore (midiNote, expr.colour);
+        NoteReading rd;
+        Joins line;
+        if (targets.layers.stringEngine == 1 && targets.layers.acIntelligent && own == nullptr)
+        {
+            rd   = reader.down (readingParams(), midiNote, velocity01, expr.colour, expr.lasts);
+            line = joinLine (midiNote, expr, rd);
+            partStroke[(size_t) std::clamp (rd.part, 0, StringReader::kParts - 1)].store ((uint8_t) rd.stroke, std::memory_order_relaxed);
+        }
+        else
+        {
+            if (targets.layers.stringEngine == 1 && (isPlucked (targets.layers.acArticulation) || isShortStroke (targets.layers.acArticulation)))
+                for (auto& v : voices) v.playedAgain (midiNote);
+            line.before = noteBefore (midiNote, expr.colour);
+        }
+        PerNoteVoice* const before = line.before;
 
         // A chant: the keys of a chord speak together, and one after the other they sing the words of the verse, or its syllables.
         // (The notes of a Bowshots phrase sing one syllable each, whatever Each key says: a phrase is quicker than a word.)
@@ -724,9 +762,25 @@ private:
 
         if (auto* v = findVoice (key))   // same key re-used: retrigger in place
         {
-            v->start (key, midiNote, velocity01, expr, ageCounter);
-            v->callChant (call);
-            newestVoice = v;
+            // (A note that is read is played where its line is. The voice its key had may be neither the string that
+            // rings nor the note it goes on from: then that one rings out by itself, and has no key any more.)
+            const bool elsewhere = rd.reads && (line.again != nullptr ? v != line.again : rd.again || (before != nullptr && v != before));
+            if (! elsewhere)
+            {
+                v->start (key, midiNote, velocity01, expr, ageCounter);
+                v->callChant (call);
+                v->read (rd);
+                newestVoice = v;
+                return;
+            }
+            v->leaveKey();
+        }
+        if (line.again != nullptr)       // the string that still rings is played on: its voice has this key now
+        {
+            line.again->start (key, midiNote, velocity01, expr, ageCounter);
+            line.again->callChant (call);
+            line.again->read (rd);
+            newestVoice = line.again;
             return;
         }
 
@@ -736,7 +790,16 @@ private:
             {
                 v.start (key, midiNote, velocity01, expr, ageCounter);
                 v.callChant (call);
-                if (before != nullptr) { if (targets.layers.choirEngine == 1) v.singOnFrom (*before); else v.goOnFrom (*before, targets.layers.acLegato, targets.layers.deskLeans()); }
+                v.read (rd);
+                if (before == nullptr) {}
+                else if (rd.reads)
+                {
+                    const auto& L = targets.layers;
+                    v.goOnFrom (*before, true, L.soloists() ? -1.0f : 1.0f - 0.5f * std::clamp (L.acMovement, 0.0f, 1.0f), line.turns);
+                    if (line.ends && before->isHeld()) before->release();      // (its players have gone: it is over, though its key is down for a moment yet)
+                }
+                else if (targets.layers.choirEngine == 1) v.singOnFrom (*before);
+                else v.goOnFrom (*before, targets.layers.acLegato, targets.layers.deskLeans());
                 newestVoice = &v;
                 return;
             }
@@ -756,7 +819,139 @@ private:
 
         victim->steal (key, midiNote, velocity01, expr, ageCounter);
         victim->callChant (call);
+        victim->read (rd);
         newestVoice = victim;
+    }
+
+    //==============================================================================
+    // Intelligent strings (AcousticReading.h)
+
+    /** What the controls say to the reader. */
+    ReadingParams readingParams() const noexcept
+    {
+        const auto& L = targets.layers;
+        ReadingParams rp;
+        for (int i = 0; i < ReadingParams::kColours; ++i) rp.lanes[i] = L.acLanes[i];
+        rp.sense  = L.acStrokeSense;     rp.glide      = L.acGlide;         rp.vibrato = L.acVibrato;     rp.vibDelay = L.acVibratoDelay;
+        rp.frills = L.acFrillAmount;     rp.intonation = L.acIntonation;    rp.frill   = L.acFrill;       rp.length   = L.acLength;
+        rp.alone  = L.acPlayers <= 1 && L.acSection <= 0;
+        rp.sixteenth = playing ? 15.0f / bpm : 0.0f;
+        return rp;
+    }
+
+    /** What the notes of its colour that still sound mean to a note that has just been read. */
+    struct Joins
+    {
+        PerNoteVoice* before = nullptr;     // the note it goes on from: the same players play it
+        PerNoteVoice* again  = nullptr;     // the voice whose string still rings, and is played on
+        bool turns = false;                 // the bow turns with the note (detache); otherwise the note is slurred
+        bool ends  = false;                 // the note before is over at once, though its key may be down for a moment yet
+    };
+
+    static constexpr float kOwnNote    = 0.3f;      // a note that is known to stay this long beside the next one is somebody else's
+    static constexpr float kTouches    = 0.02f;     // two notes that share less than this do not overlap: they touch
+    static constexpr float kMakesWay   = 0.03f;     // a string that another note wants is silent within this
+    static constexpr int   kLineReach  = 19;        // semitones: a line does not leap further than a twelfth
+
+    /** Every colour of notes is a line of its own, played by the same hands (and another colour is somebody else:
+        nothing here looks across colours).
+        - The same pitch again, plucked or with a short bow: the string does not ring on from before, as ever. In a
+          tremolo that is played note by note, the string that still rings is played on (again); a bowed note that
+          rings out there makes way within 30 ms, and the tremolo begins beside it.
+        - A held note that begins while another one is still held goes on under its bow, and the finger slides
+          there: a slur. One that begins as the other one ends, or up to 60 ms after it, has the same players and a
+          turned bow: detache. Where it is known that the other one stays for more than 0.3 s yet, that is another
+          player's note: a chord, or a held note under a tune. And where nobody knows, a note that is held on beside
+          the next one is not cut off: it ends when its key goes up.
+        - A grace note before it is taken up: its string is stopped, and the finger falls from it onto the note.
+        A choir that sings along starts every note anew, and so do the players then. */
+    Joins joinLine (int midiNote, const NoteExpression& expr, NoteReading& rd) noexcept
+    {
+        const auto& L = targets.layers;
+        Joins line;
+        if (hasItsString (rd.stroke))
+        {
+            if (! rd.again) { for (auto& v : voices) v.playedAgain (midiNote, rd.part); return line; }
+            for (auto& v : voices)
+                if (v.canBeBowedOn (midiNote, rd.part) && (line.again == nullptr || v.getAge() > line.again->getAge())) line.again = &v;
+            for (auto& v : voices)
+                if (v.canBeBowedOn (midiNote, rd.part) && (&v != line.again || ! v.ringsOnItsString())) v.makeWay (kMakesWay);
+            if (line.again != nullptr && ! line.again->ringsOnItsString()) line.again = nullptr;
+            return line;
+        }
+        if (rd.stroke != (int) AcousticArticulation::sustain || rd.frill != (int) AcousticFrill::none || L.choirOn || L.choirEngine == 1) return line;
+
+        const float to = (float) midiNote + expr.pitchBendSemis;      // where the note's own finger is put
+        if (rd.graceOf >= 0)
+        {
+            PerNoteVoice* grace = nullptr;
+            for (auto& v : voices)
+                if (v.canBeBowedOn (rd.graceOf, rd.part) && (grace == nullptr || v.getAge() > grace->getAge())) grace = &v;
+            if (grace != nullptr)
+            {
+                rd.glideFrom    = grace->soundsAt() - to;
+                rd.glideSeconds = std::isfinite (rd.glideFrom) ? StringReader::kGraceFalls : 0.0f;
+                if (! std::isfinite (rd.glideFrom)) rd.glideFrom = 0.0f;
+                if (grace->canLeadOn (true))
+                {
+                    // (a bowed one: the same bow goes on into the note)
+                    reader.slurs (rd, grace->getReading().level);
+                    line.before = grace;
+                    line.ends   = true;
+                    return line;
+                }
+                grace->makeWay (kMakesWay);
+            }
+        }
+
+        for (auto& v : voices)
+        {
+            const int away = std::abs (v.getNote() - midiNote);
+            if (! v.canLeadOn() || v.getPart() != rd.part || away > kLineReach) continue;
+            if (v.isHeld() && v.staysFor() > kOwnNote) continue;                        // (somebody else's note)
+            const int least = line.before != nullptr ? std::abs (line.before->getNote() - midiNote) : 100;
+            if (away < least || (away == least && v.getAge() > line.before->getAge())) line.before = &v;
+        }
+        if (line.before == nullptr) return line;
+
+        const float stays = line.before->staysFor();
+        if (line.before->isHeld() && (stays < 0.0f || stays > kTouches))
+        {
+            // A slur: no new bow, and the finger slides from where that note's finger is now.
+            float from = line.before->soundsAt() - to;
+            if (! std::isfinite (from)) from = 0.0f;                                     // (a bend that is no number is no slide)
+            reader.slurs (rd, line.before->getReading().level);
+            rd.glideFrom    = from;
+            rd.glideSeconds = StringReader::glideSeconds (from, L.acGlide);
+            rd.glideDip     = StringReader::glideDip (from);
+            line.ends       = stays > 0.0f;
+        }
+        else line.turns = true;
+        return line;
+    }
+
+    /** A key of a note that is read has gone up. A bowed note that was let go at once, while the next note of its
+        colour, a step away, is already held: that was a grace note. It does not ring on under the note it led to. */
+    void graceLetGo (PerNoteVoice& v) noexcept
+    {
+        const auto& r = v.getReading();
+        if (! r.watched || r.stroke != (int) AcousticArticulation::sustain || v.heldFor() >= r.veryShort) return;
+        for (const auto& o : voices)
+        {
+            const int away = std::abs (o.getNote() - v.getNote());
+            if (&o != &v && o.isHeld() && o.isRead() && o.getPart() == r.part && o.getAge() > v.getAge() && (away == 1 || away == 2))
+            {
+                v.makeWay (2.0f * kMakesWay);
+                return;
+            }
+        }
+    }
+
+    /** The notes of colour 0..15 (below nothing: all of them, and the notes without a colour). */
+    template <typename Fn> void forPart (int colour, Fn&& fn) noexcept
+    {
+        if (colour < 0) { for (int i = 0; i < StringReader::kParts; ++i) fn (i); return; }
+        fn (1 + std::min (colour, ReadingParams::kColours - 1));
     }
 
     /** A soloist (Solo) has one bow: a note that follows another one, or overlaps with it, is the next note of the
@@ -884,7 +1079,10 @@ private:
     void releaseVoice (NoteKey key, float releaseVelocity01) noexcept
     {
         if (auto* v = findVoice (key, true))
+        {
             v->release (releaseVelocity01);
+            if (v->isRead()) graceLetGo (*v);
+        }
     }
 
 public:
@@ -913,6 +1111,8 @@ public:
         acousticBodies.reset();
         acousticStage.reset();
         acousticBowing.reset();
+        reader.reset();
+        for (auto& b : partBowing) b.reset();
         strokeBodies.reset();
         strokeStage.reset();
         sectionStage.reset();
@@ -939,6 +1139,8 @@ public:
         acousticBodies.reset();
         acousticStage.reset();
         acousticBowing.reset();
+        reader.reset();
+        for (auto& b : partBowing) b.reset();
         strokeBodies.reset();
         strokeStage.reset();
         sectionStage.reset();
@@ -993,6 +1195,34 @@ public:
                 (i == 0 ? g.lfo1 : g.lfo2) = v;
             }
             g.modWheel = modWheel;
+            // Intelligent strings: time goes by for the reader, and the wheel and the expression of every colour get
+            // where they were sent (an arm has weight: a step takes a hundredth of a second).
+            if (targets.layers.stringEngine == 1 && targets.layers.acIntelligent)
+            {
+                uint32_t heldParts = 0, sounding = 0;
+                for (const auto& v : voices)
+                {
+                    if (! v.isRead()) continue;
+                    if (v.isHeld())   heldParts |= 1u << v.getPart();
+                    if (v.isActive()) sounding  |= 1u << v.getPart();
+                }
+                reader.advance (dt, heldParts);
+                if (sounding != partsShown) partsNow.store (partsShown = sounding, std::memory_order_relaxed);
+                const float nearer = 1.0f - std::exp (-dt * 100.0f);
+                for (int i = 0; i < StringReader::kParts; ++i)
+                {
+                    partWheel[i] += (partWheelTo[i] - partWheel[i]) * nearer;
+                    partLevel[i] += (partLevelTo[i] - partLevel[i]) * nearer;
+                    partBowing[(size_t) i].advance (dt);
+                }
+                g.partWheel = partWheel;
+                g.partLevel = partLevel;
+            }
+            else
+            {
+                reader.advance (dt, 0);
+                if (partsShown != 0) partsNow.store (partsShown = 0, std::memory_order_relaxed);
+            }
             const double blockBeats = (double) dt * (double) bpm / 60.0;
             const double gateBeatPos = playing ? ppq : freeBeats;
             ppq += blockBeats;
@@ -1140,6 +1370,7 @@ public:
             acp.length       = sAcLength.next();  acp.knock    = sAcKnock.next();
             acp.section      = L.acSection;       acp.stage    = sAcStage.next();   acp.chairs = &sectionChairs;
             acp.softStarts   = L.acSoftStarts;
+            acp.bowings      = partBowing.data();
             if (acoustic > 0.0f) acp.crowded = getNumActiveVoices() > kCrowd;
             acousticBowing.advance (dt);
             sectionChairs.advance();
@@ -1408,6 +1639,17 @@ public:
     /** What is being sung now of the word in one of the sixteen places: 0 nothing, 1 its first syllable, 2 its second one, 3 both (by
         different notes). And the place of the word that a low key has called for last. (Any thread may read them.) */
     int getSungNow (int place) const noexcept { return (int) (wordsNow.load (std::memory_order_relaxed) >> (2 * (place & 15))) & 3; }
+
+    /** For the window, while Intelligent strings read the notes: the stroke that sounds now in a note colour (0..15; notes
+        without a colour count as the first), as an AcousticArticulation, or -1 while none of its notes sounds. */
+    int getStrokeNow (int colour) const noexcept
+    {
+        const uint32_t now = partsNow.load (std::memory_order_relaxed);
+        const int part = (colour & 15) + 1;
+        if ((now >> part) & 1u)              return (int) partStroke[(size_t) part].load (std::memory_order_relaxed);
+        if (colour == 0 && (now & 1u) != 0)  return (int) partStroke[0].load (std::memory_order_relaxed);
+        return -1;
+    }
     int getWordCalled() const noexcept        { return wordCalled.load (std::memory_order_relaxed); }
 
     /** What modulation adds to the knobs now (any thread may read it). */
@@ -1540,6 +1782,13 @@ private:
     AcousticStage acousticStage;
     AcousticBus acousticBus;
     AcousticBowing acousticBowing;
+    // Intelligent strings: who reads the notes; the bow arm of every colour (and of the notes without one); and where
+    // the mod wheel and the expression of every colour are, and where they have been sent.
+    StringReader reader;
+    std::array<AcousticBowing, StringReader::kParts> partBowing;
+    float partWheel[StringReader::kParts] = {}, partWheelTo[StringReader::kParts] = {};
+    float partLevel[StringReader::kParts]   = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+    float partLevelTo[StringReader::kParts] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
     int acousticTail = 0, acousticTailBlocks = 3000;
     StrokeBodies strokeBodies;
     StrokeStage strokeStage;
@@ -1553,6 +1802,9 @@ private:
     std::array<EnvelopeView, 3> envelopeViews;
     PlayersView playersView;
     std::atomic<uint32_t> wordsNow { 0 };                                   // (two bits for each place, see getSungNow)
+    std::atomic<uint32_t> partsNow { 0 };                                   // (a bit for each part of the read strings that sounds)
+    std::array<std::atomic<uint8_t>, StringReader::kParts> partStroke {};   // (the stroke each part was last given)
+    uint32_t partsShown = 0;
     std::atomic<int> wordCalled { 0 };
     ModView modView;
     float choirTone[2] = { 0.0f, 0.0f };

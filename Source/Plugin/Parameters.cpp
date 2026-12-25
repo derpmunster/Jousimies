@@ -456,6 +456,31 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     // (at nothing a soft key starts as quickly as a loud one, as in older songs)
     addFloat (acSoftStarts, "Acoustic Soft Starts", Range (0.0f, 1.0f), 0.0f, percent());
 
+    // ---- Intelligent strings (1.0.0): off, as in older songs, every note is played as the panel says ----
+    p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { acIntelligent, 1 }, "Acoustic Intelligent", false));
+    // How the notes of each colour are played, by the lane's number in its list. The parameter has room for 32, so
+    // the list can grow at its end without moving a lane's place in a host's automation.
+    for (int colour = 0; colour < dsp::ReadingParams::kColours; ++colour)
+        p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { acLaneAt (colour), 1 }, "Acoustic Colour " + juce::String (colour + 1),
+                         0, dsp::kStrokeLaneSlots - 1, dsp::kLaneOfColour[colour],
+                         juce::AudioParameterIntAttributes()
+                             .withStringFromValueFunction ([] (int v, int) { return v >= 0 && v < (int) dsp::StrokeLane::count ? juce::String (dsp::kStrokeLaneNames[v]) : juce::String ("-"); })
+                             .withValueFromStringFunction ([] (const juce::String& text)
+                             {
+                                 for (int i = 0; i < (int) dsp::StrokeLane::count; ++i)
+                                     if (text.trim().equalsIgnoreCase (dsp::kStrokeLaneNames[i])) return i;
+                                 return juce::jlimit (0, (int) dsp::StrokeLane::count - 1, text.getIntValue());
+                             })));
+    // (the velocity at which a very short note turns from a pluck into a bounced bow)
+    addFloat (acStrokeSense, "Acoustic Stroke Sensitivity", Range (0.0f, 1.0f), 0.5f,
+              Attr().withStringFromValueFunction ([] (float v, int) { return "Velocity " + juce::String (juce::roundToInt (v * 127.0f)); })
+                    .withValueFromStringFunction ([] (const juce::String& t) { return typedNumber (t.retainCharacters ("0123456789.,-")) * (1.0f / 127.0f); }));
+    addFloat (acGlide,        "Acoustic Legato Glide",  Range (0.0f, 1.0f),   0.5f, percent());
+    addFloat (acVibratoDelay, "Acoustic Vibrato Delay", Range (0.25f, 0.6f),  0.4f,
+              Attr().withLabel ("ms").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v * 1000.0f)) + " ms"; })
+                    .withValueFromStringFunction ([] (const juce::String& t) { const float v = typedNumber (t); return v < 5.0f ? v : v * 0.001f; }));      // (seconds, or milliseconds)
+    addFloat (acIntonation,   "Acoustic Intonation",    Range (0.0f, 1.0f),   0.5f, named ({ { 0.02f, "Perfect" }, { 0.35f, "Close" }, { 0.65f, "Natural" }, { 1.0f, "Expressive" } }));
+
     return { p.begin(), p.end() };
 }
 
@@ -505,6 +530,10 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acViolin = get (s, ParamIDs::acViolin);             acLowStrings = get (s, ParamIDs::acLowStrings);
     acSolo = get (s, ParamIDs::acSolo);                 acLegato = get (s, ParamIDs::acLegato);
     acSoftStarts = get (s, ParamIDs::acSoftStarts);
+    acIntelligent = get (s, ParamIDs::acIntelligent);   acStrokeSense = get (s, ParamIDs::acStrokeSense);
+    acGlide = get (s, ParamIDs::acGlide);               acVibratoDelay = get (s, ParamIDs::acVibratoDelay);
+    acIntonation = get (s, ParamIDs::acIntonation);
+    for (size_t i = 0; i < acLane.size(); ++i) acLane[i] = get (s, ParamIDs::acLaneAt ((int) i));
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
     voiceSection = get (s, ParamIDs::voiceSection);     voiceStage = get (s, ParamIDs::voiceStage);
@@ -688,6 +717,12 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.acSolo          = acSolo->load();
     L.acLegato        = acLegato->load() > 0.5f;
     L.acSoftStarts    = acSoftStarts->load();
+    L.acIntelligent   = acIntelligent->load() > 0.5f;
+    for (size_t i = 0; i < acLane.size(); ++i) L.acLanes[i] = juce::jlimit (0, (int) dsp::StrokeLane::count - 1, choice (acLane[i]));
+    L.acStrokeSense   = acStrokeSense->load();
+    L.acGlide         = acGlide->load();
+    L.acVibratoDelay  = acVibratoDelay->load();
+    L.acIntonation    = acIntonation->load();
     L.acLength        = acLength->load();
     L.acKnock         = acKnock->load();
     L.acSection       = juce::jlimit (0, dsp::SectionPlayers::kMost, choice (acSection));

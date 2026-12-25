@@ -209,7 +209,20 @@ struct AcousticParams
     float softStarts  = 0.0f;   // held notes: how much of a quiet note's slow start a soft key has, 0 none of it .. 1 all of it (acousticSwellsIn)
     float swellsIn    = 0.0f;   // while a soft key swells in: how much of the note's start that is, 0 none .. 1 nearly all (the bow keeps its weight and its place meanwhile)
     bool  crowded     = false;  // very many notes sound: one that has all but faded makes do with two players
+    // What a note is told that has been read (Intelligent strings, AcousticReading.h). As they stand here nothing of
+    // it is heard: every note is played as it was before there was any reading.
+    float vibAfter    = -1.0f;  // seconds until the vibrato begins (below nothing: when the players begin it, 0.3 s)
+    float vibGrows    = 0.3f;   // and how long it then takes to grow
+    float vibDeep     = 1.0f;   // its depth, against what Vibrato says
+    float vibUnder    = 0.0f;   // cents: how far under the note its middle lies, so that its top just reaches over the note (at most two thirds of its depth)
+    float tuned       = -1.0f;  // how far apart a desk tunes: 0 not at all, 1 by 6 to 12 cents at Human 50 % (below nothing: 4 to 10, and the note is not read)
+    float settles     = 0.0f;   // how far off a note begins: at 1 a bowed one 10 to 25 cents under it, a plucked one 10 to 25 over it (for a note that is read)
+    float turnTime    = 1.0f;   // a turn of the bow: how long it takes, against 40 to 70 ms ..
+    float turnDeep    = 1.0f;   // .. and how deep its dip is, against 3 to 5 dB
+    float bowLasts    = 1.0f;   // how long a full bow is made to last, against 2 to 3 s
+    int   bowGoes     = 0;      // the bow a held note begins with: 1 down, -1 up, 0 as it comes
     AcousticBowing* bowing = nullptr;        // what one short stroke hands on to the next
+    AcousticBowing* bowings = nullptr;       // the same for every part of the notes that are read (StringReader::kParts of them): each colour turns its own bows
     SectionChairs*  chairs = nullptr;        // who of a quartet played what last
 
     /** How much of a soloist plays: all of Solo with one player, half of it with two, a quarter with three. */
@@ -1475,6 +1488,7 @@ public:
             sinceUp  = -1.0f;
             grown    = 0.0f;
             led      = {};
+            if (p.tuned >= 0.0f) readAnew (p);
         }
         const bool brief    = isShortStroke (how);
         const bool byItself = startsItself (how, frill);
@@ -1709,6 +1723,8 @@ public:
         if (trembles) vibCents *= 0.6f;
         if (frill == (int) AcousticFrill::trillHalf || frill == (int) AcousticFrill::trillWhole) vibCents = 0.0f;
         if (grown != 0.0f) vibCents *= 1.0f + 0.0333f * grown;
+        if (p.vibDeep != 1.0f) vibCents *= std::max (0.0f, p.vibDeep);
+        const float vibAfter = p.vibAfter < 0.0f ? 0.3f : p.vibAfter;      // (when the vibrato begins: every player a little sooner or later than that)
 
         // The tone's own grain: hair and rosin never grip twice alike, so the pitch is never quite
         // still. Small on purpose (measured on a violin's G string: 2.3 cents, far less on thin
@@ -1758,7 +1774,7 @@ public:
         const int  playing = thinned ? std::min (count, 2) : count;
         const int  run     = first ? count : std::max (playing, live);   // (players who leave fade out, see present)
         int   stillHere = playing;
-        const float perSecond = hurry / bowTime;                       // hair lengths per second at this note's pace
+        const float perSecond = p.bowLasts == 1.0f ? hurry / bowTime : hurry / (bowTime * p.bowLasts);     // hair lengths per second at this note's pace
         // (near the bridge a hard bow's noise grows: 6 dB at Texture 50 %, 10 dB at the top)
         const float nearDb = tex <= 1.0f ? 6.0f * tex : 2.0f + 4.0f * tex;
         sinceTurn = std::min (10.0f, sinceTurn + dt);
@@ -1813,8 +1829,8 @@ public:
             s.vibPhase += rate * dt;
             if (s.vibPhase >= 1.0f) s.vibPhase -= 1.0f;
             // (A soloist's comes sooner. From one note to the next in the same line it goes on, a little less under the new finger.)
-            const float delay  = std::max (0.05f, (0.3f + 0.15f * s.vibDelay * human) * (1.0f - 0.5f * alone));
-            float fadeIn = clampf ((since - delay) / 0.3f, 0.0f, 1.0f);
+            const float delay  = std::max (0.05f, (vibAfter + 0.15f * s.vibDelay * human) * (1.0f - 0.5f * alone));
+            float fadeIn = clampf ((since - delay) / p.vibGrows, 0.0f, 1.0f);
             if (joined != Joined::no) fadeIn = std::max (fadeIn, 0.5f + 0.5f * clampf (since * 5.0f, 0.0f, 1.0f));
             const float vibrato = vibCents > 0.0f ? std::sin (kTwoPi * s.vibPhase) * fadeIn * fadeIn * vibCents * std::max (0.0f, 1.0f + 0.4667f * s.vibDepth * human) : 0.0f;
 
@@ -1898,7 +1914,7 @@ public:
                     s.sinceStroke = 0.0f;
                     if (! released) strike (s, false, velocity01, p.bow, f0, biteSecs, apart, moved, turning, biting);
                 }
-                if (x >= 1.0f) { s.turnAge = -1.0f; nextTurn (s); }
+                if (x >= 1.0f) { s.turnAge = -1.0f; nextTurn (s); turnsAs (s, p); }
                 else
                 {
                     const float h = std::sin (kPi * x);
@@ -1962,6 +1978,9 @@ public:
                         + vibrato * vibShape
                         - s.startCents * s.starting * (1.0f - 0.5f * alone)               // (a soloist's finger is surer)
                         - 2.0f * turn;
+            // (a note that is read: the hand rolls back from the note and up to it again, so the vibrato's middle lies under it)
+            if (p.vibUnder > 0.0f && vibCents > 0.0f)
+                cents -= std::min (p.vibUnder, 0.6667f * vibCents * std::max (0.0f, 1.0f + 0.4667f * s.vibDepth * human)) * fadeIn * fadeIn * vibShape;
             if (jittery)
             {
                 s.jitter[0] += rates.jitterA * (rng3.nextBipolar() - s.jitter[0]);
@@ -3049,7 +3068,9 @@ private:
         float cents = (m.count > 1 ? s.tuning * m.human * 10.0f : 0.0f) + drift * m.human * 3.0f * m.wanders;
         const float shaken = trembles ? clampf ((since - 0.3f) * 3.3f, 0.0f, 1.0f) : clampf ((since - 0.12f) * 5.0f, 0.0f, 1.0f) * 0.7746f;
         if (shaken > 0.0f) cents += std::sin (kTwoPi * s.vibPhase) * shaken * shaken * m.vibCents * std::max (0.0f, 1.0f + 0.4667f * s.vibDepth * m.human) * (1.0f - 0.6667f * s.open);
-        if (finger && since > 0.0f && since < 0.2f) cents += 15.0f * clampf ((m.velocity01 - 0.5f) * 2.0f, 0.0f, 1.0f) * std::exp (-since * (1.0f / 0.02f));
+        // (a note that is read: every pluck begins 10 to 25 cents sharp, by how hard it is, and has fallen to the note within a tenth of a second)
+        if (p.settles > 0.0f) { if (finger && since > 0.0f && since < 0.3f) cents += p.settles * (10.0f + 15.0f * m.velocity01) * std::exp (-since * (1.0f / 0.03f)); }
+        else if (finger && since > 0.0f && since < 0.2f) cents += 15.0f * clampf ((m.velocity01 - 0.5f) * 2.0f, 0.0f, 1.0f) * std::exp (-since * (1.0f / 0.02f));
         const float bent = cents * 5.7762265e-4f;
         return fingerAt (s, i, m.first, m.pitchIn, m.f0Now, frilled.semis, m.human, m.dt) * (1.0f + bent + 0.5f * bent * bent);
     }
@@ -3411,6 +3432,38 @@ private:
         s.changeLen = 0.04f + 0.03f * rng2.nextUnipolar();
         s.dipDb     = 3.0f + 2.0f * rng2.nextUnipolar();
         s.changeDip = 1.0f - dbToGain (-s.dipDb);
+    }
+
+    /** A note that is read turns its bow as it has been told (turnTime, turnDeep): the turn that was just drawn is made that much
+        shorter and shallower. As the two stand in AcousticParams nothing happens here. */
+    static void turnsAs (Player& s, const AcousticParams& p) noexcept
+    {
+        if (p.turnTime == 1.0f && p.turnDeep == 1.0f) return;
+        s.changeLen *= p.turnTime;
+        s.dipDb     *= p.turnDeep;
+        s.changeDip  = 1.0f - dbToGain (-s.dipDb);
+    }
+
+    /** The first block of a note that is read (AcousticReading.h): what was drawn for its players when it started is brought to
+        where the reading wants it.
+        The desk tunes as far apart as it was told (6 to 12 cents at 1, where a note that is not read has 4 to 10); players who
+        go on from another note keep the tuning they had. Every bowed note begins under the pitch, 10 to 25 cents at the most,
+        and comes up to it while the string catches (50 ms on violins .. 90 ms on basses). The bow begins the way it was
+        told, and its turns are as long and as deep. */
+    void readAnew (const AcousticParams& p) noexcept
+    {
+        for (auto& s : players)
+        {
+            if (joined == Joined::no) s.tuning = (s.tuning < 0.0f ? -1.0f : 1.0f) * (0.2f + std::abs (s.tuning)) * p.tuned;
+            s.startCents = (2.5f + 1.5f * std::abs (s.startCents)) * p.settles;
+            turnsAs (s, p);
+            if (p.bowGoes != 0 && joined == Joined::no && (p.bowGoes > 0) != (s.bowDir > 0.0f))
+            {
+                s.bowAt  = 1.0f - s.bowAt;
+                s.bowEnd = 1.0f - s.bowEnd;
+                s.bowDir = -s.bowDir;
+            }
+        }
     }
 
     /** A stroke sets in: at the start of the note (noteStart) or after a turn. What kind of start

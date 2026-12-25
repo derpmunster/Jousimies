@@ -13,6 +13,7 @@
 #include "../DSP/JousimiesEngine.h"
 #include "../DSP/BowshotsMidi.h"
 #include "../DSP/ChantScore.h"
+#include "../DSP/AcousticScore.h"
 #include <functional>
 #include "../Midi/MidiExpressionRouter.h"
 #include "Parameters.h"
@@ -87,8 +88,17 @@ public:
     /** What notes of that colour (0..15, or that MIDI channel, counted from 1), or notes after that low key, sing: "3 Caeli". Nothing
         where the words are not chosen that way. */
     juce::String getWordFor (dsp::WordsBy, int place) const;
+    /** How the notes of a colour (0..15) are played while Intelligent strings are on, for a host that shows the names of its
+        note colours: "Auto", "Pizzicato" and so on. Otherwise nothing. */
+    juce::String getLaneFor (int colour) const;
+    /** What such a host shows for a colour: its word, its lane, or both. */
+    juce::String getColourName (int colour) const;
     /** Another number whenever one of these names has changed, for a host that shows them. */
     int  getWordsStamp() const noexcept;
+    /** Seventeen bars that show what Intelligent strings read, for the colours as they are set (see AcousticScore.h). */
+    std::vector<dsp::BowMidiEvent> getStrokeScore() const;
+    /** The stroke that sounds now in a note colour (0..15), as a dsp::AcousticArticulation, or -1 while none of its notes sounds. */
+    int  getStrokeNow (int colour) const noexcept               { return engine.getStrokeNow (colour); }
     /** The host is FL Studio, where every note has a colour (its VST wrapper hands it on as a MIDI channel). */
     bool hasNoteColours() const                                 { return sendToPianoRoll != nullptr || hostType.isFruityLoops(); }
     /** A key by the name the host calls it: middle C is C5 in FL Studio, C3 in Ableton Live or Cubase, C4 elsewhere. */
@@ -121,7 +131,7 @@ public:
     void endExternalBlock (const float* left, const float* right, int numSamples) noexcept { finishBlock (left, right, numSamples); }
     dsp::JousimiesEngine& getEngine() noexcept                  { return engine; }
     /** Controller messages from a live MIDI input (mod wheel, MPE setup ...). Notes do not come this way. */
-    void handleExternalMidi (const juce::MidiMessage& m) noexcept { router.handle (m); }
+    void handleExternalMidi (const juce::MidiMessage& m) noexcept { router.handle (m, true); }      // (FL Studio's controllers belong to no colour of notes: all of them hear a wheel)
 
     /** Set by a wrapper whose host can take notes into its own sequencer (FL Studio's piano roll).
         Bowshots shows a "TO PIANO ROLL" button when it is set. Message thread. */
