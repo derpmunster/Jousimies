@@ -2995,9 +2995,9 @@
     <Param id="ampSustain" value="0.8902"/>
     <Param id="ampRelease" value="1.56175"/>
     <Param id="velSens" value="0.37194"/>
-    <Param id="ensMix" value="0.65087"/>
+    <Param id="ensMix" value="0.8"/>
     <Param id="ensRate" value="0.23703"/>
-    <Param id="ensDepth" value="2.85596"/>
+    <Param id="ensDepth" value="3.4"/>
     <Param id="mpeEnabled" value="1"/>
     <Param id="bendRange" value="48"/>
     <Param id="masterBend" value="2"/>
@@ -3007,7 +3007,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.32022"/>
     <Param id="saturation" value="2.15442"/>
-    <Param id="outputGain" value="2.24"/>
+    <Param id="outputGain" value="1.05"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -4343,15 +4343,15 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.58181"/>
     <Param id="saturation" value="3.20157"/>
-    <Param id="outputGain" value="-1.44"/>
+    <Param id="outputGain" value="-0.35"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
     <Param id="granDensity" value="6"/>
     <Param id="granSpread" value="0.6"/>
     <Param id="choirOn" value="1"/>
-    <Param id="vowelA" value="0"/>
-    <Param id="vowelB" value="3"/>
+    <Param id="vowelA" value="9"/>
+    <Param id="vowelB" value="4"/>
     <Param id="vowelMorph" value="0.5"/>
     <Param id="vowelLfoRate" value="0.1"/>
     <Param id="vowelLfoDepth" value="0.61508"/>
@@ -4359,7 +4359,7 @@
     <Param id="choirTone" value="6054.14424"/>
     <Param id="choirVibrato" value="8"/>
     <Param id="xyX" value="0.5"/>
-    <Param id="xyY" value="0.5"/>
+    <Param id="xyY" value="0.3"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.68838"/>
@@ -4406,13 +4406,16 @@
     <Param id="lfo1Rate" value="0.1042"/>
     <Param id="mod2Src" value="1"/>
     <Param id="mod2Dst" value="12"/>
-    <Param id="mod2Amt" value="0.40811"/>
+    <Param id="mod2Amt" value="0.24487"/>
     <Param id="lfo2Shape" value="0"/>
     <Param id="lfo2Sync" value="1"/>
     <Param id="lfo2Div" value="2"/>
     <Param id="mod3Src" value="2"/>
     <Param id="mod3Dst" value="1"/>
     <Param id="mod3Amt" value="0.26723"/>
+    <Param id="mod4Src" value="8"/>
+    <Param id="mod4Dst" value="5"/>
+    <Param id="mod4Amt" value="-0.4"/>
   </JousimiesPreset>
   <JousimiesPreset name="Drift Celli" category="Strings" genre="Ambient" character="Morphing" version="1"
                    description="Low strings, cellos and basses, with weight. Dark, moves by itself.">
@@ -4515,7 +4518,7 @@
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="8.85831"/>
     <Param id="drift" value="0.66258"/>
-    <Param id="cutoff" value="10360.53959"/>
+    <Param id="cutoff" value="7000"/>
     <Param id="resonance" value="0.0544"/>
     <Param id="keyTrack" value="0.68173"/>
     <Param id="filterEnvAmt" value="0.52703"/>
@@ -4526,9 +4529,9 @@
     <Param id="ampAttack" value="0.15663"/>
     <Param id="ampDecay" value="0.43255"/>
     <Param id="ampSustain" value="0.83269"/>
-    <Param id="ampRelease" value="1.34751"/>
+    <Param id="ampRelease" value="0.6"/>
     <Param id="velSens" value="0.4"/>
-    <Param id="ensMix" value="0.76476"/>
+    <Param id="ensMix" value="0.6"/>
     <Param id="ensRate" value="0.19111"/>
     <Param id="ensDepth" value="3.39738"/>
     <Param id="mpeEnabled" value="1"/>
@@ -4559,7 +4562,7 @@
     <Param id="xyY" value="0.5"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
-    <Param id="strSection" value="0.77227"/>
+    <Param id="strSection" value="0.65"/>
     <Param id="strBow" value="0.34292"/>
     <Param id="strBody" value="0.41156"/>
     <Param id="strBright" value="0.86609"/>
@@ -4590,6 +4593,15 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.26053"/>
+    <Param id="fxDlOn" value="1"/>
+    <Param id="fxDlTime" value="6"/>
+    <Param id="fxDlFeed" value="0.5"/>
+    <Param id="fxDlMix" value="0.32"/>
+    <Param id="fxDlFilter" value="5"/>
+    <Param id="fxDlCut" value="900"/>
+    <Param id="fxDlRes" value="0.15"/>
+    <Param id="fxDlRoute" value="0.0"/>
+    <Param id="fxDlTone" value="0.55"/>
   </JousimiesPreset>
   <JousimiesPreset name="Dynasty Solo Strings" category="Strings" genre="Cinematic" character="Morphing" version="1"
                    description="A small group of bowed strings, almost dry. Open, moves by itself.">
@@ -6162,17 +6174,17 @@
     <Param id="cutoff" value="3485.0926"/>
     <Param id="resonance" value="0.04128"/>
     <Param id="keyTrack" value="0.4222"/>
-    <Param id="filterEnvAmt" value="0.58585"/>
-    <Param id="fAttack" value="0.09817"/>
-    <Param id="fDecay" value="1.15998"/>
-    <Param id="fSustain" value="0.78905"/>
+    <Param id="filterEnvAmt" value="1.2"/>
+    <Param id="fAttack" value="0.6"/>
+    <Param id="fDecay" value="2.5"/>
+    <Param id="fSustain" value="0.5"/>
     <Param id="fRelease" value="1.9536"/>
     <Param id="ampAttack" value="0.35005"/>
     <Param id="ampDecay" value="0.50048"/>
     <Param id="ampSustain" value="0.93972"/>
     <Param id="ampRelease" value="1.9536"/>
     <Param id="velSens" value="0.37276"/>
-    <Param id="ensMix" value="0.65752"/>
+    <Param id="ensMix" value="0.8"/>
     <Param id="ensRate" value="0.1975"/>
     <Param id="ensDepth" value="3.30847"/>
     <Param id="mpeEnabled" value="1"/>
@@ -6184,7 +6196,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.52082"/>
     <Param id="saturation" value="3.36971"/>
-    <Param id="outputGain" value="0.07"/>
+    <Param id="outputGain" value="0.94"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -6226,7 +6238,7 @@
     <Param id="fxELoF" value="190.22111"/>
     <Param id="fxELoG" value="-3.11989"/>
     <Param id="fxRvOn" value="1"/>
-    <Param id="fxRvMix" value="0.31921"/>
+    <Param id="fxRvMix" value="0.24"/>
     <Param id="fxRvSize" value="0.70232"/>
     <Param id="fxRvDecay" value="12.37438"/>
     <Param id="fxRvDamp" value="0.48404"/>
@@ -6234,6 +6246,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.26403"/>
+    <Param id="mod2Src" value="8"/>
+    <Param id="mod2Dst" value="5"/>
+    <Param id="mod2Amt" value="-0.4"/>
   </JousimiesPreset>
   <JousimiesPreset name="Gold Quartet" category="Strings" genre="House" character="Classic" version="1"
                    description="A small group of bowed strings, almost dry. Open, a soft start.">
@@ -6348,7 +6363,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.57059"/>
     <Param id="saturation" value="1.31438"/>
-    <Param id="outputGain" value="3.46"/>
+    <Param id="outputGain" value="2.96"/>
     <Param id="granMix" value="0.08062"/>
     <Param id="grainSize" value="0.49188"/>
     <Param id="granPitch" value="12"/>
@@ -6369,9 +6384,9 @@
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.90823"/>
     <Param id="strBow" value="0.4506"/>
-    <Param id="strBody" value="0.22741"/>
-    <Param id="strBright" value="0.97083"/>
-    <Param id="strSize" value="0.28297"/>
+    <Param id="strBody" value="0.7"/>
+    <Param id="strBright" value="0.85"/>
+    <Param id="strSize" value="0.5"/>
     <Param id="strVibrato" value="0.43335"/>
     <Param id="choirEngine" value="0"/>
     <Param id="voiceSingers" value="4"/>
@@ -6388,7 +6403,7 @@
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxELoCut" value="190.28054"/>
     <Param id="fxELoF" value="188.09432"/>
-    <Param id="fxELoG" value="-2.99115"/>
+    <Param id="fxELoG" value="-3.99115"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.14039"/>
     <Param id="fxRvSize" value="0.62125"/>
@@ -6872,7 +6887,7 @@
     <Param id="ampSustain" value="0.87057"/>
     <Param id="ampRelease" value="0.62454"/>
     <Param id="velSens" value="0.35325"/>
-    <Param id="ensMix" value="0.24075"/>
+    <Param id="ensMix" value="0.42"/>
     <Param id="ensRate" value="0.18223"/>
     <Param id="ensDepth" value="2.66609"/>
     <Param id="mpeEnabled" value="1"/>
@@ -6884,7 +6899,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.59112"/>
     <Param id="saturation" value="2.70317"/>
-    <Param id="outputGain" value="0.12"/>
+    <Param id="outputGain" value="0.89"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -6937,9 +6952,12 @@
     <Param id="fxChOn" value="1"/>
     <Param id="fxChType" value="8.0"/>
     <Param id="fxChRate" value="0.36549"/>
-    <Param id="fxChDepth" value="0.55946"/>
-    <Param id="fxChMix" value="0.5521"/>
+    <Param id="fxChDepth" value="1.0"/>
+    <Param id="fxChMix" value="0.75"/>
     <Param id="fxChNoise" value="0.17596"/>
+    <Param id="mod2Src" value="8"/>
+    <Param id="mod2Dst" value="5"/>
+    <Param id="mod2Amt" value="-0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Hidden Violins" category="Strings" genre="Trance" character="Unique" version="1"
                    description="A bowed string section with a wooden body. Every note gets its own place.">
@@ -7524,8 +7542,8 @@
     <Param id="cutoff" value="6829.29693"/>
     <Param id="resonance" value="0.0605"/>
     <Param id="keyTrack" value="0.50635"/>
-    <Param id="filterEnvAmt" value="0.46066"/>
-    <Param id="fAttack" value="0.36462"/>
+    <Param id="filterEnvAmt" value="0.7"/>
+    <Param id="fAttack" value="1.2"/>
     <Param id="fDecay" value="1.2"/>
     <Param id="fSustain" value="0.66759"/>
     <Param id="fRelease" value="1.77122"/>
@@ -7534,7 +7552,7 @@
     <Param id="ampSustain" value="0.91633"/>
     <Param id="ampRelease" value="1.77122"/>
     <Param id="velSens" value="0.4"/>
-    <Param id="ensMix" value="0.65629"/>
+    <Param id="ensMix" value="0.45"/>
     <Param id="ensRate" value="0.1643"/>
     <Param id="ensDepth" value="3.23691"/>
     <Param id="mpeEnabled" value="1"/>
@@ -7546,7 +7564,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.81988"/>
     <Param id="saturation" value="2.27245"/>
-    <Param id="outputGain" value="3.65"/>
+    <Param id="outputGain" value="1.96"/>
     <Param id="granMix" value="0.13267"/>
     <Param id="grainSize" value="0.351"/>
     <Param id="granPitch" value="12"/>
@@ -7566,11 +7584,11 @@
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.80081"/>
-    <Param id="strBow" value="0.3004"/>
-    <Param id="strBody" value="0.35276"/>
+    <Param id="strBow" value="0.5"/>
+    <Param id="strBody" value="0.7"/>
     <Param id="strBright" value="0.79177"/>
-    <Param id="strSize" value="0.15518"/>
-    <Param id="strVibrato" value="0.33604"/>
+    <Param id="strSize" value="0.5"/>
+    <Param id="strVibrato" value="0.5"/>
     <Param id="choirEngine" value="0"/>
     <Param id="voiceSingers" value="4"/>
     <Param id="voiceEffort" value="0.5"/>
@@ -7712,7 +7730,7 @@
     <Param id="ampSustain" value="0.83313"/>
     <Param id="ampRelease" value="1.71243"/>
     <Param id="velSens" value="0.48667"/>
-    <Param id="ensMix" value="0.37171"/>
+    <Param id="ensMix" value="0.52"/>
     <Param id="ensRate" value="0.14691"/>
     <Param id="ensDepth" value="2.28199"/>
     <Param id="mpeEnabled" value="1"/>
@@ -7724,15 +7742,15 @@
     <Param id="vibratoRate" value="5.16173"/>
     <Param id="spread" value="0.59729"/>
     <Param id="saturation" value="2.81267"/>
-    <Param id="outputGain" value="-0.22"/>
+    <Param id="outputGain" value="2.52"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
     <Param id="granDensity" value="6"/>
     <Param id="granSpread" value="0.6"/>
     <Param id="choirOn" value="1"/>
-    <Param id="vowelA" value="0"/>
-    <Param id="vowelB" value="3"/>
+    <Param id="vowelA" value="2"/>
+    <Param id="vowelB" value="4"/>
     <Param id="vowelMorph" value="0.5"/>
     <Param id="vowelLfoRate" value="0.1"/>
     <Param id="vowelLfoDepth" value="0.32563"/>
@@ -7740,7 +7758,7 @@
     <Param id="choirTone" value="6576.92704"/>
     <Param id="choirVibrato" value="8"/>
     <Param id="xyX" value="0.5"/>
-    <Param id="xyY" value="0.5"/>
+    <Param id="xyY" value="0.3"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.78793"/>
@@ -7764,7 +7782,7 @@
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxELoCut" value="114.97714"/>
     <Param id="fxELoF" value="208.51766"/>
-    <Param id="fxELoG" value="-3.99728"/>
+    <Param id="fxELoG" value="-4.99728"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.24521"/>
     <Param id="fxRvSize" value="0.7141"/>
@@ -7785,7 +7803,7 @@
     <Param id="lfo2Rate" value="0.13229"/>
     <Param id="mod3Src" value="2"/>
     <Param id="mod3Dst" value="12"/>
-    <Param id="mod3Amt" value="0.41714"/>
+    <Param id="mod3Amt" value="0.25028"/>
     <Param id="modEnvA" value="5.51047"/>
     <Param id="modEnvD" value="2.0"/>
     <Param id="modEnvS" value="1"/>
@@ -7794,6 +7812,9 @@
     <Param id="mod4Src" value="3"/>
     <Param id="mod4Dst" value="1"/>
     <Param id="mod4Amt" value="0.31364"/>
+    <Param id="mod5Src" value="8"/>
+    <Param id="mod5Dst" value="5"/>
+    <Param id="mod5Amt" value="-0.5"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lament Ostinato Strings" category="Strings" genre="Cinematic" character="Morphing" version="1"
                    description="Short, bitten string notes for stabs and ostinatos. Dark, moves by itself.">
@@ -8900,11 +8921,11 @@
     <Param id="fSustain" value="0.10554"/>
     <Param id="fRelease" value="0.37991"/>
     <Param id="ampAttack" value="0.005"/>
-    <Param id="ampDecay" value="0.39802"/>
-    <Param id="ampSustain" value="0.39493"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="0.15"/>
     <Param id="ampRelease" value="0.3307"/>
     <Param id="velSens" value="0.58417"/>
-    <Param id="ensMix" value="0.57717"/>
+    <Param id="ensMix" value="0.3"/>
     <Param id="ensRate" value="0.2"/>
     <Param id="ensDepth" value="2.5"/>
     <Param id="mpeEnabled" value="1"/>
@@ -8916,7 +8937,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.64322"/>
     <Param id="saturation" value="2.87313"/>
-    <Param id="outputGain" value="0.11"/>
+    <Param id="outputGain" value="-1.28"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -8937,9 +8958,9 @@
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.917"/>
     <Param id="strBow" value="0.95624"/>
-    <Param id="strBody" value="0.74324"/>
+    <Param id="strBody" value="1"/>
     <Param id="strBright" value="0.78742"/>
-    <Param id="strSize" value="0.5978"/>
+    <Param id="strSize" value="0.75"/>
     <Param id="strVibrato" value="0"/>
     <Param id="choirEngine" value="0"/>
     <Param id="voiceSingers" value="4"/>
@@ -8984,11 +9005,14 @@
     <Param id="fxELoF" value="219.83813"/>
     <Param id="fxELoG" value="-1.46926"/>
     <Param id="fxRvOn" value="1"/>
-    <Param id="fxRvMix" value="0.11819"/>
+    <Param id="fxRvMix" value="0.2"/>
     <Param id="fxRvSize" value="0.73219"/>
     <Param id="fxRvDecay" value="3.00115"/>
     <Param id="fxRvDamp" value="0.43402"/>
     <Param id="fxRvAir" value="0.31791"/>
+    <Param id="mod1Src" value="8"/>
+    <Param id="mod1Dst" value="5"/>
+    <Param id="mod1Amt" value="-0.4"/>
   </JousimiesPreset>
   <JousimiesPreset name="Moonlight Stringer" category="Strings" genre="Pop" character="Unique" version="1"
                    description="A string machine through the triple ensemble. Its envelopes are bent.">
@@ -10821,12 +10845,12 @@
     <Param id="mod3Amt" value="0.23417"/>
   </JousimiesPreset>
   <JousimiesPreset name="Orbit String Section" category="Strings" genre="Trance" character="Classic" version="1"
-                   description="A bowed string section with a wooden body. Open, a soft start.">
+                   description="A bowed string section with a wooden body. Bright, slow.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.05034"/>
     <Param id="detune" value="6.84539"/>
     <Param id="drift" value="0.64011"/>
-    <Param id="cutoff" value="4376.4384"/>
+    <Param id="cutoff" value="6000"/>
     <Param id="resonance" value="0.03258"/>
     <Param id="keyTrack" value="0.51217"/>
     <Param id="filterEnvAmt" value="1.3925"/>
@@ -10834,12 +10858,12 @@
     <Param id="fDecay" value="1.12581"/>
     <Param id="fSustain" value="0.50557"/>
     <Param id="fRelease" value="1.03388"/>
-    <Param id="ampAttack" value="0.3591"/>
+    <Param id="ampAttack" value="0.6"/>
     <Param id="ampDecay" value="0.39967"/>
     <Param id="ampSustain" value="0.87782"/>
-    <Param id="ampRelease" value="1.03388"/>
+    <Param id="ampRelease" value="2.2"/>
     <Param id="velSens" value="0.42419"/>
-    <Param id="ensMix" value="0.36651"/>
+    <Param id="ensMix" value="0.55"/>
     <Param id="ensRate" value="0.15219"/>
     <Param id="ensDepth" value="2.49469"/>
     <Param id="mpeEnabled" value="1"/>
@@ -10851,7 +10875,7 @@
     <Param id="vibratoRate" value="5.70248"/>
     <Param id="spread" value="0.60498"/>
     <Param id="saturation" value="1.05004"/>
-    <Param id="outputGain" value="1.62"/>
+    <Param id="outputGain" value="2.7"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -10893,14 +10917,17 @@
     <Param id="fxELoF" value="190.64644"/>
     <Param id="fxELoG" value="-3.76627"/>
     <Param id="fxRvOn" value="1"/>
-    <Param id="fxRvMix" value="0.17086"/>
+    <Param id="fxRvMix" value="0.28"/>
     <Param id="fxRvSize" value="0.53306"/>
-    <Param id="fxRvDecay" value="3.16186"/>
+    <Param id="fxRvDecay" value="5.0"/>
     <Param id="fxRvDamp" value="0.48891"/>
     <Param id="fxRvAir" value="0.27108"/>
     <Param id="mod1Src" value="4"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.14292"/>
+    <Param id="mod2Src" value="8"/>
+    <Param id="mod2Dst" value="5"/>
+    <Param id="mod2Amt" value="-0.4"/>
   </JousimiesPreset>
   <JousimiesPreset name="Painted Violins" category="Strings" genre="Pop" character="Unique" version="1"
                    description="A bowed string section with a wooden body. Every note gets its own place.">
@@ -12329,7 +12356,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.60791"/>
     <Param id="saturation" value="1.66565"/>
-    <Param id="outputGain" value="-4.24"/>
+    <Param id="outputGain" value="1.11"/>
     <Param id="granMix" value="0.4"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="-24"/>
@@ -12344,7 +12371,7 @@
     <Param id="choirAir" value="0.35"/>
     <Param id="choirTone" value="6000"/>
     <Param id="choirVibrato" value="8"/>
-    <Param id="xyX" value="0.94766"/>
+    <Param id="xyX" value="0.5"/>
     <Param id="xyY" value="0.5"/>
     <Param id="gateOn" value="1"/>
     <Param id="bowOn" value="0"/>
@@ -14216,12 +14243,12 @@
     <Param id="mod3Amt" value="0.2653"/>
   </JousimiesPreset>
   <JousimiesPreset name="Shuffle Bowed Section" category="Strings" genre="House" character="Classic" version="1"
-                   description="A bowed string section with a wooden body. Open, a soft start.">
+                   description="A bowed string section with a wooden body. Open, quick.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.00494"/>
     <Param id="detune" value="6.7505"/>
     <Param id="drift" value="0.76124"/>
-    <Param id="cutoff" value="4265.62743"/>
+    <Param id="cutoff" value="3000"/>
     <Param id="resonance" value="0.05207"/>
     <Param id="keyTrack" value="0.69332"/>
     <Param id="filterEnvAmt" value="1.11003"/>
@@ -14229,12 +14256,12 @@
     <Param id="fDecay" value="1.91506"/>
     <Param id="fSustain" value="0.68649"/>
     <Param id="fRelease" value="0.7871"/>
-    <Param id="ampAttack" value="0.24085"/>
+    <Param id="ampAttack" value="0.08"/>
     <Param id="ampDecay" value="0.51791"/>
     <Param id="ampSustain" value="0.91895"/>
-    <Param id="ampRelease" value="0.7871"/>
+    <Param id="ampRelease" value="0.35"/>
     <Param id="velSens" value="0.49238"/>
-    <Param id="ensMix" value="0.25257"/>
+    <Param id="ensMix" value="0.35"/>
     <Param id="ensRate" value="0.1683"/>
     <Param id="ensDepth" value="2.19718"/>
     <Param id="mpeEnabled" value="1"/>
@@ -14266,10 +14293,10 @@
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.76777"/>
-    <Param id="strBow" value="0.36846"/>
-    <Param id="strBody" value="0.68451"/>
+    <Param id="strBow" value="0.65"/>
+    <Param id="strBody" value="1"/>
     <Param id="strBright" value="0.47867"/>
-    <Param id="strSize" value="0.46555"/>
+    <Param id="strSize" value="0.7"/>
     <Param id="strVibrato" value="0.28755"/>
     <Param id="choirEngine" value="0"/>
     <Param id="voiceSingers" value="4"/>
@@ -14296,6 +14323,9 @@
     <Param id="mod1Src" value="4"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.18005"/>
+    <Param id="mod2Src" value="8"/>
+    <Param id="mod2Dst" value="5"/>
+    <Param id="mod2Amt" value="-0.4"/>
   </JousimiesPreset>
   <JousimiesPreset name="Signature High Strings" category="Strings" genre="Pop" character="Unique" version="1"
                    description="High, airy violins with a shimmer an octave above. Grains -5 semitones from the notes follow.">
@@ -15346,7 +15376,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.3161"/>
     <Param id="saturation" value="3.01475"/>
-    <Param id="outputGain" value="-1.34"/>
+    <Param id="outputGain" value="3.9"/>
     <Param id="granMix" value="0.4"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="-24"/>
@@ -15361,7 +15391,7 @@
     <Param id="choirAir" value="0.35"/>
     <Param id="choirTone" value="6000"/>
     <Param id="choirVibrato" value="8"/>
-    <Param id="xyX" value="0.92505"/>
+    <Param id="xyX" value="0.6"/>
     <Param id="xyY" value="0.5"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
@@ -19071,16 +19101,16 @@
   <JousimiesPreset name="Analog Night Pad" category="Pads" genre="Ambient" character="Classic" version="1"
                    description="A dark, heavy pad with grains an octave or two below. Dark, very slow.">
     <Param id="sawLevel" value="1"/>
-    <Param id="subLevel" value="0.49969"/>
+    <Param id="subLevel" value="0.3"/>
     <Param id="detune" value="10.8439"/>
     <Param id="drift" value="0.60794"/>
     <Param id="cutoff" value="751.3067"/>
-    <Param id="resonance" value="0.10202"/>
+    <Param id="resonance" value="0.16"/>
     <Param id="keyTrack" value="0.45938"/>
-    <Param id="filterEnvAmt" value="0.50618"/>
-    <Param id="fAttack" value="1.0"/>
-    <Param id="fDecay" value="2.0"/>
-    <Param id="fSustain" value="0.7"/>
+    <Param id="filterEnvAmt" value="1.4"/>
+    <Param id="fAttack" value="2.5"/>
+    <Param id="fDecay" value="5"/>
+    <Param id="fSustain" value="0.4"/>
     <Param id="fRelease" value="5.71494"/>
     <Param id="ampAttack" value="2.03108"/>
     <Param id="ampDecay" value="0.3925"/>
@@ -19099,7 +19129,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.81848"/>
     <Param id="saturation" value="3.91046"/>
-    <Param id="outputGain" value="-3.09"/>
+    <Param id="outputGain" value="-1.09"/>
     <Param id="granMix" value="0.21293"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="-24"/>
@@ -25416,7 +25446,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.79637"/>
     <Param id="saturation" value="3.79005"/>
-    <Param id="outputGain" value="-2.8"/>
+    <Param id="outputGain" value="-2.48"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -25424,12 +25454,12 @@
     <Param id="granSpread" value="0.6"/>
     <Param id="choirOn" value="1"/>
     <Param id="vowelA" value="3"/>
-    <Param id="vowelB" value="4"/>
+    <Param id="vowelB" value="0"/>
     <Param id="vowelMorph" value="0.5"/>
     <Param id="vowelLfoRate" value="0.1"/>
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0.40394"/>
-    <Param id="choirTone" value="3957.08776"/>
+    <Param id="choirTone" value="7000"/>
     <Param id="choirVibrato" value="8"/>
     <Param id="xyX" value="0.5"/>
     <Param id="xyY" value="0.5"/>
@@ -25523,6 +25553,9 @@
     <Param id="mod2Src" value="2"/>
     <Param id="mod2Dst" value="7"/>
     <Param id="mod2Amt" value="0.67489"/>
+    <Param id="mod3Src" value="8"/>
+    <Param id="mod3Dst" value="5"/>
+    <Param id="mod3Amt" value="-0.5"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lumen Shimmer Pad" category="Pads" genre="Ambient" character="Morphing" version="1"
                    description="A glassy pad: grains an octave up shimmer over the chord. Open, moves by itself.">
@@ -26184,9 +26217,9 @@
     <Param id="subLevel" value="0.37185"/>
     <Param id="detune" value="7.06307"/>
     <Param id="drift" value="0.55454"/>
-    <Param id="cutoff" value="491.10417"/>
+    <Param id="cutoff" value="560"/>
     <Param id="resonance" value="0.10192"/>
-    <Param id="keyTrack" value="0.47678"/>
+    <Param id="keyTrack" value="0.6"/>
     <Param id="filterEnvAmt" value="0.59517"/>
     <Param id="fAttack" value="1.0"/>
     <Param id="fDecay" value="2.0"/>
@@ -26209,15 +26242,15 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.74692"/>
     <Param id="saturation" value="3.40301"/>
-    <Param id="outputGain" value="-2.77"/>
+    <Param id="outputGain" value="-5.13"/>
     <Param id="granMix" value="0.22036"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="-24"/>
     <Param id="granDensity" value="5.24967"/>
     <Param id="granSpread" value="0.97535"/>
     <Param id="choirOn" value="1"/>
-    <Param id="vowelA" value="1"/>
-    <Param id="vowelB" value="0"/>
+    <Param id="vowelA" value="4"/>
+    <Param id="vowelB" value="9"/>
     <Param id="vowelMorph" value="0.5"/>
     <Param id="vowelLfoRate" value="0.1"/>
     <Param id="vowelLfoDepth" value="0.63799"/>
@@ -26225,7 +26258,7 @@
     <Param id="choirTone" value="5325.01459"/>
     <Param id="choirVibrato" value="8"/>
     <Param id="xyX" value="0.65498"/>
-    <Param id="xyY" value="0.5"/>
+    <Param id="xyY" value="0.2"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.48602"/>
@@ -26267,13 +26300,18 @@
     <Param id="lfo1Rate" value="0.12606"/>
     <Param id="mod1Src" value="1"/>
     <Param id="mod1Dst" value="12"/>
-    <Param id="mod1Amt" value="0.47927"/>
+    <Param id="mod1Amt" value="0.19171"/>
     <Param id="lfo2Shape" value="6"/>
     <Param id="lfo2Sync" value="0"/>
     <Param id="lfo2Rate" value="0.06958"/>
     <Param id="mod2Src" value="2"/>
     <Param id="mod2Dst" value="1"/>
     <Param id="mod2Amt" value="0.20482"/>
+    <Param id="mod3Src" value="8"/>
+    <Param id="mod3Dst" value="5"/>
+    <Param id="mod3Amt" value="-0.3"/>
+    <Param id="fxELoF" value="220"/>
+    <Param id="fxELoG" value="-1.5"/>
   </JousimiesPreset>
   <JousimiesPreset name="Moving Prism Pad" category="Pads" genre="Ambient" character="Morphing" version="1"
                    description="A glassy pad: grains an octave up shimmer over the chord. Bright, moves by itself.">
@@ -26523,7 +26561,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.81261"/>
     <Param id="saturation" value="3.54732"/>
-    <Param id="outputGain" value="-1.36"/>
+    <Param id="outputGain" value="0.45"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -26531,7 +26569,7 @@
     <Param id="granSpread" value="0.6"/>
     <Param id="choirOn" value="1"/>
     <Param id="vowelA" value="1"/>
-    <Param id="vowelB" value="0"/>
+    <Param id="vowelB" value="4"/>
     <Param id="vowelMorph" value="0.5"/>
     <Param id="vowelLfoRate" value="0.1"/>
     <Param id="vowelLfoDepth" value="0.48362"/>
@@ -26539,7 +26577,7 @@
     <Param id="choirTone" value="6019.30549"/>
     <Param id="choirVibrato" value="8"/>
     <Param id="xyX" value="0.5"/>
-    <Param id="xyY" value="0.5"/>
+    <Param id="xyY" value="0.3"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.42768"/>
@@ -26563,7 +26601,7 @@
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxELoCut" value="83.57926"/>
     <Param id="fxELoF" value="196.05946"/>
-    <Param id="fxELoG" value="-1.25486"/>
+    <Param id="fxELoG" value="-2.75486"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.10632"/>
     <Param id="fxRvSize" value="0.54512"/>
@@ -26586,13 +26624,16 @@
     <Param id="lfo1Rate" value="0.13991"/>
     <Param id="mod2Src" value="1"/>
     <Param id="mod2Dst" value="12"/>
-    <Param id="mod2Amt" value="0.3873"/>
+    <Param id="mod2Amt" value="0.23238"/>
     <Param id="lfo2Shape" value="6"/>
     <Param id="lfo2Sync" value="0"/>
     <Param id="lfo2Rate" value="0.14633"/>
     <Param id="mod3Src" value="2"/>
     <Param id="mod3Dst" value="1"/>
     <Param id="mod3Amt" value="0.25317"/>
+    <Param id="mod4Src" value="8"/>
+    <Param id="mod4Dst" value="5"/>
+    <Param id="mod4Amt" value="-0.5"/>
   </JousimiesPreset>
   <JousimiesPreset name="Mutant Frost Pad" category="Pads" genre="Cinematic" character="Experimental" version="1"
                    description="A glassy pad: grains an octave up shimmer over the chord. A gate of 5 steps.">
@@ -30526,7 +30567,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.88752"/>
     <Param id="saturation" value="2.68529"/>
-    <Param id="outputGain" value="1.72"/>
+    <Param id="outputGain" value="0.35"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -30542,7 +30583,7 @@
     <Param id="choirTone" value="5721.68526"/>
     <Param id="choirVibrato" value="8"/>
     <Param id="xyX" value="0.5"/>
-    <Param id="xyY" value="0.5"/>
+    <Param id="xyY" value="0.25"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.47634"/>
@@ -30588,13 +30629,16 @@
     <Param id="lfo1Rate" value="0.1129"/>
     <Param id="mod2Src" value="1"/>
     <Param id="mod2Dst" value="12"/>
-    <Param id="mod2Amt" value="0.41857"/>
+    <Param id="mod2Amt" value="0.20928"/>
     <Param id="lfo2Shape" value="1"/>
     <Param id="lfo2Sync" value="0"/>
     <Param id="lfo2Rate" value="0.17626"/>
     <Param id="mod3Src" value="2"/>
     <Param id="mod3Dst" value="7"/>
     <Param id="mod3Amt" value="0.63962"/>
+    <Param id="mod4Src" value="8"/>
+    <Param id="mod4Dst" value="5"/>
+    <Param id="mod4Amt" value="-0.6"/>
   </JousimiesPreset>
   <JousimiesPreset name="Signature Glass Pad" category="Pads" genre="Ambient" character="Unique" version="1"
                    description="A glassy pad: grains an octave up shimmer over the chord. Pressure or the mod wheel turns it into a choir.">
@@ -30985,7 +31029,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.79524"/>
     <Param id="saturation" value="3.72652"/>
-    <Param id="outputGain" value="-0.33"/>
+    <Param id="outputGain" value="-0.71"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -31001,7 +31045,7 @@
     <Param id="choirTone" value="5396.85558"/>
     <Param id="choirVibrato" value="9.91884"/>
     <Param id="xyX" value="0.5"/>
-    <Param id="xyY" value="0.56208"/>
+    <Param id="xyY" value="0.42"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.40304"/>
@@ -31043,6 +31087,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.28285"/>
+    <Param id="mod2Src" value="8"/>
+    <Param id="mod2Dst" value="5"/>
+    <Param id="mod2Amt" value="-0.6"/>
   </JousimiesPreset>
   <JousimiesPreset name="Slow Cassette Pad" category="Pads" genre="Ambient" character="Morphing" version="1"
                    description="A pad from a worn cassette: wow, flutter and soft grit. Warm, moves by itself.">
@@ -31711,9 +31758,9 @@
     <Param id="ampSustain" value="0.87485"/>
     <Param id="ampRelease" value="0.96177"/>
     <Param id="velSens" value="0.2544"/>
-    <Param id="ensMix" value="0.52414"/>
-    <Param id="ensRate" value="0.25098"/>
-    <Param id="ensDepth" value="3.26769"/>
+    <Param id="ensMix" value="0.7"/>
+    <Param id="ensRate" value="0.4"/>
+    <Param id="ensDepth" value="2.4"/>
     <Param id="mpeEnabled" value="1"/>
     <Param id="bendRange" value="48"/>
     <Param id="masterBend" value="2"/>
@@ -31768,10 +31815,10 @@
     <Param id="lfo2Rate" value="6.41828"/>
     <Param id="mod1Src" value="1"/>
     <Param id="mod1Dst" value="3"/>
-    <Param id="mod1Amt" value="0.00296"/>
+    <Param id="mod1Amt" value="0.00593"/>
     <Param id="mod2Src" value="2"/>
     <Param id="mod2Dst" value="3"/>
-    <Param id="mod2Amt" value="0.00054"/>
+    <Param id="mod2Amt" value="0.00108"/>
     <Param id="fxDistOn" value="1"/>
     <Param id="fxDistType" value="12"/>
     <Param id="fxDistDrive" value="0.32284"/>
@@ -32068,7 +32115,7 @@
     <Param id="choirTone" value="4992.22023"/>
     <Param id="choirVibrato" value="8"/>
     <Param id="xyX" value="0.5"/>
-    <Param id="xyY" value="0.5"/>
+    <Param id="xyY" value="0.25"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.43706"/>
@@ -32120,7 +32167,7 @@
     <Param id="lfo1Rate" value="0.17354"/>
     <Param id="mod2Src" value="1"/>
     <Param id="mod2Dst" value="12"/>
-    <Param id="mod2Amt" value="0.4212"/>
+    <Param id="mod2Amt" value="0.2106"/>
     <Param id="modEnvA" value="3.32781"/>
     <Param id="modEnvD" value="2.0"/>
     <Param id="modEnvS" value="1"/>
@@ -32129,6 +32176,9 @@
     <Param id="mod3Src" value="3"/>
     <Param id="mod3Dst" value="9"/>
     <Param id="mod3Amt" value="0.29227"/>
+    <Param id="mod4Src" value="8"/>
+    <Param id="mod4Dst" value="5"/>
+    <Param id="mod4Amt" value="-0.5"/>
   </JousimiesPreset>
   <JousimiesPreset name="Stillness Angel Pad" category="Pads" genre="Ambient" character="Classic" version="1"
                    description="Strings and voices in one pad (AE to O). Warm, very slow.">
@@ -34091,7 +34141,7 @@
     <Param id="choirTone" value="6636.58946"/>
     <Param id="choirVibrato" value="8"/>
     <Param id="xyX" value="0.5"/>
-    <Param id="xyY" value="0.5"/>
+    <Param id="xyY" value="0.3"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.76012"/>
@@ -34136,7 +34186,7 @@
     <Param id="lfo1Rate" value="0.14851"/>
     <Param id="mod2Src" value="1"/>
     <Param id="mod2Dst" value="12"/>
-    <Param id="mod2Amt" value="0.49135"/>
+    <Param id="mod2Amt" value="0.29481"/>
     <Param id="lfo2Shape" value="0"/>
     <Param id="lfo2Sync" value="0"/>
     <Param id="lfo2Rate" value="0.20821"/>
@@ -34146,6 +34196,9 @@
     <Param id="mod4Src" value="2"/>
     <Param id="mod4Dst" value="10"/>
     <Param id="mod4Amt" value="0.24827"/>
+    <Param id="mod5Src" value="8"/>
+    <Param id="mod5Dst" value="5"/>
+    <Param id="mod5Amt" value="-0.5"/>
   </JousimiesPreset>
   <JousimiesPreset name="Turning Shimmer Pad" category="Pads" genre="Ambient" character="Morphing" version="1"
                    description="A glassy pad: grains an octave up shimmer over the chord. Bright, moves by itself.">
@@ -52417,19 +52470,19 @@
     <Param id="detune" value="7.34484"/>
     <Param id="drift" value="0.44426"/>
     <Param id="cutoff" value="758.42778"/>
-    <Param id="resonance" value="0.11597"/>
+    <Param id="resonance" value="0.2"/>
     <Param id="keyTrack" value="0.50393"/>
     <Param id="filterEnvAmt" value="3.05072"/>
     <Param id="fAttack" value="0.008"/>
-    <Param id="fDecay" value="0.36082"/>
+    <Param id="fDecay" value="0.28"/>
     <Param id="fSustain" value="0.20216"/>
     <Param id="fRelease" value="0.3"/>
     <Param id="ampAttack" value="0.005"/>
-    <Param id="ampDecay" value="0.58908"/>
-    <Param id="ampSustain" value="0.77486"/>
+    <Param id="ampDecay" value="0.3"/>
+    <Param id="ampSustain" value="0.4"/>
     <Param id="ampRelease" value="0.31856"/>
     <Param id="velSens" value="0.63766"/>
-    <Param id="ensMix" value="0.20477"/>
+    <Param id="ensMix" value="0.45"/>
     <Param id="ensRate" value="0.15098"/>
     <Param id="ensDepth" value="1.53781"/>
     <Param id="mpeEnabled" value="1"/>
@@ -52441,7 +52494,7 @@
     <Param id="vibratoRate" value="5.0927"/>
     <Param id="spread" value="0.31593"/>
     <Param id="saturation" value="6.03104"/>
-    <Param id="outputGain" value="-1.95"/>
+    <Param id="outputGain" value="5.13"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -52516,6 +52569,15 @@
     <Param id="fxRvDecay" value="1.52076"/>
     <Param id="fxRvDamp" value="0.42312"/>
     <Param id="fxRvAir" value="0.21533"/>
+    <Param id="fxDlOn" value="1"/>
+    <Param id="fxDlTime" value="3"/>
+    <Param id="fxDlFeed" value="0.6"/>
+    <Param id="fxDlMix" value="0.35"/>
+    <Param id="fxDlFilter" value="5"/>
+    <Param id="fxDlCut" value="700"/>
+    <Param id="fxDlRes" value="0.15"/>
+    <Param id="fxDlRoute" value="0.0"/>
+    <Param id="fxDlTone" value="0.55"/>
   </JousimiesPreset>
   <JousimiesPreset name="Dusty Jump Brass" category="Brass" genre="House" character="Morphing" version="1"
                    description="Punchy synth brass for stabs and riffs. Dark, moves by itself.">
@@ -52871,27 +52933,27 @@
     <Param id="mod4Amt" value="0.28201"/>
   </JousimiesPreset>
   <JousimiesPreset name="Grand Riff Brass" category="Brass" genre="House" character="Classic" version="1"
-                   description="Punchy synth brass for stabs and riffs. Dark, instant.">
+                   description="Punchy synth brass for stabs and riffs. Warm, instant.">
     <Param id="sawLevel" value="1"/>
-    <Param id="subLevel" value="0.22307"/>
-    <Param id="detune" value="7.62678"/>
+    <Param id="subLevel" value="0.05"/>
+    <Param id="detune" value="10"/>
     <Param id="drift" value="0.43133"/>
-    <Param id="cutoff" value="1103.72761"/>
+    <Param id="cutoff" value="1300"/>
     <Param id="resonance" value="0.07707"/>
     <Param id="keyTrack" value="0.50186"/>
     <Param id="filterEnvAmt" value="3.54352"/>
     <Param id="fAttack" value="0.008"/>
     <Param id="fDecay" value="0.26199"/>
-    <Param id="fSustain" value="0.28385"/>
+    <Param id="fSustain" value="0.4"/>
     <Param id="fRelease" value="0.3"/>
     <Param id="ampAttack" value="0.005"/>
     <Param id="ampDecay" value="0.50713"/>
     <Param id="ampSustain" value="0.71438"/>
     <Param id="ampRelease" value="0.21384"/>
     <Param id="velSens" value="0.50054"/>
-    <Param id="ensMix" value="0.21529"/>
+    <Param id="ensMix" value="0.45"/>
     <Param id="ensRate" value="0.28961"/>
-    <Param id="ensDepth" value="1.78511"/>
+    <Param id="ensDepth" value="3.0"/>
     <Param id="mpeEnabled" value="1"/>
     <Param id="bendRange" value="48"/>
     <Param id="masterBend" value="2"/>
@@ -52901,7 +52963,7 @@
     <Param id="vibratoRate" value="5.04329"/>
     <Param id="spread" value="0.45799"/>
     <Param id="saturation" value="6.11441"/>
-    <Param id="outputGain" value="-2.14"/>
+    <Param id="outputGain" value="1.07"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -52920,7 +52982,7 @@
     <Param id="xyY" value="0.5"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
-    <Param id="strSection" value="0.27403"/>
+    <Param id="strSection" value="0.8"/>
     <Param id="strBow" value="0"/>
     <Param id="strBody" value="0"/>
     <Param id="strBright" value="0.5"/>
@@ -52971,11 +53033,14 @@
     <Param id="fxELoF" value="202.06447"/>
     <Param id="fxELoG" value="-1.83803"/>
     <Param id="fxRvOn" value="1"/>
-    <Param id="fxRvMix" value="0.065"/>
+    <Param id="fxRvMix" value="0.22"/>
     <Param id="fxRvSize" value="0.62569"/>
-    <Param id="fxRvDecay" value="2.57863"/>
+    <Param id="fxRvDecay" value="3.2"/>
     <Param id="fxRvDamp" value="0.57833"/>
     <Param id="fxRvAir" value="0.21811"/>
+    <Param id="mod2Src" value="8"/>
+    <Param id="mod2Dst" value="5"/>
+    <Param id="mod2Amt" value="-0.5"/>
   </JousimiesPreset>
   <JousimiesPreset name="Halcyon Stab Brass" category="Brass" genre="Trance" character="Unique" version="1"
                    description="Punchy synth brass for stabs and riffs. Every note gets its own place.">
@@ -61589,17 +61654,17 @@
                    description="A singing saw lead for single lines. Grains +7 semitones from the notes follow.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.21554"/>
-    <Param id="detune" value="8.90883"/>
+    <Param id="detune" value="5"/>
     <Param id="drift" value="0.43622"/>
-    <Param id="cutoff" value="1579.72566"/>
-    <Param id="resonance" value="0.12259"/>
+    <Param id="cutoff" value="1300"/>
+    <Param id="resonance" value="0.04"/>
     <Param id="keyTrack" value="0.76436"/>
-    <Param id="filterEnvAmt" value="1.33392"/>
+    <Param id="filterEnvAmt" value="1.0"/>
     <Param id="fAttack" value="0.06235"/>
     <Param id="fDecay" value="0.67263"/>
-    <Param id="fSustain" value="0.62374"/>
+    <Param id="fSustain" value="0.8"/>
     <Param id="fRelease" value="0.4"/>
-    <Param id="ampAttack" value="0.02072"/>
+    <Param id="ampAttack" value="0.1"/>
     <Param id="ampDecay" value="0.339"/>
     <Param id="ampSustain" value="0.95"/>
     <Param id="ampRelease" value="0.30884"/>
@@ -61615,8 +61680,8 @@
     <Param id="timbreCutoff" value="1.58982"/>
     <Param id="vibratoRate" value="5.21612"/>
     <Param id="spread" value="0.12996"/>
-    <Param id="saturation" value="4.82979"/>
-    <Param id="outputGain" value="-3.15"/>
+    <Param id="saturation" value="2.0"/>
+    <Param id="outputGain" value="-4.44"/>
     <Param id="granMix" value="0.30727"/>
     <Param id="grainSize" value="0.32687"/>
     <Param id="granPitch" value="7"/>
@@ -61656,9 +61721,9 @@
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxELoCut" value="100.63527"/>
     <Param id="fxRvOn" value="1"/>
-    <Param id="fxRvMix" value="0.09048"/>
+    <Param id="fxRvMix" value="0.22"/>
     <Param id="fxRvSize" value="0.51467"/>
-    <Param id="fxRvDecay" value="3.45723"/>
+    <Param id="fxRvDecay" value="3.5"/>
     <Param id="fxRvDamp" value="0.37238"/>
     <Param id="fxRvAir" value="0.1642"/>
   </JousimiesPreset>
@@ -63343,15 +63408,15 @@
     <Param id="fCurveD" value="-0.8"/>
   </JousimiesPreset>
   <JousimiesPreset name="Zenith Anthem Lead" category="Leads" genre="Trance" character="Classic" version="1"
-                   description="A singing saw lead for single lines. Warm, quick.">
+                   description="A singing saw lead for single lines. Open, quick.">
     <Param id="sawLevel" value="1"/>
-    <Param id="subLevel" value="0.36822"/>
-    <Param id="detune" value="8.33791"/>
+    <Param id="subLevel" value="0.1"/>
+    <Param id="detune" value="12"/>
     <Param id="drift" value="0.47546"/>
-    <Param id="cutoff" value="1417.93269"/>
+    <Param id="cutoff" value="2600"/>
     <Param id="resonance" value="0.09068"/>
     <Param id="keyTrack" value="0.86046"/>
-    <Param id="filterEnvAmt" value="2.12862"/>
+    <Param id="filterEnvAmt" value="1.2"/>
     <Param id="fAttack" value="0.04304"/>
     <Param id="fDecay" value="0.75451"/>
     <Param id="fSustain" value="0.52503"/>
@@ -63361,7 +63426,7 @@
     <Param id="ampSustain" value="0.95"/>
     <Param id="ampRelease" value="0.49232"/>
     <Param id="velSens" value="0.57394"/>
-    <Param id="ensMix" value="0.21655"/>
+    <Param id="ensMix" value="0.55"/>
     <Param id="ensRate" value="0.2"/>
     <Param id="ensDepth" value="2.5"/>
     <Param id="mpeEnabled" value="1"/>
@@ -63373,7 +63438,7 @@
     <Param id="vibratoRate" value="6.13273"/>
     <Param id="spread" value="0.24978"/>
     <Param id="saturation" value="6.12656"/>
-    <Param id="outputGain" value="-4.97"/>
+    <Param id="outputGain" value="0.63"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -63392,7 +63457,7 @@
     <Param id="xyY" value="0.5"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
-    <Param id="strSection" value="0.59943"/>
+    <Param id="strSection" value="0.2"/>
     <Param id="strBow" value="0"/>
     <Param id="strBody" value="0"/>
     <Param id="strBright" value="0.5"/>
@@ -63414,7 +63479,7 @@
     <Param id="fxDistType" value="0.0"/>
     <Param id="fxDistDrive" value="0.30379"/>
     <Param id="fxDistTone" value="0.6698"/>
-    <Param id="fxDistMix" value="0.3834"/>
+    <Param id="fxDistMix" value="0.2"/>
     <Param id="fxDistGain" value="-2.0"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxELoCut" value="128.61312"/>
@@ -63427,11 +63492,14 @@
     <Param id="fxDlOn" value="1"/>
     <Param id="fxDlTime" value="3"/>
     <Param id="fxDlFeed" value="0.37659"/>
-    <Param id="fxDlMix" value="0.08809"/>
+    <Param id="fxDlMix" value="0.18"/>
     <Param id="fxDlRoute" value="0.0"/>
     <Param id="fxDlFilter" value="0.0"/>
     <Param id="fxDlCut" value="520.02789"/>
     <Param id="fxDlTone" value="0.61867"/>
+    <Param id="mod1Src" value="8"/>
+    <Param id="mod1Dst" value="5"/>
+    <Param id="mod1Amt" value="-0.6"/>
   </JousimiesPreset>
   <JousimiesPreset name="Abyss Finger Strings" category="Keys &amp; Plucks" genre="Cinematic" character="Classic" version="1"
                    description="Plucked strings with a wooden body. Dark, instant.">
@@ -64629,7 +64697,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.58863"/>
     <Param id="saturation" value="3.54573"/>
-    <Param id="outputGain" value="-5.29"/>
+    <Param id="outputGain" value="-5.9"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -64691,6 +64759,9 @@
     <Param id="mod3Src" value="9"/>
     <Param id="mod3Dst" value="3"/>
     <Param id="mod3Amt" value="0.00819"/>
+    <Param id="mod4Src" value="8"/>
+    <Param id="mod4Dst" value="5"/>
+    <Param id="mod4Amt" value="-0.6"/>
   </JousimiesPreset>
   <JousimiesPreset name="Chorus Stab" category="Keys &amp; Plucks" genre="Pop" character="Morphing" version="1"
                    description="Chord stabs: short, wide and punchy. Warm, moves by itself.">
@@ -69032,7 +69103,7 @@
     <Param id="drift" value="0.26046"/>
     <Param id="cutoff" value="861.8581"/>
     <Param id="resonance" value="0.13132"/>
-    <Param id="keyTrack" value="0.87459"/>
+    <Param id="keyTrack" value="0.55"/>
     <Param id="filterEnvAmt" value="3.11235"/>
     <Param id="fAttack" value="0.005"/>
     <Param id="fDecay" value="0.39048"/>
@@ -69055,7 +69126,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.5046"/>
     <Param id="saturation" value="4.98876"/>
-    <Param id="outputGain" value="-7.2"/>
+    <Param id="outputGain" value="-7.71"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -69119,7 +69190,7 @@
     <Param id="fxC3Up" value="0.0"/>
     <Param id="fxC3Gain" value="0"/>
     <Param id="fxEOn" value="1.0"/>
-    <Param id="fxELoCut" value="117.05746"/>
+    <Param id="fxELoCut" value="95"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.10775"/>
     <Param id="fxRvSize" value="0.59283"/>
@@ -70548,7 +70619,7 @@
     <Param id="ampSustain" value="0.56121"/>
     <Param id="ampRelease" value="0.21495"/>
     <Param id="velSens" value="0.69087"/>
-    <Param id="ensMix" value="0.44711"/>
+    <Param id="ensMix" value="0.6"/>
     <Param id="ensRate" value="0.2"/>
     <Param id="ensDepth" value="2.5"/>
     <Param id="mpeEnabled" value="1"/>
@@ -70560,7 +70631,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.62425"/>
     <Param id="saturation" value="3.94631"/>
-    <Param id="outputGain" value="-3.2"/>
+    <Param id="outputGain" value="1.39"/>
     <Param id="granMix" value="0.28364"/>
     <Param id="grainSize" value="0.30513"/>
     <Param id="granPitch" value="7"/>
@@ -70575,7 +70646,7 @@
     <Param id="choirAir" value="0.35"/>
     <Param id="choirTone" value="6000"/>
     <Param id="choirVibrato" value="8"/>
-    <Param id="xyX" value="0.78913"/>
+    <Param id="xyX" value="0.5"/>
     <Param id="xyY" value="0.5"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
@@ -71997,7 +72068,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.54105"/>
     <Param id="saturation" value="3.64745"/>
-    <Param id="outputGain" value="-2.09"/>
+    <Param id="outputGain" value="-2.72"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -72080,6 +72151,9 @@
     <Param id="ampCurveR" value="-0.6"/>
     <Param id="fCurveA" value="-1"/>
     <Param id="fCurveD" value="0.8"/>
+    <Param id="mod1Src" value="8"/>
+    <Param id="mod1Dst" value="5"/>
+    <Param id="mod1Amt" value="-0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Swing Staccato Synth" category="Keys &amp; Plucks" genre="House" character="Unique" version="1"
                    description="A bright synth pluck with an echo. Its envelopes are bent.">
@@ -73742,17 +73816,17 @@
     <Param id="subLevel" value="0.52989"/>
     <Param id="detune" value="0.11851"/>
     <Param id="drift" value="0.28458"/>
-    <Param id="cutoff" value="300.72314"/>
-    <Param id="resonance" value="0.10706"/>
+    <Param id="cutoff" value="420"/>
+    <Param id="resonance" value="0.16"/>
     <Param id="keyTrack" value="0.69718"/>
-    <Param id="filterEnvAmt" value="2.76948"/>
+    <Param id="filterEnvAmt" value="3.2"/>
     <Param id="fAttack" value="0.005"/>
-    <Param id="fDecay" value="0.26785"/>
-    <Param id="fSustain" value="0.15413"/>
+    <Param id="fDecay" value="0.7"/>
+    <Param id="fSustain" value="0.32"/>
     <Param id="fRelease" value="0.2"/>
     <Param id="ampAttack" value="0.005"/>
-    <Param id="ampDecay" value="0.46161"/>
-    <Param id="ampSustain" value="0.09981"/>
+    <Param id="ampDecay" value="0.6"/>
+    <Param id="ampSustain" value="0.4"/>
     <Param id="ampRelease" value="0.10194"/>
     <Param id="velSens" value="0.51181"/>
     <Param id="ensMix" value="0.07349"/>
@@ -73767,7 +73841,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.04803"/>
     <Param id="saturation" value="4.88433"/>
-    <Param id="outputGain" value="-1.86"/>
+    <Param id="outputGain" value="-2.5"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -75031,7 +75105,7 @@
     <Param id="mod4Amt" value="0.25895"/>
   </JousimiesPreset>
   <JousimiesPreset name="Floating Sub Bass" category="Basses" genre="Ambient" character="Classic" version="1"
-                   description="A round sub bass. Very dark, instant.">
+                   description="A round sub bass. Very dark, a soft start.">
     <Param id="sawLevel" value="0.55919"/>
     <Param id="subLevel" value="0.89024"/>
     <Param id="detune" value="2.99026"/>
@@ -75039,15 +75113,15 @@
     <Param id="cutoff" value="413.4425"/>
     <Param id="resonance" value="0.06731"/>
     <Param id="keyTrack" value="0.70566"/>
-    <Param id="filterEnvAmt" value="1.37211"/>
-    <Param id="fAttack" value="0.005"/>
-    <Param id="fDecay" value="0.27447"/>
+    <Param id="filterEnvAmt" value="2.0"/>
+    <Param id="fAttack" value="0.4"/>
+    <Param id="fDecay" value="1.2"/>
     <Param id="fSustain" value="0.4"/>
     <Param id="fRelease" value="0.2"/>
-    <Param id="ampAttack" value="0.008"/>
+    <Param id="ampAttack" value="0.15"/>
     <Param id="ampDecay" value="0.59545"/>
     <Param id="ampSustain" value="1"/>
-    <Param id="ampRelease" value="0.29546"/>
+    <Param id="ampRelease" value="0.9"/>
     <Param id="velSens" value="0.45481"/>
     <Param id="ensMix" value="0.00912"/>
     <Param id="ensRate" value="0.2"/>
@@ -75366,13 +75440,13 @@
     <Param id="subLevel" value="0.72661"/>
     <Param id="detune" value="1.69746"/>
     <Param id="drift" value="0.3487"/>
-    <Param id="cutoff" value="271.08526"/>
+    <Param id="cutoff" value="360"/>
     <Param id="resonance" value="0.11841"/>
     <Param id="keyTrack" value="0.51017"/>
     <Param id="filterEnvAmt" value="3.46022"/>
     <Param id="fAttack" value="0.005"/>
-    <Param id="fDecay" value="0.21316"/>
-    <Param id="fSustain" value="0.1729"/>
+    <Param id="fDecay" value="0.35"/>
+    <Param id="fSustain" value="0.35"/>
     <Param id="fRelease" value="0.2"/>
     <Param id="ampAttack" value="0.005"/>
     <Param id="ampDecay" value="0.29179"/>
@@ -75391,7 +75465,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.07237"/>
     <Param id="saturation" value="4.3538"/>
-    <Param id="outputGain" value="-1.78"/>
+    <Param id="outputGain" value="-0.43"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -76024,21 +76098,21 @@
   </JousimiesPreset>
   <JousimiesPreset name="Postcard Round Bass" category="Basses" genre="Pop" character="Classic" version="1"
                    description="A round sub bass. Very dark, instant.">
-    <Param id="sawLevel" value="0.39671"/>
+    <Param id="sawLevel" value="0.8"/>
     <Param id="subLevel" value="0.90281"/>
     <Param id="detune" value="0.92538"/>
     <Param id="drift" value="0.33303"/>
-    <Param id="cutoff" value="355.34094"/>
+    <Param id="cutoff" value="300"/>
     <Param id="resonance" value="0.08431"/>
     <Param id="keyTrack" value="0.57377"/>
-    <Param id="filterEnvAmt" value="1.24759"/>
+    <Param id="filterEnvAmt" value="2.4"/>
     <Param id="fAttack" value="0.005"/>
-    <Param id="fDecay" value="0.30356"/>
-    <Param id="fSustain" value="0.4"/>
+    <Param id="fDecay" value="0.6"/>
+    <Param id="fSustain" value="0.15"/>
     <Param id="fRelease" value="0.2"/>
     <Param id="ampAttack" value="0.008"/>
-    <Param id="ampDecay" value="0.42333"/>
-    <Param id="ampSustain" value="1"/>
+    <Param id="ampDecay" value="1.0"/>
+    <Param id="ampSustain" value="0.5"/>
     <Param id="ampRelease" value="0.18084"/>
     <Param id="velSens" value="0.45563"/>
     <Param id="ensMix" value="0.0277"/>
@@ -76053,7 +76127,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.03097"/>
     <Param id="saturation" value="3.77233"/>
-    <Param id="outputGain" value="-8.81"/>
+    <Param id="outputGain" value="-6.78"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -76873,7 +76947,7 @@
     <Param id="drift" value="0.23872"/>
     <Param id="cutoff" value="341.34557"/>
     <Param id="resonance" value="0.1607"/>
-    <Param id="keyTrack" value="0.69658"/>
+    <Param id="keyTrack" value="0.4"/>
     <Param id="filterEnvAmt" value="3.55838"/>
     <Param id="fAttack" value="0.005"/>
     <Param id="fDecay" value="0.16232"/>
@@ -76896,7 +76970,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.03899"/>
     <Param id="saturation" value="5.79146"/>
-    <Param id="outputGain" value="0.77"/>
+    <Param id="outputGain" value="0.08"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -76949,6 +77023,9 @@
     <Param id="fxDlFilter" value="0.0"/>
     <Param id="fxDlCut" value="628.06039"/>
     <Param id="fxDlTone" value="0.57169"/>
+    <Param id="mod1Src" value="8"/>
+    <Param id="mod1Dst" value="5"/>
+    <Param id="mod1Amt" value="-0.8"/>
   </JousimiesPreset>
   <JousimiesPreset name="Solstice Deep Bass" category="Basses" genre="Trance" character="Classic" version="1"
                    description="A round sub bass. Very dark, instant.">
@@ -77034,16 +77111,16 @@
     <Param id="detune" value="0.88762"/>
     <Param id="drift" value="0.23036"/>
     <Param id="cutoff" value="378.74662"/>
-    <Param id="resonance" value="0.13404"/>
+    <Param id="resonance" value="0.08"/>
     <Param id="keyTrack" value="0.62968"/>
-    <Param id="filterEnvAmt" value="3.28833"/>
+    <Param id="filterEnvAmt" value="2.6"/>
     <Param id="fAttack" value="0.005"/>
-    <Param id="fDecay" value="0.23615"/>
-    <Param id="fSustain" value="0.19642"/>
+    <Param id="fDecay" value="0.5"/>
+    <Param id="fSustain" value="0.3"/>
     <Param id="fRelease" value="0.2"/>
     <Param id="ampAttack" value="0.005"/>
-    <Param id="ampDecay" value="0.48848"/>
-    <Param id="ampSustain" value="0.08463"/>
+    <Param id="ampDecay" value="0.8"/>
+    <Param id="ampSustain" value="0.35"/>
     <Param id="ampRelease" value="0.13282"/>
     <Param id="velSens" value="0.51614"/>
     <Param id="ensMix" value="0.07471"/>
@@ -77057,8 +77134,8 @@
     <Param id="timbreCutoff" value="1.0"/>
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.05945"/>
-    <Param id="saturation" value="6.27724"/>
-    <Param id="outputGain" value="-1.67"/>
+    <Param id="saturation" value="4.5"/>
+    <Param id="outputGain" value="-4.43"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -77271,15 +77348,15 @@
     <Param id="mod2Amt" value="0.24249"/>
   </JousimiesPreset>
   <JousimiesPreset name="Tension Double Bass" category="Basses" genre="Cinematic" character="Classic" version="1"
-                   description="Bowed double basses. Very dark, a soft start.">
+                   description="Bowed double basses. Dark, a soft start.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.41643"/>
     <Param id="detune" value="1.29631"/>
     <Param id="drift" value="0.247"/>
-    <Param id="cutoff" value="439.78692"/>
+    <Param id="cutoff" value="700"/>
     <Param id="resonance" value="0.08"/>
     <Param id="keyTrack" value="0.66681"/>
-    <Param id="filterEnvAmt" value="1.5872"/>
+    <Param id="filterEnvAmt" value="2.0"/>
     <Param id="fAttack" value="0.15"/>
     <Param id="fDecay" value="0.8"/>
     <Param id="fSustain" value="0.55"/>
@@ -77301,7 +77378,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.09188"/>
     <Param id="saturation" value="5.19774"/>
-    <Param id="outputGain" value="-7.15"/>
+    <Param id="outputGain" value="-5.95"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -77320,7 +77397,7 @@
     <Param id="xyY" value="0.5"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
-    <Param id="strSection" value="0.44103"/>
+    <Param id="strSection" value="0.6"/>
     <Param id="strBow" value="0.73742"/>
     <Param id="strBody" value="0.78642"/>
     <Param id="strBright" value="0.41237"/>
@@ -78985,15 +79062,15 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.73223"/>
     <Param id="saturation" value="2.30723"/>
-    <Param id="outputGain" value="-1.76"/>
+    <Param id="outputGain" value="0.56"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
     <Param id="granDensity" value="6"/>
     <Param id="granSpread" value="0.6"/>
     <Param id="choirOn" value="1"/>
-    <Param id="vowelA" value="1"/>
-    <Param id="vowelB" value="0"/>
+    <Param id="vowelA" value="2"/>
+    <Param id="vowelB" value="1"/>
     <Param id="vowelMorph" value="0.5"/>
     <Param id="vowelLfoRate" value="0.1"/>
     <Param id="vowelLfoDepth" value="0"/>
@@ -79001,7 +79078,7 @@
     <Param id="choirTone" value="7410.07598"/>
     <Param id="choirVibrato" value="8"/>
     <Param id="xyX" value="0.5"/>
-    <Param id="xyY" value="0.5"/>
+    <Param id="xyY" value="0.25"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.78107"/>
@@ -79045,13 +79122,18 @@
     <Param id="lfo1Rate" value="0.13972"/>
     <Param id="mod1Src" value="1"/>
     <Param id="mod1Dst" value="12"/>
-    <Param id="mod1Amt" value="0.38683"/>
+    <Param id="mod1Amt" value="0.19341"/>
     <Param id="lfo2Shape" value="1"/>
     <Param id="lfo2Sync" value="0"/>
     <Param id="lfo2Rate" value="0.0941"/>
     <Param id="mod2Src" value="2"/>
     <Param id="mod2Dst" value="7"/>
     <Param id="mod2Amt" value="0.62973"/>
+    <Param id="mod3Src" value="8"/>
+    <Param id="mod3Dst" value="5"/>
+    <Param id="mod3Amt" value="-0.6"/>
+    <Param id="fxELoF" value="220"/>
+    <Param id="fxELoG" value="-2.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Evolving Breath" category="Textures" genre="Cinematic" character="Morphing" version="1"
                    description="Wind and breath with a hint of pitch. Open, moves by itself.">
@@ -81966,15 +82048,15 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.70675"/>
     <Param id="saturation" value="6.01684"/>
-    <Param id="outputGain" value="-5.94"/>
+    <Param id="outputGain" value="-7.54"/>
     <Param id="granMix" value="0.25461"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="-12"/>
     <Param id="granDensity" value="7.35336"/>
     <Param id="granSpread" value="1.5"/>
     <Param id="choirOn" value="1"/>
-    <Param id="vowelA" value="1"/>
-    <Param id="vowelB" value="0"/>
+    <Param id="vowelA" value="9"/>
+    <Param id="vowelB" value="4"/>
     <Param id="vowelMorph" value="0.5"/>
     <Param id="vowelLfoRate" value="0.1"/>
     <Param id="vowelLfoDepth" value="0.5022"/>
@@ -81982,7 +82064,7 @@
     <Param id="choirTone" value="4733.28949"/>
     <Param id="choirVibrato" value="8"/>
     <Param id="xyX" value="0.79329"/>
-    <Param id="xyY" value="0.5"/>
+    <Param id="xyY" value="0.3"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.98377"/>
@@ -82022,7 +82104,7 @@
     <Param id="lfo2Rate" value="0.16325"/>
     <Param id="mod2Src" value="2"/>
     <Param id="mod2Dst" value="12"/>
-    <Param id="mod2Amt" value="0.42641"/>
+    <Param id="mod2Amt" value="0.25585"/>
     <Param id="modEnvA" value="2.77928"/>
     <Param id="modEnvD" value="2.0"/>
     <Param id="modEnvS" value="1"/>
@@ -82031,6 +82113,11 @@
     <Param id="mod3Src" value="3"/>
     <Param id="mod3Dst" value="9"/>
     <Param id="mod3Amt" value="0.31101"/>
+    <Param id="mod4Src" value="8"/>
+    <Param id="mod4Dst" value="5"/>
+    <Param id="mod4Amt" value="-0.5"/>
+    <Param id="fxELoF" value="220"/>
+    <Param id="fxELoG" value="-1.5"/>
   </JousimiesPreset>
   <JousimiesPreset name="Rollerskate Suck Up" category="Textures" genre="Pop" character="Experimental" version="1"
                    description="A sound played backwards. A gate of 5 steps.">
@@ -86734,7 +86821,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.56239"/>
     <Param id="saturation" value="2.29486"/>
-    <Param id="outputGain" value="-8.45"/>
+    <Param id="outputGain" value="-0.24"/>
     <Param id="granMix" value="0.4"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="-19"/>
@@ -86749,7 +86836,7 @@
     <Param id="choirAir" value="0.35"/>
     <Param id="choirTone" value="6000"/>
     <Param id="choirVibrato" value="8"/>
-    <Param id="xyX" value="0.98462"/>
+    <Param id="xyX" value="0.6"/>
     <Param id="xyY" value="0.5"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
@@ -86806,6 +86893,9 @@
     <Param id="mod3Src" value="3"/>
     <Param id="mod3Dst" value="3"/>
     <Param id="mod3Amt" value="0.42761"/>
+    <Param id="mod4Src" value="8"/>
+    <Param id="mod4Dst" value="5"/>
+    <Param id="mod4Amt" value="-0.4"/>
   </JousimiesPreset>
   <JousimiesPreset name="Plain Pattern" category="Rhythmic" genre="Cinematic" character="Classic" version="1"
                    description="Hold one key and it plays a cinematic line. Dark, instant.">

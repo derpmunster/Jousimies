@@ -39,7 +39,7 @@ the song. The same seed always gives the same preset, so the bank can be rebuilt
 Strings, pads and choirs leave room for a bass and a kick: a low cut, and for most strings a
 shelf down around 200 Hz. Low strings, basses and drones keep their weight.
 
-## Forty of the 900 made anew (candidates, not in the bank)
+## Forty of the 900 made anew (0.8.0)
 
 `tools/bench/weakest.py` measures the 739 presets of the first 900 that are neither choirs nor Bowshots phrases, each against
 the others of its recipe: how far apart its notes are in loudness along the keyboard (one long note on every C, as the ear
@@ -63,10 +63,12 @@ lists, have a row each in `ANEW` in the script: what was weak, and what is done 
   Dub High Strings, Sugar Snap Bass, Grand Riff Brass, Orbit String Section, Kingdom Air Strings, Smooth Soaring Lead, Golden
   Violins.
 
-They are candidates. The bank holds the old presets, value for value (render test 25), until the owner has heard both.
-`python3 tools/make_presets.py /tmp/candidates --anew` writes a bank with the forty in the places of the presets they are made
-from, under the same names (never into `Presets`), and with `--level TOOL` it levels only those: their trims are kept in
-`tools/preset_trims.json` under the name with ` (anew)` behind it. Six descriptions change with the values, in tone or in speed.
+The owner heard old and new side by side and said yes, so since 0.8.0 the forty stand in the bank, in the places of the
+presets they are made from and under the same names. A project keeps the values it was saved with, so a song made with one
+of them sounds as before, and whoever chooses the preset again gets the new one; the bank of 0.7.1, in the history of the
+repository, has them as they were. Render test 25 holds the forty to what they became, and
+the 903 beside them to what they were in 0.6.0. Six descriptions changed with the values, in tone or in speed. A row added
+to `ANEW` later changes a sound somebody may have built a song on, and needs the owner's yes again.
 
 What the figures do not see. Seven of the uneven ones carry 2 to 6 dB more of a loud chord between 120 and 400 Hz than before,
 because the choir that coloured them is turned down: they were leaner than their kind and stand within 1.4 dB of its middle
@@ -220,7 +222,8 @@ Render test 16 checks on every build that every preset has a name of its own, th
 180 per genre with a third Classic, a third Morphing, a sixth Unique and a sixth Experimental, that
 each plays a chord clean and in level, and plays every 30th through a four-chord phrase (the WAVs
 are in the `test-renders` artifact). Test 25 checks that the 943 presets of 0.6.0 that do not sing with
-the new choir are the old ones, value for value, and that the 180 of Acoustic Strings are spread evenly,
+the new choir are the old ones, value for value (but for the forty that 0.8.0 made anew, which are held to what
+they became), and that the 180 of Acoustic Strings are spread evenly,
 sound, keep clear of clipping and sit at -20 dB within 1 dB. Test 30 does the same for every preset with
 the choir, test 31 looks at the sixty that chant and at the thirty held choirs behind them, and test 32 plays every word of
 the 24 in colour.

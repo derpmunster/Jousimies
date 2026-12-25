@@ -3150,22 +3150,35 @@ int main (int argc, char** argv)
         const auto& bank = factoryBank();
 
         // a) They came after the 900, and the presets of 0.6.0 are what they were, value for value: whoever built a
-        //    song on one of them gets the same sound. The exceptions are the 137 in which the choir of 0.7.0 sings.
+        //    song on one of them gets the same sound. The exceptions are the 137 in which the choir of 0.7.0 sings,
+        //    and forty of the weakest, which 0.8.0 made anew with the owner's yes (ANEW in tools/make_presets.py):
+        //    those are held to what they became then.
         //    (FNV-1a over their text in the bank's order. The descriptions are left out: they may be put in better words.)
         {
-            uint64_t hash = 0xcbf29ce484222325ull;
-            size_t first = 0, released = 1080, settled = 0;
+            static const std::set<std::string> madeAnew {
+                "Shifting Unfold Pad", "Signature Snap Bass", "Lament Flutter Strings", "Sweet Plucked Strings", "Moving Warm Pad", "Mist Night Pad",
+                "Rising Bedrock", "Eclipse Inhale", "Broken Reed Keys", "Tundra Phase Pad", "Starlet Square Pad", "Simple Angel Pad",
+                "Downtown Ensemble Strings", "Pastel Arp Pluck", "Starlet String Machine", "Hidden Poly Strings", "Citadel String Machine",
+                "Pale Step Filter", "Pulsar Adagio", "Grand Pluck Bass", "Anthem Synth Bass", "Glacier Machine Strings", "Zenith Anthem Lead",
+                "Satin Chord Stab", "Soulful Faded Pad", "Lounge Breathing Pad", "Tension Double Bass", "Shuffle Bowed Section",
+                "Postcard Round Bass", "Analog Night Pad", "Moonlight Short Strings", "Floating Sub Bass", "Dub Brass Stab", "Dub High Strings",
+                "Sugar Snap Bass", "Grand Riff Brass", "Orbit String Section", "Kingdom Air Strings", "Smooth Soaring Lead", "Golden Violins" };
+            uint64_t hash = 0xcbf29ce484222325ull, hashAnew = hash;
+            size_t first = 0, released = 1080, settled = 0, anew = 0;
             while (first < bank.size() && bank[first].category != kAcousticStrings) ++first;
             for (size_t i = 0; i < std::min (released, bank.size()); ++i)
             {
                 if (bank[i].text.find ("id=\"voiceModel\" value=\"1\"") != std::string::npos) continue;
-                ++settled;
+                const bool isAnew = i < first && madeAnew.count (bank[i].name) > 0;
+                ++(isAnew ? anew : settled);
                 auto text = bank[i].text;
                 if (const auto from = text.find ("description=\""); from != std::string::npos)
                     text.erase (from, text.find ('"', from + 13) + 1 - from);
-                for (const char c : text) hash = (hash ^ (uint64_t) (unsigned char) c) * 0x100000001b3ull;
+                auto& h = isAnew ? hashAnew : hash;
+                for (const char c : text) h = (h ^ (uint64_t) (unsigned char) c) * 0x100000001b3ull;
             }
-            check (first == 900 && settled == 943 && hash == 0x42cf1d1667f70a4full, "943 presets of 0.6.0 are what they were, value for value");
+            check (first == 900 && settled == 903 && hash == 0x088266f5d3981307ull, "903 presets of 0.6.0 are what they were, value for value");
+            check (anew == 40 && hashAnew == 0x26c45f65af3f1d06ull, "The forty that 0.8.0 made anew are what the owner said yes to, value for value");
 
             std::map<std::string, int> genres, characters;
             bool all = true;

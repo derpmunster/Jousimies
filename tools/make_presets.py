@@ -8,10 +8,6 @@
                                                           # --last 30 only the last thirty of the bank
     python3 tools/make_presets.py Presets --list FILE     # ... and list the Acoustic Strings: where each
                                                           # one starts and what was moved from there
-    python3 tools/make_presets.py DIR --anew              # another bank, for listening and measuring: forty
-                                                          # of the first 900 made anew (ANEW, further down)
-                                                          # stand in the places of the old ones; --level
-                                                          # then levels only those. Never into Presets
 
 1,234 presets. The first 900 are 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the
 same instrument categories in every genre, and in every genre a third Classic, a third Morphing (a
@@ -23,8 +19,8 @@ choirs that hold a vowel with the voices of the chants, six for each.
 One of the 900 is made by a recipe (a kind of sound: a string machine, a bowed section, a monk
 choir ...) from a seed that depends only on its place, so the same presets come out every time. The
 genre bends the recipe (brightness, speed, space), the character adds what its name says. All of
-them but the choirs must stay value for value what they are (render test 25): forty have a candidate
-made anew (ANEW), which takes a place in the bank only when the owner says so. The Acoustic Strings,
+them but the choirs must stay value for value what they are (render test 25). Forty were made anew
+for 0.8.0 (ANEW), with the owner's yes, and stay what they are since. The Acoustic Strings,
 the forty choirs, the chants and the held choirs are rows of code, one for each preset, further down. Levels come from
 tools/preset_trims.json, which --level rewrites from measurements. Edit recipes and rows here,
 never the bank.
@@ -2527,19 +2523,18 @@ def write_list(presets, path):
     open(path, "w").write("\n".join(lines))
 
 # ==============================================================================================
-# Forty of the first 900, made anew: candidates
+# Forty of the first 900, made anew (0.8.0)
 # ==============================================================================================
 # tools/bench/weakest.py measures every preset of the string machine against the others of its kind: how uneven its
 # loudness is along the keyboard, how thin a held chord is, and how close its nearest neighbour stands. The forty
-# weakest are made anew here, a row each: what was weak, and what is done about it. They are CANDIDATES. The bank
-# holds the old ones, value for value (render test 25), until the owner has heard both; `--anew` writes a bank with
-# the new ones in their places, for listening and measuring:
-#     python3 tools/make_presets.py /tmp/anew --anew [--level TOOL]
-# A candidate keeps its name, its place and whatever the row does not touch. Its description is written from its
-# values, as before. Its level is kept in tools/preset_trims.json under its name with ANEW_MARK behind it.
-# The figures of weakest.py are not ears: before a row is believed, the candidate is played beside the old preset
+# weakest are made anew here, a row each: what was weak, and what is done about it. The owner has heard old and new
+# side by side and said yes, so since 0.8.0 the new ones stand in the bank, and render test 25 keeps them, and the
+# 903 beside them, value for value. (The bank of 0.7.1, in the history of the repository, has the forty as they were.)
+# One that is made anew keeps its name, its place and whatever the row does not touch. Its description is written
+# from its values, as before.
+# The figures of weakest.py are not ears: before a row is believed, the new preset is played beside the old one
 # (and beside the twin it is to part from) and compared plainly, as tools/bench/README.md says under its traps.
-ANEW_MARK = " (anew)"
+# A row that is added later needs the owner's yes again: it changes a sound somebody may have built a song on.
 
 def evened(amount):
     """The loudness along the keyboard, tilted around middle C: low notes louder, high notes quieter. At .5 a note two
@@ -2621,7 +2616,7 @@ ANEW = [
 ]
 
 def make_anew(presets):
-    """Puts the candidates in the places of the presets they are made from."""
+    """Puts the forty in the places of the presets they are made from."""
     by_name = {s.name: s for s in presets}
     for name, weak, *changes in ANEW:
         s = by_name[name]
@@ -2645,7 +2640,6 @@ def write(presets, out, trims):
     for s in sorted(presets, key=in_the_bank):
         p = dict(s.p)
         trim = trims.get(s.name, 0.0)
-        if getattr(s, "anew", None): trim = trims.get(s.name + ANEW_MARK, trim)
         if getattr(s, "make_up", False): p["fxCOut"] += trim      # (see struck)
         else: p["outputGain"] = clamp(p["outputGain"] + trim, -24, 6)
         lines.append(f'  <JousimiesPreset name="{attr(s.name)}" category="{attr(s.category)}" genre="{s.genre}" character="{s.character}" version="1"')
@@ -2667,12 +2661,8 @@ def main():
     presets += acoustic + build_choirs({s.name for s in presets + acoustic})
     presets += build_chants({s.name for s in presets})
     presets += build_held({s.name for s in presets})
-    anew = "--anew" in sys.argv
-    if anew:
-        if os.path.realpath(out) == os.path.realpath(os.path.join(ROOT, "Presets")):
-            raise SystemExit("--anew writes the candidates: give it another folder. The bank in Presets holds the presets as they are.")
-        os.makedirs(out, exist_ok=True)
-        make_anew(presets)
+    make_anew(presets)
+    os.makedirs(out, exist_ok=True)
     write(presets, out, trims)
     from collections import Counter
     print(len(presets), "presets;", dict(Counter(s.genre for s in presets)), dict(Counter(s.character for s in presets)))
@@ -2688,8 +2678,7 @@ def main():
         only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
         some = [s for s in presets if only in (None, s.category)]
         if "--last" in sys.argv: some = sorted(presets, key=in_the_bank)[-int(sys.argv[sys.argv.index("--last") + 1]):]
-        if anew: some = [s for s in presets if getattr(s, "anew", None)]          # (the candidates only: nothing else moves)
-        kept = {s.name for s in presets} | {row[0] + ANEW_MARK for row in ANEW}
+        kept = {s.name for s in presets}
         short = {s.name for s in presets if getattr(s, "make_up", False)}
         for round_ in range(3):
             csv = os.path.join("/tmp", "jousimies_preset_stats.csv")
@@ -2702,9 +2691,8 @@ def main():
             for name, peak, loud, *_ in rows:
                 off = TARGET_DB - float(loud)
                 worst = max(worst, abs(off))
-                key = name + ANEW_MARK if anew else name
                 # (one that sits right keeps its trim: levelling something new leaves the others value for value)
-                if abs(off) > CLOSE_DB: trims[key] = round(clamp(trims.get(key, trims.get(name, 0.0)) + off, -18, 20 if name in short else 12), 2)
+                if abs(off) > CLOSE_DB: trims[name] = round(clamp(trims.get(name, 0.0) + off, -18, 20 if name in short else 12), 2)
             trims = {k: v for k, v in trims.items() if k in kept}
             json.dump(trims, open(TRIMS, "w"), indent=0, sort_keys=True)
             write(presets, out, trims)
