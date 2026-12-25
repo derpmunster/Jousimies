@@ -4488,10 +4488,12 @@ int main (int argc, char** argv)
             auto machine = solinaPreset(); machine.fx = {}; machine.gate.on = false;
             auto four = machine; four.layers.stringEngine = 1;
             auto many = four; many.layers.acSection = 16; many.layers.acStage = 0.8f;
-            constexpr double kTimes = 4.5;                                      // (three to four, by compiler and processor)
+            // (About four, by compiler and processor. It was three to four, and the limit four and a half, until the string
+            // machine it is measured against became a tenth cheaper in 0.8.0: the limit went up as far as that brought the figure.)
+            constexpr double kTimes = 5.0;
             const auto loads = costs ({ machine, four, many }, 4.0, eightKeys, [&] (const std::vector<double>& c) { return c[2] < kTimes * c[0]; });
             std::printf ("  8 notes on the string machine %.2f %%, with four players %.2f %%, with sixteen more on the stage %.2f %% of one core: %.2f times\n", loads[0], loads[1], loads[2], loads[2] / loads[0]);
-            check (loads[2] < kTimes * loads[0], "Section: sixteen more players on the stage cost under four and a half times the string machine");
+            check (loads[2] < kTimes * loads[0], "Section: sixteen more players on the stage cost under five times the string machine");
         }
     }
 
