@@ -584,8 +584,8 @@ public:
     /** Host tempo / position, once per host block, before render(). */
     void setTransport (double bpmIn, double ppqAtBlockStart, bool isPlaying) noexcept
     {
-        bpm = (float) std::min (999.0, std::max (20.0, bpmIn));
-        ppq = ppqAtBlockStart;
+        bpm = (float) std::min (999.0, std::max (20.0, bpmIn));          // (a tempo that is no number is 20 here)
+        ppq = std::isfinite (ppqAtBlockStart) ? ppqAtBlockStart : 0.0;   // (and a place in the song that is none is its beginning)
         if (isPlaying && ! playing) chantTurns.beginVerse();
         playing = isPlaying;
     }

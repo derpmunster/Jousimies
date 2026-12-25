@@ -164,8 +164,10 @@ bool PresetManager::loadPresetFromXml (const juce::XmlElement& xml)
         if (ranged == nullptr)
             continue;
 
+        // (a value that is no number, in a damaged file, counts as one that is not there)
         const auto it = values.find (ranged->getParameterID());
-        const float normalised = it != values.end() ? ranged->convertTo0to1 ((float) it->second) : ranged->getDefaultValue();
+        const bool there = it != values.end() && std::isfinite ((float) it->second);
+        const float normalised = there ? ranged->convertTo0to1 ((float) it->second) : ranged->getDefaultValue();
         if (std::abs (normalised - ranged->getValue()) < 1.0e-7f)
             continue;
 

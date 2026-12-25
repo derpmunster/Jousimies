@@ -77,6 +77,9 @@ bool JousimiesProcessor::isBusesLayoutSupported (const BusesLayout& layouts) con
 
 void JousimiesProcessor::startBlock (double bpm, double ppq, bool isPlaying) noexcept
 {
+    if (! std::isfinite (bpm)) bpm = 120.0;                // (a host that has lost its tempo or its place in the song:
+    if (! std::isfinite (ppq)) ppq = 0.0;                  //  as if it had given none)
+
     const int hears = wordToHear.exchange (-1);            // (asked before the settings are read, so that it is the word that has just been chosen)
 
     // ---- Parameters ----------------------------------------------------------------
@@ -266,7 +269,14 @@ void JousimiesProcessor::setStateInformation (const void* data, int sizeInBytes)
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
         if (xml->hasTagName (apvts.state.getType()))
         {
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
+            // A project can be damaged. A value that is no number is left out, so that its parameter gets
+            // what it has when nothing is set: in the engine such a value would stay for good.
+            auto stored = juce::ValueTree::fromXml (*xml);
+            for (auto child : stored)
+                if (child.hasProperty ("value") && ! std::isfinite ((float) child.getProperty ("value")))
+                    child.removeProperty ("value", nullptr);
+
+            apvts.replaceState (stored);
             syncFxOrderFromState();
 
             // APVTS skips a parameter whose stored value equals its current *denormalised*

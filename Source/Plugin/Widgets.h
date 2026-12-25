@@ -78,7 +78,7 @@ public:
     /** Grey while what it sets is not heard. It can still be moved. */
     void setDimmed (bool shouldBeDimmed)                        { if (shouldBeDimmed != dimmed) { dimmed = shouldBeDimmed; repaint(); } }
     /** Sets the value (in its own unit) as one gesture. */
-    void setTo (float realValue)                                { attachment.setValueAsCompleteGesture (realValue); }
+    void setTo (float realValue)                                { if (std::isfinite (realValue)) attachment.setValueAsCompleteGesture (realValue); }
 
     void mouseEnter (const juce::MouseEvent&) override;
     void mouseMove (const juce::MouseEvent&) override;

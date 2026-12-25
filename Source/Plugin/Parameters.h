@@ -202,7 +202,10 @@ class ParameterReader
 public:
     explicit ParameterReader (juce::AudioProcessorValueTreeState& apvts);
 
-    /** Fills the engine parameter struct from the current parameter values. */
+    /** Fills the engine parameter struct from the current parameter values. A value that is no number
+        (a host can send one) is first put back to what its parameter has when nothing is set: in the
+        engine it would stay in the filters and delays for good, and the synth would be silent until it
+        is loaded again. */
     void read (dsp::EngineParameters& out) const noexcept;
 
     bool mpeEnabled() const noexcept       { return mpe->load() > 0.5f; }
@@ -214,6 +217,9 @@ public:
 
 private:
     std::atomic<float>* get (juce::AudioProcessorValueTreeState& s, const juce::String& id);
+
+    struct Kept { std::atomic<float>* value; float usual; };
+    std::vector<Kept> kept;                                  // every parameter, and what it has when nothing is set
 
     std::atomic<float> *sawLevel, *subLevel, *detune, *drift, *cutoff, *resonance, *keyTrack, *filterEnvAmt,
                        *fAttack, *fDecay, *fSustain, *fRelease, *ampAttack, *ampDecay, *ampSustain, *ampRelease,

@@ -477,7 +477,7 @@ private:
         if (pt.gain >= 0) out.push_back (state.getParameter (idOf (pt.gain)));
         return out;
     }
-    void setPart (int param, float v) { auto* p = state.getParameter (idOf (param)); p->setValueNotifyingHost (p->convertTo0to1 (v)); }
+    void setPart (int param, float v) { if (auto* p = state.getParameter (idOf (param)); p != nullptr && std::isfinite (v)) p->setValueNotifyingHost (p->convertTo0to1 (v)); }
 
     JousimiesProcessor& proc;
     APVTS& state;

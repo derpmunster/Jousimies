@@ -12,7 +12,7 @@ namespace jousimies
 //==============================================================================
 void setParameterValue (APVTS& state, const juce::String& id, float realValue)
 {
-    if (auto* p = state.getParameter (id))
+    if (auto* p = state.getParameter (id); p != nullptr && std::isfinite (realValue))
     {
         p->beginChangeGesture();
         p->setValueNotifyingHost (p->convertTo0to1 (realValue));

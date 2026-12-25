@@ -19,7 +19,7 @@ namespace
 
     void setNormalised (juce::RangedAudioParameter* p, float norm)
     {
-        if (p != nullptr) p->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, norm));
+        if (p != nullptr && std::isfinite (norm)) p->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, norm));
     }
     float real (const juce::RangedAudioParameter* p) { return p != nullptr ? p->convertFrom0to1 (p->getValue()) : 0.0f; }
 }

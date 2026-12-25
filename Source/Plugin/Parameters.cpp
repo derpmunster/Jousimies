@@ -21,8 +21,13 @@ namespace
     }
 
     // Values can be typed (click a knob's read-out, double-click a number field). What is typed
-    // may have a unit or not, and a comma for the decimal point.
-    float typedNumber (const juce::String& text) { return text.replaceCharacter (',', '.').trimStart().getFloatValue(); }
+    // may have a unit or not, and a comma for the decimal point. "nan" and "inf" are numbers to
+    // the one that reads the text: here they are words like any other, and count as nothing.
+    float typedNumber (const juce::String& text)
+    {
+        const float v = text.replaceCharacter (',', '.').trimStart().getFloatValue();
+        return std::isfinite (v) ? v : 0.0f;
+    }
 
     Attr withLabel (const juce::String& label, int decimals = 2)
     {
@@ -457,6 +462,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 //==============================================================================
 ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
 {
+    for (auto* param : s.processor.getParameters())
+        if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (param))
+            if (auto* value = s.getRawParameterValue (ranged->getParameterID()))
+                kept.push_back ({ value, ranged->convertFrom0to1 (ranged->getDefaultValue()) });
+
     sawLevel = get (s, ParamIDs::sawLevel);   subLevel = get (s, ParamIDs::subLevel);
     detune   = get (s, ParamIDs::detune);     drift    = get (s, ParamIDs::drift);
     cutoff   = get (s, ParamIDs::cutoff);     resonance = get (s, ParamIDs::resonance);
@@ -580,6 +590,10 @@ dsp::ChantVerse ParameterReader::verse() const noexcept
 
 void ParameterReader::read (dsp::EngineParameters& out) const noexcept
 {
+    for (const auto& k : kept)
+        if (! std::isfinite (k.value->load (std::memory_order_relaxed)))
+            k.value->store (k.usual);
+
     auto& a = out.engineA;
     a.sawLevel         = sawLevel->load();
     a.subLevel         = subLevel->load();
