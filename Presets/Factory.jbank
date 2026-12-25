@@ -126241,7 +126241,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="3.2"/>
+    <Param id="outputGain" value="3.77"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -126616,7 +126616,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="4.08"/>
+    <Param id="fxCOut" value="4.74"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -127027,13 +127027,13 @@
     <Param id="voiceQuality" value="1"/>
     <Param id="stringEngine" value="1"/>
     <Param id="acPlayers" value="1"/>
-    <Param id="acBow" value="0.55"/>
-    <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
+    <Param id="acBow" value="0.6"/>
+    <Param id="acPosition" value="0.56"/>
+    <Param id="acVibrato" value="0.4"/>
     <Param id="acHuman" value="0.5"/>
     <Param id="acSize" value="0.0"/>
     <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
+    <Param id="acRosin" value="0.6"/>
     <Param id="acMachine" value="0"/>
     <Param id="acArticulation" value="0"/>
     <Param id="acFrill" value="0"/>
@@ -127041,7 +127041,7 @@
     <Param id="acInstrument" value="1"/>
     <Param id="acQuality" value="1"/>
     <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
+    <Param id="acTexture" value="0.6"/>
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0.8"/>
@@ -127261,7 +127261,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="4.26"/>
+    <Param id="fxCOut" value="4.62"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -127588,7 +127588,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="4.37"/>
+    <Param id="fxCOut" value="4.07"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -128258,7 +128258,7 @@
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Disco Stabs" category="Performance Strings" genre="House" character="Classic" version="1"
-                   description="Disco stabs: every note short and bright. Colour 2 holds a chord.">
+                   description="Disco stabs: every note short and bright. Colour 2 holds a chord and lets it fall.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -128336,8 +128336,8 @@
     <Param id="acRosin" value="0.5"/>
     <Param id="acMachine" value="0"/>
     <Param id="acArticulation" value="0"/>
-    <Param id="acFrill" value="0"/>
-    <Param id="acFrillAmount" value="0.5"/>
+    <Param id="acFrill" value="3"/>
+    <Param id="acFrillAmount" value="0.35"/>
     <Param id="acInstrument" value="1"/>
     <Param id="acQuality" value="2"/>
     <Param id="acMovement" value="0.5"/>
@@ -128867,7 +128867,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="4.31"/>
+    <Param id="fxCOut" value="3.94"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -129497,7 +129497,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="4.23"/>
+    <Param id="fxCOut" value="4.57"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -129521,7 +129521,7 @@
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Folk Fiddle Slides" category="Performance Strings" genre="Indie" character="Classic" version="1"
-                   description="A fiddle: hardly any vibrato, slides everywhere, fast notes off the string.">
+                   description="A fiddle: hardly any vibrato, every note on the string, a repeated note shakes.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -129614,8 +129614,8 @@
     <Param id="acStage" value="0.25"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="acIntelligent" value="1"/>
-    <Param id="acAutoShort" value="2"/>
-    <Param id="acAutoLengths" value="0.65"/>
+    <Param id="acAutoShort" value="4"/>
+    <Param id="acAutoLengths" value="0.5"/>
     <Param id="acAutoTremolo" value="1"/>
     <Param id="acPlainAt" value="0.78"/>
     <Param id="acStrokeSense" value="0.5"/>
@@ -129815,7 +129815,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="2.93"/>
+    <Param id="fxCOut" value="3.37"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -129997,7 +129997,7 @@
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Indie Close Violin" category="Performance Strings" genre="Indie" character="Classic" version="1"
-                   description="One violin, close to the microphone. It slurs, slides in and plays grace notes by itself.">
+                   description="One violin, close to the microphone. It sings: only a tap is short, and it slurs and slides by itself.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -130068,7 +130068,7 @@
     <Param id="acPlayers" value="1"/>
     <Param id="acBow" value="0.55"/>
     <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.45"/>
+    <Param id="acVibrato" value="0.38"/>
     <Param id="acHuman" value="0.7"/>
     <Param id="acSize" value="0.0"/>
     <Param id="acMute" value="0"/>
@@ -130091,7 +130091,7 @@
     <Param id="fxEOn" value="1.0"/>
     <Param id="acIntelligent" value="1"/>
     <Param id="acAutoShort" value="3"/>
-    <Param id="acAutoLengths" value="0.5"/>
+    <Param id="acAutoLengths" value="0"/>
     <Param id="acAutoTremolo" value="0"/>
     <Param id="acPlainAt" value="0.78"/>
     <Param id="acStrokeSense" value="0.5"/>
@@ -130132,7 +130132,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="2.86"/>
+    <Param id="fxCOut" value="2.56"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -130227,7 +130227,7 @@
     <Param id="acPlayers" value="1"/>
     <Param id="acBow" value="0.55"/>
     <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
+    <Param id="acVibrato" value="0.38"/>
     <Param id="acHuman" value="0.7"/>
     <Param id="acSize" value="0.0"/>
     <Param id="acMute" value="0"/>
@@ -130289,7 +130289,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="3.36"/>
+    <Param id="fxCOut" value="3.72"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -130765,7 +130765,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="4.48"/>
+    <Param id="fxCOut" value="4.05"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -130924,7 +130924,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="3.29"/>
+    <Param id="fxCOut" value="2.96"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -131073,7 +131073,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="6.82"/>
+    <Param id="fxCOut" value="7.12"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -131177,8 +131177,8 @@
     <Param id="acPlayers" value="1"/>
     <Param id="acBow" value="0.55"/>
     <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.45"/>
-    <Param id="acHuman" value="0.6"/>
+    <Param id="acVibrato" value="0.32"/>
+    <Param id="acHuman" value="0.7"/>
     <Param id="acSize" value="0.0"/>
     <Param id="acMute" value="0"/>
     <Param id="acRosin" value="0.5"/>
@@ -131241,7 +131241,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="3.1"/>
+    <Param id="fxCOut" value="2.76"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -131549,7 +131549,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="6.71"/>
+    <Param id="fxCOut" value="7.01"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -132691,7 +132691,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="4.71"/>
+    <Param id="fxCOut" value="5.09"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>

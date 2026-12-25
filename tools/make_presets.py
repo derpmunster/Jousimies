@@ -2551,7 +2551,7 @@ PERFORMANCE = [
      reads(others=(L_TREMOLO,), short=S_STACCATO, acPlayers=6, acSection=12, acStage=.8, acBow=.62, acVibrato=.6, acFrillAmount=.4),
      bowed(.03, .6), more(spread=.9), hall(.3, 3.0, .85), low(150, 2)),
     ("Pop Verse Quartet", "Pop", "Classic", "solo violin", "A quartet for the verse, one player to a note. Close and dry.",
-     reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=1, acSolo=.6, acStage=.35, acHuman=.6, acVibrato=.45, acIntonation=.6),
+     reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=1, acSolo=.6, acStage=.35, acHuman=.7, acVibrato=.32, acIntonation=.6),
      bowed(.03, .4), hall(.18, 1.6, .6), low(110, 1.5)),
     ("Pop Octave Hook", "Pop", "Classic", "violins", "Violins for the hook, bright enough to cut. Play it in octaves.",
      reads(short=S_STACCATO, upto=.85, acInstrument=VIOLINS, acPlayers=4, acSection=6, acStage=.6, acBow=.7, acPosition=.58, acVibrato=.55, acStrings=STEEL),
@@ -2584,8 +2584,8 @@ PERFORMANCE = [
      bowed(.02, .3), more(saturation=1.5), hall(.16, 1.4, .6), low(120, 2, top=11000)),
 
     # ---- House, disco and trance
-    ("Disco Stabs", "House", "Classic", "violins", "Disco stabs: every note short and bright. Colour 2 holds a chord.",
-     reads(L_STACCATO, (L_BOWED,), acInstrument=VIOLINS, acPlayers=6, acSection=10, acStage=.7, acBow=.8, acPosition=.62, acStrings=STEEL, acLength=.5),
+    ("Disco Stabs", "House", "Classic", "violins", "Disco stabs: every note short and bright. Colour 2 holds a chord and lets it fall.",
+     reads(L_STACCATO, (L_BOWED,), acInstrument=VIOLINS, acPlayers=6, acSection=10, acStage=.7, acBow=.8, acPosition=.62, acStrings=STEEL, acLength=.5, acFrill=FALL, acFrillAmount=.35),
      struck(.3), more(spread=.95), hall(.24, 2.0, .75), low(220, 2.5)),
     ("House Off-Beat Staccato", "House", "Classic", "violins", "Tight chords for the off-beat. Colour 2 bounces lighter, for a run.",
      reads(L_STACCATO, (L_SPICCATO,), acInstrument=ORCHESTRA, acPlayers=5, acSection=6, acStage=.6, acBow=.7, acLength=.35, acKnock=.5),
@@ -2630,17 +2630,17 @@ PERFORMANCE = [
      struck(.3), hall(.26, 2.4, .85), low(50)),
 
     # ---- Indie, folk and singer-songwriter
-    ("Indie Close Violin", "Indie", "Classic", "solo violin", "One violin, close to the microphone. It slurs, slides in and plays grace notes by itself.",
-     reads(short=S_STACCATO, acInstrument=VIOLINS, acSolo=1.0, acStage=.2, acHuman=.7, acVibrato=.45, acIntonation=.8, acFrillAmount=.7, acGlide=.6, acRosin=.65, acTexture=.65),
+    ("Indie Close Violin", "Indie", "Classic", "solo violin", "One violin, close to the microphone. It sings: only a tap is short, and it slurs and slides by itself.",
+     reads(short=S_STACCATO, upto=.5, acInstrument=VIOLINS, acSolo=1.0, acStage=.2, acHuman=.7, acVibrato=.38, acIntonation=.8, acFrillAmount=.7, acGlide=.6, acRosin=.65, acTexture=.65),
      bowed(.03, .35), hall(.12, 1.2, .5), low(180, 1)),
     ("Indie Solo Cello", "Indie", "Classic", "cellos", "One cello, close and woody. Made for a line under a voice.",
-     reads(short=S_STACCATO, acPlayers=1, acSolo=1.0, acStage=.2, acHuman=.7, acVibrato=.5, acIntonation=.8, acFrillAmount=.7, acGlide=.6, acRosin=.6, acTexture=.65),
+     reads(short=S_STACCATO, acPlayers=1, acSolo=1.0, acStage=.2, acHuman=.7, acVibrato=.38, acIntonation=.8, acFrillAmount=.7, acGlide=.6, acRosin=.6, acTexture=.65),
      bowed(.04, .4), hall(.12, 1.3, .5), low(55)),
     ("Folk Uneven Quartet", "Indie", "Classic", "solo violin", "Four players who do not quite agree, on gut strings. Short soft notes are plucked.",
      reads(acInstrument=ORCHESTRA, acPlayers=1, acStage=.4, acHuman=.9, acIntonation=.9, acVibrato=.35, acStrings=GUT, acSolo=.4),
      bowed(.03, .35), hall(.14, 1.4, .55), low(90, 1)),
-    ("Folk Fiddle Slides", "Indie", "Classic", "bright solo violin", "A fiddle: hardly any vibrato, slides everywhere, fast notes off the string.",
-     reads(short=S_BOUNCE, upto=1.6, tremolo=1, acInstrument=VIOLINS, acSolo=.5, acStage=.25, acStrings=STEEL, acVibrato=.25, acGlide=.9, acFrillAmount=1.0, acIntonation=.85, acHuman=.7),
+    ("Folk Fiddle Slides", "Indie", "Classic", "bright solo violin", "A fiddle: hardly any vibrato, every note on the string, a repeated note shakes.",
+     reads(short=S_BOW, tremolo=1, acInstrument=VIOLINS, acSolo=.5, acStage=.25, acStrings=STEEL, acVibrato=.25, acGlide=.9, acFrillAmount=1.0, acIntonation=.85, acHuman=.7),
      bowed(.015, .25), hall(.12, 1.2, .5), low(190, 1)),
     ("Indie Warm Pizzicato", "Indie", "Classic", "violins", "A warm pluck on gut strings, left to ring. Colour 2 bows.",
      reads(L_PIZZICATO, (L_BOWED,), acInstrument=ORCHESTRA, acPlayers=2, acStage=.3, acStrings=GUT, acLength=.65, acKnock=.6, acMute=.2),
@@ -2665,7 +2665,7 @@ PERFORMANCE = [
 
     # ---- Ensembles by size: short notes short, long notes sung, nothing else
     ("All-Round Solo Violin", "Cinematic", "Classic", "solo violin", "One violin for anything: short notes short, long notes sung.",
-     reads(short=S_STACCATO, acInstrument=VIOLINS, acSolo=.8, acStage=.35, acVibrato=.5),
+     reads(short=S_STACCATO, acInstrument=VIOLINS, acSolo=.8, acStage=.35, acVibrato=.4, acBow=.6, acPosition=.56, acRosin=.6, acTexture=.6),
      bowed(.03, .35), hall(.18, 1.8, .65), low(180, 1)),
     ("All-Round Quartet", "Cinematic", "Classic", "solo violin", "A string quartet for anything: short notes short, long notes sung.",
      reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=1, acSolo=.5, acStage=.45),

@@ -278,7 +278,7 @@ public:
         if (r.reads && ! reading.reads) { bendAt = bendSmoother.get(); bendSpeed = 0.0f; }
         reading = r;
         arm.setSeed (r.seed);
-        for (int k = 0; k < 3; ++k) armAt[k] = armTo[k] = 0.0f;
+        for (int k = 0; k < 4; ++k) armAt[k] = armTo[k] = 0.0f;
         armStays = 0.0f;
     }
     bool  isRead() const noexcept    { return reading.reads; }
@@ -520,7 +520,7 @@ public:
                     for (auto& to : armTo) to = arm.nextBipolar();
                 }
                 const float nearer = 1.0f - std::exp (-dt / moves.takes);
-                for (int k = 0; k < 3; ++k) armAt[k] += nearer * (armTo[k] - armAt[k]);
+                for (int k = 0; k < 4; ++k) armAt[k] += nearer * (armTo[k] - armAt[k]);
                 armIs[0] = moves.bow * reading.moves * armAt[0];
                 armIs[1] = moves.position * reading.moves * armAt[1];
                 alive    = moves.levelDb * reading.moves * armAt[2] + StringReader::kLeanDb * (reading.lean / StringReader::kLean) * reading.leanAt (noteSeconds);
@@ -608,6 +608,8 @@ public:
                 const float slow  = clampf (reading.attack * 10.0f, 0.0f, 1.0f);          // (all of that from a tenth of a second on)
                 swellsIn     = std::max (swellsIn, share * slow);
                 a.ampCurveA += (AdsrEnvelope::kStraightAttack - a.ampCurveA) * share * slow;
+                // (and it begins low and grows into itself, as a string does that the bow has only just caught)
+                a.ampCurveA += (AdsrEnvelope::kStraightAttack - 0.3f - a.ampCurveA) * reading.late;
                 a.ampAttack  = whole;
             }
             const bool machinePlays = classicGain > 1.0e-4f || (choirL != nullptr && ! sung);
@@ -659,6 +661,8 @@ public:
                 own.vibGrows    = reading.vibGrows;
                 // (and a finger that slides does not shake: the vibrato is back when it has arrived)
                 own.vibDeep     = reading.vibDeep * (1.0f + 0.5f * leans) * clampf (1.25f - slides * 0.25f, 0.0f, 1.0f) * (1.0f - 0.7f * clampf (std::abs (reading.glideAt (noteSeconds)) * 2.0f, 0.0f, 1.0f));
+                own.vibDeep    *= 1.0f + StringReader::kMoves.vibrato * reading.moves * armAt[3];
+                own.vibratoRate *= reading.vibRate * (1.0f + 0.04f * reading.moves * armAt[3]);
                 own.vibUnder    = reading.vibUnder;
                 own.tuned       = reading.tuned;
                 own.settles     = reading.settles;
@@ -814,7 +818,7 @@ private:
     NoteReading reading;
     float endsWithin = -1.0f, bendAt = 0.0f, bendSpeed = 0.0f, playedAt = 60.0f;
     Random arm { 1u };          // a read note: where the arm wanders while it is held (its seed comes with the reading)
-    float armAt[3] = {}, armTo[3] = {}, armIs[2] = {}, armStays = 0.0f;
+    float armAt[4] = {}, armTo[4] = {}, armIs[2] = {}, armStays = 0.0f;
     float sr = 48000.0f;
     int voiceIndex = 0;
 

@@ -87,10 +87,10 @@ goes over into the next within seven velocities, so one step harder is never ano
 
 | Velocity | The bow comes in over | Where it sits | Rosin | Vibrato |
 |---|---|---|---|---|
-| 1 to 35, pp | 150 to 86 ms | over the fingerboard | 2 dB less | hardly any, late |
-| 36 to 75, mp and mf | 38 to 21 ms | natural | as set | as set, after Vibrato delay |
-| 76 to 105, f | 14 to 6 ms | nearer the bridge | 2 dB more | deeper, sooner; a staccato is hammered |
-| 106 to 127, ff | 5 to 3 ms | at the bridge | 4 dB more | deepest; a pluck snaps |
+| 1 to 35, pp | 150 to 95 ms | over the fingerboard | 2 dB less | hardly any, late |
+| 36 to 75, mp and mf | 60 to 45 ms | natural | as set | as set, after Vibrato delay |
+| 76 to 105, f | 38 to 28 ms | nearer the bridge | 2 dB more | deeper, sooner; a staccato is hammered |
+| 106 to 127, ff | 22 to 16 ms | at the bridge | 4 dB more | deepest; a pluck snaps |
 
 By what came before, in the same colour:
 
@@ -211,7 +211,7 @@ of their own that begins anew with the song, so a song is played the same way ev
 
 A change of stroke is not thrown in (`NoteReading::poise`, the `kPoise` constants). The first note
 of another kind of stroke in a colour, within two seconds of the last, is prepared: a tremolo grows
-in over 220 ms more and a bowed note over 70 ms more, both from a bow that is 0.04 lighter, and a
+in over 300 ms more and a bowed note over 200 ms more, both from a bow that is 0.04 lighter, and a
 short stroke or a pluck is 3 dB softer and 0.08 of Length longer. The notes of a chord share it,
 the notes after it have none. A colour that comes in with another kind of stroke than the one that
 was just being played by another colour, after resting for 0.4 s or more, gets half of it. The
@@ -221,7 +221,7 @@ lets its bow leave over 90 ms, not 30.
 
 A note that comes in under sounding notes of its own colour is not put on top of them (`kComesIn`):
 a tremolo that gets another pitch, or a long bowed note added to a chord that is held, grows in over
-400 ms more (at Human 50 %), from far below the others. The notes of one chord, short notes and
+600 ms more (at Human 50 %), from far below the others. The notes of one chord, short notes and
 notes of another colour do not.
 
 ## A held note is not held still, and slides that are not alike
@@ -246,8 +246,7 @@ things answer that, all with **Human** and none of them at Human 0.
   times as long, leaving late and landing softly. And of the long notes after a rest only one in
   four slides in from below (`kSlideInOf`); at Human 0 every one does, as written.
 
-The vibrato of a read note is a quarter less deep than it was (12.7 cents either way at velocity
-60 and Vibrato 50 %, 20 at velocity 120): the owner found it too pronounced beside the plucks.
+The vibrato of a read note was made a quarter less deep (and less again since: see below): the owner found it too pronounced beside the plucks.
 
 Seven sounds were changed after the same verdict (`PERFORMANCE`): Trap Dark Staccato (Knock 30 %,
 a lighter bow), R&B Spiccato Riff (the orchestra's instruments and the settings of Film Ostinato,
@@ -255,6 +254,38 @@ lighter), Boom Bap Chamber Stabs (no mute, less saturation, the top open to 11 k
 (the held chord no longer falls), Felt Quiet Quartet (less mute, nearer the bridge, more rosin,
 the filter open), Modern Classical Sul Tasto (no slides in, a shorter glide) and Pop Vocal Pad
 Strings (a shorter glide).
+
+## How a bowed note begins, and demo phrases from real music
+
+The owner's second verdict (25 December 2026, late) was about the start of a note: "focus on how
+the initial sound is formed by a human player", "the start somehow feels too abrupt", "start at a
+lower volume", "every stroke is unique", and the vibrato "too quick, pronounced, and uniform".
+
+- **Build-up.** On a violin the tone takes 70 to 130 ms to reach nine tenths of what it will be,
+  a clean attack about 120 ms, and only two to five attacks in ten are clean (Guettler and
+  Askenfelt, "Acceptance limits for the duration of pre-Helmholtz transients in bowed string
+  attacks", J. Acoust. Soc. Am. 101, 1997). The reading brought notes in faster than that. The
+  bow now takes 60 to 45 ms at mp and mf, 38 to 28 at f and 22 to 16 at ff on top of the Attack of
+  the sound (`Dynamics::kAttackMs`), and with Human a note begins low and grows into itself
+  (`NoteReading::late`, `kLate`: the attack curve is bent under a straight line). Measured on the
+  violins of Pop Octave Hook: within 3 dB of its level after about 115 ms, from 10 dB lower in the
+  first hundredths of a second than before.
+- **Every stroke its own** (`kNuance`, now three times the bow weight, twice the place and the
+  level, twice the spread of the build-up time: 30 % either way).
+- **Vibrato** (`kVibratoSlower`, `kMoves.vibrato`): 8 % slower than the players' own speed, 6 %
+  faster or slower from note to note, another seventh less deep (11 cents either way at velocity
+  60 and Vibrato 50 %), and its depth and speed wander within the note with the arm, by up to
+  30 % and 4 %. Measured vibrato of cellists: 5.3 to 6.5 Hz, 10 to 17 cents either way, smaller
+  at the ends of a phrase.
+- **Phrases from real music**, all long out of copyright (`Tests/PerformancePhrases.h`):
+  "Greensleeves" for Indie Close Violin, "The Irish Washerwoman" for Folk Fiddle Slides, the
+  beginning of Pachelbel's Canon for All-Round Quartet (a colour for each of its four parts), and
+  the first four bars of Mozart's "Eine kleine Nachtmusik" for All-Round Solo Violin, All-Round
+  Chamber Strings and "Intelligent Strings". Disco Stabs has a run up the scale into its held
+  chord, which falls again (Frill amount 35 %), and the tremolo of Trance Run and Tremolo comes in
+  under the hammered note.
+- Indie Close Violin counts a note as short only under 200 ms, and Folk Fiddle Slides bows every
+  note: a tune is sung on the string.
 
 What is not there: the players of a desk still slide as one (shorter, but together), a soloist's
 notes still begin exactly where they are written, and what the owner hears as "not strings" in a
@@ -298,7 +329,7 @@ them, render test 35 f plays them).
 
 | Sound | Its job | Players | Colour 1 | Other colours | Phrase |
 |---|---|---|---|---|---|
-| Disco Stabs | Disco stabs: every note short and bright. Colour 2 holds a chord. | Violins, 6 + 10 | Staccato | 2 Bowed | "disco" at 122 |
+| Disco Stabs | Disco stabs: every note short and bright. Colour 2 holds a chord and lets it fall. | Violins, 6 + 10 | Staccato | 2 Bowed | "disco" at 122 |
 | House Off-Beat Staccato | Tight chords for the off-beat. Colour 2 bounces lighter, for a run. | Orchestra, 5 + 6 | Staccato | 2 Spiccato | "off-beat" at 124 |
 | Breakdown Pad Strings | A long, filtered pad for the breakdown. The mod wheel opens it. | Orchestra, 6 + 16 | Auto: very short notes bowed | none | "pad" at 128 |
 | Trance Run and Tremolo | Runs into the drop: fast notes bounce, a repeated note shakes. Colour 2 is a tremolo to hold. | Violins, 6 + 10 | Auto: very short notes bounced, short up to 400 ms, a repeated pitch shakes | 2 Tremolo | "run" at 138 |
@@ -322,10 +353,10 @@ them, render test 35 f plays them).
 
 | Sound | Its job | Players | Colour 1 | Other colours | Phrase |
 |---|---|---|---|---|---|
-| Indie Close Violin | One violin, close to the microphone. It slurs, slides in and plays grace notes by itself. | Violins, 1 | Auto: very short notes staccato, short up to 400 ms | none | "tune" at 96 |
+| Indie Close Violin | One violin, close to the microphone. It sings: only a tap is short, and it slurs and slides by itself. | Violins, 1 | Auto: very short notes staccato, short up to 200 ms | none | "greensleeves" at 84 |
 | Indie Solo Cello | One cello, close and woody. Made for a line under a voice. | Cellos, 1 | Auto: very short notes staccato, short up to 400 ms | none | "tune" at 80 |
 | Folk Uneven Quartet | Four players who do not quite agree, on gut strings. Short soft notes are plucked. | Orchestra, 1 | Auto: very short notes plucked or bounced by the key, short up to 400 ms | none | "quartet" at 92 |
-| Folk Fiddle Slides | A fiddle: hardly any vibrato, slides everywhere, fast notes off the string. | Violins, 1 | Auto: very short notes bounced, short up to 640 ms, a repeated pitch shakes | none | "fiddle" at 112 |
+| Folk Fiddle Slides | A fiddle: hardly any vibrato, every note on the string, a repeated note shakes. | Violins, 1 | Auto: very short notes bowed, a repeated pitch shakes | none | "washerwoman" at 112 |
 | Indie Warm Pizzicato | A warm pluck on gut strings, left to ring. Colour 2 bows. | Orchestra, 2 | Pizzicato | 2 Bowed | "bounce" at 96 |
 
 **Ambient and modern classical**
@@ -342,9 +373,9 @@ them, render test 35 f plays them).
 
 | Sound | Its job | Players | Colour 1 | Other colours | Phrase |
 |---|---|---|---|---|---|
-| All-Round Solo Violin | One violin for anything: short notes short, long notes sung. | Violins, 1 | Auto: very short notes staccato, short up to 400 ms | none | "all-round" at 104 |
-| All-Round Quartet | A string quartet for anything: short notes short, long notes sung. | Orchestra, 1 | Auto: very short notes staccato, short up to 400 ms | none | "all-round" at 104 |
-| All-Round Chamber Strings | A chamber section for anything: short notes short, long notes sung. | Orchestra, 3 + 3 | Auto: very short notes staccato, short up to 400 ms | none | "all-round" at 104 |
+| All-Round Solo Violin | One violin for anything: short notes short, long notes sung. | Violins, 1 | Auto: very short notes staccato, short up to 400 ms | none | "nachtmusik solo" at 132 |
+| All-Round Quartet | A string quartet for anything: short notes short, long notes sung. | Orchestra, 1 | Auto: very short notes staccato, short up to 400 ms | none | "canon" at 72 |
+| All-Round Chamber Strings | A chamber section for anything: short notes short, long notes sung. | Orchestra, 3 + 3 | Auto: very short notes staccato, short up to 400 ms | none | "nachtmusik" at 132 |
 | All-Round Full Section | A full section for anything: short notes short, long notes sung. | Orchestra, 6 + 14 | Auto: very short notes staccato, short up to 400 ms | none | "all-round" at 104 |
 
 What a sound of the kind is tried for: its phrase without a restart, nothing over full level, no

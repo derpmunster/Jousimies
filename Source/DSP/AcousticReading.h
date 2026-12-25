@@ -89,11 +89,20 @@
     dynamic to the loud one, and goes over into the next within seven velocities)
 
         velocity      the bow comes in   where it sits        weight   rosin     vibrato
-        1 to 35  pp   150 to 86 ms       over the fingerboard  lighter  -2 dB     hardly any, late
-        36 to 75 mp   38 to 21 ms        natural               as set   as set    as set
-        76 to 105 f   14 to 6 ms         nearer the bridge     firmer   +2 dB     deeper, sooner
-        106 to 127 ff 5 to 3 ms          at the bridge         hardest  +4 dB     deepest, soonest
+        1 to 35  pp   150 to 95 ms       over the fingerboard  lighter  -2 dB     hardly any, late
+        36 to 75 mp   60 to 45 ms        natural               as set   as set    as set
+        76 to 105 f   38 to 28 ms        nearer the bridge     firmer   +2 dB     deeper, sooner
+        106 to 127 ff 22 to 16 ms        at the bridge         hardest  +4 dB     deepest, soonest
     (On top of what the players do with velocity anyway: see AcousticNote::render.)
+
+    HOW A BOWED NOTE BEGINS. A string does not sound the moment the bow moves: on
+    a violin the tone takes 70 to 130 ms to build up to nine tenths of what it
+    will be, and only two to five attacks in ten are clean (Guettler and
+    Askenfelt, "Acceptance limits for the duration of pre-Helmholtz transients
+    in bowed string attacks", JASA 1997). So the times above are on top of the
+    Attack of the sound, a note that is read begins low and grows into itself
+    rather than leaping (NoteReading::late), and with Human no two begin alike:
+    one takes a third longer than the next, one starts lower (kNuance, kLate).
 
     ------------------------------------------------------------------------
     ONE COLOUR, ONE LINE
@@ -219,7 +228,7 @@ struct Dynamics
     static constexpr int kPlaces = 8;
     static constexpr float kAt[kPlaces]         = { 1.0f,   32.0f,  39.0f, 72.0f, 79.0f, 102.0f, 109.0f, 127.0f };
     // how long the bow takes to bring a held note in, in ms, on top of the Attack of the sound
-    static constexpr float kAttackMs[kPlaces]   = { 150.0f, 86.0f,  38.5f, 21.5f, 14.0f, 6.0f,   4.7f,   3.0f };
+    static constexpr float kAttackMs[kPlaces]   = { 150.0f, 95.0f,  60.0f, 45.0f, 38.0f, 28.0f,  22.0f,  16.0f };
     // where the bow sits, against Position: toward the fingerboard (sul tasto) or the bridge (sul ponticello)
     static constexpr float kPosition[kPlaces]   = { -0.12f, -0.08f, 0.0f,  0.0f,  0.04f, 0.08f,  0.18f,  0.25f };
     // its weight, against Bow
@@ -227,7 +236,7 @@ struct Dynamics
     // its noise, against Rosin
     static constexpr float kRosin[kPlaces]      = { 0.8f,   0.85f,  1.0f,  1.0f,  1.2f,  1.3f,   1.45f,  1.6f };
     // how deep the vibrato gets, against Vibrato (at 50 %: 15 cents either way)
-    static constexpr float kVibDeep[kPlaces]    = { 0.1f,   0.3f,   0.75f, 0.9f,  1.0f,  1.2f,   1.3f,   1.4f };
+    static constexpr float kVibDeep[kPlaces]    = { 0.1f,   0.3f,   0.65f, 0.78f, 0.86f, 1.0f,   1.1f,   1.2f };
     // and when it begins, against Vibrato delay
     static constexpr float kVibDelay[kPlaces]   = { 1.5f,   1.4f,   1.05f, 0.95f, 0.85f, 0.75f,  0.7f,   0.65f };
 
@@ -269,6 +278,8 @@ struct NoteReading
     float pluckBelow = 0.5f;    // the velocity under which a very short note is a pluck
     // the bow
     float attack    = 0.0f;     // seconds it takes to bring a held note in, on top of Attack
+    float late      = 0.0f;     // how low it begins before it grows: 0 as the sound's envelope says .. 1 well under a straight line
+    float vibRate   = 1.0f;     // the speed of the vibrato, against the players' own
     float bow       = 0.0f;     // its weight, against Bow
     float position  = 0.0f;     // its place, against Position
     float rosin     = 1.0f;     // its noise, against Rosin
@@ -416,26 +427,28 @@ public:
     static constexpr float kBowRests      = 0.9f;           // after so long a rest a colour begins down-bow again
     // No two notes alike, at Human 50 % and for a soloist (a quartet has 0.8 of it, a desk half): the most either way.
     struct Nuance { float bow, position, rosin, levelDb, vibDeep, vibDelay, attack, length, cents, settles; };
-    static constexpr Nuance kNuance       = { 0.01f, 0.008f, 0.06f, 0.3f, 0.10f, 0.10f, 0.15f, 0.03f, 1.2f, 0.2f };
+    static constexpr Nuance kNuance       = { 0.03f, 0.015f, 0.08f, 0.6f, 0.12f, 0.10f, 0.30f, 0.04f, 1.2f, 0.2f };
+    static constexpr float kLate          = 0.6f;           // how low a bowed note begins (NoteReading::late) at Human 50 %, and by half of that more or less from one to the next
+    static constexpr float kVibratoSlower = 0.92f;          // the vibrato of a read note against the players' own speed (with Human: 6 % faster or slower from note to note)
     static constexpr float kMoodStays     = 0.7f;           // how much of the way the player held the bow for the note before is still there
     // A change of stroke that is prepared (see the top of the file).
     static constexpr float kPoiseWithin   = 2.0f;           // another kind of stroke within so long after the last one of its colour is a change
     static constexpr float kPoiseAcross   = 1.0f;           // .. and a colour that comes in so soon after another colour's other kind is half of one
     static constexpr float kPoiseRested   = 0.4f;           // .. where it has not played for this long itself
-    static constexpr float kPoiseShakes   = 0.22f;          // a tremolo grows in over this much longer
-    static constexpr float kPoiseDraws    = 0.07f;          // a bowed note over this much longer
+    static constexpr float kPoiseShakes   = 0.3f;           // a tremolo grows in over this much longer
+    static constexpr float kPoiseDraws    = 0.2f;           // a bowed note over this much longer
     static constexpr float kPoiseLighter  = 0.04f;          // both with a bow this much lighter
     static constexpr float kPoiseSofterDb = -3.0f;          // a short stroke or a pluck is this much softer
     static constexpr float kPoiseLonger   = 0.08f;          // and a short stroke this much longer (of Length)
-    static constexpr float kComesIn       = 0.4f;           // a note that comes in under sounding notes of its colour grows in over this much longer
+    static constexpr float kComesIn       = 0.6f;           // a note that comes in under sounding notes of its colour grows in over this much longer
     // A held note is not held still (see the top of the file): at Human 50 % and for a soloist, as kNuance.
     static constexpr float kLean          = 0.05f;          // of Bow: a down-bow is this much heavier at its start and lighter at its end ..
     static constexpr float kLeanDb        = 0.8f;           // .. and this much louder and softer
     static constexpr float kContourDb     = 0.2f;           // a note is this much louder for every semitone it lies over where its line has been ..
     static constexpr float kContourMost   = 1.2f;           // .. up to this much, in dB either way
     static constexpr float kContourStays  = 0.7f;           // (how much of that place a new note leaves)
-    struct Moves { float bow, position, levelDb, least, most, takes; };
-    static constexpr Moves kMoves         = { 0.06f, 0.035f, 0.6f, 0.25f, 0.7f, 0.18f };    // how far the arm wanders (of Bow, of Position, in dB), how many seconds it stays, how long it takes to get somewhere
+    struct Moves { float bow, position, levelDb, vibrato, least, most, takes; };
+    static constexpr Moves kMoves         = { 0.06f, 0.035f, 0.6f, 0.3f, 0.25f, 0.7f, 0.18f };    // how far the arm wanders (of Bow, of Position, in dB) and the vibrato with it (of its depth), how many seconds it stays, how long it takes to get somewhere
     // Slides, with Human (nothing of it at Human 0):
     static constexpr float kSlideVaries   = 0.3f;           // one takes up to this much longer or shorter than the next
     static constexpr float kCarried       = 0.12f;          // of the slurs from a minor third on, this many are carried over (at Legato glide 50 %; none at 0, twice as many at 100 %)
@@ -722,7 +735,7 @@ public:
         // to note (how the bow is held just now), part of it is new every time. The same string shaken on is one hand.
         {
             const float size = rp.players <= 1 ? 1.0f : rp.players <= 4 ? 0.8f : 0.5f, by = human * size * (r.again ? 0.3f : 1.0f);
-            float draws[11];
+            float draws[12];
             for (auto& d : draws) d = nuance.nextBipolar();     // (always as many, so that a setting does not move the notes after it)
             part.mood[0] = kMoodStays * part.mood[0] + (1.0f - kMoodStays) * draws[0];
             part.mood[1] = kMoodStays * part.mood[1] + (1.0f - kMoodStays) * draws[1];
@@ -739,6 +752,9 @@ public:
                 r.cents    += kNuance.cents * by * natural * draws[6];
                 r.settles  *= 1.0f + kNuance.settles * by * draws[7];
             }
+            // How a bowed note begins: low, and then it grows; no two alike.
+            r.vibRate = kVibratoSlower * (1.0f + 0.06f * std::min (by, 1.5f) * draws[11]);
+            if (by > 0.0f && ! startsItself (stroke)) r.late = clampf (kLate * std::min (by, 1.5f) * (1.0f + 0.5f * draws[8]), 0.0f, 1.0f);
             // A held note is not held still: the bow leans, the arm wanders, the line has a shape.
             r.seed = (uint32_t) (draws[10] * 2147483647.0f) | 1u;
             if (by > 0.0f && (held || kind == 3))

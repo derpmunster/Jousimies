@@ -69,10 +69,10 @@ inline constexpr Job kJobs[] = {
     { "Trailer Marcato Hits",      "hits",        100.0,   0 },
     { "Action Col Legno",          "action",      132.0,   0 },
     // Indie, folk and singer-songwriter
-    { "Indie Close Violin",        "tune",         96.0,  12 },
+    { "Indie Close Violin",        "greensleeves", 84.0,   0 },
     { "Indie Solo Cello",          "tune",         80.0, -12 },
     { "Folk Uneven Quartet",       "quartet",      92.0,   2 },
-    { "Folk Fiddle Slides",        "fiddle",      112.0,   0 },
+    { "Folk Fiddle Slides",        "washerwoman", 112.0,   0 },
     { "Indie Warm Pizzicato",      "bounce",       96.0,  -5 },
     // Ambient and modern classical
     { "Ambient Harmonics",         "glass",        60.0,   0 },
@@ -81,12 +81,12 @@ inline constexpr Job kJobs[] = {
     { "Ambient Tremolo Shimmer",   "shimmer",      60.0,   0 },
     { "Modern Classical Sul Tasto", "bed",         66.0,   5 },
     // Ensembles by size
-    { "All-Round Solo Violin",     "all-round",   104.0,  12 },
-    { "All-Round Quartet",         "all-round",   104.0,   0 },
-    { "All-Round Chamber Strings", "all-round",   104.0,   0 },
+    { "All-Round Solo Violin",     "nachtmusik solo", 132.0, 0 },
+    { "All-Round Quartet",         "canon",        72.0,   0 },
+    { "All-Round Chamber Strings", "nachtmusik",  132.0,   0 },
     { "All-Round Full Section",    "all-round",   104.0,   0 },
     // The one for a whole arrangement
-    { "Intelligent Strings",       "all-round",   104.0,   0 },
+    { "Intelligent Strings",       "nachtmusik",  132.0,   0 },
 };
 
 /** The phrase of that name, in A minor or C major around the middle of the keyboard. */
@@ -196,13 +196,21 @@ inline Phrase phrase (std::string_view name)
         }
     }
     else if (name == "disco")
-    {   // stabs on the off-beats in octaves, and a chord in colour 2 that is held and falls at the end of every two bars
+    {   // stabs on the off-beats in octaves, and at the end of every two bars a run up the scale into a chord in colour 2 that is held and falls
         for (int bar = 0; bar < 4; ++bar)
         {
             const int* c = kChords[bar];
             const double at = 4.0 * bar;
             for (double off : { 0.5, 1.5, 2.25, 2.75 }) if (! (bar % 2 == 1 && off > 2.0)) chord (at + off, 0.22, { c[1] + 12, c[2] + 12, c[1] + 24 }, kAccent);
-            if (bar % 2 == 1) chord (at + 2.5, 1.2, { c[1] + 12, c[2] + 12, c[1] + 24 }, kAccent, 1);
+            if (bar % 2 == 1)
+            {
+                // (a run of sixteenths up the scale into the held chord, as disco sections play it, and the chord falls)
+                const int top = c[1] + 24;
+                int run[6], k = 6;
+                for (int note = top - 1; k > 0; --note) { const int step = ((note - 57) % 12 + 12) % 12; if (step == 0 || step == 2 || step == 3 || step == 5 || step == 7 || step == 8 || step == 10) run[--k] = note; }
+                for (int i = 0; i < 6; ++i) add (at + 1.0 + 0.25 * i, 0.2, run[i], kPlain - 0.12f + 0.04f * (float) i);
+                chord (at + 2.5, 1.2, { c[1] + 12, c[2] + 12, top }, kAccent, 1);
+            }
         }
     }
     else if (name == "off-beat")
@@ -218,7 +226,7 @@ inline Phrase phrase (std::string_view name)
         for (int i = 0; i < 16; ++i) add (0.25 * i, 0.2, scale[i], kPlain);
         for (int i = 0; i < 16; ++i) add (4.0 + 0.25 * i, 0.2, scale[i] + (i >= 8 ? 12 : 0) - (i >= 8 ? 14 : 0) + 12, kPlain + 0.1f);
         for (int i = 0; i < 16; ++i) add (8.0 + 0.125 * i, 0.1, 84, kAccent);
-        chord (10.0, 6.0, { 69, 76, 81, 88 }, kPlain, 1);
+        chord (8.0, 8.0, { 69, 76, 81, 88 }, kPlain, 1);      // (it comes in under the hammered note and grows: nothing is swapped)
     }
     else if (name == "arp")
     {   // sixteenths up and down each chord, two octaves, with the top note of every beat struck harder
@@ -318,6 +326,75 @@ inline Phrase phrase (std::string_view name)
     {   // a high chord that shivers, and a second one that joins it; glass in colour 2 above
         chord (0.0, 16.0, { 69, 76 }, kSoft); chord (6.0, 10.0, { 72, 79, 84 }, kPlain - 0.1f);
         add (9.0, 7.0, 93, kSoft, 1);
+    }
+    else if (name == "greensleeves")
+    {   // "Greensleeves" (English, 16th century), in A minor, for one player: an eighth is half a beat here. The dotted
+        // figures are slurred, every bar begins with a new bow.
+        const struct { int key; double len; bool slurs; float vel; } t[] = {
+            { 69, 0.5, false, kSoft + 0.16f },
+            { 72, 1.0, true, kPlain }, { 74, 0.5, false, kPlain }, { 76, 0.75, true, kPlain + 0.06f }, { 77, 0.25, true, kPlain }, { 76, 0.5, false, kPlain },
+            { 74, 1.0, true, kPlain }, { 71, 0.5, false, kPlain - 0.06f }, { 67, 0.75, true, kPlain - 0.08f }, { 69, 0.25, true, kPlain - 0.08f }, { 71, 0.5, false, kPlain - 0.04f },
+            { 72, 1.0, true, kPlain }, { 69, 0.5, false, kPlain - 0.06f }, { 69, 0.75, true, kPlain - 0.08f }, { 68, 0.25, true, kPlain - 0.1f }, { 69, 0.5, false, kPlain - 0.06f },
+            { 71, 1.0, true, kPlain }, { 68, 0.5, false, kPlain - 0.08f }, { 64, 1.0, false, kSoft + 0.14f }, { 69, 0.5, false, kSoft + 0.16f },
+            { 72, 1.0, true, kPlain + 0.02f }, { 74, 0.5, false, kPlain + 0.02f }, { 76, 0.75, true, kPlain + 0.1f }, { 77, 0.25, true, kPlain + 0.04f }, { 76, 0.5, false, kPlain },
+            { 74, 1.0, true, kPlain }, { 71, 0.5, false, kPlain - 0.06f }, { 67, 0.75, true, kPlain - 0.08f }, { 69, 0.25, true, kPlain - 0.08f }, { 71, 0.5, false, kPlain - 0.04f },
+            { 72, 0.75, true, kPlain }, { 71, 0.25, true, kPlain - 0.06f }, { 69, 0.5, false, kPlain - 0.06f }, { 68, 0.75, true, kPlain - 0.1f }, { 66, 0.25, true, kPlain - 0.12f }, { 68, 0.5, false, kPlain - 0.1f },
+            { 69, 3.0, false, kSoft + 0.14f } };
+        double at = 0.0;
+        for (const auto& k : t) { add (at, k.len + (k.slurs ? 0.06 : -0.08), k.key, k.vel); at += k.len; }
+        p.beats = at;
+    }
+    else if (name == "washerwoman")
+    {   // "The Irish Washerwoman" (a traditional jig), in G: a beat is three eighths. The first of every three is
+        // leant on, the first two are often slurred, and the last note is slid into from a semitone below.
+        const int jig[] = { 74,
+                            71, 67, 67, 62, 67, 67,   71, 67, 71, 74, 72, 71,   72, 69, 69, 64, 69, 69,   72, 69, 72, 76, 74, 72,
+                            71, 67, 67, 62, 67, 67,   71, 67, 71, 74, 72, 71,   72, 71, 72, 69, 74, 72,   71, 67, 67 };
+        const double third = 1.0 / 3.0;
+        const int count = (int) (sizeof (jig) / sizeof (jig[0]));
+        for (int i = 0; i < count; ++i)
+        {
+            const int inBeat = (i + 2) % 3;                         // (the first note is an upbeat)
+            const bool slurs = inBeat == 0 && (i / 3) % 2 == 0 && i + 1 < count;
+            add ((i - 1 + 3) * third, third * (slurs ? 1.15 : 0.8), jig[i], inBeat == 0 ? ((i + 5) % 6 == 0 ? kAccent : kPlain + 0.04f) : kPlain - 0.1f);
+        }
+        const double last = (count - 1 + 3) * third;
+        add (last, 2.0, 67, kPlain); add (last, 2.0, 62, kPlain - 0.08f);
+        for (int i = 0; i <= 20; ++i) p.bends.push_back ({ last + 0.25 * i / 20.0, (int) n.size() - 2, -1.0f + (float) (i * (40 - i)) / 400.0f });
+        p.beats = last + 2.5;
+    }
+    else if (name == "canon")
+    {   // Pachelbel's Canon in D (about 1680), as a quartet plays its beginning: the bass that never changes in the
+        // fourth colour, and the three violins coming in two bars apart with the same line, each in a colour of its own.
+        const int bass[8]   = { 50, 45, 47, 42, 43, 38, 43, 45 };
+        const int first[8]  = { 78, 76, 74, 73, 71, 69, 71, 73 };
+        const int second[8] = { 74, 73, 71, 69, 67, 66, 67, 64 };
+        const int third[16] = { 62, 66, 69, 67, 66, 62, 66, 64, 62, 59, 62, 69, 67, 71, 69, 67 };
+        for (int bar = 0; bar < 6; ++bar) for (int i = 0; i < 4; ++i) add (4.0 * bar + i, 0.94, bass[(4 * bar + i) % 8], kPlain - 0.06f, 3);
+        for (int voice = 0; voice < 3; ++voice)
+        {
+            const double from = 8.0 * voice;
+            const float vel = voice == 0 ? kPlain : kPlain - 0.06f;
+            for (int i = 0; i < 8; ++i) add (from + i, 0.94, first[i], vel + (i == 0 ? 0.06f : 0.0f), voice);
+            if (voice < 2) for (int i = 0; i < 8; ++i) add (from + 8.0 + i, 0.94, second[i], vel, voice);
+            if (voice < 1) for (int i = 0; i < 16; ++i) add (from + 16.0 + 0.5 * i, 0.52, third[i], vel + (i % 4 == 0 ? 0.06f : -0.04f), voice);
+        }
+        add (24.0, 3.0, 38, kPlain, 3); add (24.0, 3.0, 57, kPlain - 0.06f, 2); add (24.0, 3.0, 66, kPlain - 0.06f, 1); add (24.0, 3.0, 74, kPlain, 0);
+        p.beats = 28.0;
+    }
+    else if (name == "nachtmusik" || name == "nachtmusik solo")
+    {   // The first four bars of Mozart's "Eine kleine Nachtmusik" (1787): quarters that are bowed and eighths that are
+        // short, by all in octaves (or by one violin), and then a chord that is held and swells.
+        const bool solo = name == "nachtmusik solo";
+        const struct { double at, len; int key; float vel; } t[] = {
+            { 0, 0.9, 67, kAccent }, { 1.5, 0.4, 62, kPlain }, { 2, 0.9, 67, kPlain + 0.06f }, { 3.5, 0.4, 62, kPlain },
+            { 4, 0.4, 67, kPlain }, { 4.5, 0.4, 62, kPlain - 0.04f }, { 5, 0.4, 67, kPlain }, { 5.5, 0.4, 71, kPlain + 0.04f }, { 6, 1.2, 74, kAccent },
+            { 8, 0.9, 72, kAccent - 0.04f }, { 9.5, 0.4, 69, kPlain }, { 10, 0.9, 72, kPlain + 0.04f }, { 11.5, 0.4, 69, kPlain },
+            { 12, 0.4, 72, kPlain }, { 12.5, 0.4, 69, kPlain - 0.04f }, { 13, 0.4, 66, kPlain - 0.04f }, { 13.5, 0.4, 69, kPlain }, { 14, 1.2, 62, kPlain + 0.06f } };
+        for (const auto& k : t) { add (k.at, k.len, k.key, k.vel); if (! solo) { add (k.at, k.len, k.key - 12, k.vel - 0.06f); add (k.at, k.len, k.key - 24, k.vel - 0.08f); } }
+        if (solo) add (16.0, 6.0, 79, kSoft + 0.1f);
+        else      chord (16.0, 6.0, { 43, 55, 62, 71, 79 }, kSoft + 0.1f);
+        p.beats = 23.0;
     }
     else if (name == "all-round")
     {   // what any section is asked for in one song: a bar of short chords, a held chord, a tune that is slurred, and short notes to end
