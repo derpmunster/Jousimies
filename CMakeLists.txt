@@ -195,11 +195,13 @@ if (JOUSIMIES_BUILD_TESTS)
     target_link_libraries (JousimiesRenderTests PRIVATE Threads::Threads)
     if (MSVC)
         target_compile_options (JousimiesRenderTests PRIVATE /W4)
-        # The tests keep many engines as locals of main(): more than Windows' 1 MB default stack.
+        # main() of the tests is one long function, and its threads play whole engines: more room than
+        # Windows' 1 MB default stack. (The engines themselves live on the heap: at 3 MB each, thirty
+        # of them are more than any stack, and MSVC gives every local of main() a place of its own.)
         target_link_options (JousimiesRenderTests PRIVATE /STACK:33554432)
     else()
         target_compile_options (JousimiesRenderTests PRIVATE -Wall -Wextra -O2)
-        if (APPLE)   # the same room for main()'s engines as on Windows
+        if (APPLE)   # the same room for main() as on Windows
             target_link_options (JousimiesRenderTests PRIVATE "-Wl,-stack_size,0x2000000")
         endif()
     endif()

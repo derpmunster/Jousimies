@@ -286,7 +286,8 @@ int main (int argc, char** argv)
     //==========================================================================
     if (section ("1", "Solina chord render"))
     {
-        JousimiesEngine e;
+        const auto eHeld = std::make_unique<JousimiesEngine>();
+        JousimiesEngine& e = *eHeld;
         e.prepare (kSampleRate);
         e.setParameters (solinaPreset(), true);
         std::vector<float> L, R;
@@ -320,7 +321,8 @@ int main (int argc, char** argv)
     //==========================================================================
     if (section ("1b", "Vapor Strings + per-note pressure swell (listening examples)"))
     {
-        JousimiesEngine e;
+        const auto eHeld = std::make_unique<JousimiesEngine>();
+        JousimiesEngine& e = *eHeld;
         e.prepare (kSampleRate);
         e.setParameters (loadPreset ("Vapor Strings"), true);
         std::vector<float> L, R;
@@ -343,7 +345,8 @@ int main (int argc, char** argv)
     //==========================================================================
     if (section ("2", "Per-note pitch bend independence (FL-style slide on one chord note)"))
     {
-        JousimiesEngine e;
+        const auto eHeld = std::make_unique<JousimiesEngine>();
+        JousimiesEngine& e = *eHeld;
         e.prepare (kSampleRate);
         e.setParameters (solinaPreset(), true);
         std::vector<float> L, R;
@@ -379,7 +382,8 @@ int main (int argc, char** argv)
     {
         for (float bend : { 48.0f, 24.0f, 7.0f, -12.0f, -36.0f, -48.0f })
         {
-            JousimiesEngine e;
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld;
             e.prepare (kSampleRate);
             e.setParameters (measurementPreset(), true);
             std::vector<float> L, R;
@@ -396,7 +400,8 @@ int main (int argc, char** argv)
         }
 
         // Two notes, opposite bends at the same time.
-        JousimiesEngine e;
+        const auto eHeld = std::make_unique<JousimiesEngine>();
+        JousimiesEngine& e = *eHeld;
         auto p = measurementPreset();
         e.prepare (kSampleRate);
         e.setParameters (p, true);
@@ -413,7 +418,8 @@ int main (int argc, char** argv)
     //==========================================================================
     if (section ("4", "Analog drift: per-voice random walk"))
     {
-        JousimiesEngine e;
+        const auto eHeld = std::make_unique<JousimiesEngine>();
+        JousimiesEngine& e = *eHeld;
         auto p = solinaPreset();
         p.engineA.driftAmount = 1.0f;
         p.engineA.detuneCents = 0.0f;
@@ -442,7 +448,8 @@ int main (int argc, char** argv)
     //==========================================================================
     if (section ("5", "Voice allocation & stealing"))
     {
-        JousimiesEngine e;
+        const auto eHeld = std::make_unique<JousimiesEngine>();
+        JousimiesEngine& e = *eHeld;
         e.prepare (kSampleRate);
         e.setParameters (solinaPreset(), true);
         std::vector<float> L, R;
@@ -468,7 +475,8 @@ int main (int argc, char** argv)
     //==========================================================================
     if (section ("6", "Limiter ceiling under abuse"))
     {
-        JousimiesEngine e;
+        const auto eHeld = std::make_unique<JousimiesEngine>();
+        JousimiesEngine& e = *eHeld;
         auto p = solinaPreset();
         p.master.driveDb = 12.0f;
         p.master.outputGainDb = 6.0f;
@@ -485,7 +493,8 @@ int main (int argc, char** argv)
     //==========================================================================
     if (section ("7", "CPU: 16 voices + ensemble + master"))
     {
-        JousimiesEngine e;
+        const auto eHeld = std::make_unique<JousimiesEngine>();
+        JousimiesEngine& e = *eHeld;
         e.prepare (kSampleRate);
         e.setParameters (solinaPreset(), true);
         for (int i = 0; i < 16; ++i) e.noteOn (i + 1, 40 + i * 2, 0.8f);
@@ -551,7 +560,8 @@ int main (int argc, char** argv)
         int k = 0;
         for (Vowel v : { Vowel::A, Vowel::U })
         {
-            JousimiesEngine e;
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld;
             e.prepare (kSampleRate);
             e.setParameters (choirOnly (v), true);
             std::vector<float> L, R;
@@ -567,7 +577,8 @@ int main (int argc, char** argv)
     {
         auto level = [] (const EngineParameters& p, std::initializer_list<int> notes, double seconds)
         {
-            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true);
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld; e.prepare (kSampleRate); e.setParameters (p, true);
             int key = 1;
             for (int n : notes) e.noteOn (key++, n, 0.8f);
             std::vector<float> L, R;
@@ -607,7 +618,8 @@ int main (int argc, char** argv)
     {
         auto p = choirOnly (Vowel::A);
         p.expression.choirVibratoCents = 8.0f;
-        JousimiesEngine e;
+        const auto eHeld = std::make_unique<JousimiesEngine>();
+        JousimiesEngine& e = *eHeld;
         e.prepare (kSampleRate);
         e.setParameters (p, true);
         e.noteOn (1, 57, 0.9f);
@@ -632,7 +644,8 @@ int main (int argc, char** argv)
         p.gate.on = true; p.gate.division = 2; p.gate.steps = 16; p.gate.depth = 1.0f; p.gate.length = 1.0f;
         p.gate.swing = 0.0f; p.gate.attackMs = 1.0f; p.gate.releaseMs = 1.0f;
         for (int i = 0; i < kGateMaxSteps; ++i) p.gate.levels[(size_t) i] = (i % 2 == 0) ? 1.0f : 0.0f;
-        JousimiesEngine e;
+        const auto eHeld = std::make_unique<JousimiesEngine>();
+        JousimiesEngine& e = *eHeld;
         e.prepare (kSampleRate);
         e.setParameters (p, true);
         e.setTransport (120.0, 0.0, false);
@@ -679,7 +692,8 @@ int main (int argc, char** argv)
 
         {   // a) On: a held key plays the phrase at once, in that key's chord; the key itself stays silent
             const auto p = bowPreset();
-            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
             std::vector<float> L, R;
             render (e, 0.2, L, R);
             check (bowNotesNow (e).empty() && e.getBowshotsPosition() < 0.0f, "On with no key held: nothing plays");
@@ -711,7 +725,8 @@ int main (int argc, char** argv)
         }
         {   // b) a held major third turns the minor phrase major (Mixolydian)
             const auto p = bowPreset();
-            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
             e.noteOn (1, 48, 0.9f); e.noteOn (2, 52, 0.9f);
             std::vector<float> L, R;
             render (e, 0.1, L, R);
@@ -727,7 +742,8 @@ int main (int argc, char** argv)
         }
         {   // e) Hold keeps the chord after the key goes up; Pause / Play / Stop work on it
             auto p = bowPreset(); p.bowshots.hold = 1;
-            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
             e.noteOn (1, 48, 0.9f);
             std::vector<float> L, R;
             render (e, 0.1, L, R);
@@ -763,7 +779,8 @@ int main (int argc, char** argv)
         }
         {   // f) following the song: a key pressed at beat 5 joins bar 2's chord at once
             const auto p = bowPreset();
-            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 5.0, true);
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 5.0, true);
             std::vector<float> L0, R0;
             render (e, 0.05, L0, R0);
             check (bowNotesNow (e).empty(), "the song playing does not start Bowshots by itself");
@@ -776,7 +793,8 @@ int main (int argc, char** argv)
         }
         {   // g) Play / Stop try the phrase out with no key, Bowshots on
             const auto p = bowPreset();
-            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
             e.setBowshotsDeck (BowshotsPlayer::kDeckPlay);
             std::vector<float> L, R;
             render (e, 0.1, L, R);
@@ -787,7 +805,8 @@ int main (int argc, char** argv)
         }
         {   // i) Off: keys play the synth as usual, and Play / Pause / Stop still try the phrase out
             auto p = bowPreset(); p.bowshots.on = 0;
-            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
             std::vector<float> L, R;
             e.noteOn (1, 50, 0.9f);
             render (e, 0.2, L, R);
@@ -811,7 +830,8 @@ int main (int argc, char** argv)
         }
         {   // j) switching Bowshots off while a key is down: the key plays as a plain note; on again: it leads a phrase
             auto p = bowPreset();
-            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
             std::vector<float> L, R;
             e.noteOn (1, 48, 0.9f);
             render (e, 0.2, L, R);
@@ -845,7 +865,8 @@ int main (int argc, char** argv)
         {
             uint32_t order = 0;
             auto p = loadPreset (preset, &order);
-            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (bpm, 0.0, playing);
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (bpm, 0.0, playing);
             std::vector<float> L, R;
             render (e, 0.05, L, R);
             e.noteOn (1, 48, 0.85f);
@@ -919,7 +940,8 @@ int main (int argc, char** argv)
     {
         auto renderWith = [] (const EngineParameters& p, std::vector<float>& L, std::vector<float>& R, const std::function<void (double)>& tick = {})
         {
-            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, false);
             for (int n : { 48, 55, 60, 64 }) e.noteOn (n, n, 0.8f);
             render (e, 1.5, L, R, tick ? [&] (double t) { tick (t); e.setParameters (p); } : std::function<void (double)> {});
             for (int n : { 48, 55, 60, 64 }) e.noteOff (n);
@@ -982,7 +1004,8 @@ int main (int argc, char** argv)
         auto p = measurementPreset();
         p.lfo[0].shape = LfoShape::sine; p.lfo[0].rateHz = 2.0f; p.lfo[0].sync = false;
         p.modulation.matrix[0] = { ModSource::lfo1, ModDest::pitch, 0.05f };   // 0.05 x 24 st = +/-1.2 st
-        JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true);
+        const auto eHeld = std::make_unique<JousimiesEngine>();
+        JousimiesEngine& e = *eHeld; e.prepare (kSampleRate); e.setParameters (p, true);
         e.noteOn (1, 60, 1.0f);
         std::vector<float> L, R;
         double lo = 1e9, hi = -1e9;
@@ -1003,7 +1026,8 @@ int main (int argc, char** argv)
         p.layers.choirOn = true; p.layers.xyY = 0.6f; p.layers.granularMix = 0.3f; p.layers.xyX = 0.7f;
         p.gate.on = true;
         p.fx.v[(size_t) fx::PhMix] = 0.3f; p.fx.v[(size_t) fx::RvMix] = 0.3f;
-        JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true);
+        const auto eHeld = std::make_unique<JousimiesEngine>();
+        JousimiesEngine& e = *eHeld; e.prepare (kSampleRate); e.setParameters (p, true);
         for (int i = 0; i < 16; ++i) e.noteOn (i + 1, 40 + i * 2, 0.8f);
         std::vector<float> L (512), R (512);
         const int blocks = (int) (20.0 * kSampleRate / 512);
@@ -1018,7 +1042,8 @@ int main (int argc, char** argv)
     //==========================================================================
     if (section ("6b", "Safety net: a sample that is not a number"))
     {
-        JousimiesEngine e;
+        const auto eHeld = std::make_unique<JousimiesEngine>();
+        JousimiesEngine& e = *eHeld;
         e.prepare (kSampleRate);
         auto p = solinaPreset();
         e.setParameters (p, true);
@@ -1145,7 +1170,8 @@ int main (int argc, char** argv)
                 ++shortOnes;
                 continue;
             }
-            JousimiesEngine e; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, true);
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld; e.prepare (kSampleRate); e.setParameters (p, true); e.setTransport (120.0, 0.0, true);
             std::vector<float> L, R;
             NoteKey key = 1;
             for (int c = 0; c < 4; ++c)
@@ -1325,7 +1351,8 @@ int main (int argc, char** argv)
         {
             auto p = measurementPreset();
             p.engineA.ampAttack = 0.6f; p.engineA.ampCurveA = curve; p.engineA.cutoffHz = 2000.0f;
-            JousimiesEngine e;
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld;
             e.prepare (kSampleRate);
             e.setParameters (p, true);
             e.noteOn (1, 57, 0.9f);
@@ -1386,7 +1413,8 @@ int main (int argc, char** argv)
         {
             auto p = measurementPreset();
             p.engineA.detuneCents = 7.0f; p.engineA.cutoffHz = 3000.0f; p.engineA.section = section;
-            JousimiesEngine e;
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld;
             e.prepare (kSampleRate);
             e.setParameters (p, true);
             e.noteOn (1, 57, 0.9f);
@@ -1412,7 +1440,8 @@ int main (int argc, char** argv)
         {
             auto p = measurementPreset();
             p.expression.stringVibratoCents = 40.0f;
-            JousimiesEngine e;
+            const auto eHeld = std::make_unique<JousimiesEngine>();
+            JousimiesEngine& e = *eHeld;
             e.prepare (kSampleRate);
             e.setParameters (p, true);
             e.noteOn (1, 57, 0.9f);
@@ -1445,7 +1474,8 @@ int main (int argc, char** argv)
             {
                 auto p = measurementPreset();
                 p.engineA.bow = bow; p.engineA.cutoffHz = 1200.0f; p.engineA.keyTrack = 0.0f;
-                JousimiesEngine e;
+                const auto eHeld = std::make_unique<JousimiesEngine>();
+                JousimiesEngine& e = *eHeld;
                 e.prepare (kSampleRate);
                 e.setParameters (p, true);
                 e.noteOn (1, 57, 0.9f);
