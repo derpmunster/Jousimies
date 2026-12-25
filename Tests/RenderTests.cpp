@@ -5490,6 +5490,7 @@ int main (int argc, char** argv)
             }
             std::printf ("  against twenty recorded singers, in dB:%s; the pitch trembles by %.1f cents (man) and %.1f (woman)\n", line.c_str(), trembles[0], trembles[1]);
             check (near, "Chants: buzz, gap, ground tone and top are those of recorded singers, within a few dB");
+            // (it reads 2.3 and 1.7 cents: the air that goes with a voice alone moves the crossings a little, see y. Without it, 1.0 and 1.4)
             check (trembles[0] < 3.0 && trembles[1] < 3.0, "Chants: the pitch of a held vowel does not tremble");
         }
 
@@ -6019,6 +6020,68 @@ int main (int argc, char** argv)
                          swings[0].cents, swings[1].cents, swings[0].level, swings[1].level, swings[2].cents, swings[3].cents, swings[2].level, swings[3].level);
             check (swings[0].cents > 40.0 && swings[0].cents < 0.52 * swings[1].cents && swings[2].cents > 0.55 * swings[3].cents, "Chants, a calmer woman: her vibrato is a third narrower where the setting starts, and as wide as ever at its end");
             check (swings[0].level < 0.6 * swings[1].level, "Chants, a calmer woman: the level swings less with it");
+        }
+
+        // y) Whoever sings alone is heard swing by swing (0.8.0). No swing of a singer is the last one over again: air goes
+        //    through the folds while they swing, and it lies between the overtones of every band. So one singer is not the
+        //    machine that repeats itself exactly, and between the overtones there is what a recorded soloist has there. Next to
+        //    none of it is at the ground tone or under it, the highest notes have next to none, with Breath at nothing it is
+        //    gone, and with four on a note there is none of it: they hide all this in each other. (That those keep every sample:
+        //    tools/bench/hash_presets.cpp on the bank shows it.)
+        {
+            // The ground tone of a quarter of a second, by its crossings: nobody is in tune to the Hertz.
+            auto groundTone = [&] (const std::vector<float>& x, int key, double t)
+            {
+                const auto low = lowpassed (std::vector<float> (x.begin() + (long) ((t - 0.05) * kSampleRate), x.begin() + (long) ((t + 0.3) * kSampleRate)), 1.4 * hzOf (key));
+                std::vector<double> times;
+                for (size_t n = 800; n + 800 < low.size(); ++n) if (low[n - 1] < 0.0f && low[n] >= 0.0f) times.push_back ((double) n - 1.0 + (double) low[n - 1] / ((double) low[n - 1] - (double) low[n]));
+                return times.size() < 9 ? 0.0 : kSampleRate * (double) (times.size() - 1) / (times.back() - times.front());
+            };
+            // How much there is half way between the overtones of a band, against what there is on them (dB).
+            auto between = [&] (const std::vector<float>& x, int key, double fromHz, double toHz)
+            {
+                double on = 0.0, off = 0.0;
+                for (double t = 1.0; t < 2.45; t += 0.25)
+                {
+                    const double hz = groundTone (x, key, t);
+                    if (hz <= 0.0) continue;
+                    for (int h = (int) std::ceil (fromHz / hz); hz * (h + 0.5) < toHz; ++h) { on += power (x, t, 0.25, hz * h, 5); off += power (x, t, 0.25, hz * (h + 0.5), 5); }
+                }
+                return 10.0 * std::log10 (std::max (1e-30, off) / std::max (1e-30, on));
+            };
+            // How much there is an octave under the ground tone, against the ground tone (dB).
+            auto under = [&] (const std::vector<float>& x, int key)
+            {
+                double on = 0.0, off = 0.0;
+                for (double t = 1.0; t < 2.45; t += 0.25)
+                {
+                    const double hz = groundTone (x, key, t);
+                    if (hz > 0.0) { on += power (x, t, 0.25, hz, 5); off += power (x, t, 0.25, 0.5 * hz, 5); }
+                }
+                return 10.0 * std::log10 (std::max (1e-30, off) / std::max (1e-30, on));
+            };
+            // (between the overtones a wandering pitch counts as air: so all of this is read with Human at nothing and no vibrato)
+            struct Alone { double low = 0.0, mid = 0.0, top = 0.0, under = 0.0; };
+            std::array<Alone, 8> heard {};               // a baritone, then a mezzo-soprano: alone; alone with Breath at nothing; four on the note. Then a soprano on a high note: with Breath and without
+            together (8, [&] (int k)
+            {
+                const int who = k < 3 ? kMan : k < 6 ? kWoman : 7, key = k < 3 ? kManKey : k < 6 ? kWomanKey : 81, how = k < 6 ? k % 3 : k - 6;
+                auto p = choir (kAh, how == 2 ? 4 : 1); p.layers.voiceType = who; p.expression.choirVibratoCents = 0.0f; p.layers.voiceHuman = 0.0f;
+                if (how == 1) p.layers.voiceBreath = 0.0f;
+                std::vector<float> L, R; play (p, { key }, 3.0, L, R);
+                heard[(size_t) k] = { between (L, key, 1000.0, 2000.0), between (L, key, 2000.0, 3500.0), between (L, key, 5000.0, 8000.0), under (L, key) };
+            });
+            std::printf ("  between the overtones at 1 to 2, 2 to 3.5 and 5 to 8 kHz, and an octave under the ground tone (dB):\n");
+            const char* names[8] = { "a baritone", "  with Breath at nothing", "  four of them", "a mezzo-soprano", "  with Breath at nothing", "  four of them", "a soprano, high", "  with Breath at nothing" };
+            for (size_t k = 0; k < 8; ++k) std::printf ("    %-26s %6.1f %6.1f %6.1f   %6.1f\n", names[k], heard[k].low, heard[k].mid, heard[k].top, heard[k].under);
+            // (what a recorded soloist has there was measured overtone by overtone, docs/V08_CHANT_NOTES.md: these are the same voices by this test's measure)
+            check (heard[0].low > -40.0 && heard[0].low < -29.0 && heard[0].mid > -28.0 && heard[0].mid < -17.0 && heard[0].top > -20.0 && heard[0].top < -9.0, "Chants, a man who sings alone: there is air between the overtones in every band");
+            check (heard[3].low > -64.0 && heard[3].low < -52.0 && heard[3].mid > -40.0 && heard[3].mid < -29.0 && heard[3].top > -31.0 && heard[3].top < -20.0, "Chants, a woman who sings alone: there is air between the overtones in every band");
+            check (heard[1].low < heard[0].low - 15.0 && heard[1].mid < heard[0].mid - 15.0 && heard[1].top < heard[0].top - 15.0
+                   && heard[4].low < heard[3].low - 12.0 && heard[4].mid < heard[3].mid - 15.0 && heard[4].top < heard[3].top - 15.0, "Chants, who sings alone: with Breath at nothing that air is gone");
+            check (heard[2].low < heard[0].low - 10.0 && heard[2].mid < heard[0].mid - 10.0 && heard[2].top < heard[0].top - 10.0 && heard[5].mid < heard[3].mid - 8.0, "Chants: four on a note have none of that air");
+            check (heard[6].mid < heard[3].mid - 10.0 && heard[6].top < heard[3].top - 12.0, "Chants, who sings alone: an octave higher next to none of that air is left");
+            check (heard[0].under < -55.0 && heard[3].under < -55.0, "Chants, who sings alone: an octave under the ground tone there is next to nothing");
         }
     }
     // =========================================================================

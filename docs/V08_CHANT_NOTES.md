@@ -170,6 +170,16 @@ all singers of one kind at once. Only every other piece is worked out for a samp
 together buzz, and that is what a throaty voice is. A word that begins with a vowel is begun softly, with folds that are still a little
 apart. A louder voice is a brighter one, by about as much as the recorded singers' are.
 
+**Air goes with a voice that sings alone.** No swing of a singer's folds is the last one over again: air rushes through them while they
+swing, and it lies between the overtones as a soft noise, the more the higher up. A voice without it repeats itself more exactly than any
+singer can, and one voice alone then drones like a machine. So whoever sings alone has air under the voice (`kBlows` in `VoicesChoir.h`),
+and a second and a third singer on the note have two thirds and one third of it. It is noise that begins above the ground tone (at 1.8
+times its pitch, so next to none of it is at the ground tone or under it), follows the level of the voice, comes and goes with every swing
+of the folds and passes the same mouth as the voice. A woman has three quarters of a man's. A soft voice has less of it than a loud one, but
+its overtones are weaker still, so more of it shows between them, as in the recordings. Above the C over middle C it falls away fast,
+because the highest notes are next to pure tone. Breath sets it too: below 20 % it goes down with the rest of the breath, and at nothing it
+is gone. Four or more on a note hide all this in each other: for them not a sample of it is there, and they sing as they did before.
+
 **Every sound has a beginning.** Air comes first: the lungs press, a little breath passes folds that still stand apart, and then the folds
 begin to swing and grow over several swings. An L, an M or an N at the start of a word hums in, with as much room as between two vowels.
 Behind a D, a B or a G the voice murmurs behind the shut mouth before it opens, a woman's lungs pressing a little harder for it, because her
@@ -261,6 +271,18 @@ those of the women 6.9 dB (6.1 to 10.3) and 5.0. Every singer has three neighbou
 little further than that. The vibrato of opera women is
 200 cents from top to bottom, that of choir sopranos 25, and the level swings by 3.6 dB with it.
 
+**What lies between the overtones** was measured on the straight long notes of the twenty professionals, cut into single notes (C3, C4 and
+F4 of the men, C4, C5 and F5 of the women), overtone by overtone: each overtone is brought down with the slow course of the ground tone, and
+what its level and its timing still do thirty times a second and faster is read, with windows, so that a slow drift leaks nothing in. In
+every band it is noise that was added: the level of an overtone trembles by as much as its timing does, neighbours have nothing in common,
+it is the same at every speed, and only a fifth to a third of it goes with the ground tone. The ground tone itself hardly moves (its level
+by 0.4 to 0.7 %, its timing by a thousandth of a swing). The level of an overtone trembles by 1.2 to 1.9 % below 1 kHz, by 1.8 to 7.1 %
+from 1 to 2 kHz, by 3.9 to 8.7 % from 2 to 3.5 kHz and by 8.6 to 16 % from 3.5 to 5 kHz; on soft notes by about twice as much. Whoever
+sang alone here had 4 to 6 dB less of that in every band, a low man 7 to 12 dB less, and at the faster speeds 8 to 15 dB less: one voice
+repeated itself too exactly. Folds that meet a little early or late in every swing were tried first and thrown away: they close that gap
+in one measure, but they move the ground tone 7 to 9 dB more than a singer's moves, and all overtones together, which the recordings do
+not show.
+
 **From print, because the recordings do not have them:** V ([Jongman, Wayland and Wong 2000](https://core.ac.uk/download/213404718.pdf)),
 the taps of a rolled R ([a study of Spanish trills](https://arxiv.org/pdf/2609.17424)), G, NY and NG (as K and N with the tongue
 in another place). How long the throats are, 18 cm for a man and 15 for a woman, is from [this
@@ -292,7 +314,17 @@ At 48 kHz, groups of four unless it says something else:
   0.9 dB off what she sings alone.
 - Against the twenty recorded singers: an U has as much around 3 kHz (-0.7 dB for a man, +1.5 for a woman), a man as much above 4 kHz
   (+0.8). The gap between the two resonances of an I is not as deep (by 7 dB for a man, 3 for a woman), and the ground tone of an A is weaker (by
-  4 and 5 dB). The pitch of a held vowel trembles by 1.0 cents (man) and 1.4 (woman); recorded it is 0.6 to 1.6.
+  4 and 5 dB). Thirty to 150 times a second the ground tone of a held vowel trembles by 0.7 to 2.4 cents, from the bass to the soprano
+  (most notes 0.8 to 1.5); on the recorded straight notes it is 0.6 to 1.6 in the middle and up to 2.4 for a tenth of the notes.
+- Who sings alone, against the straight long notes of the recorded singers, overtone by overtone: the level of an overtone trembles by
+  1.1 dB less below 1 kHz, 1.4 less from 1 to 2 kHz, 1.9 less from 2 to 3.5 kHz and 1.1 less from 3.5 to 5 kHz (the middle of six groups
+  of notes from C3 to F5; without the air under the voice it is 6.4, 4.8, 4.2 and 4.0 less), nowhere more than 2.1 dB over the recorded
+  singers and nowhere more than 5.6 under. Sung softly against their soft notes: 1.0, 0.1, 0.0 and 0.5 less, at most 2.8 over. In a line
+  of words, what does not repeat against what does, in six bands up to 12 kHz: a woman is inside the range of the recorded singers in every
+  band, at its upper end from 5 to 8 kHz (without the air 3 to 4 dB under it from 2 to 8 kHz), a man up to 3.5 kHz and 1 to 5 dB under it
+  above (without the air 3 to 9). Against the whole voice there is as much of it as the loudest of the recorded singers have, or less: at
+  most 0.3 dB more in a man's line, and 1 dB more from 5 to 8 kHz in a woman's. It is the same at 44.1, 48, 88.2 and 96 kHz within 2 dB.
+  One singer costs 5.57 % of a core in place of 5.54, and the presets of one to three singers are as loud as without it, to 0.01 dB.
 - A whistled F6 is 24 dB over all of its overtones and the breath.
 - Eight notes twice a second, in per cent of one core of the machine it was built on: one singer 6 to 8, a group of eight 8 to 13, the largest
   choir 15 to 18, the robot 3. It goes by the word: one that ends on a held vowel (Domi, Credo) costs the most. A chant costs a little over twice
@@ -400,7 +432,9 @@ slides, repeats, the held vowels and their vibrato, the seven voice types, the r
 control thrown under held notes, every sample rate and block size, the cost, the sixty presets and the thirty held choirs; the taps of a rolled R, counted in the sound
 of a man and of a woman, and how far apart they are; how fast every kind of sound begins, for one singer and in a chord; the eyeblink
 between two syllables, through an M and before a T, in slow and in fast music; the accent of Elvish; the vibrato of a woman and of a man
-alone; and that nothing thumps under a group that lets go of a K or rolls an R. Section 32: words by note colour and by low keys,
+alone; the air that goes with a voice alone (between the overtones of three bands, for a man and for a woman; gone with Breath at nothing,
+far less for four on a note and an octave higher, next to nothing under the ground tone); and that nothing thumps under a group that lets
+go of a K or rolls an R. Section 32: words by note colour and by low keys,
 one syllable a key, a held colour under moving ones, lines without holes from key to key and with an eyeblink inside a word, notes of known
 length, a word chosen in the window, the sets, the four bars, whatever anybody plays, the cost, the 24 presets by colour. `Tests/MidiTest.cpp` plays the VST3's way in: words by MIDI channel, bends on
 one channel, MPE, low keys. The stand-in for FL Studio (`Tests/FLHostTest.cpp`) gives notes colours and lengths, reads the names of the colours, slides
