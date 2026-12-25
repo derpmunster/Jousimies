@@ -306,6 +306,73 @@ private:
     juce::ParameterAttachment attachment;
 };
 
+/** What a colour on Auto plays for a very short note: its name over the word, as the settings beside it. A click opens the list,
+    the wheel goes through it. */
+class AcousticView::ShortNotes : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    explicit ShortNotes (APVTS& s)
+        : state (s), param (*state.getParameter (ParamIDs::acAutoShort)),
+          attachment (param, [this] (float v) { chosen = juce::jlimit (0, last, juce::roundToInt (v)); repaint(); })
+    {
+        attachment.sendInitialUpdate();
+        setTitle ("Short notes");
+        setTooltip ("A colour on Auto: what a very short note is. A pluck or a bounced bow as the key says, always one of them, a staccato, or the bow as for any note (a key let go at once does not ring then)");
+    }
+
+    void mouseEnter (const juce::MouseEvent&) override      { repaint(); }
+    void mouseExit (const juce::MouseEvent&) override       { repaint(); }
+    void mouseDown (const juce::MouseEvent& e) override     { if (e.mods.isPopupMenu()) showParameterMenu (*this, param); else showMenu(); }
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) override
+    {
+        if (std::abs (wheel.deltaY) > 0.0f) setParameterValue (state, ParamIDs::acAutoShort, (float) ((chosen + (wheel.deltaY > 0.0f ? last : 1)) % (last + 1)));
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        print (g, "Short notes", 0.0f, 13.0f, letters (Size::small), Colours::soft);
+        const auto well = getLocalBounds().withTop (18);
+        g.setColour (isMouseOver() ? Colours::raised : Colours::well);
+        g.fillRect (well);
+        print (g, dsp::kShortPlaysNames[chosen], 6.0f, (float) well.getCentreY() + 5.5f, letters (Size::small, Weight::medium), Colours::print, Align::left, (float) (getWidth() - 8));
+    }
+
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+    {
+        struct Value : public juce::AccessibilityTextValueInterface
+        {
+            explicit Value (ShortNotes& o) : owner (o) {}
+            bool isReadOnly() const override                             { return true; }
+            juce::String getCurrentValueAsString() const override        { return owner.param.getCurrentValueAsText(); }
+            void setValueAsString (const juce::String&) override         {}
+            ShortNotes& owner;
+        };
+        return std::make_unique<juce::AccessibilityHandler> (*this, juce::AccessibilityRole::comboBox,
+            juce::AccessibilityActions().addAction (juce::AccessibilityActionType::press,    [this] { showMenu(); })
+                                        .addAction (juce::AccessibilityActionType::showMenu, [this] { showMenu(); }),
+            juce::AccessibilityHandler::Interfaces { std::make_unique<Value> (*this) });
+    }
+
+private:
+    static constexpr int last = (int) dsp::ShortPlays::count - 1;
+
+    void showMenu()
+    {
+        juce::PopupMenu menu;
+        for (int i = 0; i <= last; ++i) menu.addItem (i + 1, dsp::kShortPlaysNames[i], true, i == chosen);
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this),
+                            [safe = juce::Component::SafePointer<ShortNotes> (this)] (int id)
+                            {
+                                if (safe != nullptr && id > 0) setParameterValue (safe->state, ParamIDs::acAutoShort, (float) (id - 1));
+                            });
+    }
+
+    APVTS& state;
+    juce::RangedAudioParameter& param;
+    int chosen = 0;
+    juce::ParameterAttachment attachment;
+};
+
 /** Solo to section: how many play a note, from one soloist to a desk of six with sixteen more behind it. One line for three
     settings that are also on the other parts of the panel: Players, Section, and Solo (the habits of a soloist, for one to three). */
 class AcousticView::GroupSetting : public juce::Component, public juce::SettableTooltipClient
@@ -425,11 +492,17 @@ AcousticView::AcousticView (JousimiesProcessor& p) : processor (p), state (p.get
                          : "The players read every note. Its length, its velocity, the notes around it and its MIDI channel settle how it is played (MPE rests then). Off, Articulation plays every note the same way");
     group = &notes->add<GroupSetting> ({ 148, 272, 168, 28 }, state);
     for (int i = 0; i < dsp::ReadingParams::kColours; ++i)
-        places[(size_t) i] = &notes->add<StrokePlace> ({ 40 + (i % 4) * 101, 308 + (i / 4) * 26, 97, 23 }, p, i);
-    notes->fine (state, {  40, 420, 112, Grid::named }, acStrokeSense,  "Stroke sensitivity", "A colour on Auto: a very short note softer than this is plucked, a harder one is bounced off the string");
-    notes->fine (state, { 160, 420,  88, Grid::named }, acGlide,        "Legato glide",       "How slowly a finger slides to the next note where two notes of one colour overlap. At nothing it falls into place");
-    notes->fine (state, { 256, 420,  88, Grid::named }, acVibratoDelay, "Vibrato delay",      "How long a note is held before its vibrato begins. Soft notes wait longer, loud ones less. Short notes get none");
-    notes->fine (state, { 352, 420,  88, Grid::named }, acIntonation,   "Intonation",         "How far the players leave the tuning of a piano: leading notes and major thirds a little high, notes that settle into pitch, fast runs that stray. At Perfect none of it");
+        places[(size_t) i] = &notes->add<StrokePlace> ({ 40 + (i % 4) * 101, 303 + (i / 4) * 24, 97, 22 }, p, i);
+    notes->fine (state, {  40, 399, 112, Grid::named }, acStrokeSense,  "Stroke sensitivity", "A colour on Auto: a very short note softer than this is plucked, a harder one is bounced off the string");
+    notes->fine (state, { 160, 399,  88, Grid::named }, acGlide,        "Legato glide",       "How slowly a finger slides to the next note where two notes of one colour overlap. At nothing it falls into place");
+    notes->fine (state, { 256, 399,  88, Grid::named }, acVibratoDelay, "Vibrato delay",      "How long a note is held before its vibrato begins. Soft notes wait longer, loud ones less. Short notes get none");
+    notes->fine (state, { 352, 399,  88, Grid::named }, acIntonation,   "Intonation",         "How far the players leave the tuning of a piano: leading notes and major thirds a little high, notes that settle into pitch, fast runs that stray. At Perfect none of it");
+
+    // What a sound made for one job settles about Auto.
+    notes->add<ShortNotes> ({ 40, 441, 112, 41 }, state);
+    notes->fine (state, { 160, 441, 88, Grid::named }, acAutoLengths, "Short up to", "A colour on Auto: how long a note may be and still be played short. Very short notes, the ones that are plucked or bounced, end at three eighths of it, and long ones begin at three times as much");
+    notes->fine (state, { 256, 441, 88, Grid::named }, acPlainAt,     "Plain at",    "The velocity that is played plainly, neither soft nor accented. Set it to the velocity your notes usually have: FL Studio draws notes at 99");
+    notes->lamp (state, 352, 452, acAutoTremolo, "Tremolo", "A colour on Auto: one note played more than six times a second becomes a tremolo. Off, every one of them is a stroke of its own");
 
     // Seventeen bars that show what is read: into the piano roll of FL Studio, or as a MIDI file to drag into the song.
     const juce::Rectangle<int> last4 { 326, 273, 114, Grid::field };

@@ -9,12 +9,13 @@
     python3 tools/make_presets.py Presets --list FILE     # ... and list the Acoustic Strings: where each
                                                           # one starts and what was moved from there
 
-1,235 presets. The first 900 are 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the
+1,275 presets. The first 900 are 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the
 same instrument categories in every genre, and in every genre a third Classic, a third Morphing (a
 classic sound that moves by itself), a sixth Unique and a sixth Experimental. The 180 of Acoustic
 Strings follow them, spread the same way, then forty choirs, eight for each genre, the 84 of the
 category Chants: sixty, twelve for each, and 24 whose words go by the colour of a note, and thirty
-choirs that hold a vowel with the voices of the chants, six for each.
+choirs that hold a vowel with the voices of the chants, six for each. Then "Intelligent Strings",
+whose players read the notes, and the forty Performance Strings, each made for one job (PERFORMANCE).
 
 One of the 900 is made by a recipe (a kind of sound: a string machine, a bowed section, a monk
 choir ...) from a seed that depends only on its place, so the same presets come out every time. The
@@ -92,7 +93,8 @@ RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cu
     acMovement=(0, 1), acTexture=(0, 1), acStrings=(0, 3), acViolin=(0, 2), acSolo=(0, 1),
     acLength=(0, 1), acKnock=(0, 1), acSection=(0, 16), acStage=(0, 1),
     acLowStrings=(0, 1), acLegato=(0, 1), acSoftStarts=(0, 1),
-    acIntelligent=(0, 1), acStrokeSense=(0, 1), acGlide=(0, 1), acVibratoDelay=(.25, .6), acIntonation=(0, 1))
+    acIntelligent=(0, 1), acStrokeSense=(0, 1), acGlide=(0, 1), acVibratoDelay=(.25, .6), acIntonation=(0, 1),
+    acAutoShort=(0, 15), acAutoLengths=(0, 1), acAutoTremolo=(0, 1), acPlainAt=(.2, .95))
 for _i in range(1, 17): RANGES[f"acLane{_i}"] = (0, 31)
 for _e in ("amp", "f", "mod"):
     for _s in "ADR": RANGES[f"{_e}Curve{_s}"] = (-1, 1)
@@ -2493,7 +2495,9 @@ READING = [
     ("Intelligent Strings", "Cinematic", "Unique", "orchestra",
      "The players read every note: plucked, bounced, bowed or slurred. Its colour can choose the stroke.",
      dict(acIntelligent=1, acSection=4, acStage=.6, acLowStrings=1, acSoftStarts=0.0, acFrillAmount=.5,
-          acStrokeSense=.5, acGlide=.5, acVibratoDelay=.4, acIntonation=.5),
+          acStrokeSense=.5, acGlide=.5, acVibratoDelay=.4, acIntonation=.5,
+          # (for a whole arrangement: nothing is plucked or shaken by mistake, and FL Studio's usual velocity is plain)
+          acAutoShort=3, acAutoTremolo=0, acPlainAt=.78),
      amp(.02, .3, 1.0, ampCurveR=-.3), hall(.24, 2.4, .8), more(velSens=.6, spread=.7)),
 ]
 
@@ -2508,6 +2512,186 @@ def build_reading(taken):
         s.name, s.character, s.kind, s.start, s.recipe, s.fixed_text, s.late = name, character, "Reading", start, "acoustic_reading", text, 5
         for part in parts: part(s)
         s.mod(WHEEL, BOWPRESS, .3)
+        presets.append(s)
+    return presets
+
+# ==============================================================================================
+# Performance Strings (1.0.0), at the end of the bank: the reading of the notes made into sounds for one job each.
+# A producer loads a preset, plays eight bars and keeps it or moves on, so every row has made the choices: who plays,
+# two to four strokes and how they are reached, what short and long notes and soft and hard keys do, where it sits in
+# a mix. Most need the first colour alone. Where the other colours earn it, colours 2 to 4 have the one or two other
+# strokes of the job, and every colour after them plays as the first (a part of its own).
+#
+# All of them play FL Studio's usual velocity (78 %) plainly: acPlainAt. Each has a phrase it is made to play, in
+# Tests/PerformancePhrases.h (tools/bench/phrases.cpp renders them, render test 35 holds them).
+# ==============================================================================================
+PERFORMANCE_CATEGORY = "Performance Strings"
+L_AUTO, L_BOWED, L_STACCATO, L_SPICCATO, L_PIZZICATO, L_TREMOLO, L_MARCATO, L_HARMONICS, L_SNAP, L_LEGNO = range(10)     # StrokeLane
+S_BOTH, S_PLUCK, S_BOUNCE, S_STACCATO, S_BOW = range(5)                                                                  # ShortPlays
+FL_PLAIN = .78
+
+def reads(first=L_AUTO, others=(), short=S_BOTH, upto=1.0, tremolo=0, plain=FL_PLAIN, **kw):
+    """The reading of a sound: the stroke of the first colour, of the colours after it, and what Auto does there.
+    upto: how many times 400 ms a note may last and still be short (0.5 to 3)."""
+    d = dict(acIntelligent=1, acAutoShort=short, acAutoLengths=upto - .5 if upto <= 1 else .5 + (upto - 1) / 4, acAutoTremolo=tremolo, acPlainAt=plain,
+             acStrokeSense=.5, acGlide=.5, acVibratoDelay=.4, acIntonation=.5, acFrillAmount=.5, acLowStrings=1, acSoftStarts=0.0)
+    lanes = [first] + list(others)
+    for i in range(16): d[f"acLane{i + 1}"] = lanes[i] if i < len(lanes) else first
+    d.update(kw)
+    return d
+
+def bowed(attack, release, **kw): return amp(attack, release, 1.0, ampCurveR=-.3, **kw)
+
+PERFORMANCE = [
+    # ---- Pop and ballad
+    ("Pop Vocal Pad Strings", "Pop", "Classic", "orchestra", "The pad under the vocal. Every note is bowed, overlapping notes slur, soft keys swell in.",
+     reads(short=S_BOW, acPlayers=4, acSection=8, acStage=.7, acBow=.45, acPosition=.42, acVibrato=.4, acSoftStarts=.6, acIntonation=.35, acFrillAmount=.2, acGlide=.6),
+     bowed(.18, .9), more(cutoff=5200, spread=.85), hall(.3, 2.8, .85), low(180, 2.5)),
+    ("Pop Chorus Lift", "Pop", "Classic", "violins", "A full section for the chorus. Long notes sing, short ones are clean staccato. Colour 2 is a tremolo.",
+     reads(others=(L_TREMOLO,), short=S_STACCATO, acPlayers=6, acSection=12, acStage=.8, acBow=.62, acVibrato=.6, acFrillAmount=.4),
+     bowed(.03, .6), more(spread=.9), hall(.3, 3.0, .85), low(150, 2)),
+    ("Pop Verse Quartet", "Pop", "Classic", "solo violin", "A quartet for the verse, one player to a note. Close and dry.",
+     reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=1, acSolo=.6, acStage=.35, acHuman=.6, acVibrato=.45, acIntonation=.6),
+     bowed(.03, .4), hall(.18, 1.6, .6), low(110, 1.5)),
+    ("Pop Octave Hook", "Pop", "Classic", "violins", "Violins for the hook, bright enough to cut. Play it in octaves.",
+     reads(short=S_STACCATO, upto=.85, acInstrument=VIOLINS, acPlayers=4, acSection=6, acStage=.6, acBow=.7, acPosition=.58, acVibrato=.55, acStrings=STEEL),
+     bowed(.02, .35), more(spread=.8), hall(.22, 2.2, .75), low(220, 2.5)),
+    ("Ballad Swell Strings", "Pop", "Classic", "orchestra", "Slow, wide swells for a ballad. Soft keys take their time, hard keys lean in.",
+     reads(short=S_BOW, acPlayers=5, acSection=10, acStage=.85, acSoftStarts=.9, acVibrato=.6, acVibratoDelay=.5, acIntonation=.6),
+     bowed(.3, 1.2), more(spread=.9), hall(.36, 3.6, .9), low(120, 1.5)),
+    ("Pop Pizzicato Bounce", "Pop", "Classic", "violins", "Plucked strings that bounce along. Colour 2 bows a long note over them.",
+     reads(L_PIZZICATO, (L_BOWED,), acInstrument=ORCHESTRA, acPlayers=4, acSection=4, acStage=.5, acLength=.5, acKnock=.5),
+     struck(.4), hall(.2, 1.8, .7), low(130, 2)),
+
+    # ---- Hip-hop, trap and R&B
+    ("Trap Dark Staccato", "Hip-hop", "Classic", "cellos", "Dark low stabs for trap. Every note is short, hard keys hammer. Colour 2 holds a note, colour 3 shakes.",
+     reads(L_STACCATO, (L_BOWED, L_TREMOLO), acPlayers=5, acSection=6, acStage=.55, acBow=.75, acPosition=.4, acLength=.45, acKnock=.6, acMute=.2, acSize=.3),
+     struck(.3), more(cutoff=3800, saturation=1.5), hall(.16, 1.8, .7), low(60)),
+    ("Trap Pizzicato Melody", "Hip-hop", "Classic", "violins", "A plucked melody that stays plucked, whatever its length. Hard keys snap.",
+     reads(L_PIZZICATO, (L_SNAP,), acInstrument=VIOLINS, acPlayers=3, acSection=2, acStage=.4, acLength=.55, acKnock=.45),
+     struck(.5), echo(DL8D, .3, .14), hall(.2, 2.0, .7), low(200, 2)),
+    ("R&B Spiccato Riff", "Hip-hop", "Classic", "violins", "Light bounced bows for a riff of sixteenths. Colour 2 bows an answer.",
+     reads(L_SPICCATO, (L_BOWED,), acInstrument=VIOLINS, acPlayers=4, acSection=4, acStage=.5, acBow=.6, acLength=.4),
+     struck(.3), hall(.2, 1.6, .65), low(170, 2)),
+    ("Soul Section Slides", "Hip-hop", "Classic", "violins", "A seventies soul section. Overlapping notes slide into each other, long ones slide in from below.",
+     reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=4, acSection=6, acStage=.6, acStrings=GUT, acGlide=.85, acFrillAmount=.75, acIntonation=.7, acVibrato=.6),
+     bowed(.04, .5), more(saturation=2.0), hall(.24, 2.2, .75), low(140, 2, top=9000)),
+    ("Trap Tremolo Tension", "Hip-hop", "Classic", "violins", "Shaking bows for tension. Soft keys shiver, hard keys bite. Colour 2 holds, colour 3 stabs.",
+     reads(L_TREMOLO, (L_BOWED, L_STACCATO), acInstrument=ORCHESTRA, acPlayers=4, acSection=8, acStage=.7, acPosition=.62, acBow=.5),
+     bowed(.08, .6), hall(.3, 3.2, .85), low(150, 2)),
+    ("Boom Bap Chamber Stabs", "Hip-hop", "Classic", "violins", "Dusty chamber chords, as cut from a record. Notes up to a beat are stabs, longer ones are bowed.",
+     reads(short=S_STACCATO, upto=2.0, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.45, acMute=.15, acStrings=GUT, acIntonation=.65),
+     bowed(.02, .3), more(saturation=2.5), hall(.16, 1.4, .6), low(120, 2, top=7000)),
+
+    # ---- House, disco and trance
+    ("Disco Stabs", "House", "Classic", "violins", "Disco stabs: every note short and bright. Colour 2 holds a chord and lets it fall.",
+     reads(L_STACCATO, (L_BOWED,), acInstrument=VIOLINS, acPlayers=6, acSection=10, acStage=.7, acBow=.8, acPosition=.62, acStrings=STEEL, acLength=.5, acFrill=FALL, acFrillAmount=.6),
+     struck(.3), more(spread=.95), hall(.24, 2.0, .75), low(220, 2.5)),
+    ("House Off-Beat Staccato", "House", "Classic", "violins", "Tight chords for the off-beat. Colour 2 bounces lighter, for a run.",
+     reads(L_STACCATO, (L_SPICCATO,), acInstrument=ORCHESTRA, acPlayers=5, acSection=6, acStage=.6, acBow=.7, acLength=.35, acKnock=.5),
+     struck(.25), hall(.18, 1.6, .7), low(180, 2.5)),
+    ("Breakdown Pad Strings", "House", "Morphing", "orchestra", "A long, filtered pad for the breakdown. The mod wheel opens it.",
+     reads(short=S_BOW, acPlayers=6, acSection=16, acStage=.9, acSoftStarts=.7, acVibrato=.45),
+     bowed(.4, 1.6), more(cutoff=2800, spread=.95), mod(WHEEL, CUTOFF, .6), hall(.4, 4.5, .95), echo(DL4D, .35, .14), low(160, 2)),
+    ("Trance Run and Tremolo", "Trance", "Classic", "violins", "Runs into the drop: fast notes bounce, a repeated note shakes. Colour 2 is a tremolo to hold.",
+     reads(others=(L_TREMOLO,), short=S_BOUNCE, tremolo=1, acInstrument=VIOLINS, acPlayers=6, acSection=10, acStage=.7, acBow=.7, acPosition=.6),
+     bowed(.02, .4), hall(.28, 3.4, .85), echo(DL8D, .3, .12), low(200, 2)),
+    ("Trance Pluck Arp", "Trance", "Classic", "violins", "A pluck for arpeggios, with an echo in time. Colour 2 is a bounced bow.",
+     reads(L_PIZZICATO, (L_SPICCATO,), acInstrument=VIOLINS, acPlayers=4, acSection=4, acStage=.5, acStrings=STEEL, acLength=.4, acKnock=.4),
+     struck(.3), echo(DL8D, .42, .2), hall(.24, 3.0, .8), low(180, 2)),
+    ("Disco Lush Section", "House", "Classic", "violins", "High, sweeping lines over the groove. Overlap the notes and they glide.",
+     reads(short=S_STACCATO, acInstrument=VIOLINS, acPlayers=6, acSection=12, acStage=.8, acVibrato=.6, acGlide=.7, acFrillAmount=.6),
+     bowed(.04, .6), more(spread=.95), hall(.3, 2.8, .85), low(200, 2.5)),
+
+    # ---- Film, game and trailer
+    ("Film Ostinato Low", "Cinematic", "Classic", "cellos", "A driving low ostinato: bounced bows, hard keys dig in. Colour 2 is staccato, colour 3 marcato.",
+     reads(L_SPICCATO, (L_STACCATO, L_MARCATO), acInstrument=ORCHESTRA, acPlayers=6, acSection=8, acStage=.8, acBow=.75, acLength=.4, acKnock=.65),
+     struck(.3), hall(.28, 2.6, .9), low(45)),
+    ("Film Ostinato High", "Cinematic", "Classic", "violins", "The ostinato for violins and violas. Colour 2 is staccato, colour 3 a tremolo.",
+     reads(L_SPICCATO, (L_STACCATO, L_TREMOLO), acInstrument=ORCHESTRA, acPlayers=6, acSection=8, acStage=.8, acBow=.68, acLength=.38, acKnock=.5),
+     struck(.25), hall(.26, 2.6, .9), low(160, 1.5)),
+    ("Film Legato Violins", "Cinematic", "Classic", "violins", "A theme for the violins. Overlap the notes for legato: the finger slides.",
+     reads(short=S_BOW, acInstrument=VIOLINS, acPlayers=6, acSection=12, acStage=.9, acVibrato=.65, acVibratoDelay=.35, acGlide=.65, acIntonation=.7, acFrillAmount=.6, acSoftStarts=.5),
+     bowed(.06, .8), more(spread=.9), hall(.34, 3.4, .9), low(170, 1.5)),
+    ("Film Legato Cellos", "Cinematic", "Classic", "cellos", "The theme for the cellos, warm and close to the voice.",
+     reads(short=S_BOW, acPlayers=5, acSection=8, acStage=.85, acVibrato=.6, acVibratoDelay=.35, acGlide=.65, acIntonation=.7, acFrillAmount=.6, acSoftStarts=.5),
+     bowed(.07, .8), hall(.32, 3.4, .9), low(60)),
+    ("Film Sul Tasto Bed", "Cinematic", "Classic", "orchestra", "A soft bed, bowed over the fingerboard. Barely there under dialogue.",
+     reads(short=S_BOW, plain=.86, acPlayers=6, acSection=12, acStage=.95, acPosition=.18, acBow=.35, acVibrato=.2, acSoftStarts=.8, acMute=.3),
+     bowed(.5, 1.6), more(spread=.95), hall(.4, 4.2, .95), low(90, 1)),
+    ("Film Suspense Tremolo", "Cinematic", "Classic", "violins", "Tremolo near the bridge, for suspense. Colour 2 is harmonics for the top, colour 3 holds a bass.",
+     reads(L_TREMOLO, (L_HARMONICS, L_BOWED), acInstrument=ORCHESTRA, acPlayers=5, acSection=10, acStage=.9, acPosition=.7, acBow=.45),
+     bowed(.15, .8), hall(.36, 3.8, .95), low(40)),
+    ("Trailer Marcato Hits", "Cinematic", "Classic", "violins", "Hard hits for a trailer: every chord lands and holds. Colour 2 is staccato, colour 3 a tremolo.",
+     reads(L_MARCATO, (L_STACCATO, L_TREMOLO), acInstrument=ORCHESTRA, acPlayers=6, acSection=16, acStage=.9, acBow=.9, acKnock=.8, acStrings=STEEL, acLength=.45),
+     struck(.9, .9, .5), more(saturation=1.5), hall(.34, 3.6, .95), low(40)),
+    ("Action Col Legno", "Cinematic", "Unique", "violins", "The wood of the bow for action cues. Colour 2 snaps a pluck, colour 3 bounces.",
+     reads(L_LEGNO, (L_SNAP, L_SPICCATO), acInstrument=ORCHESTRA, acPlayers=6, acSection=6, acStage=.75, acKnock=.7, acLength=.45),
+     struck(.3), hall(.26, 2.4, .85), low(50)),
+
+    # ---- Indie, folk and singer-songwriter
+    ("Indie Close Violin", "Indie", "Classic", "solo violin", "One violin, close to the microphone. It slurs, slides in and plays grace notes by itself.",
+     reads(short=S_STACCATO, acInstrument=VIOLINS, acSolo=1.0, acStage=.2, acHuman=.7, acVibrato=.45, acIntonation=.8, acFrillAmount=.7, acGlide=.6, acRosin=.65, acTexture=.65),
+     bowed(.03, .35), hall(.12, 1.2, .5), low(180, 1)),
+    ("Indie Solo Cello", "Indie", "Classic", "cellos", "One cello, close and woody. Made for a line under a voice.",
+     reads(short=S_STACCATO, acPlayers=1, acSolo=1.0, acStage=.2, acHuman=.7, acVibrato=.5, acIntonation=.8, acFrillAmount=.7, acGlide=.6, acRosin=.6, acTexture=.65),
+     bowed(.04, .4), hall(.12, 1.3, .5), low(55)),
+    ("Folk Uneven Quartet", "Indie", "Classic", "solo violin", "Four players who do not quite agree, on gut strings. Short soft notes are plucked.",
+     reads(acInstrument=ORCHESTRA, acPlayers=1, acStage=.4, acHuman=.9, acIntonation=.9, acVibrato=.35, acStrings=GUT, acSolo=.4),
+     bowed(.03, .35), hall(.14, 1.4, .55), low(90, 1)),
+    ("Folk Fiddle Slides", "Indie", "Classic", "bright solo violin", "A fiddle: hardly any vibrato, slides everywhere, fast notes off the string.",
+     reads(short=S_BOUNCE, upto=1.6, tremolo=1, acInstrument=VIOLINS, acSolo=.5, acStage=.25, acStrings=STEEL, acVibrato=.25, acGlide=.9, acFrillAmount=1.0, acIntonation=.85, acHuman=.7),
+     bowed(.015, .25), hall(.12, 1.2, .5), low(190, 1)),
+    ("Indie Warm Pizzicato", "Indie", "Classic", "violins", "A warm pluck on gut strings, left to ring. Colour 2 bows.",
+     reads(L_PIZZICATO, (L_BOWED,), acInstrument=ORCHESTRA, acPlayers=2, acStage=.3, acStrings=GUT, acLength=.65, acKnock=.6, acMute=.2),
+     struck(.6), hall(.14, 1.4, .55), low(90, 1)),
+
+    # ---- Ambient and modern classical
+    ("Ambient Harmonics", "Ambient", "Unique", "violins", "Glassy harmonics that hang in the air. Colour 2 bows a low note under them.",
+     reads(L_HARMONICS, (L_BOWED,), plain=.86, acInstrument=ORCHESTRA, acPlayers=4, acSection=8, acStage=.95),
+     bowed(.6, 2.4), more(spread=.95), hall(.5, 6.0, 1.0, .5, .3), echo(DL4D, .5, .25), low(120, 1)),
+    ("Ambient Slow Swell", "Ambient", "Morphing", "orchestra", "A very slow swell: hold a chord and wait for it.",
+     reads(short=S_BOW, plain=.86, acPlayers=6, acSection=16, acStage=.95, acSoftStarts=1.0, acPosition=.3, acVibrato=.35),
+     bowed(1.2, 3.0), more(spread=.95), hall(.5, 6.5, 1.0), low(70, 1)),
+    ("Felt Quiet Quartet", "Ambient", "Classic", "solo violin", "A muted quartet, as quiet as felt. Nothing is ever short.",
+     reads(short=S_BOW, plain=.9, acInstrument=ORCHESTRA, acPlayers=1, acStage=.5, acMute=.7, acPosition=.25, acBow=.35, acVibrato=.15, acIntonation=.6, acSoftStarts=.5),
+     bowed(.2, .9), more(cutoff=4200), hall(.3, 3.0, .8), low(80, 1)),
+    ("Ambient Tremolo Shimmer", "Ambient", "Unique", "violins", "A high shimmer of quiet tremolo. Colour 2 is glass above it.",
+     reads(L_TREMOLO, (L_HARMONICS,), plain=.9, acInstrument=VIOLINS, acPlayers=6, acSection=12, acStage=.95, acPosition=.7, acBow=.35),
+     bowed(.8, 2.5), more(spread=.95), hall(.5, 6.0, 1.0, .5, .3), echo(DL4D, .45, .2), low(200, 1)),
+    ("Modern Classical Sul Tasto", "Ambient", "Classic", "violins", "A small section without vibrato, over the fingerboard. Still and exact.",
+     reads(short=S_BOW, plain=.84, acInstrument=ORCHESTRA, acPlayers=2, acSection=2, acStage=.6, acPosition=.15, acBow=.4, acVibrato=.08, acSoftStarts=.6),
+     bowed(.25, 1.0), hall(.3, 2.8, .8), low(80, 1)),
+
+    # ---- Ensembles by size: short notes short, long notes sung, nothing else
+    ("All-Round Solo Violin", "Cinematic", "Classic", "solo violin", "One violin for anything: short notes short, long notes sung.",
+     reads(short=S_STACCATO, acInstrument=VIOLINS, acSolo=.8, acStage=.35, acVibrato=.5),
+     bowed(.03, .35), hall(.18, 1.8, .65), low(180, 1)),
+    ("All-Round Quartet", "Cinematic", "Classic", "solo violin", "A string quartet for anything: short notes short, long notes sung.",
+     reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=1, acSolo=.5, acStage=.45),
+     bowed(.03, .4), hall(.2, 1.8, .65), low(70, 1)),
+    ("All-Round Chamber Strings", "Cinematic", "Classic", "violins", "A chamber section for anything: short notes short, long notes sung.",
+     reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.6),
+     bowed(.03, .45), hall(.24, 2.2, .75), low(60, 1)),
+    ("All-Round Full Section", "Cinematic", "Classic", "violins", "A full section for anything: short notes short, long notes sung.",
+     reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=6, acSection=14, acStage=.85),
+     bowed(.04, .6), more(spread=.9), hall(.3, 2.8, .85), low(50, 1)),
+]
+
+def build_performance(taken):
+    """The Performance Strings. taken: the names that are already used."""
+    presets = []
+    for name, genre, character, start, text, moved, *parts in PERFORMANCE:
+        if name in taken: raise SystemExit(f"the name {name} is taken")
+        taken.add(name)
+        s = Sound(rng_for("performance", name), "Pop", PERFORMANCE_CATEGORY, .5)     # (nothing here is bent by the genre, and two genres are new)
+        s.genre = genre
+        s.set(**HEARD); s.set(**STARTS[start][1]); s.set(atCutoff=1.0, timbreCutoff=.5, atVibrato=10, velSens=.6, spread=.7); s.set(**moved)
+        if s.p["acPlayers"] > 4: s.set(acQuality=2)
+        s.name, s.character, s.kind, s.start, s.recipe, s.fixed_text, s.late = name, character, "Performance", start, "acoustic_performance", text, 6
+        for part in parts: part(s)
+        if not getattr(s, "make_up", False): made_up(s)       # (ready for a mix: the hardest is held back, and the levelling has room)
+        if not any(s.p.get(f"mod{i}Src") == WHEEL for i in range(1, 9)): s.mod(WHEEL, BOWPRESS, .3)
         presets.append(s)
     return presets
 
@@ -2661,7 +2845,7 @@ def make_anew(presets):
 def in_the_bank(s):
     """Where a preset stands in the bank. Whatever came later follows what was there: a preset never changes its place."""
     order = {c: i for i, (c, _) in enumerate(CATEGORIES)}      # (a category that came later follows the 900)
-    for later in (ACOUSTIC_CATEGORY, CHANT_CATEGORY): order[later] = len(order)
+    for later in (ACOUSTIC_CATEGORY, CHANT_CATEGORY, PERFORMANCE_CATEGORY): order[later] = len(order)
     return getattr(s, "late", 0), order[s.category], s.name
 
 def write(presets, out, trims):
@@ -2694,6 +2878,7 @@ def main():
     presets += build_chants({s.name for s in presets})
     presets += build_held({s.name for s in presets})
     presets += build_reading({s.name for s in presets})
+    presets += build_performance({s.name for s in presets})
     make_anew(presets)
     os.makedirs(out, exist_ok=True)
     write(presets, out, trims)

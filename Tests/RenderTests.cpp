@@ -48,7 +48,7 @@
      33. What every instance does all the time (limiter, string body, grains) gives the same samples as the plain way of
          doing it, and the engine as the plugin runs it, with denormal numbers off: the same samples wherever there is
          something to hear, no restart, and what a silent instance costs.
-      1.0.0:
+      1.0.0 (35. Performance strings: what a sound settles about Auto, and forty sounds each with its phrase):
      34. Intelligent strings: what a note is read as (stroke by length and velocity, the four dynamics, bows in turn,
          intonation in cents, vibrato), and what is heard of it: plucks and bows, taps on a played keyboard, slurs and
          slides, bends, a tremolo note by note, colours that leave each other alone, nothing that hangs, the cost, the
@@ -63,6 +63,7 @@
 #include "../Source/DSP/BowshotsMidi.h"
 #include "../Source/DSP/ChantScore.h"
 #include "../Source/DSP/AcousticScore.h"
+#include "PerformancePhrases.h"
 #include "PresetStats.h"
 #include "DenormalsOff.h"
 
@@ -7546,10 +7547,11 @@ int main (int argc, char** argv)
                 ++reading;
                 bool lanes = true;
                 for (int c = 0; c < ReadingParams::kColours; ++c) lanes = lanes && p.layers.acLanes[c] == kLaneOfColour[c];
-                asItShould = i + 1 == bank.size() && bank[i].name == "Intelligent Strings" && bank[i].category == kAcousticStrings && p.layers.stringEngine == 1 && lanes
-                             && p.layers.acArticulation == kSustain && ! p.layers.choirOn && p.layers.acIntonation == 0.5f && p.layers.acGlide == 0.5f;
+                if (reading == 1)
+                    asItShould = i == 1234 && bank[i].name == "Intelligent Strings" && bank[i].category == kAcousticStrings && p.layers.stringEngine == 1 && lanes
+                                 && p.layers.acArticulation == kSustain && ! p.layers.choirOn && p.layers.acIntonation == 0.5f && p.layers.acGlide == 0.5f;
             }
-            check (reading == 1 && asItShould, "The bank: \"Intelligent Strings\" is its last sound and the only one that reads, with the colours as they come");
+            check (reading >= 1 && asItShould, "The bank: \"Intelligent Strings\" is its 1,235th sound and the first that reads, with the colours as they come");
 
             const auto score = strokeScore (kLaneOfColour);
             std::set<int> colours; double ends = 0.0; bool inOrder = true;
@@ -7584,6 +7586,228 @@ int main (int argc, char** argv)
             check (recoveries == 0 && wrong == 0 && strokes[0].count (kSustain) && strokes[0].count (kStaccato) && strokes[0].count (kPizzicato) && strokes[0].count (kSpiccato) && strokes[0].count (kTremolo),
                    "played, the first colour plucks, bounces, plays staccato, tremolo and bowed, and the others play their strokes");
             check (slurs >= 8 && graces == 1 && slideIns >= 2 && last->getNumActiveVoices() == 0, "its slurs, its grace note and its slides into a note are found, and it ends");
+        }
+    }
+
+    // =========================================================================
+    // 35. Performance Strings (1.0.0): the reading of the notes made into sounds for one job each. First what a sound
+    //     can settle about Auto (what a very short note is, where short and long begin, whether a repeated pitch
+    //     shakes, which velocity is plain), then the forty sounds of the bank, each with the phrase it is made for
+    //     (PerformancePhrases.h).
+    // =========================================================================
+    if (section ("35", "Performance strings: sounds made for one job, each with its phrase"))
+    {
+        using Stroke = AcousticArticulation;
+        const int kPizzicato = (int) Stroke::pizzicato, kSpiccato = (int) Stroke::spiccato, kStaccato = (int) Stroke::staccato, kSustain = (int) Stroke::sustain,
+                  kTremolo = (int) Stroke::tremolo;
+        const auto within = [] (double value, double of, double by) { return std::abs (value - of) <= by; };
+        const auto strokeOf = [] (const ReadingParams& rp, float velocity, float lasts) { StringReader reader; return reader.down (rp, 67, velocity, 0, lasts).stroke; };
+        const auto dbOf = [] (const std::vector<float>& x, size_t from, size_t to) { return 20.0 * std::log10 (std::max (rms (x, (double) from / kSampleRate, (double) to / kSampleRate), 1.0e-10)); };
+        // (one violin that reads its notes, from the bank)
+        const auto oneViolin = []
+        {
+            for (const auto& b : factoryBank()) if (b.name == "All-Round Solo Violin") return presets::parametersFrom (b.text);
+            return EngineParameters {};
+        };
+
+        // a) What a very short note is. As the key says, always a pluck, always a bounced bow, a staccato, or the bow as
+        //    for any note. A note that is merely short is a staccato, but where everything is bowed.
+        {
+            ReadingParams rp;
+            const int wantSoft[] = { kPizzicato, kPizzicato, kSpiccato, kStaccato, kSustain }, wantHard[] = { kSpiccato, kPizzicato, kSpiccato, kStaccato, kSustain },
+                      wantShort[] = { kStaccato, kStaccato, kStaccato, kStaccato, kSustain };
+            bool right = true, ends = true;
+            for (int k = 0; k < (int) ShortPlays::count; ++k)
+            {
+                rp.shortPlays = k;
+                right = right && strokeOf (rp, 0.3f, 0.1f) == wantSoft[k] && strokeOf (rp, 0.7f, 0.1f) == wantHard[k] && strokeOf (rp, 0.5f, 0.3f) == wantShort[k]
+                              && strokeOf (rp, 0.5f, 0.8f) == kSustain;
+                // (a key of which nobody knows the length, let go after a tenth of a second: how long the string is heard)
+                StringReader reader;
+                const auto r = reader.down (rp, 67, 0.3f, 0, 0.0f);
+                const float soft = r.endsAfter (0.1f, 0.3f, 3.0f), hard = r.endsAfter (0.1f, 0.7f, 3.0f), later = r.endsAfter (0.3f, 0.3f, 3.0f);
+                const bool rung = soft > 0.2f, stopped = soft > 0.0f && soft <= 0.1f;
+                ends = ends && (k == 0 ? soft > hard && hard > 0.2f : k == 1 ? within (soft, hard, 1.0e-6) && soft > 0.4f : k == 2 ? within (soft, hard, 1.0e-6) && rung && soft < 0.3f
+                                       : k == 3 ? stopped && within (later, soft, 1.0e-6) : soft < 0.0f && later < 0.0f);
+            }
+            check (right, "Short notes: a very short note is plucked or bounced by its key, always plucked, always bounced, a staccato, or bowed as any note");
+            check (ends, "and a key let go at once rings as that stroke would, is stopped by the bow, or has the Release of the sound");
+            check (std::size (kShortPlaysNames) == (size_t) ShortPlays::count, "every one of them has a name");
+        }
+
+        // b) Where short and long begin: half as long as written, as written, three times. And a pitch that is repeated
+        //    is a tremolo only where the sound says so.
+        {
+            ReadingParams rp;
+            check (within (ReadingParams::lengthsTimes (0.0f), 0.5, 1.0e-6) && ReadingParams::lengthsTimes (0.5f) == 1.0f && within (ReadingParams::lengthsTimes (1.0f), 3.0, 1.0e-6)
+                   && within (ReadingParams::lengthsTimes (0.75f), 2.0, 1.0e-6), "Note lengths: half, once, twice and three times the written limits");
+            rp.lengths = 1.0f;
+            const bool longer = strokeOf (rp, 0.3f, 0.4f) == kPizzicato && strokeOf (rp, 0.5f, 0.9f) == kStaccato && strokeOf (rp, 0.5f, 1.3f) == kSustain;
+            rp.lengths = 0.0f;
+            const bool shorter = strokeOf (rp, 0.3f, 0.06f) == kPizzicato && strokeOf (rp, 0.3f, 0.1f) == kStaccato && strokeOf (rp, 0.5f, 0.25f) == kSustain;
+            check (longer && shorter, "at three times a note of 0.4 s is still plucked and one of 0.9 s a staccato; at half, 0.1 s is a staccato and 0.25 s is bowed");
+
+            int with = 0, without = 0;
+            for (const bool tremolo : { true, false })
+            {
+                ReadingParams q; q.tremolo = tremolo;
+                StringReader reader;
+                for (int i = 0; i < 8; ++i)
+                {
+                    const auto r = reader.down (q, 67, 0.6f, 0, 0.09f);
+                    (tremolo ? with : without) += r.stroke == kTremolo ? 1 : 0;
+                    for (int block = 0; block < 6; ++block) reader.advance (0.02f, block < 4 ? 2u : 0u);
+                }
+            }
+            check (with == 7 && without == 0, "one pitch eight times a second: a tremolo from the second note on, and none of it where the sound has it off");
+        }
+
+        // c) Plain at: the velocity that is read as the middle of the plain dynamic. The softest and the hardest key stay
+        //    what they are, and a note is as loud as its key was struck.
+        {
+            const float fl = 0.78f;
+            bool rises = true; float before = -1.0f;
+            for (int v = 0; v <= 127; ++v) { const float as = ReadingParams::readAs ((float) v / 127.0f, fl); rises = rises && as > before; before = as; }
+            bool same = true;
+            for (int v = 0; v <= 127; ++v) same = same && ReadingParams::readAs ((float) v / 127.0f, ReadingParams::kPlainKey) == (float) v / 127.0f;
+            check (within (ReadingParams::readAs (fl, fl), 56.0 / 127.0, 1.0e-6) && ReadingParams::readAs (0.0f, fl) == 0.0f && within (ReadingParams::readAs (1.0f, fl), 1.0, 1.0e-6) && rises && same,
+                   "Plain at: that velocity is read as 56, nothing and everything stay, it rises all the way, and at 56 no key is read as another");
+
+            // heard: FL Studio's usual key (78 %), with the sound as it comes and with Plain at 78 %
+            EngineParameters p = oneViolin();
+            double level[2] = {}, attack[2] = {}; int reads[2] = {};
+            for (int k = 0; k < 2; ++k)
+            {
+                p.layers.acPlainAt = k == 0 ? ReadingParams::kPlainKey : fl;
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                NoteExpression x; x.colour = 0; x.lasts = 2.0f;
+                e->noteOn (1, 69, fl, x);
+                std::vector<float> L ((size_t) (1.6 * kSampleRate)), R (L.size());
+                for (size_t at = 0; at + 64 <= L.size(); at += 64) e->render (L.data() + at, R.data() + at, 64);
+                level[k] = dbOf (L, (size_t) (0.8 * kSampleRate), (size_t) (1.5 * kSampleRate));
+                const double full = std::pow (10.0, level[k] / 20.0);
+                for (size_t i = 0; i + 480 < L.size(); i += 48)
+                    if (std::pow (10.0, dbOf (L, i, i + 480) / 20.0) >= 0.5 * full) { attack[k] = (double) i / kSampleRate; break; }
+                reads[k] = e->getRecoveryCount();
+            }
+            std::printf ("  a key at 78 %%: %.1f dB and half its level after %.0f ms as the sound comes; %.1f dB after %.0f ms with Plain at 78 %%\n",
+                         level[0], 1000.0 * attack[0], level[1], 1000.0 * attack[1]);
+            check (within (level[1], level[0], 4.0) && attack[1] > attack[0] + 0.004 && reads[0] + reads[1] == 0,
+                   "with Plain at 78 % that key is as loud as before within 4 dB, and it comes in as a plain note does, not as an accent");
+        }
+
+        // d) The switch off: none of the four changes a sample.
+        {
+            EngineParameters p = oneViolin();
+            p.layers.acIntelligent = false;
+            std::vector<float> first;
+            bool same = true;
+            for (int k = 0; k < 2; ++k)
+            {
+                if (k == 1) { p.layers.acAutoShort = 4; p.layers.acAutoLengths = 1.0f; p.layers.acAutoTremolo = false; p.layers.acPlainAt = 0.9f; }
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                NoteExpression x; x.colour = 3; x.lasts = 0.1f;
+                std::vector<float> L ((size_t) kSampleRate), R (L.size());
+                for (size_t at = 0; at + 64 <= L.size(); at += 64)
+                {
+                    if (at == 0) e->noteOn (1, 64, 0.78f, x);
+                    if (at == 4800) e->noteOff (1);
+                    if (at == 9600) e->noteOn (2, 64, 0.5f, x);
+                    e->render (L.data() + at, R.data() + at, 64);
+                }
+                if (k == 0) first = L; else same = L == first;
+            }
+            check (same, "With Intelligent off none of them changes a sample");
+        }
+
+        // e) The bank: forty sounds of the category Performance Strings after "Intelligent Strings", one for every
+        //    job. Each reads, plays FL Studio's usual velocity plainly, names at most three more colours, and has
+        //    every colour after those play as the first.
+        const auto& bank = factoryBank();
+        const size_t jobs = std::size (jousimies::phrases::kJobs);
+        {
+            bool inOrder = bank.size() >= 1234 + jobs, made = true; int most = 0; std::set<std::string> genres, found;
+            for (size_t j = 0; inOrder && j + 1 < jobs; ++j)
+            {
+                const auto& b = bank[1235 + j];
+                bool hasJob = false;
+                for (size_t k = 0; k + 1 < jobs; ++k) hasJob = hasJob || b.name == jousimies::phrases::kJobs[k].preset;
+                inOrder = inOrder && hasJob && b.category == "Performance Strings";
+                found.insert (b.name);
+                const auto p = presets::parametersFrom (b.text);
+                int named = 0;
+                for (int c = 1; c < ReadingParams::kColours; ++c) if (p.layers.acLanes[c] != p.layers.acLanes[0]) named = c;
+                bool rest = true;
+                for (int c = named + 1; c < ReadingParams::kColours; ++c) rest = rest && p.layers.acLanes[c] == p.layers.acLanes[0];
+                most = std::max (most, named);
+                made = made && p.layers.stringEngine == 1 && p.layers.acIntelligent && p.layers.acPlainAt >= 0.78f - 1.0e-4f && rest && ! p.layers.choirOn && b.description.size() > 20;
+                if (! (p.layers.acIntelligent && rest)) std::printf ("      %s is not made as the others\n", b.name.c_str());
+                genres.insert (b.genre);
+            }
+            inOrder = inOrder && std::string (jousimies::phrases::kJobs[jobs - 1].preset) == "Intelligent Strings" && bank.size() == 1234 + jobs && found.size() + 1 == jobs;
+            std::printf ("  %d sounds for %d genres; the most colours one of them names besides the first: %d\n", (int) jobs - 1, (int) genres.size(), most);
+            check (inOrder && jobs == 41, "The bank ends with forty Performance Strings, one for every job, and each has a phrase");
+            check (made && most <= 3 && genres.size() == 7, "each reads its notes, plays a key at 78 % plainly, names at most three more colours and gives the rest to the first");
+        }
+
+        // f) Every one of them with its phrase, as a piano roll plays it: no restart, nothing over full level, no jump from
+        //    one sample to the next that would click, a level a mix can take, and silence three seconds after the last key
+        //    (but for what a long hall still holds).
+        {
+            int restarts = 0, clipped = 0, clicks = 0, offLevel = 0, hanging = 0, silent = 0;
+            double quietest = 0.0, loudestOfAll = -200.0, largest = 0.0;
+            for (const auto& job : jousimies::phrases::kJobs)
+            {
+                const presets::BankPreset* found = nullptr;
+                for (const auto& b : bank) if (b.name == job.preset) found = &b;
+                if (found == nullptr) { ++silent; continue; }
+                const auto sound = presets::parametersFrom (found->text);
+                const auto phrase = jousimies::phrases::phraseOf (job);
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (sound, true);
+                struct Ev { double at; int type, index; float v; };
+                std::vector<Ev> evs; double lastUp = 0.0;
+                for (size_t i = 0; i < phrase.notes.size(); ++i)
+                {
+                    evs.push_back ({ phrase.notes[i].at, 0, (int) i, 0.0f }); evs.push_back ({ phrase.notes[i].at + phrase.notes[i].len, 1, (int) i, 0.0f });
+                    lastUp = std::max (lastUp, phrase.notes[i].at + phrase.notes[i].len);
+                }
+                for (const auto& b : phrase.bends) evs.push_back ({ b.at, 2, b.index, b.semis });
+                std::stable_sort (evs.begin(), evs.end(), [] (const Ev& a, const Ev& b) { return a.at < b.at; });
+                const double spb = 60.0 / job.bpm, start = 0.2;
+                const size_t total = (size_t) ((start + lastUp * spb + 3.5) * kSampleRate) / 16 * 16, second = (size_t) kSampleRate, upAt = (size_t) ((start + lastUp * spb) * kSampleRate);
+                std::vector<float> L (total), R (total);
+                size_t next = 0;
+                for (size_t at = 0; at < total; at += 16)
+                {
+                    const double beat = ((double) at / kSampleRate - start) / spb;
+                    e->setTransport (job.bpm, std::max (0.0, beat), beat >= 0.0 && beat < lastUp);
+                    for (; next < evs.size() && evs[next].at <= beat + 1e-9; ++next)
+                    {
+                        const auto& ev = evs[next]; const auto& n = phrase.notes[(size_t) ev.index];
+                        if (ev.type == 0) { NoteExpression x; x.colour = n.colour; x.lasts = (float) (n.len * spb); e->noteOn ((NoteKey) (ev.index + 1), n.note, n.vel, x); }
+                        else if (ev.type == 1) e->noteOff ((NoteKey) (ev.index + 1));
+                        else e->setNotePitchBend ((NoteKey) (ev.index + 1), ev.v);
+                    }
+                    e->render (L.data() + at, R.data() + at, 16);
+                }
+                double peak = 0.0, step = 0.0, loudest = -200.0;
+                for (size_t i = 0; i < total; ++i) peak = std::max (peak, (double) std::max (std::abs (L[i]), std::abs (R[i])));
+                for (size_t i = 1; i < total; ++i) step = std::max (step, (double) std::abs (L[i] - L[i - 1]));
+                for (size_t from = 0; from + second <= std::min (total, upAt + second / 2); from += second / 4) loudest = std::max (loudest, 0.5 * (dbOf (L, from, from + second) + dbOf (R, from, from + second)));
+                const double left = 0.5 * (dbOf (L, upAt + 3 * second, total) + dbOf (R, upAt + 3 * second, total)) - loudest;
+                const bool bad = e->getRecoveryCount() != 0 || peak > 1.0 || step > 0.3 || loudest < -32.0 || loudest > -12.0 || left > -24.0 || ! std::isfinite (peak);
+                if (bad) std::printf ("      %s: %d restarts, peak %.2f, largest step %.3f, loudest second %.1f dB, %.1f dB left\n", job.preset, e->getRecoveryCount(), peak, step, loudest, left);
+                restarts += e->getRecoveryCount(); clipped += peak > 1.0 ? 1 : 0; clicks += step > 0.3 ? 1 : 0;
+                offLevel += loudest < -32.0 || loudest > -12.0 ? 1 : 0; hanging += left > -24.0 ? 1 : 0;
+                quietest = std::min (quietest, loudest); loudestOfAll = std::max (loudestOfAll, loudest); largest = std::max (largest, step);
+            }
+            std::printf ("  %d phrases: the loudest second of each lies between %.1f and %.1f dB, the largest step from one sample to the next is %.3f\n", (int) jobs, quietest, loudestOfAll, largest);
+            check (silent == 0 && restarts == 0 && clipped == 0, "Every sound plays its phrase: no restart, nothing over full level");
+            check (clicks == 0, "no step from one sample to the next that would click (0.3 of full level)");
+            check (offLevel == 0 && hanging == 0, "the loudest second of each lies between -32 and -12 dB, and three seconds after the last key 24 dB or more are gone");
         }
     }
 

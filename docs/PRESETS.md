@@ -1,9 +1,11 @@
 # Jousimies presets (1.0.0)
 
-1,235 factory presets, all made with the synth alone (no samples): 900 for the string machine, its
+1,275 factory presets, all made with the synth alone (no samples): 900 for the string machine, its
 choir and the singers, 180 for the Acoustic engine, 40 more choirs, 84 that chant, 30 choirs that hold
-a vowel with the voices of the chants, and one, the last, whose players read the notes
-("Intelligent Strings", category Acoustic Strings: [V10_STRING_NOTES.md](V10_STRING_NOTES.md)).
+a vowel with the voices of the chants, one whose players read the notes ("Intelligent Strings",
+category Acoustic Strings), and the forty of the category Performance Strings, each made for one
+job in one kind of track (the table of them, and how dependable the one sound for everything is:
+[V10_STRING_NOTES.md](V10_STRING_NOTES.md)).
 They are one bank,
 `Presets/Factory.jbank`, compiled into the plug-in and written by `tools/make_presets.py`.
 Change a sound there, never in the bank.

@@ -200,6 +200,12 @@ namespace ParamIDs
     inline constexpr auto acGlide          = "acGlide";
     inline constexpr auto acVibratoDelay   = "acVibratoDelay";
     inline constexpr auto acIntonation     = "acIntonation";
+    // What a sound made for one job settles about Auto: what a very short note is, where short and long begin, whether
+    // a repeated pitch becomes a tremolo, and which velocity is played plainly.
+    inline constexpr auto acAutoShort      = "acAutoShort";
+    inline constexpr auto acAutoLengths    = "acAutoLengths";
+    inline constexpr auto acAutoTremolo    = "acAutoTremolo";
+    inline constexpr auto acPlainAt        = "acPlainAt";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -250,7 +256,8 @@ private:
                        *acArticulation, *acFrill, *acFrillAmount, *acInstrument, *acQuality, *acMovement, *acTexture, *acStrings, *acViolin, *acLowStrings, *acLegato, *acSoftStarts, *acSolo, *acLength, *acKnock,
                        *acSection, *acStage, *voiceSection, *voiceStage, *voiceNose, *voiceModel,
                        *voiceChant, *voiceChantPace, *voiceChantLength, *voiceChantKeys, *voiceRobot, *voiceType, *voiceRegister, *voiceWordsBy,
-                       *acIntelligent, *acStrokeSense, *acGlide, *acVibratoDelay, *acIntonation;
+                       *acIntelligent, *acStrokeSense, *acGlide, *acVibratoDelay, *acIntonation,
+                       *acAutoShort, *acAutoLengths, *acAutoTremolo, *acPlainAt;
     std::array<std::atomic<float>*, dsp::ReadingParams::kColours> acLane {};
     std::array<std::atomic<float>*, dsp::ChantVerse::kMost - 1> voiceVerse {};
     std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};

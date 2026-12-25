@@ -6,11 +6,13 @@
     left choose one: Volume, Filter, Vowel or Modulation. It is a curve to take hold of:
 
       - drag a point: attack time, decay time and sustain level, release time
-      - drag a line up or down to bend that part of it
+      - drag a line up or down to change the curve of that part
       - double-click a point or a line to set it back, right-click for the host's menu
       - a gold point runs along with the newest note
 
-    The table at the right has the same values, to drag or to type.
+    The table at the right has the same values, to drag or to type: a time (or the
+    level) for every part, and a slider for the curve of the attack, the decay and
+    the release.
 
     Vowel shows what the vowel of the voices does over a note: it edits the envelope
     chosen under "Vowel follows" and how far that one moves the vowel from A towards B.

@@ -42,6 +42,7 @@ public:
     class Lanes;
     class StrokePlace;
     class GroupSetting;
+    class ShortNotes;
 
 private:
     void showHalf (int half);                   // 0 playing, 1 instrument, 2 notes

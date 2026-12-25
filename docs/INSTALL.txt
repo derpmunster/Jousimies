@@ -64,7 +64,7 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
 
 PRESETS, PACKS AND YOUR OWN SOUNDS
 ----------------------------------
-  The Presets page lists the 1,235 factory presets by category, genre and
+  The Presets page lists the 1,275 factory presets by category, genre and
   character. Click one to load it; the star marks a favourite; the arrows
   beside the name of the preset walk the list as it is filtered.
 
@@ -97,7 +97,9 @@ WHAT IS NEW IN 1.0.0
       a second is a tremolo.
     - Velocity changes the sound in every colour: soft is slow and over
       the fingerboard, hard bites near the bridge. FL Studio's usual
-      velocity of 78 % is already accented.
+      velocity of 78 % is already accented, unless the sound says
+      otherwise with "Plain at": the factory sounds that read play it
+      plainly.
     - Notes of one colour that overlap are slurred, and the finger slides.
       Notes of different colours are different players: they never stop
       each other. A slide note bends only the notes of its own colour.
@@ -110,6 +112,22 @@ WHAT IS NEW IN 1.0.0
       pattern; in other programs "Drag as MIDI" does the same.
     - Mod wheel and expression (controller 11) belong to the MIDI channel
       they come on, while Intelligent is on.
+  Performance Strings: forty sounds, each made for one job
+    - A new category on the Presets page, by use: pop and ballad, hip-hop,
+      trap and R&B, house, disco and trance, film, game and trailer, indie
+      and folk, ambient and modern classical, and four ensembles by size.
+    - Each uses two to four strokes. Colour 1 is the job; where another
+      colour does something, the description says what, and all other
+      colours play as colour 1. FL Studio's usual velocity plays plainly.
+    - Four new controls on Notes: Short notes (a very short note is plucked
+      or bounced, a staccato, or bowed), Short up to (where short ends),
+      Plain at (the velocity that plays plainly) and Tremolo (whether a
+      repeated pitch shakes).
+    - "Intelligent Strings" is now set for a whole arrangement: very short
+      notes are staccato, and nothing plucks or shakes by accident.
+  Envelopes
+    - A slider for the curve of the attack, the decay and the release of
+      every envelope, beside its time.
 
 
 ALSO NEW SINCE 0.7: WHAT CAME WITH 0.8.0

@@ -183,6 +183,133 @@ soloist to 22 players: it sets Players, Section and Solo), **Stroke sensitivity*
 **Vibrato delay**, **Intonation**, and **To piano roll**. Frills is the Amount beside Frill, Vibrato,
 Bow and Rosin are where they were. While Intelligent is on, Articulation rests.
 
+Four more settle what Auto does, so that a sound can be made for one job (`ReadingParams` in
+`AcousticReading.h`; they are the last four parameters):
+
+| Control | What it settles | As it comes |
+|---|---|---|
+| **Short notes** | What a very short note is: plucked or bounced by its key, always plucked, always bounced, a staccato, or bowed like any note (then nothing is short, and a tap has the Release of the sound) | Pluck or bounce |
+| **Short up to** | Where short ends, and long begins with it: the written limits (150 ms, 400 ms, 1.2 s) from half to three times | 400 ms |
+| **Plain at** | The velocity that is read as the middle of the plain dynamic. The softest and the hardest key stay what they are. A note is as loud as its key was struck: only what the player does with it changes | Velocity 56 |
+| **Tremolo** | Whether one pitch repeated more than six times a second becomes a tremolo | On |
+
+FL Studio draws a note at 78 % (velocity 99), which the written bands read as an accent. A sound with
+Plain at 99 plays such a note plainly and keeps the accent and the bite for the keys above it. With
+Intelligent off none of the four changes a sample (render test 35 d).
+
+## Performance Strings: sounds made for one job
+
+Forty sounds of the category Performance Strings come after "Intelligent Strings" in the bank
+(rows of `PERFORMANCE` in `tools/make_presets.py`). Each is made for one job in one kind of track
+and uses two to four strokes, not all ten: colour 1 is the job, at most two more colours are named
+in the description, and every colour after those plays as colour 1, so that a pattern whose notes
+happen to be coloured does not change its stroke. All of them have Plain at 99. Players are the
+players of a note and the ones behind them (Section). The phrase is the one the sound is tried
+with, at its tempo (`Tests/PerformancePhrases.h`; `tools/bench/phrases.cpp` renders and measures
+them, render test 35 f plays them).
+
+**Pop and ballad**
+
+| Sound | Its job | Players | Colour 1 | Other colours | Phrase |
+|---|---|---|---|---|---|
+| Pop Vocal Pad Strings | The pad under the vocal. Every note is bowed, overlapping notes slur, soft keys swell in. | Orchestra, 4 + 8 | Auto: very short notes bowed | none | "pad" at 96 |
+| Pop Chorus Lift | A full section for the chorus. Long notes sing, short ones are clean staccato. Colour 2 is a tremolo. | Orchestra, 6 + 12 | Auto: very short notes staccato, short up to 400 ms | 2 Tremolo | "lift" at 110 |
+| Pop Verse Quartet | A quartet for the verse, one player to a note. Close and dry. | Orchestra, 1 | Auto: very short notes staccato, short up to 400 ms | none | "quartet" at 84 |
+| Pop Octave Hook | Violins for the hook, bright enough to cut. Play it in octaves. | Violins, 4 + 6 | Auto: very short notes staccato, short up to 340 ms | none | "hook" at 118 |
+| Ballad Swell Strings | Slow, wide swells for a ballad. Soft keys take their time, hard keys lean in. | Orchestra, 5 + 10 | Auto: very short notes bowed | none | "pad" at 68 |
+| Pop Pizzicato Bounce | Plucked strings that bounce along. Colour 2 bows a long note over them. | Orchestra, 4 + 4 | Pizzicato | 2 Bowed | "bounce" at 108 |
+
+**Hip-hop, trap and R&B**
+
+| Sound | Its job | Players | Colour 1 | Other colours | Phrase |
+|---|---|---|---|---|---|
+| Trap Dark Staccato | Dark low stabs for trap. Every note is short, hard keys hammer. Colour 2 holds a note, colour 3 shakes. | Cellos, 5 + 6 | Staccato | 2 Bowed, 3 Tremolo | "dark riff" at 140 |
+| Trap Pizzicato Melody | A plucked melody that stays plucked, whatever its length. Hard keys snap. | Violins, 3 + 2 | Pizzicato | 2 Snap pizzicato | "trap melody" at 140 |
+| R&B Spiccato Riff | Light bounced bows for a riff of sixteenths. Colour 2 bows an answer. | Violins, 4 + 4 | Spiccato | 2 Bowed | "riff" at 92 |
+| Soul Section Slides | A seventies soul section. Overlapping notes slide into each other, long ones slide in from below. | Orchestra, 4 + 6 | Auto: very short notes staccato, short up to 400 ms | none | "soul" at 88 |
+| Trap Tremolo Tension | Shaking bows for tension. Soft keys shiver, hard keys bite. Colour 2 holds, colour 3 stabs. | Orchestra, 4 + 8 | Tremolo | 2 Bowed, 3 Staccato | "tension" at 130 |
+| Boom Bap Chamber Stabs | Dusty chamber chords, as cut from a record. Notes up to a beat are stabs, longer ones are bowed. | Orchestra, 3 + 3 | Auto: very short notes staccato, short up to 800 ms | none | "chops" at 90 |
+
+**House, disco and trance**
+
+| Sound | Its job | Players | Colour 1 | Other colours | Phrase |
+|---|---|---|---|---|---|
+| Disco Stabs | Disco stabs: every note short and bright. Colour 2 holds a chord and lets it fall. | Violins, 6 + 10 | Staccato | 2 Bowed | "disco" at 122 |
+| House Off-Beat Staccato | Tight chords for the off-beat. Colour 2 bounces lighter, for a run. | Orchestra, 5 + 6 | Staccato | 2 Spiccato | "off-beat" at 124 |
+| Breakdown Pad Strings | A long, filtered pad for the breakdown. The mod wheel opens it. | Orchestra, 6 + 16 | Auto: very short notes bowed | none | "pad" at 128 |
+| Trance Run and Tremolo | Runs into the drop: fast notes bounce, a repeated note shakes. Colour 2 is a tremolo to hold. | Violins, 6 + 10 | Auto: very short notes bounced, short up to 400 ms, a repeated pitch shakes | 2 Tremolo | "run" at 138 |
+| Trance Pluck Arp | A pluck for arpeggios, with an echo in time. Colour 2 is a bounced bow. | Violins, 4 + 4 | Pizzicato | 2 Spiccato | "arp" at 138 |
+| Disco Lush Section | High, sweeping lines over the groove. Overlap the notes and they glide. | Violins, 6 + 12 | Auto: very short notes staccato, short up to 400 ms | none | "sweep" at 120 |
+
+**Film, game and trailer**
+
+| Sound | Its job | Players | Colour 1 | Other colours | Phrase |
+|---|---|---|---|---|---|
+| Film Ostinato Low | A driving low ostinato: bounced bows, hard keys dig in. Colour 2 is staccato, colour 3 marcato. | Orchestra, 6 + 8 | Spiccato | 2 Staccato, 3 Marcato | "ostinato" at 120 |
+| Film Ostinato High | The ostinato for violins and violas. Colour 2 is staccato, colour 3 a tremolo. | Orchestra, 6 + 8 | Spiccato | 2 Staccato, 3 Tremolo | "ostinato" at 126 |
+| Film Legato Violins | A theme for the violins. Overlap the notes for legato: the finger slides. | Violins, 6 + 12 | Auto: very short notes bowed | none | "theme" at 72 |
+| Film Legato Cellos | The theme for the cellos, warm and close to the voice. | Cellos, 5 + 8 | Auto: very short notes bowed | none | "theme" at 66 |
+| Film Sul Tasto Bed | A soft bed, bowed over the fingerboard. Barely there under dialogue. | Orchestra, 6 + 12 | Auto: very short notes bowed | none | "bed" at 60 |
+| Film Suspense Tremolo | Tremolo near the bridge, for suspense. Colour 2 is harmonics for the top, colour 3 holds a bass. | Orchestra, 5 + 10 | Tremolo | 2 Harmonics, 3 Bowed | "suspense" at 80 |
+| Trailer Marcato Hits | Hard hits for a trailer: every chord lands and holds. Colour 2 is staccato, colour 3 a tremolo. | Orchestra, 6 + 16 | Marcato | 2 Staccato, 3 Tremolo | "hits" at 100 |
+| Action Col Legno | The wood of the bow for action cues. Colour 2 snaps a pluck, colour 3 bounces. | Orchestra, 6 + 6 | Col legno | 2 Snap pizzicato, 3 Spiccato | "action" at 132 |
+
+**Indie, folk and singer-songwriter**
+
+| Sound | Its job | Players | Colour 1 | Other colours | Phrase |
+|---|---|---|---|---|---|
+| Indie Close Violin | One violin, close to the microphone. It slurs, slides in and plays grace notes by itself. | Violins, 1 | Auto: very short notes staccato, short up to 400 ms | none | "tune" at 96 |
+| Indie Solo Cello | One cello, close and woody. Made for a line under a voice. | Cellos, 1 | Auto: very short notes staccato, short up to 400 ms | none | "tune" at 80 |
+| Folk Uneven Quartet | Four players who do not quite agree, on gut strings. Short soft notes are plucked. | Orchestra, 1 | Auto: very short notes plucked or bounced by the key, short up to 400 ms | none | "quartet" at 92 |
+| Folk Fiddle Slides | A fiddle: hardly any vibrato, slides everywhere, fast notes off the string. | Violins, 1 | Auto: very short notes bounced, short up to 640 ms, a repeated pitch shakes | none | "fiddle" at 112 |
+| Indie Warm Pizzicato | A warm pluck on gut strings, left to ring. Colour 2 bows. | Orchestra, 2 | Pizzicato | 2 Bowed | "bounce" at 96 |
+
+**Ambient and modern classical**
+
+| Sound | Its job | Players | Colour 1 | Other colours | Phrase |
+|---|---|---|---|---|---|
+| Ambient Harmonics | Glassy harmonics that hang in the air. Colour 2 bows a low note under them. | Orchestra, 4 + 8 | Harmonics | 2 Bowed | "glass" at 60 |
+| Ambient Slow Swell | A very slow swell: hold a chord and wait for it. | Orchestra, 6 + 16 | Auto: very short notes bowed | none | "bed" at 50 |
+| Felt Quiet Quartet | A muted quartet, as quiet as felt. Nothing is ever short. | Orchestra, 1 | Auto: very short notes bowed | none | "quartet" at 60 |
+| Ambient Tremolo Shimmer | A high shimmer of quiet tremolo. Colour 2 is glass above it. | Violins, 6 + 12 | Tremolo | 2 Harmonics | "shimmer" at 60 |
+| Modern Classical Sul Tasto | A small section without vibrato, over the fingerboard. Still and exact. | Orchestra, 2 + 2 | Auto: very short notes bowed | none | "bed" at 66 |
+
+**Ensembles by size**
+
+| Sound | Its job | Players | Colour 1 | Other colours | Phrase |
+|---|---|---|---|---|---|
+| All-Round Solo Violin | One violin for anything: short notes short, long notes sung. | Violins, 1 | Auto: very short notes staccato, short up to 400 ms | none | "all-round" at 104 |
+| All-Round Quartet | A string quartet for anything: short notes short, long notes sung. | Orchestra, 1 | Auto: very short notes staccato, short up to 400 ms | none | "all-round" at 104 |
+| All-Round Chamber Strings | A chamber section for anything: short notes short, long notes sung. | Orchestra, 3 + 3 | Auto: very short notes staccato, short up to 400 ms | none | "all-round" at 104 |
+| All-Round Full Section | A full section for anything: short notes short, long notes sung. | Orchestra, 6 + 14 | Auto: very short notes staccato, short up to 400 ms | none | "all-round" at 104 |
+
+What a sound of the kind is tried for: its phrase without a restart, nothing over full level, no
+step between two samples over 0.3 of full level, its loudest second between -32 and -12 dB, and 24 dB
+or more gone three seconds after the last key.
+
+## "Intelligent Strings", the one sound for everything: how dependable it is
+
+It is set for a whole arrangement in a piano roll: a very short note is a staccato (never a pluck
+by accident), a repeated pitch is not turned into a tremolo, and FL Studio's usual velocity is
+plain. Colours 2 to 10 keep their strokes, so a pluck, a tremolo or a bounced bow is there when it
+is asked for by colour. With its own phrase (chords, a line, short notes over them) it reads 19
+notes as bowed and 37 as staccato, and nothing else.
+
+Where it falls short, plainly:
+
+- It is dependable where the length of a note is known before it sounds: FL Studio's piano roll.
+  Played by hand, or in a host that sends plain MIDI, every note begins with the bow, and only
+  its end is shaped. A fast run played live is bowed, not bounced.
+- A pattern that already has coloured notes changes strokes with it, because colours 2 to 10 are
+  strokes here. The Performance Strings do not do that.
+- One sound cannot sit in every mix. It is a middle-sized section in a middle-sized room. A close
+  quartet, a wall of film strings or a dark low stab are other sounds: take the Performance
+  Strings for those.
+- Bounced bows and plucks never come by themselves here. That is the price of no surprises.
+
+So: a dependable first choice for sketching a whole arrangement in FL Studio, and the place to
+learn the colours. For a finished track the sound made for the job is the better one.
+
 ## Cost
 
 Reading costs next to nothing by itself. Sixteen held notes in four colours with eight short ones a
@@ -229,6 +356,8 @@ by hand:
 ## Tests
 
 - Render test 34: what a note is read as (a to g), and what is heard of it (h to q).
+- Render test 35: what a sound settles about Auto (a to d), the forty Performance Strings in the
+  bank (e), and every one of them with its phrase (f).
 - MIDI test 7: channels as colours, with bend, mod wheel and expression of one channel.
-- The stand-in FL host: 330 parameters with the first 309 where 0.8.0 has them, the names of the
+- The stand-in FL host: 334 parameters with the first 309 where 0.8.0 has them, the names of the
   colours, a length from the piano roll, the seventeen bars.

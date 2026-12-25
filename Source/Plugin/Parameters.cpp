@@ -481,6 +481,29 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
                     .withValueFromStringFunction ([] (const juce::String& t) { const float v = typedNumber (t); return v < 5.0f ? v : v * 0.001f; }));      // (seconds, or milliseconds)
     addFloat (acIntonation,   "Acoustic Intonation",    Range (0.0f, 1.0f),   0.5f, named ({ { 0.02f, "Perfect" }, { 0.35f, "Close" }, { 0.65f, "Natural" }, { 1.0f, "Expressive" } }));
 
+    // 1.0.0, what a sound made for one job settles about Auto. The first as a number with room to grow, as the colours.
+    p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { acAutoShort, 1 }, "Acoustic Auto Short Notes", 0, 15, 0,
+                     juce::AudioParameterIntAttributes()
+                         .withStringFromValueFunction ([] (int v, int) { return v >= 0 && v < (int) dsp::ShortPlays::count ? juce::String (dsp::kShortPlaysNames[v]) : juce::String ("-"); })
+                         .withValueFromStringFunction ([] (const juce::String& text)
+                         {
+                             for (int i = 0; i < (int) dsp::ShortPlays::count; ++i)
+                                 if (text.trim().equalsIgnoreCase (dsp::kShortPlaysNames[i])) return i;
+                             return juce::jlimit (0, (int) dsp::ShortPlays::count - 1, text.getIntValue());
+                         })));
+    // (how long a note may be and still be short: half as long as written .. three times)
+    addFloat (acAutoLengths, "Acoustic Auto Note Lengths", Range (0.0f, 1.0f), 0.5f,
+              Attr().withLabel ("ms").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (400.0f * dsp::ReadingParams::lengthsTimes (v))) + " ms"; })
+                    .withValueFromStringFunction ([] (const juce::String& t)
+                    {
+                        const float times = juce::jlimit (0.5f, 3.0f, typedNumber (t) * (1.0f / 400.0f));     // (the length under which a note is short, in milliseconds)
+                        return times <= 1.0f ? times - 0.5f : 0.5f + (times - 1.0f) * 0.25f;
+                    }));
+    p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { acAutoTremolo, 1 }, "Acoustic Auto Tremolo", true));
+    addFloat (acPlainAt, "Acoustic Plain Velocity", Range (0.2f, 0.95f), dsp::ReadingParams::kPlainKey,
+              Attr().withStringFromValueFunction ([] (float v, int) { return "Velocity " + juce::String (juce::roundToInt (v * 127.0f)); })
+                    .withValueFromStringFunction ([] (const juce::String& t) { return typedNumber (t.retainCharacters ("0123456789.,-")) * (1.0f / 127.0f); }));
+
     return { p.begin(), p.end() };
 }
 
@@ -533,6 +556,8 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acIntelligent = get (s, ParamIDs::acIntelligent);   acStrokeSense = get (s, ParamIDs::acStrokeSense);
     acGlide = get (s, ParamIDs::acGlide);               acVibratoDelay = get (s, ParamIDs::acVibratoDelay);
     acIntonation = get (s, ParamIDs::acIntonation);
+    acAutoShort = get (s, ParamIDs::acAutoShort);       acAutoLengths = get (s, ParamIDs::acAutoLengths);
+    acAutoTremolo = get (s, ParamIDs::acAutoTremolo);   acPlainAt = get (s, ParamIDs::acPlainAt);
     for (size_t i = 0; i < acLane.size(); ++i) acLane[i] = get (s, ParamIDs::acLaneAt ((int) i));
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
@@ -723,6 +748,10 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.acGlide         = acGlide->load();
     L.acVibratoDelay  = acVibratoDelay->load();
     L.acIntonation    = acIntonation->load();
+    L.acAutoShort     = juce::jlimit (0, (int) dsp::ShortPlays::count - 1, choice (acAutoShort));
+    L.acAutoLengths   = acAutoLengths->load();
+    L.acAutoTremolo   = acAutoTremolo->load() > 0.5f;
+    L.acPlainAt       = acPlainAt->load();
     L.acLength        = acLength->load();
     L.acKnock         = acKnock->load();
     L.acSection       = juce::jlimit (0, dsp::SectionPlayers::kMost, choice (acSection));

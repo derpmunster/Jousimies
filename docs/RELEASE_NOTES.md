@@ -19,7 +19,7 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **One sound for every stroke.** A string player does not change instruments to pluck a note. With **Intelligent** on, on the new picture **Notes** of the Acoustic panel, every note is read before it is played: no key switches, no second preset. The sound for it is **Intelligent Strings**.
 - **The colour of a note chooses its stroke.** In FL Studio's piano roll: colour 1 reads by itself (Auto), 2 is bowed, 3 staccato, 4 spiccato, 5 pizzicato, 6 tremolo, 7 marcato, 8 harmonics, 9 snap pizzicato, 10 col legno, and 11 to 16 read by themselves again, as parts of their own. A click on a colour gives it another stroke, and FL Studio shows the names in its colour picker. In other programs the MIDI channel is the colour.
 - **Auto goes by the length of the note.** Under 150 ms it is plucked by a soft key and bounced by a hard one, under 400 ms it is a staccato as long as its note, longer it is bowed, and from 1.2 s on with the whole bow, a vibrato that grows and a soft key that swells in. One pitch more than six times a second becomes a tremolo.
-- **Velocity is more than loudness, in every colour.** Up to 35 the bow is slow and over the fingerboard, with hardly a vibrato; 36 to 75 is plain; 76 to 105 is accented, with more rosin, and a staccato is hammered; from 106 the bow bites at the bridge and a pluck snaps. FL Studio's usual velocity of 78 % is already accented.
+- **Velocity is more than loudness, in every colour.** Up to 35 the bow is slow and over the fingerboard, with hardly a vibrato; 36 to 75 is plain; 76 to 105 is accented, with more rosin, and a staccato is hammered; from 106 the bow bites at the bridge and a pluck snaps. FL Studio's usual velocity of 78 % is already accented, unless the sound says otherwise with **Plain at**: the factory sounds that read play it plainly.
 - **One colour, one line.** Notes of a colour that overlap are slurred under one bow and the finger slides: 50 ms for a tone, 120 ms for a fifth, 180 ms for an octave, and **Legato glide** makes it fall at once or take twice as long. Notes that touch turn the bow. Detached notes go down-bow and up-bow in turn. Notes of different colours are different players: they never slide into each other and never stop each other.
 - **Slide notes and bends** move a finger along the string: thrown far it lands a shade past the place and settles, and a small slow bend widens the vibrato instead. In FL Studio a slide note bends only the notes of its own colour.
 - **On a played keyboard** nobody knows how long a note will be. It begins with the bow, and a key let go at once leaves the string ringing like a pluck (a soft key) or a bounced bow (a hard one). A true pluck there needs the colour, or the channel, that plucks.
@@ -29,7 +29,20 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **To piano roll** writes seventeen bars of test phrases into your pattern, every stroke in its colour. In other programs you drag the same bars into the song as MIDI.
 - Mod wheel and expression (controller 11) belong to the MIDI channel they come on while Intelligent is on.
 - Not there yet, and not faked: martelé as a stroke of its own (a firm staccato stands in), the rub of a fingertip that slides, and intonation by the chord that sounds (the key is heard from what has been played).
-- With Intelligent off nothing has changed: every sound of 0.8.0 plays as it did. 1,235 presets.
+- With Intelligent off nothing has changed: every sound of 0.8.0 plays as it did.
+
+**Performance Strings: forty sounds, each made for one job**
+- A new category on the Presets page, by use: pop and ballad, hip-hop, trap and R&B, house, disco and trance, film, game and trailer, indie and folk, ambient and modern classical, and four ensembles by size. Load one and play: the pad stays a pad, the pizzicato plucks from the first key, the ostinato bounces.
+- Each uses two to four strokes, not all ten. Colour 1 is the job. Where a second or third colour does something, the description says what. All other colours play as colour 1.
+- FL Studio's usual velocity plays plainly in all of them. Harder keys accent, softer keys play softly.
+- Four new controls on Notes settle this for your own sounds: **Short notes** (what a very short note is: plucked or bounced, a staccato, or bowed), **Short up to** (where short ends), **Plain at** (the velocity that plays plainly) and **Tremolo** (whether a repeated pitch shakes).
+- **Intelligent Strings**, the one sound for everything, is now set for a whole arrangement: very short notes are staccato, nothing plucks or shakes by accident, and the colours still choose every stroke.
+- New genres on the Presets page: Hip-hop and Indie.
+
+**Envelopes**
+- A slider for the curve of the attack, the decay and the release of every envelope, beside its time. Right of the middle that part moves early, left of it late. The picture shows the curve as you move it.
+
+1,275 presets.
 
 ## New in 0.8.0
 

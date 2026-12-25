@@ -31,7 +31,7 @@ public:
     explicit Graph (JousimiesProcessor& p) : processor (p), state (p.getState())
     {
         setTitle ("Envelope");
-        setTooltip ("Drag a point to set a time or the sustain level, drag a line up or down to bend it. Double-click sets it back");
+        setTooltip ("Drag a point to set a time or the sustain level, drag a line up or down to change its curve. Double-click sets it back");
         vowelA = state.getParameter (ParamIDs::vowelA);
         vowelB = state.getParameter (ParamIDs::vowelB);
         morph  = state.getParameter (ParamIDs::vowelMorph);
@@ -331,7 +331,7 @@ private:
         if (h == none) { label.hide(); return; }
         const auto at = handlePosition (layout(), h);
         const auto value = printed (mainParameter (h)->getCurrentValueAsText());
-        const juce::String word = h == attackPoint ? "Attack" : h == decayPoint ? "Decay, sustain " + par[2]->getCurrentValueAsText() : h == holdPoint ? "Sustain" : h == releasePoint ? "Release" : "Bend";
+        const juce::String word = h == attackPoint ? "Attack" : h == decayPoint ? "Decay, sustain " + par[2]->getCurrentValueAsText() : h == holdPoint ? "Sustain" : h == releasePoint ? "Release" : "Curve";
         label.show (*this, at.translated (0.0f, at.y < 46.0f ? 32.0f : -32.0f), value, word);
     }
 
@@ -390,30 +390,30 @@ EnvelopeEditor::EnvelopeEditor (JousimiesProcessor& p) : state (p.getState())
         b.onClick = [this, i] { if (tabs[(size_t) i]->getToggleState()) showTab (i); };
         tabs[(size_t) i] = &b;
     }
-    graph = &add<Graph> ({ 968, 280, 552, 200 }, p);
+    graph = &add<Graph> ({ 968, 280, 472, 200 }, p);
 
-    // The table: a row for every part of the envelope, its time (or level) and its bend
+    // The table: a row for every part of the envelope, its time (or level), and a slider for its curve
     const auto cell = FineSetting::Style::cell;
-    const auto time = [] (int row) { return juce::Rectangle<int> (1636, 296 + 30 * row, 80, FineSetting::cellHeight); };
-    const auto bend = [] (int row) { return juce::Rectangle<int> (1740, 296 + 30 * row, 60, FineSetting::cellHeight); };
+    const auto time = [] (int row) { return juce::Rectangle<int> (1530, 296 + 30 * row, 76, FineSetting::cellHeight); };
+    const auto bend = [] (int row) { return juce::Rectangle<int> (1630, 296 + 30 * row, 170, FineSetting::cellHeight); };
     const char* const tips[] = { "How long the rise takes", "How long the fall to the sustain level takes", "The level while the key is held", "How long the fall after the key takes" };
     for (int e = 0; e < 3; ++e)
     {
         auto& table = add<Page> (kWindow);
-        table.word (1716, 291, "Time", Align::right);
-        table.word (1800, 291, "Bend", Align::right);
-        for (int i = 0; i < 4; ++i) table.word (1560, 312 + 30 * i, kParts[i]);
+        table.word (1606, 291, "Time", Align::right);
+        table.word (1630, 291, "Curve");
+        for (int i = 0; i < 4; ++i) table.word (1464, 312 + 30 * i, kParts[i]);
         for (int i = 0; i < 4; ++i) table.fine (state, time (i), kEnvIds[e][i], kParts[i], tips[i], cell);
-        for (int i = 0; i < 3; ++i) table.fine (state, bend (i < 2 ? i : 3), ParamIDs::envCurve (e, i), juce::String (kParts[i < 2 ? i : 3]) + " bend", "Bends that part: above zero it moves early, below zero late", cell);
+        for (int i = 0; i < 3; ++i) table.fine (state, bend (i < 2 ? i : 3), ParamIDs::envCurve (e, i), juce::String (kParts[i < 2 ? i : 3]) + " curve", "The curve of that part: right of the middle it moves early, left of it late. Double-click sets it back", FineSetting::Style::swing);
         tables[(size_t) e] = &table;
     }
     const char* const fifth[] = { "Velocity", "Amount", "Amount", "" };
     for (int i = 0; i < 4; ++i)
     {
         extras[(size_t) i] = &add<Page> (kWindow);
-        extras[(size_t) i]->word (1560, 432, fifth[i]);
+        extras[(size_t) i]->word (1464, 432, fifth[i]);
     }
-    extras[vowel]->word (1560, 462, "Starts at");
+    extras[vowel]->word (1464, 462, "Starts at");
     extras[volume]->fine (state, time (4), ParamIDs::velSens, "Velocity", "How much softer a note sounds when its key is played softly", cell);
     extras[filter]->fine (state, time (4), ParamIDs::filterEnvAmt, "Amount", "How many octaves the envelope opens the filter", cell);
     extras[vowel]->fine (state, time (4), ParamIDs::vowelEnvAmt, "Amount", "How far the envelope moves the vowel. Below zero it goes from B back towards A", cell);

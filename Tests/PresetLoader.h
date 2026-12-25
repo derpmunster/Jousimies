@@ -161,6 +161,8 @@ inline EngineParameters parametersFromValues (const std::map<std::string, float>
     for (int i = 0; i < ReadingParams::kColours; ++i) L.acLanes[i] = std::clamp (ivalue ("acLane" + std::to_string (i + 1), L.acLanes[i]), 0, (int) StrokeLane::count - 1);
     L.acStrokeSense = value ("acStrokeSense", L.acStrokeSense);   L.acGlide = value ("acGlide", L.acGlide);
     L.acVibratoDelay = value ("acVibratoDelay", L.acVibratoDelay);   L.acIntonation = value ("acIntonation", L.acIntonation);
+    L.acAutoShort = std::clamp (ivalue ("acAutoShort", L.acAutoShort), 0, (int) ShortPlays::count - 1);   L.acAutoLengths = value ("acAutoLengths", L.acAutoLengths);
+    L.acAutoTremolo = ivalue ("acAutoTremolo", 1) != 0;   L.acPlainAt = value ("acPlainAt", L.acPlainAt);
     L.acLength = value ("acLength", L.acLength);   L.acKnock = value ("acKnock", L.acKnock);
     L.acSection = std::clamp (ivalue ("acSection", L.acSection), 0, SectionPlayers::kMost);   L.acStage = value ("acStage", L.acStage);
     L.voiceSection = std::clamp (ivalue ("voiceSection", L.voiceSection), 0, ChoirNote::kMaxBehind);   L.voiceStage = value ("voiceStage", L.voiceStage);

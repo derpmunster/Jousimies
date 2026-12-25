@@ -519,7 +519,7 @@ public:
         added = mod;
         addedOctaves = m.cutoffOctaves;
 
-        const float velGain = dbToGain (-24.0f * p.velocitySens * (1.0f - velocity));
+        const float velGain = dbToGain (-24.0f * p.velocitySens * (1.0f - velocity - (reading.reads ? reading.louder : 0.0f)));
         const float modVol  = clampf (1.0f + mod[(size_t) ModDest::volume], 0.0f, 2.0f);
         float gl, gr;
         // (Every voice has a place of its own between left and right. When the Acoustic engine holds a note, its desks on

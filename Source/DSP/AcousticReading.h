@@ -151,7 +151,35 @@ struct ReadingParams
     float length     = 0.5f;    // the Length of the panel: a short stroke is as long as its note, and by this much longer or shorter
     bool  alone      = false;   // one player to a note, and nobody behind: a soloist
     float sixteenth  = 0.0f;    // seconds a sixteenth of the song lasts (0: it stands still)
+    // What a sound made for one job settles about Auto (all of them as the top of the file says where they stand so):
+    int   shortPlays = 0;       // ShortPlays: what a very short note is
+    float lengths    = 0.5f;    // Note lengths: the limits between very short, short and long notes, 0 half .. 0.5 as written .. 1 three times
+    bool  tremolo    = true;    // one pitch more than six times a second becomes a tremolo
+    float plain      = kPlainKey;   // Plain at: the velocity (of 1) that is played plainly, in the middle of mp and mf
+
+    /** The velocity of 56, the middle of the plain dynamic. */
+    static constexpr float kPlainKey = 56.0f / 127.0f;
+    /** A key as hard as `plain` is read as kPlainKey, the softest and the hardest key stay what they are, and it runs
+        straight in between. So a host whose usual velocity is high (FL Studio: 78 %) can be met in the middle. */
+    static float readAs (float velocity01, float plain) noexcept
+    {
+        const float v = clampf (velocity01, 0.0f, 1.0f), p = clampf (plain, 0.2f, 0.95f);
+        if (std::abs (p - kPlainKey) < 1.0e-4f) return v;
+        return v <= p ? v * (kPlainKey / p) : kPlainKey + (v - p) * ((1.0f - kPlainKey) / (1.0f - p));
+    }
+    /** How many times the written limits a note may last (see lengths). */
+    static float lengthsTimes (float lengths) noexcept
+    {
+        const float x = clampf (lengths, 0.0f, 1.0f);
+        return x <= 0.5f ? 0.5f + x : 1.0f + 4.0f * (x - 0.5f);
+    }
 };
+
+/** What Auto plays for a very short note. bothByKey: a pluck under Stroke sensitivity, a bounced bow over it. bowed:
+    no note is short to it, however short: the bow is drawn, and a key let go at once has the Release of the sound (a
+    pad never taps). New ones at the end only. */
+enum class ShortPlays : int { bothByKey = 0, plucked, bounced, staccato, bowed, count };
+inline constexpr const char* kShortPlaysNames[] = { "Pluck or bounce", "Pluck", "Bounce", "Staccato", "Bow" };
 
 /** The four dynamics: what a key's velocity does to the bow, besides how loud the note is. Every row has eight
     figures: for the soft and the loud end of pp, mp, f and ff, at the velocities of kAt. In between they run straight,
@@ -200,11 +228,14 @@ struct NoteReading
     int   frill     = 0;        // AcousticFrill
     float frillAmount = 0.5f;
     bool  watched   = false;    // nobody has said how long it lasts
+    bool  stops     = true;     // a key let go soon stops the bow on the string (not where Auto bows everything)
+    float louder    = 0.0f;     // how much harder the key was than it is read as (Plain at): its note is as loud as the key was
     bool  rings     = false;    // a key that is let go at once leaves the string ringing (Auto)
     bool  again     = false;    // the same pitch comes again so soon that it is a tremolo: the string that still rings is bowed on
     int   graceOf   = -1;       // the key of the grace note that leads into it (-1: there is none)
     float lasts     = 0.0f;     // seconds, where the host has said (0: it has not)
-    float veryShort = kVeryShort;   // what counted as very short when it began (the song's sixteenth may)
+    float veryShort = kVeryShort;   // what counted as very short when it began (the song's sixteenth may, and Note lengths)
+    float shortBelow = kShort, longFrom = kLong;    // and as short, and as long
     float pluckBelow = 0.5f;    // the velocity under which a very short note is a pluck
     // the bow
     float attack    = 0.0f;     // seconds it takes to bring a held note in, on top of Attack
@@ -261,7 +292,7 @@ struct NoteReading
         if (! reads || stroke != (int) AcousticArticulation::sustain) return -1.0f;
         const float low = clampf (1.0f - place * (1.0f / 3.0f), 0.0f, 1.0f);
         if (rings && heldFor < veryShort) return velocity01 < pluckBelow ? 0.45f + 0.65f * low : 0.22f + 0.14f * low;
-        if (heldFor < kShort)             return 0.06f + 0.04f * low;
+        if (stops && heldFor < shortBelow) return 0.06f + 0.04f * low;
         return -1.0f;
     }
 };
@@ -428,10 +459,15 @@ public:
         const float again  = (float) std::min (100.0, clock - part.lastAt (midiNote));   // and since this pitch was last played there
         const bool  chord  = since < kChord;                                        // it begins with the note before it
         r.watched    = ! known;
-        r.rings      = reading;
+        const int   shortIs = reading ? std::clamp (rp.shortPlays, 0, (int) ShortPlays::count - 1) : (int) ShortPlays::bothByKey;
+        const float times   = reading ? ReadingParams::lengthsTimes (rp.lengths) : 1.0f;
+        r.rings      = reading && shortIs <= (int) ShortPlays::bounced;
+        r.stops      = shortIs != (int) ShortPlays::bowed;
         r.lasts      = known ? lasts : 0.0f;
-        r.veryShort  = std::max (NoteReading::kVeryShort, std::min (NoteReading::kSixteenthMost, 0.97f * rp.sixteenth));
-        r.pluckBelow = clampf (rp.sense, 0.0f, 1.0f);
+        r.veryShort  = times * std::max (NoteReading::kVeryShort, std::min (NoteReading::kSixteenthMost, 0.97f * rp.sixteenth));
+        r.shortBelow = times * NoteReading::kShort;
+        r.longFrom   = times * NoteReading::kLong;
+        r.pluckBelow = shortIs == (int) ShortPlays::plucked ? 2.0f : shortIs == (int) ShortPlays::bounced ? -1.0f : clampf (rp.sense, 0.0f, 1.0f);
 
         // How fast this colour is being played, in notes a second, over its last three notes (a chord is one note, and
         // one quick note is no run).
@@ -445,17 +481,19 @@ public:
         int stroke = strokeOfLane (r.lane);
         if (reading)
         {
-            if (known && lasts < r.veryShort)                 stroke = (int) (hard < r.pluckBelow ? Stroke::pizzicato : Stroke::spiccato);
-            else if (known && lasts < NoteReading::kShort)    stroke = (int) Stroke::staccato;
+            if (shortIs == (int) ShortPlays::bowed) {}
+            else if (known && lasts < r.veryShort)
+                stroke = (int) (shortIs == (int) ShortPlays::staccato ? Stroke::staccato : hard < r.pluckBelow ? Stroke::pizzicato : Stroke::spiccato);
+            else if (known && lasts < r.shortBelow)           stroke = (int) Stroke::staccato;
             // (the same pitch again, sooner than a sixth of a second after it was last played, and not a note that is known to be held)
-            if (again < kTremoloWithin && again >= kChord && (! known || lasts < NoteReading::kShort))
+            if (rp.tremolo && again < kTremoloWithin && again >= kChord && (! known || lasts < r.shortBelow))
             {
                 stroke  = (int) Stroke::tremolo;
                 r.again = true;
             }
             // (a very soft key, high up, for long: the finger only touches the string)
             const float softest = 0.08f + 0.22f * clampf (rp.frills, 0.0f, 1.0f);       // velocity 24 at Frills 50 %
-            if (stroke == (int) Stroke::sustain && known && lasts >= NoteReading::kLong && midiNote >= kHarmonicFrom
+            if (stroke == (int) Stroke::sustain && known && lasts >= r.longFrom && midiNote >= kHarmonicFrom
                 && rp.frills >= kFrillsFrom && hard <= softest)
                 stroke = (int) Stroke::harmonics;
         }
@@ -463,7 +501,7 @@ public:
         r.stroke = stroke;
         const bool held   = stroke == (int) Stroke::sustain || stroke == (int) Stroke::harmonics;      // a bow that is drawn for as long as the key is down
         const bool bowed  = ! isPlucked (stroke);
-        const bool isLong = held && (! known || lasts >= NoteReading::kLong);
+        const bool isLong = held && (! known || lasts >= r.longFrom);
 
         // ---- The bow: the four dynamics ----------------------------------------------------------
         r.position = Dynamics::at (Dynamics::kPosition, vel);
@@ -473,7 +511,7 @@ public:
         {
             r.attack = 0.001f * Dynamics::at (Dynamics::kAttackMs, vel);
             // (a long note with a soft key swells in twice as slowly; from mf on as any other)
-            if (held && known && lasts >= NoteReading::kLong) r.attack *= 1.0f + clampf ((0.6f - hard) * (1.0f / 0.3f), 0.0f, 1.0f);
+            if (held && known && lasts >= r.longFrom) r.attack *= 1.0f + clampf ((0.6f - hard) * (1.0f / 0.3f), 0.0f, 1.0f);
             // (the hand has just plucked: the bow is not back on the string yet)
             const float plucked = (float) std::min (100.0, clock - part.lastPluck);
             if (plucked < kHandMoves) r.attack += 0.5f * (kHandMoves - plucked);
@@ -503,7 +541,7 @@ public:
         const float cents = knob <= 0.5f ? 30.0f * knob : 15.0f + 22.0f * (knob - 0.5f);      // (what the Vibrato knob stands for, see AcousticNote::render)
         r.vibDeep  = Dynamics::at (Dynamics::kVibDeep, vel);
         r.vibDelay = clampf (clampf (rp.vibDelay, 0.25f, 0.6f) * Dynamics::at (Dynamics::kVibDelay, vel), 0.25f, 0.6f);
-        if (held && known && lasts < NoteReading::kLong) { r.vibDelay = 0.3f; r.vibDeep *= kVibratoSlight; r.vibGrows = 0.3f; }
+        if (held && known && lasts < r.longFrom) { r.vibDelay = 0.3f; r.vibDeep *= kVibratoSlight; r.vibGrows = 0.3f; }
         else                                             { r.vibDeep *= kVibratoGrown; r.vibGrows = 0.9f; }
         r.vibDeep = std::min (r.vibDeep, kVibratoMost / std::max (1.0f, cents));
         // (no vibrato on a pluck, on the wood, or on a bow that is gone at once; a tremolo keeps what the players give it)
@@ -536,11 +574,11 @@ public:
             // A grace note: a very short note just before a longer one, a step away. It has been played already, as its
             // own length said. The longer one takes it up: its finger falls from there (see JousimiesEngine::startVoice).
             const int away = std::abs (midiNote - part.lastNote);
-            if (lasts >= NoteReading::kShort && part.lastNote >= 0 && part.lastLasts > 0.0f && part.lastLasts < r.veryShort
+            if (lasts >= r.shortBelow && part.lastNote >= 0 && part.lastLasts > 0.0f && part.lastLasts < r.veryShort
                 && since >= kChord && since < kGraceWithin && (away == 1 || away == 2))
                 r.graceOf = part.lastNote;
             // A slide into a long note after a rest: the finger lands 30 to 55 cents flat and rolls up, in 68 to 90 ms.
-            else if (lasts >= NoteReading::kLong && rest >= kSlideInRest && vel < kSlideInMost)
+            else if (lasts >= r.longFrom && rest >= kSlideInRest && vel < kSlideInMost)
             {
                 r.frill       = (int) AcousticFrill::scoop;
                 r.frillAmount = 0.1f + 0.4f * frills;

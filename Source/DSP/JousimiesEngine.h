@@ -154,6 +154,10 @@ struct LayerParams
     float acGlide          = 0.5f;    // 0..1: how long the finger takes from note to note under a slur (0 it falls, 0.5: 40 to 180 ms, 1 twice that)
     float acVibratoDelay   = 0.4f;    // seconds before the vibrato of a held note begins at mp (0.25 to 0.6)
     float acIntonation     = 0.5f;    // 0 as the keyboard is tuned .. 0.5 as players tune .. 1 expressive
+    int   acAutoShort      = 0;       // ShortPlays: what Auto plays for a very short note
+    float acAutoLengths    = 0.5f;    // 0..1: the limits between very short, short and long notes (0 half, 0.5 as written, 1 three times)
+    bool  acAutoTremolo    = true;    // Auto turns one pitch more than six times a second into a tremolo
+    float acPlainAt        = ReadingParams::kPlainKey;   // the velocity (of 1) that is played plainly
     int   acParts          = AcousticPart::all;   // for the test bench only: which parts of the bow run
     float acRinging        = 1.0f;    // for the test bench only: the open strings that ring along (1 as built, 0 none)
     float acStringColours  = 1.0f;    // for the test bench only: how far the four strings differ in colour (1 as built)
@@ -721,7 +725,11 @@ private:
         Joins line;
         if (targets.layers.stringEngine == 1 && targets.layers.acIntelligent && own == nullptr)
         {
-            rd   = reader.down (readingParams(), midiNote, velocity01, expr.colour, expr.lasts);
+            const ReadingParams rp = readingParams();
+            const float struck = clampf (velocity01, 0.0f, 1.0f);
+            velocity01 = ReadingParams::readAs (velocity01, rp.plain);      // (from here on the key is as hard as it is read)
+            rd   = reader.down (rp, midiNote, velocity01, expr.colour, expr.lasts);
+            rd.louder = struck - velocity01;                                // (but as loud as it was struck)
             line = joinLine (midiNote, expr, rd);
             partStroke[(size_t) std::clamp (rd.part, 0, StringReader::kParts - 1)].store ((uint8_t) rd.stroke, std::memory_order_relaxed);
         }
@@ -835,6 +843,7 @@ private:
         rp.sense  = L.acStrokeSense;     rp.glide      = L.acGlide;         rp.vibrato = L.acVibrato;     rp.vibDelay = L.acVibratoDelay;
         rp.frills = L.acFrillAmount;     rp.intonation = L.acIntonation;    rp.frill   = L.acFrill;       rp.length   = L.acLength;
         rp.alone  = L.acPlayers <= 1 && L.acSection <= 0;
+        rp.shortPlays = L.acAutoShort;   rp.lengths    = L.acAutoLengths;   rp.tremolo = L.acAutoTremolo; rp.plain    = L.acPlainAt;
         rp.sixteenth = playing ? 15.0f / bpm : 0.0f;
         return rp;
     }
