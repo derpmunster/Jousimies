@@ -25,19 +25,29 @@
          one), the mod wheel, expression and pressure. All of them belong to the
          note or to its colour, never to the whole instrument.
 
-    Two things here are left to chance, each with a generator of its own: how
-    far a fast run strays (kLoose), and what makes no two notes of a player
-    alike (kNuance: the bow a hair heavier or nearer the bridge, a vibrato that
-    begins a moment sooner; all of it with Human, and nothing at Human 0). The
-    generators begin anew with the reader, so the same song from its start is
-    played the same way every time.
+    Three things here are left to chance, each with a generator of its own: how
+    far a fast run strays (kLoose), what makes no two notes of a player alike
+    (kNuance: the bow a hair heavier or nearer the bridge, a vibrato that
+    begins a moment sooner), and which slides are carried and how long each one
+    takes (kCarried); the last two with Human, and nothing of them at Human 0.
+    The generators begin anew with the reader, so the same song from its start
+    is played the same way every time.
+
+    A HELD NOTE IS NOT HELD STILL (with Human, nothing at Human 0). A down-bow
+    begins at the heavy end of the bow and ends at its tip, an up-bow the other
+    way round (kLean); the arm never keeps its weight and its place on the
+    string for long (kMoves: a new place every third of a second or so, which
+    the voice walks to: PerNoteVoice); and a line is played toward its high
+    notes and away from its low ones (kContour).
 
     A CHANGE OF STROKE is prepared. The first note of another kind of stroke in
     a colour (a tremolo after bowed notes, a bowed note after staccato, a pluck
     after the bow), or of a colour that comes in with another kind than the one
     that was just being played, is not thrown in: a tremolo and a bowed note
-    grow out of a lighter bow, a short stroke or a pluck begins a shade softer
-    and a little longer (kPoise).
+    grow out of a lighter bow, a short stroke or a pluck begins softer and a
+    little longer (kPoise). And a note that COMES IN UNDER NOTES OF ITS COLOUR
+    that are already sounding (a tremolo that gets another pitch, a long note
+    added to a chord) begins far below them and grows to match (kComesIn).
 
     ------------------------------------------------------------------------
     THE STROKE OF A NOTE IN AUTO (StringReader::down)
@@ -88,9 +98,15 @@
     ------------------------------------------------------------------------
     ONE COLOUR, ONE LINE
       Notes of one colour that overlap are slurred: the same players, no new
-      start, and the finger slides (glideSeconds: 40 ms for a semitone, 60 ms for
-      a minor third, 120 ms for a fifth, 180 ms for an octave or more, at Legato
-      glide 50 %; twice that at 100 %, a finger that falls at 0 %). Notes that
+      start, and the finger gets there (glideSeconds: 20 ms for a semitone, 35 ms
+      for a minor third, 60 ms for a fifth, 90 ms for an octave or more, at Legato
+      glide 50 %, for a soloist; a quartet takes 0.8 of that and a desk 0.6;
+      twice that at 100 %, a finger that falls at 0 %): quickly, as
+      a finger that is put down or a hand that shifts, so that the slide is
+      there and is not a bend. With Human above nothing no two are alike, and
+      now and then, from a minor third on, the hand carries the note over: a
+      slide that is meant, twice as long, which leaves late and lands softly
+      (kCarried). Notes that
       touch, or leave less than 60 ms between them, are the same players with a
       turned bow (detache). After a longer gap the note is a new one, and the bow
       goes down and up in turn in every colour, an up-bow 1.5 dB softer; after
@@ -211,7 +227,7 @@ struct Dynamics
     // its noise, against Rosin
     static constexpr float kRosin[kPlaces]      = { 0.8f,   0.85f,  1.0f,  1.0f,  1.2f,  1.3f,   1.45f,  1.6f };
     // how deep the vibrato gets, against Vibrato (at 50 %: 15 cents either way)
-    static constexpr float kVibDeep[kPlaces]    = { 0.1f,   0.35f,  0.9f,  1.1f,  1.3f,  1.6f,   1.75f,  1.9f };
+    static constexpr float kVibDeep[kPlaces]    = { 0.1f,   0.3f,   0.75f, 0.9f,  1.0f,  1.2f,   1.3f,   1.4f };
     // and when it begins, against Vibrato delay
     static constexpr float kVibDelay[kPlaces]   = { 1.5f,   1.4f,   1.05f, 0.95f, 0.85f, 0.75f,  0.7f,   0.65f };
 
@@ -273,6 +289,11 @@ struct NoteReading
     float glideFrom = 0.0f;     // the finger slides in from so many semitones away ..
     float glideSeconds = 0.0f;  // .. in this time (0: it falls)
     float glideDip  = 0.0f;     // and the bow lets up by this much on the way
+    float glideLate = 0.0f;     // 0: it leaves and lands alike .. 1: it leaves late and lands softly (a slide that is carried)
+    // what goes on within a held note
+    float lean      = 0.0f;     // the weight the bow has more at the note's start than in its middle, and less at its end (below nothing: the other way round)
+    float moves     = 0.0f;     // how far the arm wanders while the note sounds: 1 a soloist at Human 50 %
+    uint32_t seed   = 1u;       // where that wandering begins
 
     /** How the bow's weight goes along a long note: it grows into the note, and where the end is known, it eases
         toward it (0..1). */
@@ -289,8 +310,15 @@ struct NoteReading
     float glideAt (float seconds) const noexcept
     {
         if (glideSeconds <= 0.0f || seconds >= glideSeconds) return 0.0f;
-        const float x = clampf (seconds / glideSeconds, 0.0f, 1.0f);
+        float x = clampf (seconds / glideSeconds, 0.0f, 1.0f);
+        if (glideLate > 0.0f) { const float late = x * x; x += glideLate * 0.6f * (late - x); }     // (it stays longer where it was)
         return glideFrom * (1.0f - x * x * (3.0f - 2.0f * x));
+    }
+    /** How the bow's weight goes along a held note that leans (-1 .. 1, see lean). Where nobody knows how long it lasts,
+        a bow of a second and a half is taken. */
+    float leanAt (float seconds) const noexcept
+    {
+        return 1.0f - 2.0f * clampf (seconds / (lasts > 0.0f ? lasts : 1.5f), 0.0f, 1.0f);
     }
     float glideLevel (float seconds) const noexcept
     {
@@ -394,11 +422,25 @@ public:
     static constexpr float kPoiseWithin   = 2.0f;           // another kind of stroke within so long after the last one of its colour is a change
     static constexpr float kPoiseAcross   = 1.0f;           // .. and a colour that comes in so soon after another colour's other kind is half of one
     static constexpr float kPoiseRested   = 0.4f;           // .. where it has not played for this long itself
-    static constexpr float kPoiseShakes   = 0.07f;          // a tremolo grows in over this much longer
-    static constexpr float kPoiseDraws    = 0.025f;         // a bowed note over this much longer
-    static constexpr float kPoiseLighter  = 0.03f;          // both with a bow this much lighter
-    static constexpr float kPoiseSofterDb = -1.5f;          // a short stroke or a pluck is this much softer
-    static constexpr float kPoiseLonger   = 0.06f;          // and a short stroke this much longer (of Length)
+    static constexpr float kPoiseShakes   = 0.22f;          // a tremolo grows in over this much longer
+    static constexpr float kPoiseDraws    = 0.07f;          // a bowed note over this much longer
+    static constexpr float kPoiseLighter  = 0.04f;          // both with a bow this much lighter
+    static constexpr float kPoiseSofterDb = -3.0f;          // a short stroke or a pluck is this much softer
+    static constexpr float kPoiseLonger   = 0.08f;          // and a short stroke this much longer (of Length)
+    static constexpr float kComesIn       = 0.4f;           // a note that comes in under sounding notes of its colour grows in over this much longer
+    // A held note is not held still (see the top of the file): at Human 50 % and for a soloist, as kNuance.
+    static constexpr float kLean          = 0.05f;          // of Bow: a down-bow is this much heavier at its start and lighter at its end ..
+    static constexpr float kLeanDb        = 0.8f;           // .. and this much louder and softer
+    static constexpr float kContourDb     = 0.2f;           // a note is this much louder for every semitone it lies over where its line has been ..
+    static constexpr float kContourMost   = 1.2f;           // .. up to this much, in dB either way
+    static constexpr float kContourStays  = 0.7f;           // (how much of that place a new note leaves)
+    struct Moves { float bow, position, levelDb, least, most, takes; };
+    static constexpr Moves kMoves         = { 0.06f, 0.035f, 0.6f, 0.25f, 0.7f, 0.18f };    // how far the arm wanders (of Bow, of Position, in dB), how many seconds it stays, how long it takes to get somewhere
+    // Slides, with Human (nothing of it at Human 0):
+    static constexpr float kSlideVaries   = 0.3f;           // one takes up to this much longer or shorter than the next
+    static constexpr float kCarried       = 0.12f;          // of the slurs from a minor third on, this many are carried over (at Legato glide 50 %; none at 0, twice as many at 100 %)
+    static constexpr float kCarriedTimes  = 2.2f;           // .. and take so many times as long
+    static constexpr float kSlideInOf     = 0.25f;          // of the long notes after a rest, this many slide in from below (all of them at Human 0)
     /** The kinds of stroke between which a change is one: a bow that is drawn, a short bow, a plucked or struck string, a shaken bow. */
     static constexpr int kindOf (int stroke) noexcept
     {
@@ -419,8 +461,8 @@ public:
     static constexpr float kTurnTime      = 0.727f;         // and takes 30 to 50 ms
     // ---- Vibrato ---------------------------------------------------------------------------------
     static constexpr float kVibratoMost   = 36.0f;          // cents either way: no vibrato gets wider
-    static constexpr float kVibratoSlight = 0.8f;           // a note under 1.2 s has this much of it, after 300 ms
-    static constexpr float kVibratoGrown  = 1.25f;          // a long one grows to this much, within 0.9 s
+    static constexpr float kVibratoSlight = 0.6f;           // a note under 1.2 s has this much of it, after 300 ms
+    static constexpr float kVibratoGrown  = 1.0f;           // a long one grows to this much, within 0.9 s
     static constexpr float kVibratoUnder  = 10.0f;          // cents: how far under the note its middle lies (Intonation 100 %)
     // ---- Frills (at Frills 50 %) -------------------------------------------------------------------
     static constexpr float kFrillsFrom    = 0.1f;           // below this much of Frills there are none
@@ -449,6 +491,8 @@ public:
         lastHeard = -100.0;
         dice.setSeed (0x57A1B0D5u);
         nuance.setSeed (0x2B0E57A9u);
+        slideDice.setSeed (0x51D3A7C5u);
+        heldNow = 0;
         lastKind = -1; lastKindPart = -1; lastKindAt = -100.0;
     }
 
@@ -457,18 +501,39 @@ public:
     {
         clock += (double) seconds;
         for (int i = 0; i < kParts; ++i) if (((held >> i) & 1u) != 0) parts[i].lastSound = clock;
+        heldNow = held;
     }
 
     /** How long a finger takes to slide so many semitones, in seconds (see the top of the file). */
     static float glideSeconds (float semitones, float glide) noexcept
     {
         const float far = std::abs (semitones);
-        const float ms  = far <= 1.0f ? 40.0f * far : far <= 3.0f ? 40.0f + 10.0f * (far - 1.0f)
-                        : far <= 7.0f ? 60.0f + 15.0f * (far - 3.0f) : far <= 12.0f ? 120.0f + 12.0f * (far - 7.0f) : 180.0f;
+        const float ms  = far <= 1.0f ? 20.0f * far : far <= 3.0f ? 20.0f + 7.5f * (far - 1.0f)
+                        : far <= 7.0f ? 35.0f + 6.25f * (far - 3.0f) : far <= 12.0f ? 60.0f + 6.0f * (far - 7.0f) : 90.0f;
         return 0.001f * ms * 2.0f * clampf (glide, 0.0f, 1.0f);
     }
     /** How much the bow lets up while it does: nothing for a step, a fifth of the level for an octave. */
     static float glideDip (float semitones) noexcept { return 0.2f * clampf ((std::abs (semitones) - 2.0f) * 0.1f, 0.0f, 1.0f); }
+
+    /** The note that was read last is slurred from another one, so many semitones away: how its finger gets there.
+        (Three draws for every slur, whatever is set.) */
+    void glides (NoteReading& r, float semitones, const ReadingParams& rp) noexcept
+    {
+        const float human = clampf (rp.human * 2.0f, 0.0f, 2.0f), vary = slideDice.nextBipolar(), which = slideDice.nextUnipolar(), how = slideDice.nextUnipolar();
+        r.glideFrom    = semitones;
+        // (a desk does not slide as one finger: the more players, the shorter, and the fewer slides are meant)
+        const float size = rp.players <= 1 ? 1.0f : rp.players <= 4 ? 0.8f : 0.6f, meant = rp.players <= 1 ? 1.0f : rp.players <= 4 ? 0.7f : 0.4f;
+        r.glideSeconds = glideSeconds (semitones, rp.glide) * size;
+        r.glideDip     = glideDip (semitones);
+        r.glideLate    = 0.0f;
+        if (human <= 0.0f || r.glideSeconds <= 0.0f) return;
+        r.glideSeconds *= 1.0f + kSlideVaries * std::min (human, 1.5f) * vary;
+        if (std::abs (semitones) >= 3.0f && which < kCarried * meant * 2.0f * clampf (rp.glide, 0.0f, 1.0f) * std::min (human, 1.5f))
+        {
+            r.glideSeconds *= kCarriedTimes;
+            r.glideLate     = 0.5f + 0.5f * how;
+        }
+    }
 
     /** The Length that makes a staccato as long as its note. */
     static float staccatoLength (float lasts, float knob) noexcept
@@ -602,7 +667,7 @@ public:
         r.vibUnder = kVibratoUnder * by (kUnder);
 
         // ---- Frills --------------------------------------------------------------------------------
-        const float frills = clampf (rp.frills, 0.0f, 1.0f);
+        const float frills = clampf (rp.frills, 0.0f, 1.0f), slideIn = slideDice.nextUnipolar();      // (one draw for every note, whatever is set)
         r.frill       = rp.frill;
         r.frillAmount = frills;
         if (stroke == (int) Stroke::sustain && frills >= kFrillsFrom && known && rp.frill == (int) AcousticFrill::none)
@@ -614,7 +679,8 @@ public:
                 && since >= kChord && since < kGraceWithin && (away == 1 || away == 2))
                 r.graceOf = part.lastNote;
             // A slide into a long note after a rest: the finger lands 30 to 55 cents flat and rolls up, in 68 to 90 ms.
-            else if (lasts >= r.longFrom && rest >= kSlideInRest && vel < kSlideInMost)
+            else if (lasts >= r.longFrom && rest >= kSlideInRest && vel < kSlideInMost
+                     && (rp.human <= 0.0f || slideIn < kSlideInOf))
             {
                 r.frill       = (int) AcousticFrill::scoop;
                 r.frillAmount = 0.1f + 0.4f * frills;
@@ -634,7 +700,12 @@ public:
                      && sinceAny < kPoiseAcross && rest >= kPoiseRested)                                    r.poise = 0.5f;
             r.poise *= std::min (human, 1.5f);
             part.poise = r.poise;
+            // (keys of its colour are down, and it is not one of their chord: it comes in under them)
+            const bool under = ((heldNow >> r.part) & 1u) != 0 && since >= kChord && ! r.again
+                            && (kind == 3 || (kind == 0 && known && lasts >= r.longFrom));
+            part.comesIn = under ? std::min (human, 1.5f) : 0.0f;
         }
+        if (part.comesIn > 0.0f && ! startsItself (stroke)) r.attack += kComesIn * part.comesIn;
         if (r.poise > 0.0f)
         {
             if (kind == 3)      { r.attack += kPoiseShakes * r.poise; r.bow -= kPoiseLighter * r.poise; }
@@ -651,7 +722,7 @@ public:
         // to note (how the bow is held just now), part of it is new every time. The same string shaken on is one hand.
         {
             const float size = rp.players <= 1 ? 1.0f : rp.players <= 4 ? 0.8f : 0.5f, by = human * size * (r.again ? 0.3f : 1.0f);
-            float draws[10];
+            float draws[11];
             for (auto& d : draws) d = nuance.nextBipolar();     // (always as many, so that a setting does not move the notes after it)
             part.mood[0] = kMoodStays * part.mood[0] + (1.0f - kMoodStays) * draws[0];
             part.mood[1] = kMoodStays * part.mood[1] + (1.0f - kMoodStays) * draws[1];
@@ -668,6 +739,16 @@ public:
                 r.cents    += kNuance.cents * by * natural * draws[6];
                 r.settles  *= 1.0f + kNuance.settles * by * draws[7];
             }
+            // A held note is not held still: the bow leans, the arm wanders, the line has a shape.
+            r.seed = (uint32_t) (draws[10] * 2147483647.0f) | 1u;
+            if (by > 0.0f && (held || kind == 3))
+            {
+                r.moves = std::min (by, 1.5f);
+                r.lean  = kLean * std::min (by, 1.5f) * (float) r.bowGoes;
+            }
+            if (! chord) part.centre = part.lastNote < 0 || since > 4.0f ? (float) midiNote : part.centre;
+            if (by > 0.0f) r.level *= dbToGain (clampf (kContourDb * ((float) midiNote - part.centre), -kContourMost, kContourMost) * std::min (by, 1.5f));
+            if (! chord) part.centre = kContourStays * part.centre + (1.0f - kContourStays) * (float) midiNote;
         }
 
         // ---- What the next note will want to know ------------------------------------------------------
@@ -687,6 +768,7 @@ public:
         auto& part = parts[(size_t) std::clamp (r.part, 0, kParts - 1)];
         part.up   = part.wasUp;
         r.bowGoes = 0;
+        r.lean    = 0.0f;
         r.level   = levelBefore;
     }
 
@@ -700,7 +782,7 @@ private:
         static constexpr int kRemembered = 16;
         double lastOnset = -100.0, lastSound = -100.0, lastBow = -100.0, lastPluck = -100.0;
         int    lastNote = -1, next = 0;
-        float  lastLasts = 0.0f, pace = 0.0f, gap = 100.0f, lastStray = 0.0f, poise = 0.0f, mood[2] = {};
+        float  lastLasts = 0.0f, pace = 0.0f, gap = 100.0f, lastStray = 0.0f, poise = 0.0f, comesIn = 0.0f, mood[2] = {}, centre = 60.0f;
         int    lastKind = -1;
         bool   up = false, wasUp = false;
         int    notes[kRemembered] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
@@ -727,6 +809,8 @@ private:
     KeyGuess key;
     Random   dice { 0x57A1B0D5u };
     Random   nuance { 0x2B0E57A9u };        // what makes no two notes alike: a generator of its own
+    Random   slideDice { 0x51D3A7C5u };     // which slides are carried, how long each takes, which long note slides in: another
+    uint32_t heldNow = 0;                   // the parts that have a key down
     int      lastKind = -1, lastKindPart = -1;      // the kind of stroke that was begun last, in any colour, by whom ..
     double   lastKindAt = -100.0;                   // .. and when
 };

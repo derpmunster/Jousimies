@@ -932,9 +932,7 @@ private:
             float from = line.before->soundsAt() - to;
             if (! std::isfinite (from)) from = 0.0f;                                     // (a bend that is no number is no slide)
             reader.slurs (rd, line.before->getReading().level);
-            rd.glideFrom    = from;
-            rd.glideSeconds = StringReader::glideSeconds (from, L.acGlide);
-            rd.glideDip     = StringReader::glideDip (from);
+            reader.glides (rd, from, readingParams());
             line.ends       = stays > 0.0f;
         }
         else line.turns = true;

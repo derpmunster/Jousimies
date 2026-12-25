@@ -2545,7 +2545,7 @@ def bowed(attack, release, **kw): return amp(attack, release, 1.0, ampCurveR=-.3
 PERFORMANCE = [
     # ---- Pop and ballad
     ("Pop Vocal Pad Strings", "Pop", "Classic", "orchestra", "The pad under the vocal. Every note is bowed, overlapping notes slur, soft keys swell in.",
-     reads(short=S_BOW, acPlayers=4, acSection=8, acStage=.7, acBow=.45, acPosition=.42, acVibrato=.4, acSoftStarts=.6, acIntonation=.35, acFrillAmount=.2, acGlide=.6),
+     reads(short=S_BOW, acPlayers=4, acSection=8, acStage=.7, acBow=.45, acPosition=.42, acVibrato=.4, acSoftStarts=.6, acIntonation=.35, acFrillAmount=.2, acGlide=.4),
      bowed(.18, .9), more(cutoff=5200, spread=.85), hall(.3, 2.8, .85), low(180, 2.5)),
     ("Pop Chorus Lift", "Pop", "Classic", "violins", "A full section for the chorus. Long notes sing, short ones are clean staccato. Colour 2 is a tremolo.",
      reads(others=(L_TREMOLO,), short=S_STACCATO, acPlayers=6, acSection=12, acStage=.8, acBow=.62, acVibrato=.6, acFrillAmount=.4),
@@ -2565,13 +2565,13 @@ PERFORMANCE = [
 
     # ---- Hip-hop, trap and R&B
     ("Trap Dark Staccato", "Hip-hop", "Classic", "cellos", "Dark low stabs for trap. Every note is short, hard keys hammer. Colour 2 holds a note, colour 3 shakes.",
-     reads(L_STACCATO, (L_BOWED, L_TREMOLO), acPlayers=5, acSection=6, acStage=.55, acBow=.75, acPosition=.4, acLength=.45, acKnock=.6, acMute=.2, acSize=.3),
+     reads(L_STACCATO, (L_BOWED, L_TREMOLO), acPlayers=5, acSection=6, acStage=.55, acBow=.65, acPosition=.4, acLength=.45, acKnock=.3, acMute=.2, acSize=.3),
      struck(.3), more(cutoff=3800, saturation=1.5), hall(.16, 1.8, .7), low(60)),
     ("Trap Pizzicato Melody", "Hip-hop", "Classic", "violins", "A plucked melody that stays plucked, whatever its length. Hard keys snap.",
      reads(L_PIZZICATO, (L_SNAP,), acInstrument=VIOLINS, acPlayers=3, acSection=2, acStage=.4, acLength=.55, acKnock=.45),
      struck(.5), echo(DL8D, .3, .14), hall(.2, 2.0, .7), low(200, 2)),
     ("R&B Spiccato Riff", "Hip-hop", "Classic", "violins", "Light bounced bows for a riff of sixteenths. Colour 2 bows an answer.",
-     reads(L_SPICCATO, (L_BOWED,), acInstrument=VIOLINS, acPlayers=4, acSection=4, acStage=.5, acBow=.6, acLength=.4),
+     reads(L_SPICCATO, (L_BOWED,), acInstrument=ORCHESTRA, acPlayers=4, acSection=4, acStage=.5, acBow=.68, acLength=.4, acKnock=.5),
      struck(.3), hall(.2, 1.6, .65), low(170, 2)),
     ("Soul Section Slides", "Hip-hop", "Classic", "violins", "A seventies soul section. Overlapping notes slide into each other, long ones slide in from below.",
      reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=4, acSection=6, acStage=.6, acStrings=GUT, acGlide=.85, acFrillAmount=.75, acIntonation=.7, acVibrato=.6),
@@ -2580,12 +2580,12 @@ PERFORMANCE = [
      reads(L_TREMOLO, (L_BOWED, L_STACCATO), acInstrument=ORCHESTRA, acPlayers=4, acSection=8, acStage=.7, acPosition=.62, acBow=.5),
      bowed(.08, .6), hall(.3, 3.2, .85), low(150, 2)),
     ("Boom Bap Chamber Stabs", "Hip-hop", "Classic", "violins", "Dusty chamber chords, as cut from a record. Notes up to a beat are stabs, longer ones are bowed.",
-     reads(short=S_STACCATO, upto=2.0, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.45, acMute=.15, acStrings=GUT, acIntonation=.65),
-     bowed(.02, .3), more(saturation=2.5), hall(.16, 1.4, .6), low(120, 2, top=7000)),
+     reads(short=S_STACCATO, upto=2.0, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.45, acStrings=GUT, acIntonation=.65),
+     bowed(.02, .3), more(saturation=1.5), hall(.16, 1.4, .6), low(120, 2, top=11000)),
 
     # ---- House, disco and trance
-    ("Disco Stabs", "House", "Classic", "violins", "Disco stabs: every note short and bright. Colour 2 holds a chord and lets it fall.",
-     reads(L_STACCATO, (L_BOWED,), acInstrument=VIOLINS, acPlayers=6, acSection=10, acStage=.7, acBow=.8, acPosition=.62, acStrings=STEEL, acLength=.5, acFrill=FALL, acFrillAmount=.6),
+    ("Disco Stabs", "House", "Classic", "violins", "Disco stabs: every note short and bright. Colour 2 holds a chord.",
+     reads(L_STACCATO, (L_BOWED,), acInstrument=VIOLINS, acPlayers=6, acSection=10, acStage=.7, acBow=.8, acPosition=.62, acStrings=STEEL, acLength=.5),
      struck(.3), more(spread=.95), hall(.24, 2.0, .75), low(220, 2.5)),
     ("House Off-Beat Staccato", "House", "Classic", "violins", "Tight chords for the off-beat. Colour 2 bounces lighter, for a run.",
      reads(L_STACCATO, (L_SPICCATO,), acInstrument=ORCHESTRA, acPlayers=5, acSection=6, acStage=.6, acBow=.7, acLength=.35, acKnock=.5),
@@ -2654,13 +2654,13 @@ PERFORMANCE = [
      reads(short=S_BOW, plain=.86, acPlayers=6, acSection=16, acStage=.95, acSoftStarts=1.0, acPosition=.3, acVibrato=.35),
      bowed(1.2, 3.0), more(spread=.95), hall(.5, 6.5, 1.0), low(70, 1)),
     ("Felt Quiet Quartet", "Ambient", "Classic", "solo violin", "A muted quartet, as quiet as felt. Nothing is ever short.",
-     reads(short=S_BOW, plain=.9, acInstrument=ORCHESTRA, acPlayers=1, acStage=.5, acMute=.7, acPosition=.25, acBow=.35, acVibrato=.15, acIntonation=.6, acSoftStarts=.5),
-     bowed(.2, .9), more(cutoff=4200), hall(.3, 3.0, .8), low(80, 1)),
+     reads(short=S_BOW, plain=.9, acInstrument=ORCHESTRA, acPlayers=1, acStage=.5, acMute=.45, acPosition=.34, acBow=.42, acVibrato=.25, acRosin=.6, acIntonation=.6, acSoftStarts=.5),
+     bowed(.2, .9), more(cutoff=7000), hall(.3, 3.0, .8), low(80, 1)),
     ("Ambient Tremolo Shimmer", "Ambient", "Unique", "violins", "A high shimmer of quiet tremolo. Colour 2 is glass above it.",
      reads(L_TREMOLO, (L_HARMONICS,), plain=.9, acInstrument=VIOLINS, acPlayers=6, acSection=12, acStage=.95, acPosition=.7, acBow=.35),
      bowed(.8, 2.5), more(spread=.95), hall(.5, 6.0, 1.0, .5, .3), echo(DL4D, .45, .2), low(200, 1)),
     ("Modern Classical Sul Tasto", "Ambient", "Classic", "violins", "A small section without vibrato, over the fingerboard. Still and exact.",
-     reads(short=S_BOW, plain=.84, acInstrument=ORCHESTRA, acPlayers=2, acSection=2, acStage=.6, acPosition=.15, acBow=.4, acVibrato=.08, acSoftStarts=.6),
+     reads(short=S_BOW, plain=.84, acInstrument=ORCHESTRA, acPlayers=2, acSection=2, acStage=.6, acPosition=.15, acBow=.4, acVibrato=.08, acSoftStarts=.6, acFrillAmount=0.0, acGlide=.3),
      bowed(.25, 1.0), hall(.3, 2.8, .8), low(80, 1)),
 
     # ---- Ensembles by size: short notes short, long notes sung, nothing else

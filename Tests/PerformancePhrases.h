@@ -172,12 +172,12 @@ inline Phrase phrase (std::string_view name)
         add (6.0, 1.9, 76, kPlain, 1); add (14.0, 1.9, 79, kPlain, 1);
     }
     else if (name == "soul")
-    {   // a section answering a singer: a line that slides between its notes, and a long note that is bent up a tone at its end
+    {   // a section answering a singer: a line that slides between its notes, and a long note that slides up a tone near its end
         const int tune[]   = { 64, 67, 69, 72, 71, 67, 69, 64, 67, 72, 76, 74 };
         const double len[] = { 1, 0.5, 1.5, 1, 1, 0.5, 2.5, 1, 1, 1, 1, 4 };
         double at = 0.0;
         for (int i = 0; i < 12; ++i) { add (at, len[i] + (i != 6 && i != 11 ? 0.12 : -0.2), tune[i], kPlain); add (at, len[i] + (i != 6 && i != 11 ? 0.12 : -0.2), tune[i] + 12, kPlain - 0.08f); at += len[i]; }
-        for (int i = 0; i <= 40; ++i) { p.bends.push_back ({ 14.0 + 1.0 * i / 40.0, 22, 2.0f * (float) i / 40.0f }); p.bends.push_back ({ 14.0 + 1.0 * i / 40.0, 23, 2.0f * (float) i / 40.0f }); }
+        for (int i = 0; i <= 20; ++i) for (const int which : { 22, 23 }) p.bends.push_back ({ 14.5 + 0.3 * i / 20.0, which, 2.0f * (float) (i * i * (60 - 2 * i)) / 8000.0f });      // (a short slide note, eased at both ends)
         p.beats = at;
     }
     else if (name == "tension")
@@ -305,7 +305,7 @@ inline Phrase phrase (std::string_view name)
             for (int i = 0; i < 16; ++i) add (8.0 * rep + 0.5 * i, i % 2 == 0 ? 0.56 : 0.4, reel[i] + (rep == 1 && i >= 12 ? 3 : 0), i % 4 == 0 ? kAccent : kPlain - 0.08f);
         for (int i = 0; i < 8; ++i) add (16.0 + 0.125 * i, 0.1, 76, kPlain);
         add (17.0, 3.0, 79, kPlain);
-        for (int i = 0; i <= 30; ++i) p.bends.push_back ({ 17.0 + 0.5 * i / 30.0, (int) n.size() - 1, -2.0f + 2.0f * (float) i / 30.0f });
+        for (int i = 0; i <= 20; ++i) p.bends.push_back ({ 17.0 + 0.25 * i / 20.0, (int) n.size() - 1, -1.0f + (float) (i * (40 - i)) / 400.0f });      // (from a semitone below, landing softly)
         p.beats = 20.0;
     }
     else if (name == "glass")

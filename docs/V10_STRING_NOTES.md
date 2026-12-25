@@ -96,7 +96,7 @@ By what came before, in the same colour:
 
 | | |
 |---|---|
-| The note overlaps the one before | A slur: no new bow, and the finger slides. 40 ms for a semitone, 50 for a tone, 60 for a minor third, 120 for a fifth, 180 for an octave or more at Legato glide 50 %; twice that at 100 %, a finger that falls at 0 %. Over large intervals the bow lets up by up to a fifth |
+| The note overlaps the one before | A slur: no new bow, and the finger gets there quickly, as a finger that is put down or a hand that shifts: 20 ms for a semitone, 28 for a tone, 35 for a minor third, 60 for a fifth, 90 for an octave or more at Legato glide 50 % (a quartet 0.8 of that, a desk 0.6; twice that at 100 %, a finger that falls at 0 %). Over large intervals the bow lets up by up to a fifth, and the vibrato rests until the finger has arrived. With Human no two slides are alike: see below |
 | It touches, or leaves under 60 ms | The same players, a turned bow (détaché) |
 | A longer gap | A new note. Down-bow and up-bow in turn, the up-bow 1.5 dB softer; after 0.9 s of rest down-bow again. The notes of a chord are one stroke |
 | The one before stays for more than 0.3 s beside it | Somebody else's note: a chord, or a held note under a tune. Nothing slides |
@@ -211,13 +211,55 @@ of their own that begins anew with the song, so a song is played the same way ev
 
 A change of stroke is not thrown in (`NoteReading::poise`, the `kPoise` constants). The first note
 of another kind of stroke in a colour, within two seconds of the last, is prepared: a tremolo grows
-in over 70 ms more and a bowed note over 25 ms more, both from a bow that is 0.03 lighter, and a
-short stroke or a pluck is 1.5 dB softer and 0.06 of Length longer. The notes of a chord share it,
+in over 220 ms more and a bowed note over 70 ms more, both from a bow that is 0.04 lighter, and a
+short stroke or a pluck is 3 dB softer and 0.08 of Length longer. The notes of a chord share it,
 the notes after it have none. A colour that comes in with another kind of stroke than the one that
 was just being played by another colour, after resting for 0.4 s or more, gets half of it. The
 kinds are: a drawn bow, a short bow, a plucked or struck string, a shaken bow. All of it follows
 Human too, and is not there at Human 0. A bowed note under which its own pitch begins to shake
 lets its bow leave over 90 ms, not 30.
+
+A note that comes in under sounding notes of its own colour is not put on top of them (`kComesIn`):
+a tremolo that gets another pitch, or a long bowed note added to a chord that is held, grows in over
+400 ms more (at Human 50 %), from far below the others. The notes of one chord, short notes and
+notes of another colour do not.
+
+## A held note is not held still, and slides that are not alike
+
+The owner's verdict on the forty sounds (25 December 2026) was that soloists and quartets still
+played "like a MIDI file": the tone of a held note too constant, the slides too uniform. Three
+things answer that, all with **Human** and none of them at Human 0.
+
+- **The bow leans** (`kLean`, `kLeanDb`). A down-bow begins at the heavy end of the bow and ends
+  at its tip: 0.05 of Bow heavier and 0.8 dB louder at its start, as much lighter and softer at
+  its end. An up-bow goes the other way. A slurred note has no lean of its own.
+- **The arm wanders** (`kMoves`, in `PerNoteVoice`). Every quarter to seven tenths of a second it
+  finds another weight (0.06 of Bow either way), another place on the string (0.035 of Position)
+  and another level (0.6 dB), and walks there in about 0.2 s. A generator of its own for every
+  voice, seeded by the reading. Measured on one violin that holds a note for four seconds: the
+  level moves by 1.0 dB (standard deviation of tenths of a second) against 0.3 dB at Human 0.
+- **A line has a shape** (`kContour`): a note is 0.2 dB louder for every semitone it lies above
+  where its colour has been playing, up to 1.2 dB either way.
+- **Slides** (`StringReader::glides`, a generator of its own). One slide takes up to 30 % longer
+  or shorter than the next. From a minor third on, some are carried over (`kCarried`: 12 in a
+  hundred for a soloist at Legato glide 50 %, 0.7 of that for a quartet and 0.4 for a desk): 2.2
+  times as long, leaving late and landing softly. And of the long notes after a rest only one in
+  four slides in from below (`kSlideInOf`); at Human 0 every one does, as written.
+
+The vibrato of a read note is a quarter less deep than it was (12.7 cents either way at velocity
+60 and Vibrato 50 %, 20 at velocity 120): the owner found it too pronounced beside the plucks.
+
+Seven sounds were changed after the same verdict (`PERFORMANCE`): Trap Dark Staccato (Knock 30 %,
+a lighter bow), R&B Spiccato Riff (the orchestra's instruments and the settings of Film Ostinato,
+lighter), Boom Bap Chamber Stabs (no mute, less saturation, the top open to 11 kHz), Disco Stabs
+(the held chord no longer falls), Felt Quiet Quartet (less mute, nearer the bridge, more rosin,
+the filter open), Modern Classical Sul Tasto (no slides in, a shorter glide) and Pop Vocal Pad
+Strings (a shorter glide).
+
+What is not there: the players of a desk still slide as one (shorter, but together), a soloist's
+notes still begin exactly where they are written, and what the owner hears as "not strings" in a
+sound (a tone like a voice, an organ or a filter) is the model's tone, which these changes do not
+touch.
 
 ## Performance Strings: sounds made for one job
 
@@ -247,7 +289,7 @@ them, render test 35 f plays them).
 |---|---|---|---|---|---|
 | Trap Dark Staccato | Dark low stabs for trap. Every note is short, hard keys hammer. Colour 2 holds a note, colour 3 shakes. | Cellos, 5 + 6 | Staccato | 2 Bowed, 3 Tremolo | "dark riff" at 140 |
 | Trap Pizzicato Melody | A plucked melody that stays plucked, whatever its length. Hard keys snap. | Violins, 3 + 2 | Pizzicato | 2 Snap pizzicato | "trap melody" at 140 |
-| R&B Spiccato Riff | Light bounced bows for a riff of sixteenths. Colour 2 bows an answer. | Violins, 4 + 4 | Spiccato | 2 Bowed | "riff" at 92 |
+| R&B Spiccato Riff | Light bounced bows for a riff of sixteenths. Colour 2 bows an answer. | Orchestra, 4 + 4 | Spiccato | 2 Bowed | "riff" at 92 |
 | Soul Section Slides | A seventies soul section. Overlapping notes slide into each other, long ones slide in from below. | Orchestra, 4 + 6 | Auto: very short notes staccato, short up to 400 ms | none | "soul" at 88 |
 | Trap Tremolo Tension | Shaking bows for tension. Soft keys shiver, hard keys bite. Colour 2 holds, colour 3 stabs. | Orchestra, 4 + 8 | Tremolo | 2 Bowed, 3 Staccato | "tension" at 130 |
 | Boom Bap Chamber Stabs | Dusty chamber chords, as cut from a record. Notes up to a beat are stabs, longer ones are bowed. | Orchestra, 3 + 3 | Auto: very short notes staccato, short up to 800 ms | none | "chops" at 90 |
@@ -256,7 +298,7 @@ them, render test 35 f plays them).
 
 | Sound | Its job | Players | Colour 1 | Other colours | Phrase |
 |---|---|---|---|---|---|
-| Disco Stabs | Disco stabs: every note short and bright. Colour 2 holds a chord and lets it fall. | Violins, 6 + 10 | Staccato | 2 Bowed | "disco" at 122 |
+| Disco Stabs | Disco stabs: every note short and bright. Colour 2 holds a chord. | Violins, 6 + 10 | Staccato | 2 Bowed | "disco" at 122 |
 | House Off-Beat Staccato | Tight chords for the off-beat. Colour 2 bounces lighter, for a run. | Orchestra, 5 + 6 | Staccato | 2 Spiccato | "off-beat" at 124 |
 | Breakdown Pad Strings | A long, filtered pad for the breakdown. The mod wheel opens it. | Orchestra, 6 + 16 | Auto: very short notes bowed | none | "pad" at 128 |
 | Trance Run and Tremolo | Runs into the drop: fast notes bounce, a repeated note shakes. Colour 2 is a tremolo to hold. | Violins, 6 + 10 | Auto: very short notes bounced, short up to 400 ms, a repeated pitch shakes | 2 Tremolo | "run" at 138 |
@@ -380,7 +422,8 @@ by hand:
 - Render test 34: what a note is read as (a to g), and what is heard of it (h to q).
 - Render test 35: what a sound settles about Auto (a to d), the forty Performance Strings in the
   bank (e), every one of them with its phrase (f), notes that are never alike (g, i) and a change
-  of stroke that is prepared (h).
+  of stroke that is prepared (h), slides (j), a held note that is not held still (k), a note that
+  comes in under its colour (l).
 - MIDI test 7: channels as colours, with bend, mod wheel and expression of one channel.
 - The stand-in FL host: 334 parameters with the first 309 where 0.8.0 has them, the names of the
   colours, a length from the piano roll, the seventeen bars.

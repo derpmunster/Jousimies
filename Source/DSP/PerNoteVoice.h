@@ -277,6 +277,9 @@ public:
     {
         if (r.reads && ! reading.reads) { bendAt = bendSmoother.get(); bendSpeed = 0.0f; }
         reading = r;
+        arm.setSeed (r.seed);
+        for (int k = 0; k < 3; ++k) armAt[k] = armTo[k] = 0.0f;
+        armStays = 0.0f;
     }
     bool  isRead() const noexcept    { return reading.reads; }
     int   getPart() const noexcept   { return reading.part; }
@@ -505,8 +508,25 @@ public:
         if (reading.reads && ap != nullptr)
         {
             const float slide = reading.glideAt (noteSeconds);
+            float alive = 0.0f;         // dB
+            armIs[0] = armIs[1] = 0.0f;
+            if (reading.moves > 0.0f)
+            {
+                const auto& moves = StringReader::kMoves;
+                armStays -= dt;
+                if (armStays <= 0.0f)
+                {
+                    armStays = moves.least + (moves.most - moves.least) * arm.nextUnipolar();
+                    for (auto& to : armTo) to = arm.nextBipolar();
+                }
+                const float nearer = 1.0f - std::exp (-dt / moves.takes);
+                for (int k = 0; k < 3; ++k) armAt[k] += nearer * (armTo[k] - armAt[k]);
+                armIs[0] = moves.bow * reading.moves * armAt[0];
+                armIs[1] = moves.position * reading.moves * armAt[1];
+                alive    = moves.levelDb * reading.moves * armAt[2] + StringReader::kLeanDb * (reading.lean / StringReader::kLean) * reading.leanAt (noteSeconds);
+            }
             readTo    = slide + reading.cents * 0.01f;
-            readLevel = reading.level * reading.glideLevel (noteSeconds) * (1.0f - 0.2f * clampf ((slides - 4.0f) * (1.0f / 40.0f), 0.0f, 1.0f))
+            readLevel = reading.level * dbToGain (alive) * reading.glideLevel (noteSeconds) * (1.0f - 0.2f * clampf ((slides - 4.0f) * (1.0f / 40.0f), 0.0f, 1.0f))
                       * (g.partLevel != nullptr ? g.partLevel[reading.part] : 1.0f);
             m.pitchNote += readTo;
             exactPitch  += readTo;
@@ -628,14 +648,17 @@ public:
                 // quarter tone, nothing of it from a tone and a half on, or when the bend moves faster than four semitones
                 // a second).
                 const float leant = std::abs (bendAt), leans = clampf (std::min (leant * 2.0f, 1.5f - leant), 0.0f, 1.0f) * clampf (1.0f - slides * 0.25f, 0.0f, 1.0f);
-                own.bow         = clampf (own.bow + reading.bow + reading.arc * reading.arcAt (noteSeconds), 0.0f, 1.0f);
-                own.position    = clampf (own.position + reading.position, 0.0f, 1.0f);
+                // A held note is not held still: the arm finds another weight and another place on the string every third
+                // of a second or so and walks there, and the bow leans from one of its ends to the other.
+                own.bow         = clampf (own.bow + reading.bow + reading.arc * reading.arcAt (noteSeconds) + reading.lean * reading.leanAt (noteSeconds) + armIs[0], 0.0f, 1.0f);
+                own.position    = clampf (own.position + reading.position + armIs[1], 0.0f, 1.0f);
                 own.rosin       = clampf (own.rosin * reading.rosin, 0.0f, 1.0f);
                 own.frillAmount = reading.frillAmount;
                 if (reading.length >= 0.0f) own.length = reading.length;
                 own.vibAfter    = reading.vibDelay;
                 own.vibGrows    = reading.vibGrows;
-                own.vibDeep     = reading.vibDeep * (1.0f + 0.5f * leans);
+                // (and a finger that slides does not shake: the vibrato is back when it has arrived)
+                own.vibDeep     = reading.vibDeep * (1.0f + 0.5f * leans) * clampf (1.25f - slides * 0.25f, 0.0f, 1.0f) * (1.0f - 0.7f * clampf (std::abs (reading.glideAt (noteSeconds)) * 2.0f, 0.0f, 1.0f));
                 own.vibUnder    = reading.vibUnder;
                 own.tuned       = reading.tuned;
                 own.settles     = reading.settles;
@@ -790,6 +813,8 @@ private:
     // semitones a second); and where it plays now (see soundsAt).
     NoteReading reading;
     float endsWithin = -1.0f, bendAt = 0.0f, bendSpeed = 0.0f, playedAt = 60.0f;
+    Random arm { 1u };          // a read note: where the arm wanders while it is held (its seed comes with the reading)
+    float armAt[3] = {}, armTo[3] = {}, armIs[2] = {}, armStays = 0.0f;
     float sr = 48000.0f;
     int voiceIndex = 0;
 
