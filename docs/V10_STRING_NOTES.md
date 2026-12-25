@@ -197,6 +197,28 @@ FL Studio draws a note at 78 % (velocity 99), which the written bands read as an
 Plain at 99 plays such a note plainly and keeps the accent and the bite for the keys above it. With
 Intelligent off none of the four changes a sample (render test 35 d).
 
+## No two notes alike, and a change of stroke that is prepared
+
+A player never plays a note twice the same way. With **Human** above nothing, every note that is
+read differs a little from what the rules alone would give (`kNuance`, at Human 50 % and for a
+soloist, the most either way): the bow's weight by 0.015 and its place by 0.012 of their controls
+(a part of that stays from one note to the next, as the way a bow is held does), its noise by 6 %,
+the level by 0.3 dB, the depth and the delay of the vibrato by 10 %, the time a note takes to come
+in by 15 %, the Length of a short stroke by 0.03, the finger by 1.2 cents (not at Intonation
+Perfect). A quartet has 0.8 of that and a desk half, for many players even out. Heard, the notes
+of one violin lie up to about a decibel from where they would be. The draws come from a generator
+of their own that begins anew with the song, so a song is played the same way every time.
+
+A change of stroke is not thrown in (`NoteReading::poise`, the `kPoise` constants). The first note
+of another kind of stroke in a colour, within two seconds of the last, is prepared: a tremolo grows
+in over 70 ms more and a bowed note over 25 ms more, both from a bow that is 0.03 lighter, and a
+short stroke or a pluck is 1.5 dB softer and 0.06 of Length longer. The notes of a chord share it,
+the notes after it have none. A colour that comes in with another kind of stroke than the one that
+was just being played by another colour, after resting for 0.4 s or more, gets half of it. The
+kinds are: a drawn bow, a short bow, a plucked or struck string, a shaken bow. All of it follows
+Human too, and is not there at Human 0. A bowed note under which its own pitch begins to shake
+lets its bow leave over 90 ms, not 30.
+
 ## Performance Strings: sounds made for one job
 
 Forty sounds of the category Performance Strings come after "Intelligent Strings" in the bank
@@ -357,7 +379,8 @@ by hand:
 
 - Render test 34: what a note is read as (a to g), and what is heard of it (h to q).
 - Render test 35: what a sound settles about Auto (a to d), the forty Performance Strings in the
-  bank (e), and every one of them with its phrase (f).
+  bank (e), every one of them with its phrase (f), notes that are never alike (g, i) and a change
+  of stroke that is prepared (h).
 - MIDI test 7: channels as colours, with bend, mod wheel and expression of one channel.
 - The stand-in FL host: 334 parameters with the first 309 where 0.8.0 has them, the names of the
   colours, a length from the piano roll, the seventeen bars.

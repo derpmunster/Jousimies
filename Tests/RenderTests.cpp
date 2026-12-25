@@ -7412,11 +7412,13 @@ int main (int argc, char** argv)
         //    one colour that plucks a pitch twice stops its own string first.
         {
             std::vector<Ev> evs; std::vector<float> L, R;
+            // (the rule by itself: with Human at nothing no note differs from the next, and no change of stroke is prepared)
+            auto exact = desk; exact.layers.acHuman = 0.0f;
             written (evs, 0.1, 1, 62, 0.3f, 0, 0.05); written (evs, 0.15, 2, 69, 0.5f, 0, 1.0);
-            perform (desk, evs, 1.5, L, R);
+            perform (exact, evs, 1.5, L, R);
             const float after = readings[1].attack; const int pluck = readings[0].stroke;
             evs.clear(); written (evs, 0.15, 2, 69, 0.5f, 0, 1.0);
-            perform (desk, evs, 1.5, L, R);
+            perform (exact, evs, 1.5, L, R);
             std::printf ("  a bowed note comes in over %.0f ms; 50 ms after a pluck of its colour over %.0f ms\n", 1000.0f * readings[0].attack, 1000.0f * after);
             check (pluck == kPizzicato && within (after - readings[0].attack, 0.5 * (StringReader::kHandMoves - 0.05), 1.0e-4), "From a pluck to the bow a hand needs its time");
 
@@ -7808,6 +7810,107 @@ int main (int argc, char** argv)
             check (silent == 0 && restarts == 0 && clipped == 0, "Every sound plays its phrase: no restart, nothing over full level");
             check (clicks == 0, "no step from one sample to the next that would click (0.3 of full level)");
             check (offLevel == 0 && hanging == 0, "the loudest second of each lies between -32 and -12 dB, and three seconds after the last key 24 dB or more are gone");
+        }
+
+        // g) No two notes alike. With Human a player's bow is a hair heavier or lighter from note to note, nearer the bridge
+        //    or further, the vibrato a moment sooner: never by more than the written most (kNuance), a desk by half of what
+        //    a soloist does, nothing at Human 0, and the same song from its start the same way every time.
+        {
+            const auto played = [] (float human, int players, std::vector<NoteReading>& out)
+            {
+                ReadingParams rp; rp.human = human; rp.players = players; rp.alone = players == 1;
+                StringReader reader;
+                out.clear();
+                for (int i = 0; i < 40; ++i)
+                {
+                    out.push_back (reader.down (rp, 67, 0.5f, 0, 0.7f));
+                    for (int block = 0; block < 50; ++block) reader.advance (0.02f, block < 35 ? 1u : 0u);
+                }
+            };
+            const auto widest = [] (const std::vector<NoteReading>& n, float NoteReading::* what)
+            {
+                float low = 1.0e9f, high = -1.0e9f;
+                for (size_t i = 2; i < n.size(); ++i) { low = std::min (low, n[i].*what); high = std::max (high, n[i].*what); }      // (from the third on: none of them is the first of a line)
+                return high - low;
+            };
+            std::vector<NoteReading> none, solo, again, desk12;
+            played (0.0f, 1, none); played (0.5f, 1, solo); played (0.5f, 1, again); played (0.5f, 12, desk12);
+            std::set<float> bows, places, levels;
+            for (const auto& n : solo) { bows.insert (n.bow); places.insert (n.position); levels.insert (n.level); }
+            bool same = true, kept = true;
+            for (size_t i = 0; i < solo.size(); ++i)
+            {
+                same = same && solo[i].bow == again[i].bow && solo[i].level == again[i].level && solo[i].cents == again[i].cents;
+                kept = kept && std::abs (solo[i].bow - none[i].bow) <= 1.5f * StringReader::kNuance.bow + 1.0e-6f
+                            && std::abs (solo[i].position - none[i].position) <= 1.5f * StringReader::kNuance.position + 1.0e-6f
+                            && std::abs (20.0f * std::log10 (solo[i].level / none[i].level)) <= StringReader::kNuance.levelDb + 1.0e-4f
+                            && std::abs (solo[i].cents - none[i].cents) <= StringReader::kNuance.cents + 1.0e-4f
+                            && solo[i].vibDelay >= 0.25f && solo[i].vibDelay <= 0.6f && solo[i].stroke == none[i].stroke;
+            }
+            std::printf ("  forty G4 of a soloist: the bow's weight moves over %.3f, its place over %.3f, the level over %.2f dB, the pitch over %.1f cents; a desk: %.3f, %.3f\n",
+                         widest (solo, &NoteReading::bow), widest (solo, &NoteReading::position), 20.0 * std::log10 (1.0 + widest (solo, &NoteReading::level)), widest (solo, &NoteReading::cents),
+                         widest (desk12, &NoteReading::bow), widest (desk12, &NoteReading::position));
+            check (widest (none, &NoteReading::bow) == 0.0f && widest (none, &NoteReading::level) == 0.0f && widest (none, &NoteReading::cents) == 0.0f,
+                   "No two notes alike: at Human 0 forty notes are forty times the same");
+            check (bows.size() >= 38 && places.size() >= 38 && levels.size() >= 38 && kept, "at Human 50 % every one differs, by no more than the written most, and none becomes another stroke");
+            check (same && within (widest (desk12, &NoteReading::bow), 0.5 * widest (solo, &NoteReading::bow), 1.0e-4), "the same song is played the same way again, and a desk differs half as much as a soloist");
+        }
+
+        // h) A change of stroke is prepared. In one colour: the first staccato after a bowed note is softer and longer, the
+        //    next one is not; the first bowed note after them takes longer to come in. The notes of a chord are one
+        //    stroke. A colour that comes in with another kind of stroke gets half of it, a colour that was playing all
+        //    along none. Nothing of it at Human 0.
+        {
+            ReadingParams rp; rp.human = 0.5f; rp.players = 1; rp.alone = true; rp.lanes[1] = (int) StrokeLane::tremolo; rp.lanes[2] = (int) StrokeLane::bowed;
+            StringReader reader;
+            const auto wait = [&] (float seconds, uint32_t held = 0u) { for (float t = 0.0f; t < seconds; t += 0.01f) reader.advance (0.01f, held); };
+            const auto bowedFirst = reader.down (rp, 60, 0.5f, 0, 0.8f); wait (0.8f, 1u);
+            const auto shortFirst = reader.down (rp, 62, 0.5f, 0, 0.3f); wait (0.3f, 1u);
+            const auto shortNext  = reader.down (rp, 64, 0.5f, 0, 0.3f); wait (0.3f, 1u);
+            const auto bowedAgain = reader.down (rp, 65, 0.5f, 0, 0.8f); wait (0.005f, 1u);
+            const auto inItsChord = reader.down (rp, 69, 0.5f, 0, 0.8f); wait (0.3f, 1u);
+            const auto shakes     = reader.down (rp, 72, 0.5f, 1, 0.8f); wait (0.2f, 3u);       // (colour 2 comes in with a tremolo: it had rested)
+            const auto goesOn     = reader.down (rp, 67, 0.5f, 0, 0.8f); wait (0.3f, 3u);       // (colour 1 was playing all along)
+            ReadingParams still = rp; still.human = 0.0f;
+            StringReader other;
+            other.down (still, 60, 0.5f, 0, 0.8f); for (int i = 0; i < 80; ++i) other.advance (0.01f, 1u);
+            const auto unprepared = other.down (still, 62, 0.5f, 0, 0.3f);
+            std::printf ("  a staccato after a bowed note: %.0f %% of a prepared change, the next one %.0f %%, the bowed note after them %.0f %%, a colour that comes in shaking %.0f %%\n",
+                         100.0f * shortFirst.poise, 100.0f * shortNext.poise, 100.0f * bowedAgain.poise, 100.0f * shakes.poise);
+            check (bowedFirst.poise == 0.0f && shortFirst.poise == 1.0f && shortNext.poise == 0.0f && bowedAgain.poise == 1.0f && inItsChord.poise == 1.0f,
+                   "A change of stroke is prepared: the first note of another kind in its colour, all the notes of its chord, and not the ones after");
+            check (shakes.poise == 0.5f && goesOn.poise == 0.0f && unprepared.poise == 0.0f && unprepared.stroke == shortFirst.stroke,
+                   "a colour that comes in with another kind of stroke gets half of it, one that was playing none, and at Human 0 there is none");
+            // (what it is: against the same notes at Human 0, give or take what no two notes have alike)
+            check (shortFirst.level < 0.92f * shortNext.level && shortFirst.length > shortNext.length && bowedAgain.attack > bowedFirst.attack + 0.015f
+                   && shakes.attack > 0.03f, "the short stroke is softer and longer than the next, the bowed note and the tremolo take longer to come in");
+        }
+
+        // i) Heard: one violin plays the same note eight times. Against the same eight at Human 0 every one is a little
+        //    louder or softer, and none by as much as a decibel and a half.
+        {
+            EngineParameters p = oneViolin();
+            double level[2][8] = {};
+            for (int k = 0; k < 2; ++k)
+            {
+                p.layers.acHuman = k == 0 ? 0.5f : 0.0f;
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                const size_t note = (size_t) (0.8 * kSampleRate) / 16 * 16;
+                std::vector<float> L (8 * note), R (L.size());
+                for (size_t at = 0; at < L.size(); at += 16)
+                {
+                    const size_t in = at % note; const NoteKey key = (NoteKey) (1 + at / note);
+                    if (in == 0) { NoteExpression x; x.colour = 0; x.lasts = 0.6f; e->noteOn (key, 67, 0.78f, x); }
+                    if (in == (size_t) (0.6 * kSampleRate) / 16 * 16) e->noteOff (key);
+                    e->render (L.data() + at, R.data() + at, 16);
+                }
+                for (size_t i = 0; i < 8; ++i) level[k][i] = dbOf (L, i * note + (size_t) (0.25 * kSampleRate), i * note + (size_t) (0.55 * kSampleRate));
+            }
+            double least = 100.0, most = 0.0;
+            for (int i = 1; i < 8; ++i) { const double off = std::abs (level[0][i] - level[1][i]); least = std::min (least, off); most = std::max (most, off); }
+            std::printf ("  one violin, G4 eight times: against Human 0 its notes are between %.2f and %.2f dB louder or softer\n", least, most);
+            check (least > 0.01 && most < 1.5, "Heard: every note of a soloist differs a little from what it would be, and none by a decibel and a half");
         }
     }
 

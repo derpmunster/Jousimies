@@ -38,6 +38,8 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - Four new controls on Notes settle this for your own sounds: **Short notes** (what a very short note is: plucked or bounced, a staccato, or bowed), **Short up to** (where short ends), **Plain at** (the velocity that plays plainly) and **Tremolo** (whether a repeated pitch shakes).
 - **Intelligent Strings**, the one sound for everything, is now set for a whole arrangement: very short notes are staccato, nothing plucks or shakes by accident, and the colours still choose every stroke.
 - New genres on the Presets page: Hip-hop and Indie.
+- **No two notes alike.** A soloist or a quartet that reads its notes never plays a note twice the same way: the bow a hair heavier or lighter, nearer the bridge or further, the vibrato a moment sooner. It is small, and **Human** sets how much.
+- **A change of stroke is prepared.** The first tremolo after bowed notes grows out of a lighter bow, and the first short stroke or pluck after the bow begins a shade softer.
 
 **Envelopes**
 - A slider for the curve of the attack, the decay and the release of every envelope, beside its time. Right of the middle that part moves early, left of it late. The picture shows the curve as you move it.

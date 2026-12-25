@@ -25,8 +25,19 @@
          one), the mod wheel, expression and pressure. All of them belong to the
          note or to its colour, never to the whole instrument.
 
-    Nothing here is left to chance but how far a fast run strays (kLoose): the
-    same notes are played the same way every time.
+    Two things here are left to chance, each with a generator of its own: how
+    far a fast run strays (kLoose), and what makes no two notes of a player
+    alike (kNuance: the bow a hair heavier or nearer the bridge, a vibrato that
+    begins a moment sooner; all of it with Human, and nothing at Human 0). The
+    generators begin anew with the reader, so the same song from its start is
+    played the same way every time.
+
+    A CHANGE OF STROKE is prepared. The first note of another kind of stroke in
+    a colour (a tremolo after bowed notes, a bowed note after staccato, a pluck
+    after the bow), or of a colour that comes in with another kind than the one
+    that was just being played, is not thrown in: a tremolo and a bowed note
+    grow out of a lighter bow, a short stroke or a pluck begins a shade softer
+    and a little longer (kPoise).
 
     ------------------------------------------------------------------------
     THE STROKE OF A NOTE IN AUTO (StringReader::down)
@@ -156,6 +167,8 @@ struct ReadingParams
     float lengths    = 0.5f;    // Note lengths: the limits between very short, short and long notes, 0 half .. 0.5 as written .. 1 three times
     bool  tremolo    = true;    // one pitch more than six times a second becomes a tremolo
     float plain      = kPlainKey;   // Plain at: the velocity (of 1) that is played plainly, in the middle of mp and mf
+    float human      = 0.0f;    // Human: how unlike two notes of the same player are, 0 not at all (the rules as written) .. 0.5 as players .. 1 twice that
+    int   players    = 1;       // how many play a note, with the ones behind them: one differs most, a desk evens out
 
     /** The velocity of 56, the middle of the plain dynamic. */
     static constexpr float kPlainKey = 56.0f / 127.0f;
@@ -230,6 +243,7 @@ struct NoteReading
     bool  watched   = false;    // nobody has said how long it lasts
     bool  stops     = true;     // a key let go soon stops the bow on the string (not where Auto bows everything)
     float louder    = 0.0f;     // how much harder the key was than it is read as (Plain at): its note is as loud as the key was
+    float poise     = 0.0f;     // it is the first of another kind of stroke: how much of a prepared change it gets, 0 none .. 1 all
     bool  rings     = false;    // a key that is let go at once leaves the string ringing (Auto)
     bool  again     = false;    // the same pitch comes again so soon that it is a tremolo: the string that still rings is bowed on
     int   graceOf   = -1;       // the key of the grace note that leads into it (-1: there is none)
@@ -372,6 +386,26 @@ public:
     static constexpr float kChord         = 0.03f;          // notes that begin within this are one chord, and one stroke of the bow
     static constexpr float kTremoloWithin = 1.0f / 6.0f;    // the same pitch again within this: more than six notes a second
     static constexpr float kBowRests      = 0.9f;           // after so long a rest a colour begins down-bow again
+    // No two notes alike, at Human 50 % and for a soloist (a quartet has 0.8 of it, a desk half): the most either way.
+    struct Nuance { float bow, position, rosin, levelDb, vibDeep, vibDelay, attack, length, cents, settles; };
+    static constexpr Nuance kNuance       = { 0.01f, 0.008f, 0.06f, 0.3f, 0.10f, 0.10f, 0.15f, 0.03f, 1.2f, 0.2f };
+    static constexpr float kMoodStays     = 0.7f;           // how much of the way the player held the bow for the note before is still there
+    // A change of stroke that is prepared (see the top of the file).
+    static constexpr float kPoiseWithin   = 2.0f;           // another kind of stroke within so long after the last one of its colour is a change
+    static constexpr float kPoiseAcross   = 1.0f;           // .. and a colour that comes in so soon after another colour's other kind is half of one
+    static constexpr float kPoiseRested   = 0.4f;           // .. where it has not played for this long itself
+    static constexpr float kPoiseShakes   = 0.07f;          // a tremolo grows in over this much longer
+    static constexpr float kPoiseDraws    = 0.025f;         // a bowed note over this much longer
+    static constexpr float kPoiseLighter  = 0.03f;          // both with a bow this much lighter
+    static constexpr float kPoiseSofterDb = -1.5f;          // a short stroke or a pluck is this much softer
+    static constexpr float kPoiseLonger   = 0.06f;          // and a short stroke this much longer (of Length)
+    /** The kinds of stroke between which a change is one: a bow that is drawn, a short bow, a plucked or struck string, a shaken bow. */
+    static constexpr int kindOf (int stroke) noexcept
+    {
+        using Stroke = AcousticArticulation;
+        return stroke == (int) Stroke::tremolo ? 3 : isPlucked (stroke) || stroke == (int) Stroke::colLegno ? 2
+             : stroke == (int) Stroke::sustain || stroke == (int) Stroke::harmonics ? 0 : 1;
+    }
     static constexpr float kHandMoves     = 0.15f;          // from a pluck to the bow a hand needs this long: a bowed note that comes sooner comes in softer
     static constexpr float kUpBowDb       = -1.5f;          // an up-bow against a down-bow
     // ---- A staccato as long as its note ----------------------------------------------------------
@@ -414,6 +448,8 @@ public:
         key.reset();
         lastHeard = -100.0;
         dice.setSeed (0x57A1B0D5u);
+        nuance.setSeed (0x2B0E57A9u);
+        lastKind = -1; lastKindPart = -1; lastKindAt = -100.0;
     }
 
     /** Time goes by (once per control block). held: a bit for every part that has a key down. */
@@ -586,7 +622,56 @@ public:
             }
         }
 
+        // ---- A change of stroke is prepared ---------------------------------------------------------
+        const float human = clampf (rp.human * 2.0f, 0.0f, 2.0f);
+        const int   kind  = kindOf (stroke);
+        if (chord) r.poise = part.poise;                    // (the notes of a chord are one stroke)
+        else
+        {
+            const float sinceAny = (float) std::min (100.0, clock - lastKindAt);
+            if (part.lastKind >= 0 && part.lastKind != kind && since < kPoiseWithin)                        r.poise = 1.0f;
+            else if (lastKind >= 0 && lastKind != kind && lastKindPart != r.part && sinceAny >= kChord
+                     && sinceAny < kPoiseAcross && rest >= kPoiseRested)                                    r.poise = 0.5f;
+            r.poise *= std::min (human, 1.5f);
+            part.poise = r.poise;
+        }
+        if (r.poise > 0.0f)
+        {
+            if (kind == 3)      { r.attack += kPoiseShakes * r.poise; r.bow -= kPoiseLighter * r.poise; }
+            else if (kind == 0) { r.attack += kPoiseDraws * r.poise;  r.bow -= kPoiseLighter * r.poise; }
+            else
+            {
+                r.level *= dbToGain (kPoiseSofterDb * r.poise);
+                if (r.length >= 0.0f) r.length = std::min (1.0f, r.length + kPoiseLonger * r.poise);
+            }
+        }
+
+        // ---- No two notes alike --------------------------------------------------------------------
+        // What the player does differently from one note to the next without meaning to. Part of it stays from note
+        // to note (how the bow is held just now), part of it is new every time. The same string shaken on is one hand.
+        {
+            const float size = rp.players <= 1 ? 1.0f : rp.players <= 4 ? 0.8f : 0.5f, by = human * size * (r.again ? 0.3f : 1.0f);
+            float draws[10];
+            for (auto& d : draws) d = nuance.nextBipolar();     // (always as many, so that a setting does not move the notes after it)
+            part.mood[0] = kMoodStays * part.mood[0] + (1.0f - kMoodStays) * draws[0];
+            part.mood[1] = kMoodStays * part.mood[1] + (1.0f - kMoodStays) * draws[1];
+            if (by > 0.0f)
+            {
+                r.bow      += kNuance.bow * by * (0.5f * draws[2] + part.mood[0]);
+                r.position += kNuance.position * by * (0.5f * draws[3] + part.mood[1]);
+                r.rosin    *= 1.0f + kNuance.rosin * by * draws[4];
+                r.level    *= dbToGain (kNuance.levelDb * by * draws[5]);
+                r.vibDeep  *= 1.0f + kNuance.vibDeep * by * draws[6];
+                r.vibDelay  = clampf (r.vibDelay * (1.0f + kNuance.vibDelay * by * draws[7]), 0.25f, 0.6f);
+                r.attack   *= 1.0f + kNuance.attack * by * draws[8];
+                if (r.length >= 0.0f) r.length = clampf (r.length + kNuance.length * by * draws[9], 0.0f, 1.0f);
+                r.cents    += kNuance.cents * by * natural * draws[6];
+                r.settles  *= 1.0f + kNuance.settles * by * draws[7];
+            }
+        }
+
         // ---- What the next note will want to know ------------------------------------------------------
+        if (! chord) { part.lastKind = kind; lastKind = kind; lastKindPart = r.part; lastKindAt = clock; }
         part.remember (midiNote, clock);
         part.lastOnset = clock;
         part.lastNote  = midiNote;
@@ -615,7 +700,8 @@ private:
         static constexpr int kRemembered = 16;
         double lastOnset = -100.0, lastSound = -100.0, lastBow = -100.0, lastPluck = -100.0;
         int    lastNote = -1, next = 0;
-        float  lastLasts = 0.0f, pace = 0.0f, gap = 100.0f, lastStray = 0.0f;
+        float  lastLasts = 0.0f, pace = 0.0f, gap = 100.0f, lastStray = 0.0f, poise = 0.0f, mood[2] = {};
+        int    lastKind = -1;
         bool   up = false, wasUp = false;
         int    notes[kRemembered] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
         double times[kRemembered] = {};
@@ -640,6 +726,9 @@ private:
     Part     parts[kParts];
     KeyGuess key;
     Random   dice { 0x57A1B0D5u };
+    Random   nuance { 0x2B0E57A9u };        // what makes no two notes alike: a generator of its own
+    int      lastKind = -1, lastKindPart = -1;      // the kind of stroke that was begun last, in any colour, by whom ..
+    double   lastKindAt = -100.0;                   // .. and when
 };
 
 } // namespace jousimies::dsp

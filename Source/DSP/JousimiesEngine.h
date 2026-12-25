@@ -843,6 +843,7 @@ private:
         rp.sense  = L.acStrokeSense;     rp.glide      = L.acGlide;         rp.vibrato = L.acVibrato;     rp.vibDelay = L.acVibratoDelay;
         rp.frills = L.acFrillAmount;     rp.intonation = L.acIntonation;    rp.frill   = L.acFrill;       rp.length   = L.acLength;
         rp.alone  = L.acPlayers <= 1 && L.acSection <= 0;
+        rp.human  = L.acHuman;           rp.players    = L.acPlayers + std::max (0, L.acSection);
         rp.shortPlays = L.acAutoShort;   rp.lengths    = L.acAutoLengths;   rp.tremolo = L.acAutoTremolo; rp.plain    = L.acPlainAt;
         rp.sixteenth = playing ? 15.0f / bpm : 0.0f;
         return rp;
@@ -859,6 +860,7 @@ private:
 
     static constexpr float kOwnNote    = 0.3f;      // a note that is known to stay this long beside the next one is somebody else's
     static constexpr float kTouches    = 0.02f;     // two notes that share less than this do not overlap: they touch
+    static constexpr float kBowMakesWay = 0.09f;    // a bowed note under which its own pitch is shaken or plucked lets the bow leave the string over this long
     static constexpr float kMakesWay   = 0.03f;     // a string that another note wants is silent within this
     static constexpr int   kLineReach  = 19;        // semitones: a line does not leap further than a twelfth
 
@@ -884,7 +886,7 @@ private:
             for (auto& v : voices)
                 if (v.canBeBowedOn (midiNote, rd.part) && (line.again == nullptr || v.getAge() > line.again->getAge())) line.again = &v;
             for (auto& v : voices)
-                if (v.canBeBowedOn (midiNote, rd.part) && (&v != line.again || ! v.ringsOnItsString())) v.makeWay (kMakesWay);
+                if (v.canBeBowedOn (midiNote, rd.part) && (&v != line.again || ! v.ringsOnItsString())) v.makeWay (v.ringsOnItsString() ? kMakesWay : kBowMakesWay);
             if (line.again != nullptr && ! line.again->ringsOnItsString()) line.again = nullptr;
             return line;
         }
