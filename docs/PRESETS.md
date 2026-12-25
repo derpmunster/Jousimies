@@ -39,6 +39,42 @@ the song. The same seed always gives the same preset, so the bank can be rebuilt
 Strings, pads and choirs leave room for a bass and a kick: a low cut, and for most strings a
 shelf down around 200 Hz. Low strings, basses and drones keep their weight.
 
+## Forty of the 900 made anew (candidates, not in the bank)
+
+`tools/bench/weakest.py` measures the 739 presets of the first 900 that are neither choirs nor Bowshots phrases, each against
+the others of its recipe: how far apart its notes are in loudness along the keyboard (one long note on every C, as the ear
+weights it), how thin a held chord is (the thirds of an octave that carry it, its width, its movement; a bass is not called
+thin for standing in the middle) and how near its nearest neighbour stands. The forty weakest, taken in turn from the three
+lists, have a row each in `ANEW` in the script: what was weak, and what is done about it.
+
+| Weak in | | What is done about it |
+|---|---|---|
+| Uneven | 14 | Less of the choir that drifts in and out of nine of them (it is one filter for all notes, and a note that meets its first resonance came out 4 to 10 dB louder than its neighbours), for six of those vowels that resonate lower, and a lean of the loudness towards the low notes. From the lowest C to the highest they lay 8.9 to 14.5 dB apart and lie 3.8 to 7.7 dB apart. |
+| Thin | 13 | The triple ensemble back under the grains that had pushed it aside, more of the ensemble or of a chorus, and for three basses a filter that opens and closes with every note. None got more bass. |
+| Alike | 13 | More of what the name says, within what the description says. The nearest neighbour stood 1.2 to 1.5 away (2.5 in the middle of the bank) and stands 1.9 to 2.7 away. |
+
+- Uneven: Shifting Unfold Pad, Signature Snap Bass, Lament Flutter Strings, Sweet Plucked Strings, Moving Warm Pad, Mist Night Pad,
+  Rising Bedrock, Eclipse Inhale, Broken Reed Keys, Tundra Phase Pad, Starlet Square Pad, Simple Angel Pad, Downtown Ensemble
+  Strings, Pastel Arp Pluck.
+- Thin: Starlet String Machine, Hidden Poly Strings, Citadel String Machine, Pale Step Filter, Pulsar Adagio, Grand Pluck Bass,
+  Anthem Synth Bass, Glacier Machine Strings, Zenith Anthem Lead, Satin Chord Stab, Soulful Faded Pad, Lounge Breathing Pad,
+  Tension Double Bass.
+- Alike: Shuffle Bowed Section, Postcard Round Bass, Analog Night Pad, Moonlight Short Strings, Floating Sub Bass, Dub Brass Stab,
+  Dub High Strings, Sugar Snap Bass, Grand Riff Brass, Orbit String Section, Kingdom Air Strings, Smooth Soaring Lead, Golden
+  Violins.
+
+They are candidates. The bank holds the old presets, value for value (render test 25), until the owner has heard both.
+`python3 tools/make_presets.py /tmp/candidates --anew` writes a bank with the forty in the places of the presets they are made
+from, under the same names (never into `Presets`), and with `--level TOOL` it levels only those: their trims are kept in
+`tools/preset_trims.json` under the name with ` (anew)` behind it. Six descriptions change with the values, in tone or in speed.
+
+What the figures do not see. Seven of the uneven ones carry 2 to 6 dB more of a loud chord between 120 and 400 Hz than before,
+because the choir that coloured them is turned down: they were leaner than their kind and stand within 1.4 dB of its middle
+now, five of them with a shelf at 220 Hz. Two have a compressor of their own (Sweet Plucked Strings, Pastel Arp Pluck) and gain
+little in a quick line. Hidden Poly Strings stays the thinnest of its kind, because its chorus is what sets it apart. And each
+of the thirteen that had a twin was also compared plainly with its old self and with the twin, after an echo too faint to hear
+had moved one of them far away on the scale (`tools/bench/README.md`, traps).
+
 ## Acoustic Strings (0.6.0)
 
 180 presets of bowed and plucked players (the engine: [V06_ACOUSTIC_NOTES.md](V06_ACOUSTIC_NOTES.md)).

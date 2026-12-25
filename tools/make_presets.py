@@ -8,6 +8,10 @@
                                                           # --last 30 only the last thirty of the bank
     python3 tools/make_presets.py Presets --list FILE     # ... and list the Acoustic Strings: where each
                                                           # one starts and what was moved from there
+    python3 tools/make_presets.py DIR --anew              # another bank, for listening and measuring: forty
+                                                          # of the first 900 made anew (ANEW, further down)
+                                                          # stand in the places of the old ones; --level
+                                                          # then levels only those. Never into Presets
 
 1,234 presets. The first 900 are 180 for each genre (Trance, House, Ambient, Cinematic, Pop), the
 same instrument categories in every genre, and in every genre a third Classic, a third Morphing (a
@@ -19,7 +23,8 @@ choirs that hold a vowel with the voices of the chants, six for each.
 One of the 900 is made by a recipe (a kind of sound: a string machine, a bowed section, a monk
 choir ...) from a seed that depends only on its place, so the same presets come out every time. The
 genre bends the recipe (brightness, speed, space), the character adds what its name says. All of
-them but the choirs must stay value for value what they are (render test 25). The Acoustic Strings,
+them but the choirs must stay value for value what they are (render test 25): forty have a candidate
+made anew (ANEW), which takes a place in the bank only when the owner says so. The Acoustic Strings,
 the forty choirs, the chants and the held choirs are rows of code, one for each preset, further down. Levels come from
 tools/preset_trims.json, which --level rewrites from measurements. Edit recipes and rows here,
 never the bank.
@@ -2514,6 +2519,110 @@ def write_list(presets, path):
     open(path, "w").write("\n".join(lines))
 
 # ==============================================================================================
+# Forty of the first 900, made anew: candidates
+# ==============================================================================================
+# tools/bench/weakest.py measures every preset of the string machine against the others of its kind: how uneven its
+# loudness is along the keyboard, how thin a held chord is, and how close its nearest neighbour stands. The forty
+# weakest are made anew here, a row each: what was weak, and what is done about it. They are CANDIDATES. The bank
+# holds the old ones, value for value (render test 25), until the owner has heard both; `--anew` writes a bank with
+# the new ones in their places, for listening and measuring:
+#     python3 tools/make_presets.py /tmp/anew --anew [--level TOOL]
+# A candidate keeps its name, its place and whatever the row does not touch. Its description is written from its
+# values, as before. Its level is kept in tools/preset_trims.json under its name with ANEW_MARK behind it.
+# The figures of weakest.py are not ears: before a row is believed, the candidate is played beside the old preset
+# (and beside the twin it is to part from) and compared plainly, as tools/bench/README.md says under its traps.
+ANEW_MARK = " (anew)"
+
+def evened(amount):
+    """The loudness along the keyboard, tilted around middle C: low notes louder, high notes quieter. At .5 a note two
+    octaves below middle C is 1.9 dB louder than it was and one two octaves above it 2.5 dB quieter."""
+    return mod(KEYTRACK, VOLUME, -amount)
+
+def eased(dst, share):
+    """Whatever moves this place of the mod matrix moves it by this share of before."""
+    def f(s):
+        for i in range(1, s.mods + 1):
+            if s.p[f"mod{i}Dst"] == dst: s.p[f"mod{i}Amt"] *= share
+    return f
+
+def fewer_voices(y, share, a=None, b=None):
+    """For a sound whose XY pad drifts between strings and choir. The classic choir is one filter of five resonances
+    for all notes: a note whose own pitch meets the first of them (for A, E, O and AE around the C above middle C)
+    comes out 4 to 10 dB louder than its neighbours. So: less of the choir (`y`, with the drift at `share` of
+    before), and where that is not enough two vowels whose first resonance lies low."""
+    def f(s):
+        s.set(xyY=y); eased(XYY, share)(s)
+        if a is not None: s.set(vowelA=a, vowelB=b)
+    return f
+
+def lighter_below(db):
+    """The low shelf of the EQ (220 Hz where the sound had none) this many dB further down: less of the low mids."""
+    def f(s):
+        if not s.p.get("fxELoG"): s.set(fxELoF=220)
+        s.set(fxEOn=1, fxELoG=s.p.get("fxELoG", 0.0) - db)
+    return f
+
+ANEW = [
+    # name, what was weak, what is done about it
+    # ---- Uneven along the keyboard: from the lowest C to the highest 4 to 7 dB further apart than the others of its kind
+    ("Shifting Unfold Pad",       "uneven", fewer_voices(.25, .5), evened(.6)),
+    ("Signature Snap Bass",       "uneven", more(keyTrack=.4), evened(.8)),
+    ("Lament Flutter Strings",    "uneven", fewer_voices(.3, .6, I_, U_), evened(.5), more(ensMix=.52), lighter_below(1.0)),
+    ("Sweet Plucked Strings",     "uneven", evened(.7)),
+    ("Moving Warm Pad",           "uneven", fewer_voices(.3, .6, E_, U_), evened(.5), lighter_below(1.5)),
+    ("Mist Night Pad",            "uneven", fewer_voices(.2, .4, U_, MM_), more(keyTrack=.6, cutoff=560), evened(.3), lighter_below(1.5)),
+    ("Rising Bedrock",            "uneven", fewer_voices(.3, .6, MM_, U_), evened(.5), lighter_below(1.5)),
+    ("Eclipse Inhale",            "uneven", fewer_voices(.25, .5, I_, E_), evened(.6), lighter_below(2.0)),
+    ("Broken Reed Keys",          "uneven", evened(.6)),
+    ("Tundra Phase Pad",          "uneven", fewer_voices(.3, .6), evened(.5)),
+    ("Starlet Square Pad",        "uneven", fewer_voices(.25, .5), evened(.5)),
+    ("Simple Angel Pad",          "uneven", more(xyY=.42), evened(.6)),
+    ("Downtown Ensemble Strings", "uneven", fewer_voices(.3, .6, MM_, U_), evened(.4)),
+    ("Pastel Arp Pluck",          "uneven", more(keyTrack=.55, fxELoCut=95)),
+    # ---- Thin: a held chord fills fewer thirds of an octave, stands narrower or stiller than the others of its kind
+    # (where grains had taken the ensemble away, it is back under them; a dark one opens a little; one gets a
+    # filter envelope that moves; none of them gets more bass)
+    ("Starlet String Machine",    "thin",   more(xyX=.6)),
+    ("Hidden Poly Strings",       "thin",   more(fxChDepth=1.0, fxChMix=.75, ensMix=.42), evened(.3)),
+    ("Citadel String Machine",    "thin",   more(ensMix=.8, ensDepth=3.4)),
+    ("Pale Step Filter",          "thin",   more(xyX=.6), evened(.4)),
+    ("Pulsar Adagio",             "thin",   more(xyX=.5)),
+    ("Grand Pluck Bass",          "thin",   more(cutoff=360, fSustain=.35, fDecay=.35)),
+    ("Anthem Synth Bass",         "thin",   more(cutoff=420, filterEnvAmt=3.2, fSustain=.32, fDecay=.7, resonance=.16, ampSustain=.4, ampDecay=.6)),
+    ("Glacier Machine Strings",   "thin",   more(ensMix=.8, fxRvMix=.24, filterEnvAmt=1.2, fAttack=.6, fDecay=2.5, fSustain=.5), evened(.4)),
+    ("Zenith Anthem Lead",        "thin",   more(ensMix=.55, detune=12, strSection=.2, subLevel=.1, cutoff=2600, filterEnvAmt=1.2, fxDlMix=.18, fxDistMix=.2), evened(.6)),
+    ("Satin Chord Stab",          "thin",   more(xyX=.5, ensMix=.6)),
+    ("Soulful Faded Pad",         "thin",   more(ensMix=.7, ensDepth=2.4, ensRate=.4), eased(PITCH, 2)),
+    ("Lounge Breathing Pad",      "thin",   more(vowelB=A_, choirTone=7000), evened(.5)),
+    ("Tension Double Bass",       "thin",   more(cutoff=700, strSection=.6, filterEnvAmt=2.0)),
+    # ---- Alike: its nearest neighbour stood closer than 1.5 (in the middle the nearest one stands 2.5 away). Each
+    # gets what its name promises, within what its description says it is.
+    ("Shuffle Bowed Section",     "alike",  more(strBody=1.0, strSize=.7, strBow=.65, ensMix=.35, cutoff=3000, ampAttack=.08, ampRelease=.35), evened(.4)),
+    ("Postcard Round Bass",       "alike",  more(sawLevel=.8, cutoff=300, filterEnvAmt=2.4, fDecay=.6, fSustain=.15, ampSustain=.5, ampDecay=1.0)),
+    ("Analog Night Pad",          "alike",  more(resonance=.16, filterEnvAmt=1.4, fAttack=2.5, fDecay=5.0, fSustain=.4, subLevel=.3)),
+    ("Moonlight Short Strings",   "alike",  more(ensMix=.3, ampSustain=.15, ampDecay=.3, strBody=1.0, strSize=.75, fxRvMix=.2), evened(.4)),
+    ("Floating Sub Bass",         "alike",  more(ampAttack=.15, ampRelease=.9, filterEnvAmt=2.0, fAttack=.4, fDecay=1.2)),
+    ("Dub Brass Stab",            "alike",  echo(3, .6, .35, cut=700, kind=5, res=.15), more(ampSustain=.4, ampDecay=.3, resonance=.2, fDecay=.28, ensMix=.45)),
+    ("Dub High Strings",          "alike",  echo(6, .5, .32, cut=900, kind=5, res=.15), more(cutoff=7000, ampRelease=.6, strSection=.65, ensMix=.6)),
+    ("Sugar Snap Bass",           "alike",  more(resonance=.08, filterEnvAmt=2.6, fDecay=.5, fSustain=.3, ampDecay=.8, ampSustain=.35, saturation=4.5)),
+    ("Grand Riff Brass",          "alike",  more(ensMix=.45, ensDepth=3.0, detune=10, strSection=.8, subLevel=.05, cutoff=1300, fSustain=.4, fxRvMix=.22, fxRvDecay=3.2), evened(.5)),
+    ("Orbit String Section",      "alike",  more(ampAttack=.6, ampRelease=2.2, cutoff=6000, ensMix=.55, fxRvMix=.28, fxRvDecay=5.0), evened(.4)),
+    ("Kingdom Air Strings",       "alike",  more(strBody=.7, strSize=.5, strBow=.5, strVibrato=.5, ensMix=.45, filterEnvAmt=.7, fAttack=1.2)),
+    ("Smooth Soaring Lead",       "alike",  more(resonance=.04, saturation=2.0, detune=5, cutoff=1300, filterEnvAmt=1.0, fSustain=.8, ampAttack=.1, fxRvMix=.22, fxRvDecay=3.5)),
+    ("Golden Violins",            "alike",  more(strBright=.85, strBody=.7, strSize=.5), lighter_below(1.0)),
+]
+
+def make_anew(presets):
+    """Puts the candidates in the places of the presets they are made from."""
+    by_name = {s.name: s for s in presets}
+    for name, weak, *changes in ANEW:
+        s = by_name[name]
+        if getattr(s, "late", 0) or s.category in ("Choirs", ACOUSTIC_CATEGORY, CHANT_CATEGORY) or weak not in ("uneven", "thin", "alike"):
+            raise SystemExit(f"{name}: not one of the presets of the string machine, or weak in no known way")
+        for change in changes: change(s)
+        s.anew = weak
+
+# ==============================================================================================
 def in_the_bank(s):
     """Where a preset stands in the bank. Whatever came later follows what was there: a preset never changes its place."""
     order = {c: i for i, (c, _) in enumerate(CATEGORIES)}      # (a category that came later follows the 900)
@@ -2527,8 +2636,10 @@ def write(presets, out, trims):
              '<JousimiesBank name="Factory" version="1">']
     for s in sorted(presets, key=in_the_bank):
         p = dict(s.p)
-        if getattr(s, "make_up", False): p["fxCOut"] += trims.get(s.name, 0.0)      # (see struck)
-        else: p["outputGain"] = clamp(p["outputGain"] + trims.get(s.name, 0.0), -24, 6)
+        trim = trims.get(s.name, 0.0)
+        if getattr(s, "anew", None): trim = trims.get(s.name + ANEW_MARK, trim)
+        if getattr(s, "make_up", False): p["fxCOut"] += trim      # (see struck)
+        else: p["outputGain"] = clamp(p["outputGain"] + trim, -24, 6)
         lines.append(f'  <JousimiesPreset name="{attr(s.name)}" category="{attr(s.category)}" genre="{s.genre}" character="{s.character}" version="1"')
         lines.append(f'                   description="{attr(describe(s))}">')
         for k, v in p.items():
@@ -2548,6 +2659,12 @@ def main():
     presets += acoustic + build_choirs({s.name for s in presets + acoustic})
     presets += build_chants({s.name for s in presets})
     presets += build_held({s.name for s in presets})
+    anew = "--anew" in sys.argv
+    if anew:
+        if os.path.realpath(out) == os.path.realpath(os.path.join(ROOT, "Presets")):
+            raise SystemExit("--anew writes the candidates: give it another folder. The bank in Presets holds the presets as they are.")
+        os.makedirs(out, exist_ok=True)
+        make_anew(presets)
     write(presets, out, trims)
     from collections import Counter
     print(len(presets), "presets;", dict(Counter(s.genre for s in presets)), dict(Counter(s.character for s in presets)))
@@ -2563,6 +2680,8 @@ def main():
         only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
         some = [s for s in presets if only in (None, s.category)]
         if "--last" in sys.argv: some = sorted(presets, key=in_the_bank)[-int(sys.argv[sys.argv.index("--last") + 1]):]
+        if anew: some = [s for s in presets if getattr(s, "anew", None)]          # (the candidates only: nothing else moves)
+        kept = {s.name for s in presets} | {row[0] + ANEW_MARK for row in ANEW}
         short = {s.name for s in presets if getattr(s, "make_up", False)}
         for round_ in range(3):
             csv = os.path.join("/tmp", "jousimies_preset_stats.csv")
@@ -2575,9 +2694,10 @@ def main():
             for name, peak, loud, *_ in rows:
                 off = TARGET_DB - float(loud)
                 worst = max(worst, abs(off))
+                key = name + ANEW_MARK if anew else name
                 # (one that sits right keeps its trim: levelling something new leaves the others value for value)
-                if abs(off) > CLOSE_DB: trims[name] = round(clamp(trims.get(name, 0.0) + off, -18, 20 if name in short else 12), 2)
-            trims = {s.name: trims[s.name] for s in presets if s.name in trims}
+                if abs(off) > CLOSE_DB: trims[key] = round(clamp(trims.get(key, trims.get(name, 0.0)) + off, -18, 20 if name in short else 12), 2)
+            trims = {k: v for k, v in trims.items() if k in kept}
             json.dump(trims, open(TRIMS, "w"), indent=0, sort_keys=True)
             write(presets, out, trims)
             print(f"levelling round {round_ + 1}: furthest from {TARGET_DB} dB was {worst:.1f} dB")

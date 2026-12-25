@@ -25,8 +25,9 @@ def home(value):
     if value("voiceChant") > 0 and value("voiceType") > 0: return {1: -8, 2: -5, 3: 0, 4: 7, 5: 5, 6: 9, 7: 12}[int(value("voiceType"))]
     return {1: -5, 2: 12}.get(int(value("voiceGender")), 0)
 
-def held(preset):
-    name, value = preset; up = home(value) if choirs else octave(value)
+def held(preset, up=None):
+    """The row of figures of one preset on held chords and a line; up: how many semitones higher it is played."""
+    name, value = preset; up = up if up is not None else home(value) if choirs else octave(value)
     x = play([(.1, 4.0, n + up, .7) for n in (48, 55, 60, 63)] + [(6 + .45 * i, .42, n + up, .55 + .08 * i) for i, n in enumerate((60, 62, 63, 67, 65))], 9.5, preset=name)
     part = lambda a, b: x[int(a * SR):int(b * SR)]
     over_time = np.array([level(x[i:i + 2400]) for i in range(0, len(x) - 2400, 2400)]); over_time = np.maximum(over_time - over_time.max(), -45)
@@ -50,14 +51,15 @@ def struck(preset):
     return np.concatenate([mean(0, .06), mean(.06, .2), mean(.2, .5) * .6, mean(.5, .75) * .4, bands(part(8, 11)) * .6, stroke * .35, tail * .5,
                            [12 * np.std([weight(s) for s in one]), 3 * np.std(loud), 2 * np.std([level(s[:, 0]) - level(s[:, 1]) for s in one]), 1.5 * width(x)]])
 
-if choirs:      # a choir, a soloist or a held vowel of the Voices engine; not a word, which ends by itself, and not the words by colour
-    presets = [p for category in ("Choirs", "Chants") for p in presets_of(category)
-               if p[1]("choirEngine") == 1 and p[1]("voiceModel") == 1 and p[1]("voiceChant") in (0, 97, 98, 99, 100, 101) and p[1]("voiceWordsBy") == 0]
-else: presets = [p for p in acoustic_presets() if not short or int(p[1]("acArticulation")) in (1, 2, 3, 4, 5, 8)]
-rows = np.array(side_by_side(struck if short else held, presets)); far = np.sqrt(((rows[:, None] - rows[None]) ** 2).mean(2)); a, b = np.triu_indices(len(rows), 1)
-print(f"{len(presets)} presets; how far apart two of them are: {np.median(far[a, b]):.2f} in the middle, {far[a, b].min():.2f} the closest")
-if last:
-    before = b < len(presets) - last
-    print(f"two that are not among the last {last}: {np.median(far[a, b][before]):.2f} in the middle, {far[a, b][before].min():.2f} the closest; pairs with one of the last {last}:")
-order = [k for k in np.argsort(far[a, b]) if not last or b[k] >= len(presets) - last]
-for k in order[:pairs]: print(f"  {far[a[k], b[k]]:.2f}  {presets[a[k]][0]}  /  {presets[b[k]][0]}")
+if __name__ == "__main__":
+    if choirs:      # a choir, a soloist or a held vowel of the Voices engine; not a word, which ends by itself, and not the words by colour
+        presets = [p for category in ("Choirs", "Chants") for p in presets_of(category)
+                   if p[1]("choirEngine") == 1 and p[1]("voiceModel") == 1 and p[1]("voiceChant") in (0, 97, 98, 99, 100, 101) and p[1]("voiceWordsBy") == 0]
+    else: presets = [p for p in acoustic_presets() if not short or int(p[1]("acArticulation")) in (1, 2, 3, 4, 5, 8)]
+    rows = np.array(side_by_side(struck if short else held, presets)); far = np.sqrt(((rows[:, None] - rows[None]) ** 2).mean(2)); a, b = np.triu_indices(len(rows), 1)
+    print(f"{len(presets)} presets; how far apart two of them are: {np.median(far[a, b]):.2f} in the middle, {far[a, b].min():.2f} the closest")
+    if last:
+        before = b < len(presets) - last
+        print(f"two that are not among the last {last}: {np.median(far[a, b][before]):.2f} in the middle, {far[a, b][before].min():.2f} the closest; pairs with one of the last {last}:")
+    order = [k for k in np.argsort(far[a, b]) if not last or b[k] >= len(presets) - last]
+    for k in order[:pairs]: print(f"  {far[a[k], b[k]]:.2f}  {presets[a[k]][0]}  /  {presets[b[k]][0]}")

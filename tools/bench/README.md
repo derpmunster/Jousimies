@@ -24,6 +24,7 @@ g++ -std=c++20 -O2 -I. tools/bench/hash_presets.cpp -o build/hash_presets -lpthr
 | `chant_shapes.py` | The throats of the chants: seven kinds of voices as fitted to recorded professionals, and what lies between them. Writes `Source/DSP/ChantShapes.h`. |
 | `cost.py` | What eight notes cost next to the string machine. |
 | `likeness.py` | The pairs of Acoustic Strings presets that sound most alike. `--short` for short bows and plucks, `--choirs` for the choirs of the Voices engine that hold their notes (`--last 30`: only pairs with one of the last thirty of the bank). |
+| `weakest.py` | The weakest of the first 900 presets, those of the string machine without the choirs and the Bowshots phrases: uneven in loudness along the keyboard, thin, or too much like another one, each against the others of its recipe. `--bank FILE` measures another bank, `--keep FILE` remembers what was played, `--names FILE` prints the figures of those presets. |
 | `as_played.py` | Every Acoustic Strings preset in the kind of phrase it is made for: loudness, peaks, brightness, tail. |
 | `window.cpp`, `build_window.py` | Uses the plugin's window without a screen: any preset and notes, real clicks, drags and typing; takes pictures of it, menus and tool tips included, and says what drawing it costs. (The mouse needs an X server, `Xvfb` for instance: without one the pictures come out, but no click does anything.) |
 | `random_user.py` | Hundreds of random clicks, drags, keys and automation moves in that window: does it ever crash or hang? |
@@ -69,6 +70,14 @@ Each of these has given a wrong answer once.
 - **A bench always sings with the same people.** The singers are drawn from a seed, too: what one
   soloist does with a word says little about the next. Judge the unrest of a pitch, a vibrato or a
   resonance on a dozen of them (another index in `prepare`, another group in `seat`).
+- **A distance is not a difference.** `weakest.py` and `likeness.py` once put a preset far from its twin for an echo 26 dB
+  under the note, which nobody hears. Before two presets are said to have parted, play a held chord and a short note
+  through both and compare them plainly: the colour of the chord in thirds of an octave, the level over time, the width.
+- **A note alone is not a line.** A preset with a compressor of its own lets the start of a loud note through before it
+  closes. Single notes of one pizzicato lay 13.5 dB apart along the keyboard, the same notes in a quick line 8.5 dB.
+  `weakest.py` plays single notes, and only the C's: a hump between two of them goes unseen.
+- **Load on a busy machine.** One run swings by a point or two. Play old and new in turn, a dozen rounds, and take the
+  least of each.
 - **A held voice, overtone by overtone.** Follow the pitch, read the level of every overtone at its own
   frequency, and take away what all of them do together and what the pitch does to them. What is left is how
   far each of them wanders by itself: 1.1 to 1.2 dB with a vibrato in recorded singers, half of that in a
