@@ -17,9 +17,15 @@ class Part:
             on, off = n['on'], max(n['off'], n['on'] + 0.08); nx = ns[i + 1] if i + 1 < len(ns) else None
             if nx: off = min(off, nx['on'])
             touch = nx is not None and nx['on'] - off < 0.04 and nx['keys'] != n['keys']
+            if touch and s.dip(nx['on']) > 5.0: touch = False; off = max(on + 0.06, nx['on'] - float(os.environ.get('GAP', 0.015)))      # (the bow turned there: not a slur)
             s.notes.append(dict(on=on, off=off, keys=n['keys'], held=off - on + (0.06 if touch else 0.0), good=n['fits'] > 0.7 and len(n['keys']) == 1 and off - on > 0.12, vel=float(np.clip(0.85 + n['mean'] / 40.0, 0.3, 1.0))))
         s.end = s.notes[-1]['off'] + 0.6; s.spr = spectra(s.rec[:int((s.end + 0.2) * RATE)]); s.lr = level(s.rec); s.noise = hiss(s.spr); s.inn = np.zeros(int(s.end / 0.01), bool)
         for n in s.notes: s.inn[int((n['on'] + 0.03 - 0.032) / 0.01):int((n['off'] - 0.032) / 0.01)] = True
+    def dip(s, at):
+        """How far the recorded level falls between the note before and the one that begins at this second (dB)."""
+        w = int(0.02 * RATE); h = int(0.0025 * RATE); a = max(0, int((at - 0.1) * RATE)); y = s.rec[a:a + int(0.22 * RATE)].astype(np.float64) ** 2; c = np.concatenate([[0], np.cumsum(y)]); i = np.arange((len(y) - w) // h) * h
+        e = 10 * np.log10((c[i + w] - c[i]) / w + 1e-12); t = i / RATE - 0.09; b, m, l = e[t < -0.04], e[(t > -0.06) & (t < 0.07)], e[t > 0.03]
+        return float(min(b.max(), l.max()) - m.min()) if len(b) and len(m) and len(l) else 0.0
     def play(s, values, line=None):
         f = tempfile.mkdtemp(); p = os.path.join(f, 'p.txt'); o = os.path.join(f, 'o.f32')
         with open(p, 'w') as h:

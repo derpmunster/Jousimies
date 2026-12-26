@@ -1,5 +1,5 @@
 # How close one part of the plugin is to the player it is matched to, and how close that player is to themselves.
-# A module: matching.py and self.py of this folder use it. Everything is measured on notes that both play, note against note.
+# A module: matching.py uses it. Everything is measured on notes that both play, note against note.
 #
 #   tone     dB: the spectrum in 40 bands (100 Hz to 10 kHz) of every tenth of every note, its own level taken off, against the other's
 #   colour   dB: the same for the average of the notes (what stays: the instrument, the room, the microphone)

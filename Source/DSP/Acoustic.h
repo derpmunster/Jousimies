@@ -1850,7 +1850,7 @@ public:
         // (near the bridge a hard bow's noise grows: 6 dB at Texture 50 %, 10 dB at the top)
         const float nearDb = tex <= 1.0f ? 6.0f * tex : 2.0f + 4.0f * tex;
         sinceTurn = std::min (10.0f, sinceTurn + dt);
-        const float alive  = clampf (p.alive, 0.0f, 2.0f);
+        const float alive  = clampf (p.alive, 0.0f, 1.0f);
         const bool  lively = alive > 0.0f;
         float handA = 1.0f;
 
@@ -2134,6 +2134,7 @@ public:
                          * (1.0f - 0.65f * s.starting)                           // a stroke opens from dark
                          * (1.0f - 0.3f * (1.0f + tipSide) * turn)
                          * ringDark
+                         * (lively && since >= 0.0f && joined != Joined::slurred ? 1.0f + kAliveEdge * alive * std::exp (-since * (1.0f / kAliveEdgeLasts)) : 1.0f)   // (the bow bites)
                          * (s.tone * coreTone);                                  // the string the note lies on, and what it is made of
             corner = corner * brightCap / std::sqrt (corner * corner + brightCap * brightCap);
             corner = std::min ({ corner, 12000.0f, sr * 0.45f });
@@ -2156,6 +2157,11 @@ public:
             {
                 s.shape = opens * strokeGain * (1.0f + 0.585f * accent);
                 ampTarget *= s.shape;
+            }
+            if (lively && joined == Joined::turned)
+            {
+                const float x = clampf (since * (1.0f / kAliveTurnLasts), 0.0f, 1.0f);
+                ampTarget *= 1.0f - kAliveTurn * alive * (1.0f - x * x * (3.0f - 2.0f * x));
             }
             if (frill != 0) ampTarget *= frilled.level;
             if (touched)    ampTarget *= kTouchedLevel;
@@ -2281,7 +2287,7 @@ public:
         if (over && (first || pitchSlow != overPitch))
         {
             overPitch = pitchSlow;
-            const float g = std::tan (kPi * std::min (AcousticBodies::kOverFrom * (lively ? 1.0f - kAliveUnder * std::min (1.0f, alive) : 1.0f) * f0, 0.4f * sr) / sr), k = 1.0f / AcousticBodies::kOverQ;
+            const float g = std::tan (kPi * std::min (AcousticBodies::kOverFrom * (lively ? 1.0f - kAliveUnder * alive : 1.0f) * f0, 0.4f * sr) / sr), k = 1.0f / AcousticBodies::kOverQ;
             overA1 = 1.0f / (1.0f + g * (g + k));
             overA2 = g * overA1;
             overA3 = g * overA2;
@@ -3747,8 +3753,11 @@ private:
     // is never quite still either: a fine unrest (kAliveFine) and a slow way (kAliveWay), both in cents, and a vibrato
     // a little quicker (kAliveRate) and uneven in speed and depth (kAliveUneven). Fitted to four recorded players, each
     // alone in a room without any echo (tools/bench/scores/players/tell.py): change it by measurement only.
-    static constexpr float kAliveCopy = 0.7f, kAliveDrift = 0.1f, kAliveHz = 0.1f, kAliveTwo = 0.5f, kAliveHand = 0.03f, kAliveLow = 3.0f, kAliveUnder = 0.8f;
-    static constexpr float kAliveFine = 1.8f, kAliveWay = 2.0f, kAliveRate = 0.1f, kAliveUneven = 0.25f;
+    // And where the bow sets in anew it bites: the tone is brighter for a moment (kAliveEdge, gone after kAliveEdgeLasts), and
+    // where it turns between two notes the sound falls farther (kAliveTurn: by how much of itself, for kAliveTurnLasts).
+    static constexpr float kAliveCopy = 1.0f, kAliveDrift = 0.1f, kAliveHz = 0.1f, kAliveTwo = 0.7f, kAliveHand = 0.03f, kAliveLow = 3.0f, kAliveUnder = 0.8f;
+    static constexpr float kAliveFine = 2.5f, kAliveWay = 2.8f, kAliveRate = 0.14f, kAliveUneven = 0.35f;
+    static constexpr float kAliveEdge = 2.0f, kAliveEdgeLasts = 0.05f, kAliveTurn = 0.75f, kAliveTurnLasts = 0.07f;
     Rates rates;
     std::array<Player, kMaxPlayers> players;
     SvfBandpass noiseBand[2];
