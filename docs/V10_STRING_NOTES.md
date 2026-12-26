@@ -849,3 +849,34 @@ sound, set against a recorded violin section at three velocities, have overtones
 strongest (recorded -13) and overtones 7 to 12 at -25 dB (recorded -25.5), the same as the approved section sounds. How
 much the upper overtones move within a note is lower than recorded (1.6 to 2 dB against 2.6), and neither vibrato, Body,
 Section, Human nor Movement changes that figure: the first lead for a next round.
+
+## Test pieces that are played, not read out
+
+The owner heard it before the measurements did: several sounds were sound, and what was wrong was how their test
+pieces were sequenced. Two tools for that.
+
+**The checker**, `tools/bench/played.py`, plays the piece of a sound once as it is and once for every part alone, and
+says part by part: how many bow starts are heard when the part is alone (a slurred note has none, and a long note may
+come in softly), which short notes are heard alone but covered in the full piece (that is the arrangement, not the
+sound), how late the starts are, how far the parts are apart where they are meant together, the level of every part
+against the one that leads, and what gives a machine away in the notes themselves: one velocity for a whole part, notes
+that end exactly where the next begins. It lists the places with their time.
+
+**The performer**, `perform` in `Tests/PerformancePhrases.h`, does with a page what a group of players does: one part
+leads and the others play under it; a phrase grows to a place past its middle and falls away; the bar has weight; a
+line is louder where it is higher; time is taken at the end of a phrase by all parts alike; the parts are a few
+thousandths of a second apart and wander; a bow gets room to turn before a note that is not slurred. Nothing is left to
+chance that could not be played again.
+
+What the checker found at once:
+
+- Beethoven's Allegretto, as first written out: the theme 6 dB under each of the two parts that sing against it, 37 of
+  its 38 starts covered, and all four parts to the sample together. Played: 8 covered, parts 12 ms apart.
+- The disco stabs: violins, violas and cellos were one part, struck as by one hand. As three desks they are 8 ms apart.
+- The soul section: a slur took 35 ms and one leap in seven was carried as a slide, whatever the notes were, so a sound
+  called Slides hardly slid. A section whose Legato glide is over three quarters now means its slides (`kSlidesFrom`,
+  `kSlidesAll`): from 85 % on every slur from a whole step on is carried, takes longer, and the bow stays on the string.
+  A fourth: about 130 ms on an eased curve. A player alone, and any section up to three quarters, slurs as before.
+
+Pieces that sounds approved by the owner play keep their old playing rules (`asPlayed`), so that they render as they
+were approved.

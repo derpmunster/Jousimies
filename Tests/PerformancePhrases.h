@@ -58,7 +58,7 @@ inline constexpr Job kJobs[] = {
     { "Trap Dark Staccato",       "winter",                56.0,   0 },
     { "Trap Pizzicato Melody",     "trap melody", 140.0,   0 },
     { "R&B Spiccato Riff",        "rondo",                208.0,   0 },
-    { "Soul Section Slides",      "ave maria",             66.0,   0 },
+    { "Soul Section Slides",      "soul",                  70.0,   0 },
     { "Trap Tremolo Tension",      "tension",     130.0,   0 },
     { "Boom Bap Chamber Stabs",   "boom bap",              90.0,   0 },
     // House, disco and trance
@@ -122,6 +122,103 @@ inline void asPlayed (Phrase& p, float under, float pulse, float rises, bool sho
         vel += beat < 0.01 ? 0.04f : std::abs (beat - 0.5) < 0.01 ? 0.0f : -0.04f;
         vel += rises * (float) std::clamp ((n.note - middle) / 12.0, -1.0, 1.0);
         n.vel = std::clamp (vel, 0.15f, 1.0f);
+    }
+}
+
+/** How a group of players plays a page, for the pieces these sounds are tried with. A score, or a pattern written by
+    hand, says which notes and when; struck exactly so it is a file read out, not a performance. `perform` does what
+    players do with it, and nothing of it is left to chance that could not be played again: the same piece comes out
+    the same every time.
+
+      - One part leads (the highest, or `lead`), the others play under it and the lowest a little under those.
+      - A phrase has a shape: it grows toward a place past its middle and falls away, and its last note is the lightest.
+      - The bar has weight: its first beat most, its middle some, what lies between less.
+      - A line is a little louder where it is higher.
+      - Time is taken at the end of a phrase and given back: every part is moved by the same amount, so that the
+        players stay together as they slow.
+      - The parts are not on one grid. Each is a few thousandths of a second before or after the others, and wanders;
+        notes of one part that are struck together stay together.
+      - A bow has to turn: a note that is not slurred into the next ends a little before it. Notes that overlap
+        (slurs) are left as they are.
+
+    `tools/bench/played.py` plays the result part by part and says what is still wrong with it. */
+struct Playing
+{
+    int    lead     = -1;        // the colour that leads (-1: the part that is highest)
+    float  under    = 0.08f;     // how far under the lead the other parts play (velocity), ..
+    float  bass     = 0.04f;     // .. and the lowest part under those
+    double phrase   = 8.0;       // a phrase is so many beats long, ..
+    double upbeat   = 0.0;       // .. and the first one begins so many beats before beat 0
+    float  arc      = 0.10f;     // how much a phrase grows and falls (velocity, peak against its ends)
+    double bar      = 4.0;       // beats in a bar
+    float  weight   = 0.04f;     // the first beat of the bar is so much heavier, what lies between the beats lighter
+    float  rises    = 0.05f;     // louder by this an octave over the middle of its part
+    double breath   = 0.12;      // beats taken at the end of a phrase (all parts alike)
+    double apart    = 0.02;      // how far the parts are from each other, beats (about 20 ms at 60 to the minute)
+    double turn     = 0.07;      // beats a bow needs to turn between two notes that are not slurred
+    unsigned seed   = 1;
+};
+
+inline void perform (Phrase& p, const Playing& how)
+{
+    if (p.notes.empty()) return;
+    // (numbers that look like chance and are the same every time)
+    const auto drawn = [&how] (unsigned a, unsigned b)
+    {
+        unsigned x = (a + 1u) * 2654435761u ^ (b + 1u) * 2246822519u ^ how.seed * 3266489917u;
+        x ^= x >> 15; x *= 2246822519u; x ^= x >> 13; x *= 3266489917u; x ^= x >> 16;
+        return (double) (x & 0xffffffu) / (double) 0x800000 - 1.0;              // -1 .. 1
+    };
+    double sum[17] = {}; int count[17] = {};
+    for (const auto& n : p.notes) { sum[n.colour % 17] += n.note; ++count[n.colour % 17]; }
+    int lead = how.lead, lowest = -1;
+    for (int c = 0; c < 17; ++c)
+    {
+        if (count[c] == 0) continue;
+        if (how.lead < 0 && (lead < 0 || sum[c] / count[c] > sum[lead] / count[lead])) lead = c;
+        if (lowest < 0 || sum[c] / count[c] < sum[lowest] / count[lowest]) lowest = c;
+    }
+    int parts = 0; for (int c : count) parts += c > 0 ? 1 : 0;
+
+    // The bow turns: a note that is not slurred into the next one of its part ends before it.
+    for (auto& n : p.notes)
+    {
+        double next = 1.0e9;
+        for (const auto& m : p.notes) if (m.colour == n.colour && m.at > n.at + 1.0e-6) next = std::min (next, m.at);
+        const double room = next - n.at;
+        if (next < 1.0e8 && n.at + n.len <= next + 1.0e-6 && n.at + n.len > next - how.turn) n.len = std::max (0.5 * room, room - how.turn * std::min (1.0, room));
+    }
+
+    // Level: who leads, the shape of the phrase, the weight of the bar, the height of the line.
+    double last = 0.0; for (const auto& n : p.notes) last = std::max (last, n.at);
+    for (auto& n : p.notes)
+    {
+        const int c = n.colour % 17;
+        const double inPhrase = std::fmod (n.at + how.upbeat + 64.0 * how.phrase, how.phrase) / how.phrase;        // 0 .. 1
+        const double inBar = std::fmod (n.at + 64.0 * how.bar, how.bar), beat = inBar - std::floor (inBar + 1.0e-6);
+        // (it grows to a place past the middle of the phrase and falls from there, faster than it grew)
+        const double shape = inPhrase < 0.62 ? std::sin (0.5 * 3.14159265 * inPhrase / 0.62) : std::cos (0.5 * 3.14159265 * (inPhrase - 0.62) / 0.38);
+        float vel = n.vel - (c == lead ? 0.0f : how.under) - (c == lowest && c != lead && parts > 2 ? how.bass : 0.0f);
+        vel += how.arc * ((float) shape - 0.5f);
+        vel += inBar < 0.01 ? how.weight : std::abs (inBar - 0.5 * how.bar) < 0.01 ? 0.5f * how.weight : std::abs (beat) < 0.01 ? 0.0f : -0.5f * how.weight;
+        vel += how.rises * (float) std::clamp ((n.note - sum[c] / std::max (1, count[c])) / 12.0, -1.0, 1.0);
+        n.vel = std::clamp (vel, 0.15f, 1.0f);
+    }
+
+    // Time: taken at the end of every phrase by all, and each part a little off the others.
+    for (auto& n : p.notes)
+    {
+        const int c = n.colour % 17;
+        const double at = n.at + how.upbeat, inPhrase = std::fmod (at + 64.0 * how.phrase, how.phrase) / how.phrase;
+        const int    which = (int) std::floor (at / how.phrase + 64.0);
+        // (the last fifth of a phrase slows down; the next one begins late by what was taken and has caught up after a beat or two)
+        const double slows = inPhrase > 0.8 ? (inPhrase - 0.8) / 0.2 : 0.0;
+        const double caught = inPhrase < 0.2 && which > 64 - (int) std::floor (how.upbeat / how.phrase) ? 1.0 - inPhrase / 0.2 : 0.0;
+        const double taken = how.breath * (slows * slows + 0.6 * caught * caught);
+        // (a part is early or late by its nature and wanders slowly about that; the part that leads sits in the middle)
+        const double slowly = drawn ((unsigned) c, (unsigned) std::floor (n.at / 3.0)), nature = drawn ((unsigned) c, 9999u);
+        const double off = c == lead && parts > 1 ? 0.0 : how.apart * (0.8 * nature + 0.6 * slowly);
+        if (n.at > 1.0e-6 || parts > 1) n.at = std::max (0.0, n.at + taken + off);
     }
 }
 
@@ -197,7 +294,7 @@ inline Phrase phrase (std::string_view name)
             // (the theme of the Allegretto is played a degree louder than the page says, so that the tune against it can sing over it)
             if (name == "allegretto sung")
             {
-                for (auto& n : p.notes) n.vel += n.colour == 3 ? 0.1f : n.colour == 0 ? 0.12f : 0.2f;
+                for (auto& n : p.notes) n.vel += n.colour == 3 ? 0.32f : n.colour == 0 ? 0.3f : 0.06f;
                 // (violas and cellos sing their tune under long slurs: a note goes on into the next one)
                 for (size_t i = 0; i < p.notes.size(); ++i)
                     if (auto& n = p.notes[i]; n.colour == 1 || n.colour == 2)
@@ -207,7 +304,8 @@ inline Phrase phrase (std::string_view name)
                                 if (p.notes[j].at - n.at - n.len < 0.3 && p.notes[j].note != n.note) n.len = p.notes[j].at - n.at + 0.06;
                                 break;
                             }
-                asPlayed (p, 0.0f, 0.0f, 0.12f, false);
+                Playing how; how.lead = 1; how.under = 0.0f; how.bass = 0.0f; how.bar = 2.0; how.phrase = 8.0; how.arc = 0.14f; how.seed = 39;
+                perform (p, how);
             }
             return p;
         }
@@ -282,6 +380,29 @@ inline Phrase phrase (std::string_view name)
         add (0.0, 14.0, 45, kPlain, 1);
         chord (14.5, 0.25, { 45, 57, 64, 69 }, kHard, 2); chord (15.25, 0.25, { 45, 57, 64, 69 }, kHard, 2);
     }
+    else if (name == "soul")
+    {   // Eight slow bars for a soul section, at 70, in C minor (Cm, Ab, Cm, Ab, Fm, Bb, Cm, Ab): a new part in the manner
+        // of those records. The violins sing one line in octaves, with room to breathe; a long note is reached from the
+        // note before it on the same bow and by a leap, a third, a fourth or a sixth, which is where a section slides
+        // (a step is a finger put down), and the note that leads there is light. Under it violas and cellos hold the chord, bar by bar, slurred from one to the next.
+        struct Sung { double at, len; int key; bool into; };       // into: slurred into the note that follows
+        static constexpr Sung kLine[] = {
+            { 2.0, 1.0, 67, true }, { 3.0, 3.0, 72, false },   { 6.0, 1.0, 75, true }, { 7.0, 0.9, 74, false },
+            { 8.0, 2.4, 72, false }, { 11.0, 1.0, 67, true }, { 12.0, 3.2, 75, false },
+            { 16.0, 1.5, 77, true }, { 17.5, 1.5, 74, true }, { 19.0, 2.9, 70, false },
+            { 22.0, 1.0, 67, true }, { 23.0, 1.0, 70, true }, { 24.0, 2.0, 72, true }, { 26.0, 1.0, 75, true }, { 27.0, 1.0, 79, true },
+            { 28.0, 1.0, 77, true }, { 29.0, 3.0, 75, false } };
+        for (const auto& s : kLine)
+            for (int octave = 0; octave < 2; ++octave)
+                add (s.at, s.len + (s.into ? 0.07 : 0.0), s.key + 12 * octave, s.len >= 1.5 ? kPlain : kPlain - 0.12f, octave);
+        static constexpr int kHeld[8][2] = { { 63, 55 }, { 63, 56 }, { 63, 55 }, { 63, 56 }, { 60, 56 }, { 62, 58 }, { 63, 55 }, { 63, 56 } };
+        for (int bar = 0; bar < 8; ++bar)
+            for (int voice = 0; voice < 2; ++voice)
+                add (4.0 * bar, bar < 7 && kHeld[bar + 1][voice] != kHeld[bar][voice] ? 4.07 : 3.9, kHeld[bar][voice], kSoft - 0.08f, 2 + voice);
+        Playing how; how.under = 0.02f; how.bass = 0.0f; how.phrase = 16.0; how.arc = 0.14f; how.breath = 0.2; how.seed = 10;
+        perform (p, how);
+        p.beats = 33.0;
+    }
     else if (name == "disco")
     {   // Eight bars as the strings of a disco record play them, at 124, in A minor (Am7, Dm7, G7, Cmaj7, Fmaj7, Bm7b5,
         // E7, E7): a new part made of the habits of those records. The strings are a rhythm instrument here: octave
@@ -337,9 +458,14 @@ inline Phrase phrase (std::string_view name)
             const bool stab = inBar == 0.0 || inBar == 1.5 || inBar == 2.5 || inBar == 3.75 || inBar == 0.75;
             if (! stab) continue;
             const int root = kRoot[(int) std::floor (n[i].at / 4.0) + (inBar > 3.5 ? 1 : 0)];
-            add (n[i].at, n[i].len, root, n[i].vel - 0.08f);
-            add (n[i].at, n[i].len, root - 12, n[i].vel - 0.12f);
+            // (violas and cellos are parts of their own, in colours that are read as the first: three desks, not one hand)
+            add (n[i].at, n[i].len, root, n[i].vel - 0.08f, 10);
+            add (n[i].at, n[i].len, root - 12, n[i].vel - 0.12f, 11);
         }
+        // (a rhythm section of strings is tight, but it is people: the desks are a few thousandths of a second apart)
+        Playing how; how.lead = 0; how.under = 0.0f; how.bass = 0.0f; how.phrase = 8.0; how.arc = 0.08f; how.weight = 0.03f; how.rises = 0.03f;
+        how.breath = 0.0; how.apart = 0.018; how.turn = 0.0; how.seed = 13;
+        perform (p, how);
         p.beats = 32.5;
     }
     else if (name == "off-beat")

@@ -8439,6 +8439,22 @@ int main (int argc, char** argv)
                     check (eighth.stroke == (int) Stroke::staccato && quarter.stroke == (int) Stroke::marcato && whole.stroke == (int) Stroke::sustain && softly.stroke == (int) Stroke::sustain && before.stroke == (int) Stroke::sustain,
                            "Staccato, marked: a short note is a staccato, a longer one is marked, a long one and a soft one are bowed; Staccato alone marks nothing");
                 }
+                // A section whose Legato glide is over three quarters means its slides; below that, and alone, players slur as before.
+                {
+                    auto soul = desk; soul.glide = 0.85f; soul.human = 0.5f;
+                    auto plain = soul; plain.glide = 0.75f;
+                    int slid = 0, plainly = 0; float longest = 0.0f;
+                    StringReader k, l;
+                    for (int i = 0; i < 40; ++i)
+                    {
+                        auto a = k.down (soul, 60, 0.7f, 0, 1.0f);  k.glides (a, 4.0f, soul);
+                        auto b = l.down (plain, 60, 0.7f, 0, 1.0f); l.glides (b, 4.0f, plain);
+                        slid += a.glideSeconds > 0.12f ? 1 : 0; plainly += b.glideSeconds > 0.12f ? 1 : 0; longest = std::max (longest, a.glideSeconds);
+                        for (int t = 0; t < 30; ++t) { k.advance (0.01f, 0u); l.advance (0.01f, 0u); }
+                    }
+                    std::printf ("  a desk, forty slurs of a third: at Legato glide 85 %% %d are slides of more than 120 ms (the longest %.0f ms), at 75 %% %d\n", slid, 1000.0f * longest, plainly);
+                    check (slid >= 36 && plainly < 12 && longest < 0.4f, "A section with Legato glide over three quarters slides into every slurred note, and below that as players slur");
+                }
                 // Tremolo: how hard a tremolo shakes is the player's to set. Body: at nothing a box is as it was built,
                 // turned up its wide dip and hill stand where the recorded instrument has them.
                 auto gently = shaking; gently.shakes = 0.0f;

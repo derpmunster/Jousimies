@@ -568,6 +568,8 @@ public:
     static constexpr float kSlideVaries   = 0.3f;           // one takes up to this much longer or shorter than the next
     static constexpr float kCarried       = 0.12f;          // of the slurs from a minor third on, this many are carried over (at Legato glide 50 %; none at 0, twice as many at 100 %)
     static constexpr float kCarriedTimes  = 2.2f;           // .. and take so many times as long
+    static constexpr float kSlidesFrom    = 0.75f, kSlidesAll = 0.85f;      // a section means its slides from this Legato glide on, and every one of them from this
+    static constexpr float kSlidesStep    = 1.5f, kSlidesLonger = 0.8f, kSlidesSung = 0.7f;        // .. then slurs from so many semitones less are slid, a slide takes this much longer, and the bow lets up and the finger waits this much less
     static constexpr float kFingerFalls   = 0.15f;          // a player alone: this much of a slur's way is heard (semitones) ..
     static constexpr float kFingerTakes   = 0.025f;         // .. in so long (seconds, at Legato glide 50 %; twice that at 100 %), unless the slide is carried ..
     static constexpr float kCarriedOnto   = 0.25f;          // .. which a player alone does only onto a note that lasts (seconds), a sixth away at most
@@ -705,13 +707,18 @@ public:
         r.glideSeconds = std::min (r.glideSeconds, kQuickSlide + 0.3f * room);
         if (human <= 0.0f || r.glideSeconds <= 0.0f) return;
         r.glideSeconds *= 1.0f + kSlideVaries * std::min (human, 1.5f) * vary;
-        if (std::abs (semitones) >= 3.0f && (r.lasts <= 0.0f || r.lasts >= kCarriedOnto) && (rp.players > 1 || std::abs (semitones) <= 9.0f) && which < kCarried * meant * 2.0f * clampf (rp.glide, 0.0f, 1.0f) * std::min (human, 1.5f))
+        // (A section whose Legato glide is over three quarters means its slides, as the sections of soul records do:
+        // more and more of its slurs are carried, from a whole step on, and they take longer. Up to three quarters,
+        // and for a player alone, the players slur as they always did.)
+        const float wanted = rp.players > 1 ? clampf ((rp.glide - kSlidesFrom) / (kSlidesAll - kSlidesFrom), 0.0f, 1.0f) : 0.0f;
+        if (std::abs (semitones) >= 3.0f - kSlidesStep * wanted && (r.lasts <= 0.0f || r.lasts >= kCarriedOnto) && (rp.players > 1 || std::abs (semitones) <= 9.0f)
+            && which < kCarried * meant * 2.0f * clampf (rp.glide, 0.0f, 1.0f) * std::min (human, 1.5f) + wanted)
         {
             if (rp.players <= 1) r.glideSeconds = glideSeconds (semitones, rp.glide) * (1.0f + kSlideVaries * std::min (human, 1.5f) * vary);
-            r.glideSeconds *= rp.players <= 1 ? 0.7f * kCarriedTimes : kCarriedTimes;
-            r.glideLate     = 0.5f + 0.5f * how;
+            r.glideSeconds *= (rp.players <= 1 ? 0.7f * kCarriedTimes : kCarriedTimes) * (1.0f + kSlidesLonger * wanted);
+            r.glideLate     = (0.5f + 0.5f * how) * (1.0f - kSlidesSung * wanted);
             r.glideFrom     = glideHeard (semitones, true);
-            r.glideDip      = std::min (0.45f, 0.15f + 1.5f * r.glideDip);
+            r.glideDip      = std::min (0.45f, 0.15f + 1.5f * r.glideDip) * (1.0f - kSlidesSung * wanted);
         }
     }
 
