@@ -126576,7 +126576,7 @@
     <Param id="fxEOn" value="1.0"/>
     <Param id="acIntelligent" value="1"/>
     <Param id="acAutoShort" value="5"/>
-    <Param id="acAutoLengths" value="0.5"/>
+    <Param id="acAutoLengths" value="0.25"/>
     <Param id="acAutoTremolo" value="0"/>
     <Param id="acPlainAt" value="0.78"/>
     <Param id="acStrokeSense" value="0.5"/>

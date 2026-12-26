@@ -885,3 +885,70 @@ What the owner's ear corrected in the performer: time taken at the end of every 
 timing of a steady piece off, so a piece with a pulse takes none (`Playing::breath`), and the desks are 4 ms apart in
 the middle, not 12. And a slide is made before the beat: in the soul line a note that is slid into begins early by the
 time its slide takes and is on pitch at the beat, and only a long note is slid into.
+
+## A piece as four people played it, and what a held note does
+
+Three rounds of rules (who leads, a phrase's arc, time taken, desks apart) did not make a test piece sound played: the
+owner still heard a file read out, "without movement or nuance". The rules were mine. So the yardstick for a whole
+piece became what it already was for a single note: recorded players.
+
+**The recording.** A string quartet playing Mozart's quartet K. 465 ("Dissonance"), second movement, in which every
+player was recorded on a track of their own ("Streichquartett-Aufnahme zur Verwendung in der Virtuellen Akustik",
+Hochschule Düsseldorf, zenodo.org/records/3601097, CC BY 4.0). It is measured and never heard: no sound of it is in the
+plugin, the repository or a demo. The notes are those of the Mutopia Project's edition; bars 75 to 84 were proofread
+note by note, with their rhythms and slurs, against the printed score the quartet played from.
+
+**The tools**, in `tools/bench/scores/players/` (numpy only):
+
+| Tool | What it does |
+| --- | --- |
+| `hear.py` | The pitch and the level of one player's track, a hundred times a second. |
+| `follow.py` | Finds for every note of the part the moment it begins and ends on that track: the notes are known, so it only has to place them (the pitch must fit, a start is where the level rises, and a row of the same note is divided by its dips). Three passes; the second and third hold each start near the time of its beat. |
+| `beats.py` | The time of every beat, from the starts of all four players that are sure. |
+| `notes.py` | The piece as it was played (`piece.json`): start, length and loudness of every note. A slur is two notes that overlap, a note repeated is a new stroke, and players who have the same beat are kept within 35 ms of their middle (what remains of a measuring fault would be heard as a ragged ensemble). |
+| `lines.py` | The dynamics line of every part: it plays the part alone in the plugin, compares its level with the player's, tenth of a second by tenth, and writes the expression that takes the difference away. Run two or three times. |
+| `write.py` | Writes `Tests/PerformancePlayed.h`. |
+| `check.py`, `held.py`, `joins.py` | What is heard against what was measured: note starts, the course of held notes, how a slur goes from note to note. |
+
+A phrase can now carry these lines (`Level` in `Tests/PerformancePhrases.h`): the expression of a colour of notes, as a
+controller sends it. Nothing in the engine changed for it. `FLAT=1` plays a piece without its lines.
+
+**What was measured** on the ten bars (156 bow strokes):
+
+| | The players | The plugin, notes only | The plugin, as played |
+| --- | --- | --- | --- |
+| Level inside a held note (0.8 s and longer, 34 of them): quietest to loudest moment of its middle | 8.8 dB | 4.4 dB | 7.8 dB |
+| Its course: grows until two thirds of the note, then falls | yes | flat after the start | yes |
+| Level of a part against its player's, over the piece (rms) | | 6 to 8 dB off | 1.1 to 1.8 dB |
+| A note's start against the player's | | | 10 ms in the middle, 9 in 10 within 40 ms |
+| Players who begin together: from their middle | 22 ms in the middle | | kept within 35 ms |
+| A slur: the pitch is on its way for | 30 ms | 20 to 30 ms | |
+| A slur: the level dips by | 2 to 4 dB | 2 to 3 dB | |
+| Portato eighths sound for | 81 % of their time | | as measured |
+| Bars of the Andante last | 3.1 to 3.7 s (48 to 58 to the minute) | | as measured |
+
+Two things follow. **A held note is not held**: this is the movement that was missing, it is twice what a held key
+gives, and it has a shape. And **the slur was right already**: recorded players go from one note to the next in about
+30 ms with a small dip, as the plugin does; a slide is something else, and rare.
+
+One thing was looked for and not found: the players' tone does not get brighter as they get louder in these bars (the
+band above 2.5 kHz gains nothing on the whole, within 0.1 dB for every dB; the plugin's gains 0.2 to 0.3). So a
+dynamics line moves the level and nothing was added to move the tone with it.
+
+**The bow arm** (`bowArm` in `Tests/PerformancePhrases.h`) gives the held notes of a written test piece that measured
+course, for pieces of which there is no recording: the soul line and the held line of the disco theme use it. It is
+part of the test pieces, not of the plugin: whether held notes should do this by themselves in the plugin (with Human)
+is an open question, because it would change every approved sound that holds a note.
+
+**The other two pieces**, rewritten:
+
+- "soul": nearly every note has a bow of its own, and three times in eight bars a long note is slid into (a fourth, a
+  sixth, a third up to the highest note). Before, every slur of the line slid. Violas and cellos hold the chords with
+  half the swell of the line. The slide itself is as it was (on its way for 80 to 110 ms, there on the beat): no free
+  recording of a soul section with separate tracks was found to measure one on, so its length is still a rule.
+- "disco": a new pop-disco theme on Am, F, C, G: a bar of stabs with one leant on and the last pushed ahead of the bar
+  line, answered by a bar of four notes of which the last is held and falls; a run into a last stab; the high line
+  that grows in over the last two bars.
+
+All-Round Chamber Strings reads a note as short up to 300 ms now (400 before): portato eighths, which players hold for
+four fifths of their time, are bowed notes and not staccato.

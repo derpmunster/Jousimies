@@ -71,6 +71,9 @@ int main (int argc, char** argv)
             std::vector<phrases::Note> kept;
             for (const auto& n : phrase.notes) if (keep.find ("," + std::to_string (n.colour) + ",") != std::string::npos) kept.push_back (n);
             phrase.notes = kept; phrase.bends.clear();
+            std::vector<phrases::Level> lines;
+            for (const auto& l : phrase.levels) if (keep.find ("," + std::to_string (l.colour) + ",") != std::string::npos) lines.push_back (l);
+            phrase.levels = lines;
         }
 
         auto e = std::make_unique<JousimiesEngine>();
@@ -84,6 +87,8 @@ int main (int argc, char** argv)
             lastUp = std::max (lastUp, phrase.notes[i].at + phrase.notes[i].len);
         }
         for (const auto& b : phrase.bends) evs.push_back ({ b.at, 2, b.index, b.semis });
+        if (std::getenv ("FLAT") == nullptr)       // (FLAT=1: without the dynamics lines of the parts, to measure what they do)
+            for (const auto& l : phrase.levels) evs.push_back ({ l.at, 3, l.colour, l.level });
         std::stable_sort (evs.begin(), evs.end(), [] (const Ev& a, const Ev& b) { return a.at < b.at; });
         const double spb = 60.0 / bpm, start = 0.2, tail = 3.5;
         const size_t total = (size_t) ((start + lastUp * spb + tail) * kRate) / 16 * 16;
@@ -97,7 +102,9 @@ int main (int argc, char** argv)
             e->setTransport (bpm, std::max (0.0, beat), beat >= 0.0 && beat < lastUp);
             for (; next < evs.size() && evs[next].at <= beat + 1e-9; ++next)
             {
-                const auto& ev = evs[next]; const auto& n = phrase.notes[(size_t) ev.index];
+                const auto& ev = evs[next];
+                if (ev.type == 3) { e->setPartExpression (ev.index, ev.v); continue; }
+                const auto& n = phrase.notes[(size_t) ev.index];
                 if (ev.type == 0) { NoteExpression x; x.colour = n.colour; x.lasts = (float) (n.len * spb); e->noteOn ((NoteKey) (ev.index + 1), n.note, n.vel, x); asked.push_back (n.colour);
                                     if (listed) std::printf ("note %.4f %.4f %d %.2f %d\n", (double) at / kRate, n.len * spb, n.note, (double) n.vel, n.colour); }
                 else if (ev.type == 1) e->noteOff ((NoteKey) (ev.index + 1));

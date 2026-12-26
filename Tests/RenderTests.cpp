@@ -7783,6 +7783,7 @@ int main (int argc, char** argv)
                     lastUp = std::max (lastUp, phrase.notes[i].at + phrase.notes[i].len);
                 }
                 for (const auto& b : phrase.bends) evs.push_back ({ b.at, 2, b.index, b.semis });
+                for (const auto& l : phrase.levels) evs.push_back ({ l.at, 3, l.colour, l.level });
                 std::stable_sort (evs.begin(), evs.end(), [] (const Ev& a, const Ev& b) { return a.at < b.at; });
                 const double spb = 60.0 / job.bpm, start = 0.2;
                 const size_t total = (size_t) ((start + lastUp * spb + 3.5) * kSampleRate) / 16 * 16, second = (size_t) kSampleRate, upAt = (size_t) ((start + lastUp * spb) * kSampleRate);
@@ -7794,7 +7795,9 @@ int main (int argc, char** argv)
                     e->setTransport (job.bpm, std::max (0.0, beat), beat >= 0.0 && beat < lastUp);
                     for (; next < evs.size() && evs[next].at <= beat + 1e-9; ++next)
                     {
-                        const auto& ev = evs[next]; const auto& n = phrase.notes[(size_t) ev.index];
+                        const auto& ev = evs[next];
+                        if (ev.type == 3) { e->setPartExpression (ev.index, ev.v); continue; }
+                        const auto& n = phrase.notes[(size_t) ev.index];
                         if (ev.type == 0) { NoteExpression x; x.colour = n.colour; x.lasts = (float) (n.len * spb); e->noteOn ((NoteKey) (ev.index + 1), n.note, n.vel, x); }
                         else if (ev.type == 1) e->noteOff ((NoteKey) (ev.index + 1));
                         else e->setNotePitchBend ((NoteKey) (ev.index + 1), ev.v);

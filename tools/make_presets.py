@@ -2674,7 +2674,7 @@ PERFORMANCE = [
      reads(short=S_STACCATO, upto=.5, acInstrument=ORCHESTRA, acPlayers=1, acSolo=.5, acStage=.45, acHuman=.68, acMovement=.65),
      bowed(.03, .4), hall(.2, 1.8, .65), low(70, 1)),
     ("All-Round Chamber Strings", "Cinematic", "Classic", "violins", "A chamber section for anything: short notes short, long notes sung.",
-     reads(short=S_MARKED, upto=1.0, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.6, acHuman=.62, acMovement=.6),
+     reads(short=S_MARKED, upto=.75, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.6, acHuman=.62, acMovement=.6),
      bowed(.03, .45), hall(.24, 2.2, .75), low(60, 1)),
     ("All-Round Full Section", "Cinematic", "Classic", "violins", "A full section for anything: short notes short, long notes sung.",
      reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=6, acSection=14, acStage=.85),

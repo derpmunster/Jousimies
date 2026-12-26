@@ -27,16 +27,22 @@ struct Note { double at, len; int note; float vel; int colour = 0; };
 /** A bend of the note with this number, at a beat (a slide note of FL Studio is a row of them). */
 struct Bend { double at; int index; float semis; };
 
+/** How loud a colour of notes is from a beat on, 0..1, as the expression of its part says it (a row of them is the
+    line a player's bow arm draws through held notes: a swell, a note that fades into its end). */
+struct Level { double at; int colour; float level; };
+
 struct Phrase
 {
     std::vector<Note> notes;
     std::vector<Bend> bends;
+    std::vector<Level> levels;
     double beats = 16.0;
 };
 
 } // namespace jousimies::phrases
 
 #include "PerformanceScores.h"
+#include "PerformancePlayed.h"
 
 namespace jousimies::phrases
 {
@@ -92,7 +98,7 @@ inline constexpr Job kJobs[] = {
     // Ensembles by size
     { "All-Round Solo Violin",    "gavotte",              144.0,   0 },
     { "All-Round Quartet",         "canon",        54.0,   0 },
-    { "All-Round Chamber Strings","allegretto sung",       76.0,   0 },
+    { "All-Round Chamber Strings","dissonance",            60.0,   0 },
     { "All-Round Full Section",    "all-round",   104.0,   0 },
     // The one for a whole arrangement
     { "Intelligent Strings",      "spring and summer",    100.0,   0 },
@@ -242,6 +248,51 @@ inline void graces (Phrase& p, double before)
 }
 
 /** The phrase of that name, in A minor or C major around the middle of the keyboard. */
+/** The line a bow arm draws through the held notes of one colour. Measured on four recorded players (PerformancePlayed.h,
+    34 notes of 0.8 s and longer): a held note is not held. Its level grows until about two thirds of the note and falls
+    again, 8.8 dB between the quietest and the loudest moment of its middle, where a note that is only held down moves
+    4.4 dB. What the note's own beginning and end do is taken off here; the rest is this course, in dB under the peak at
+    every tenth of the note. A note under 0.4 s is not shaped, one of 0.8 s and longer in full. No two notes get quite
+    the same: the peak lies earlier or later and the swell is deeper or shallower, by a number drawn from the note. */
+struct BowArm
+{
+    double spb    = 1.0;      // seconds a beat lasts
+    float  depth  = 1.0f;     // 1: as the players measured did
+    float  rests  = 3.0f;     // dB under the peak at which short notes and the rests lie
+    unsigned seed = 1;
+};
+
+inline void bowArm (Phrase& p, int colour, const BowArm& how)
+{
+    static constexpr float kCourse[11] = { 8.0f, 8.0f, 7.0f, 4.0f, 2.0f, 1.0f, 0.0f, 0.0f, 2.0f, 4.0f, 8.0f };
+    std::vector<Note> mine;
+    for (const auto& n : p.notes) if (n.colour == colour) mine.push_back (n);
+    std::stable_sort (mine.begin(), mine.end(), [] (const Note& a, const Note& b) { return a.at < b.at; });
+    const auto level = [] (float under) { return std::pow (10.0f, -std::max (0.0f, under) / 40.0f); };      // (the level follows the square of the expression)
+    for (size_t i = 0; i < mine.size(); ++i)
+    {
+        const auto& n = mine[i];
+        if (i > 0 && n.at - mine[i - 1].at < 1.0e-6) continue;                                             // (a chord is one stroke)
+        double len = n.len, next = 1.0e9;
+        for (size_t j = i + 1; j < mine.size(); ++j)
+            if (mine[j].at - n.at < 1.0e-6) len = std::max (len, mine[j].len); else { next = mine[j].at; break; }
+        const float share = (float) std::min (1.0, std::max (0.0, (len * how.spb - 0.4) / 0.4));
+        unsigned h = how.seed * 2654435761u + (unsigned) i * 40503u + (unsigned) colour * 9176u;
+        h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
+        const float a = (float) (h & 0xffff) / 65535.0f, b = (float) ((h >> 16) & 0xffff) / 65535.0f;
+        if (share <= 0.0f) { p.levels.push_back ({ n.at, colour, level (how.rests * how.depth) }); continue; }
+        const float bend = 0.8f + 0.5f * a, deep = how.depth * share * (0.75f + 0.5f * b);                   // (where the peak lies; how deep the swell is)
+        for (int k = 0; k <= 10; ++k)
+        {
+            const double at = n.at + len * 0.1 * k;
+            if (at >= next - 1.0e-6) break;
+            const float x = std::pow (0.1f * (float) k, bend) * 10.0f;
+            const int   c = std::min (9, (int) x);
+            p.levels.push_back ({ at, colour, level (deep * (kCourse[c] + (kCourse[c + 1] - kCourse[c]) * (x - (float) c)) + how.rests * how.depth * (1.0f - share)) });
+        }
+    }
+}
+
 inline Phrase phrase (std::string_view name)
 {
     Phrase p;
@@ -265,6 +316,14 @@ inline Phrase phrase (std::string_view name)
         { "gavotte", kGavotte, std::size (kGavotte), kGavotteBeats },
         { "spring and summer", kSpringAndSummer, std::size (kSpringAndSummer), kSpringAndSummerBeats },
         { "allegretto sung", kAllegrettoSung, std::size (kAllegrettoSung), kAllegrettoSungBeats } };
+    // The piece that is played as four people played it (PerformancePlayed.h): its beats are seconds, so its tempo is 60
+    if (name == "dissonance")
+    {
+        p.notes.assign (played::kDissonance, played::kDissonance + std::size (played::kDissonance));
+        p.levels.assign (played::kDissonanceLevels, played::kDissonanceLevels + std::size (played::kDissonanceLevels));
+        p.beats = played::kDissonanceSeconds + 0.5;
+        return p;
+    }
     for (const auto& score : kScores)
         if (name == score.name)
         {
@@ -381,99 +440,84 @@ inline Phrase phrase (std::string_view name)
     }
     else if (name == "soul")
     {   // Eight slow bars for a soul section, at 70, in C minor (Cm, Ab, Cm, Ab, Fm, Bb, Cm, Ab): a new part in the manner
-        // of those records. The violins sing one line in octaves, with room to breathe; a long note is reached from the
-        // note before it on the same bow and by a leap, a third, a fourth or a sixth, which is where a section slides
-        // (a step is a finger put down), and the note that leads there is light. Under it violas and cellos hold the chord, bar by bar, slurred from one to the next.
-        struct Sung { double at, len; int key; bool into; };       // into: slurred into the note that follows
+        // of those records, marked as a session arranger marks it. The violins sing one line in octaves, with room to
+        // breathe. Nearly every note has a bow of its own, as the players measured for PerformancePlayed.h join their
+        // notes; three times in the eight bars a long note is slid into, on the same bow and by a leap (a fourth, a
+        // sixth, a third up to the highest note): a slide is something a section chooses, not what it does to every
+        // slur. Under the line violas and cellos hold the chord, bar by bar, and no held note is held still (bowArm).
+        struct Sung { double at, len; int key; bool into; };       // into: the next note is slid into
         static constexpr Sung kLine[] = {
-            { 2.0, 1.0, 67, true }, { 3.0, 3.0, 72, false },   { 6.0, 1.0, 75, true }, { 7.0, 0.9, 74, false },
+            { 2.0, 1.0, 67, true }, { 3.0, 3.0, 72, false },   { 6.0, 1.0, 75, false }, { 7.0, 0.9, 74, false },
             { 8.0, 2.4, 72, false }, { 11.0, 1.0, 67, true }, { 12.0, 3.2, 75, false },
-            { 16.0, 1.5, 77, true }, { 17.5, 1.5, 74, true }, { 19.0, 2.9, 70, false },
-            { 22.0, 1.0, 67, true }, { 23.0, 1.0, 70, true }, { 24.0, 2.0, 72, true }, { 26.0, 1.0, 75, true }, { 27.0, 1.0, 79, true },
-            { 28.0, 1.0, 77, true }, { 29.0, 3.0, 75, false } };
+            { 16.0, 1.5, 77, false }, { 17.5, 1.5, 74, false }, { 19.0, 2.9, 70, false },
+            { 22.0, 1.0, 67, false }, { 23.0, 1.0, 70, false }, { 24.0, 2.0, 72, false }, { 26.0, 1.0, 75, true }, { 27.0, 2.0, 79, false },
+            { 29.0, 3.0, 75, false } };
         // (A slide is made before the beat and arrives on it: the note that is slid into begins a little early, by the
-        // time its slide takes, and only a long note is worth one. A short note after a slur is a finger put down.)
+        // time its slide takes.)
         const double early = 0.16;
         for (size_t i = 0; i < std::size (kLine); ++i)
         {
             const auto& s = kLine[i];
-            const bool slidInto = i > 0 && kLine[i - 1].into && s.len >= 1.5, slidFrom = s.into && i + 1 < std::size (kLine) && kLine[i + 1].len >= 1.5;
+            const bool slidInto = i > 0 && kLine[i - 1].into;
             for (int octave = 0; octave < 2; ++octave)
-                add (s.at - (slidInto ? early : 0.0), s.len + (slidInto ? early : 0.0) + (s.into ? (slidFrom ? -early + 0.07 : -0.05) : 0.0), s.key + 12 * octave,
+                add (s.at - (slidInto ? early : 0.0), s.len + (slidInto ? early : 0.0) + (s.into ? -early + 0.07 : 0.0), s.key + 12 * octave,
                      s.len >= 1.5 ? kPlain : kPlain - 0.12f, octave);
         }
         static constexpr int kHeld[8][2] = { { 63, 55 }, { 63, 56 }, { 63, 55 }, { 63, 56 }, { 60, 56 }, { 62, 58 }, { 63, 55 }, { 63, 56 } };
         for (int bar = 0; bar < 8; ++bar)
             for (int voice = 0; voice < 2; ++voice)
-                add (4.0 * bar, bar < 7 && kHeld[bar + 1][voice] != kHeld[bar][voice] ? 4.07 : 3.9, kHeld[bar][voice], kSoft - 0.08f, 2 + voice);
-        Playing how; how.under = 0.02f; how.bass = 0.0f; how.phrase = 16.0; how.arc = 0.14f; how.breath = 0.06; how.seed = 10;
+                add (4.0 * bar, 4.0, kHeld[bar][voice], kSoft - 0.08f, 2 + voice);
+        // (the players measured are 22 ms from their middle where they begin together)
+        Playing how; how.under = 0.02f; how.bass = 0.0f; how.phrase = 16.0; how.arc = 0.14f; how.breath = 0.06; how.apart = 0.022; how.seed = 10;
         perform (p, how);
+        BowArm arm; arm.spb = 60.0 / 70.0; arm.seed = 10;
+        arm.depth = 0.8f; bowArm (p, 0, arm); bowArm (p, 1, arm);
+        arm.depth = 0.5f; bowArm (p, 2, arm); bowArm (p, 3, arm);
         p.beats = 33.0;
     }
     else if (name == "disco")
-    {   // Eight bars as the strings of a disco record play them, at 124, in A minor (Am7, Dm7, G7, Cmaj7, Fmaj7, Bm7b5,
-        // E7, E7): a new part made of the habits of those records. The strings are a rhythm instrument here: octave
-        // stabs in a pattern of two bars that pushes (the last stab of the first bar comes a sixteenth before the
-        // second, whose downbeat is left to the drum), short ones light and the pushed one leant on; in the gap of
-        // every second bar the violins answer with a turn of sixteenths in unison; a run up the five-note scale ends
-        // on the last sixteenth before bars 5 and 8; and in colour 2 a high octave grows in over the last two bars.
-        static constexpr int kTop[8][2] = { { 76, 79 }, { 77, 81 }, { 74, 77 }, { 76, 79 }, { 76, 81 }, { 74, 77 }, { 76, 80 }, { 76, 80 } };
-        static constexpr double kFirst[]  = { 0.0, 1.5, 2.5, 3.75 }, kSecond[] = { 0.75, 1.5 };
+    {   // Eight bars for the strings of a pop-disco track, at 124, in A minor: Am, F, C, G, twice, nothing a listener has
+        // to think about. The groove is in where the bows fall. A bar of stabs in octaves (on one, a light pick-up before
+        // the off-beat that is leant on, two more, and a last one pushed an eighth ahead of the bar line and held into
+        // it) is answered by a bar in which the violins play four notes down or up the scale, the last one held and let
+        // fall, over the drum, which has the downbeat to itself. The last answer runs up into a stab on the downbeat after the eighth bar, and over
+        // the last two bars a high line grows in. Violas and cellos double the stabs on the chord's root.
+        struct Hit { double at, len; int key; float vel; };
+        static constexpr double kAt[6]   = { 0.0, 0.75, 1.5, 2.5, 3.0, 3.5 };
+        static constexpr double kLast[6] = { 0.22, 0.18, 0.32, 0.22, 0.22, 1.0 };
+        static constexpr float  kHow[6]  = { kAccent, kPlain - 0.14f, kPlain + 0.04f, kPlain - 0.06f, kPlain - 0.06f, kAccent };
+        static constexpr int kCall[4][6] = { { 76, 76, 79, 76, 74, 76 }, { 79, 79, 81, 79, 76, 79 }, { 76, 76, 79, 76, 79, 81 }, { 79, 79, 81, 79, 81, 84 } };
+        static constexpr Hit kAnswer[3][4] = { { { 1.0, 0.42, 81, kPlain - 0.06f }, { 1.5, 0.42, 79, kPlain - 0.08f }, { 2.0, 0.9, 76, kPlain }, { 3.0, 0.8, 72, kPlain + 0.04f } },
+                                               { { 1.0, 0.42, 79, kPlain - 0.06f }, { 1.5, 0.42, 81, kPlain - 0.04f }, { 2.0, 0.9, 83, kPlain + 0.02f }, { 3.0, 0.8, 86, kPlain + 0.1f } },
+                                               { { 1.0, 0.42, 84, kPlain - 0.04f }, { 1.5, 0.42, 81, kPlain - 0.08f }, { 2.0, 0.9, 79, kPlain }, { 3.0, 0.8, 81, kPlain + 0.06f } } };
+        static constexpr int kRoot[9] = { 57, 53, 60, 55, 57, 53, 60, 55, 57 };
+        const auto stab = [&] (double at, double len, int key, float vel, int root)
+        {
+            chord (at, len, { key - 12, key }, vel);        // (the violins in octaves around the A over middle C, where they have body)
+            add (at, len, root, vel - 0.08f, 10);           // (violas and cellos are parts of their own, in colours that are read as the first)
+            add (at, len, root - 12, vel - 0.12f, 11);
+        };
         for (int bar = 0; bar < 8; ++bar)
         {
-            const bool second = bar % 2 == 1;
-            for (double hit : kFirst)
-            {
-                if (second) break;
-                if (bar == 6 && hit > 2.9) continue;                    // (the run has this beat)
-                const bool pushed = hit > 3.5;
-                const int key = kTop[pushed ? bar + 1 : bar][hit == 0.0 || hit == 2.5 ? 0 : 1];
-                chord (4.0 * bar + hit, pushed ? 0.45 : 0.2, { key, key + 12 }, pushed || hit == 0.0 ? kAccent : kPlain - 0.06f);
-            }
-            for (double hit : kSecond)
-            {
-                if (! second) break;
-                chord (4.0 * bar + hit, 0.2, { kTop[bar][1], kTop[bar][1] + 12 }, kPlain - 0.06f);
-            }
-            // (the answer: a turn round the chord's top note, detached, and its last note held a little)
-            if (second && bar != 3 && bar != 7)
-            {
-                const int t = kTop[bar][0];
-                const int turn[5] = { t, t + 2, t, t - 2, t };
-                for (int i = 0; i < 5; ++i) add (4.0 * bar + 2.5 + 0.25 * i, i == 4 ? 0.45 : 0.2, turn[i] + 12, i == 4 ? kPlain + 0.04f : kPlain - 0.1f);
-            }
+            if (bar % 2 == 0)
+                for (int i = 0; i < 6; ++i) stab (4.0 * bar + kAt[i], kLast[i], kCall[bar / 2][i], kHow[i], kRoot[i == 5 ? bar + 1 : bar]);
+            else if (bar < 7)
+                for (const auto& a : kAnswer[bar / 2]) chord (4.0 * bar + a.at, a.len, { a.key - 12, a.key }, a.vel, a.at == 3.0 ? 1 : 0);      // (its last note is held, in the colour that is bowed and falls)
         }
-        const int run[4] = { 76, 79, 81, 84 };
-        for (int i = 0; i < 4; ++i)
-        {
-            chord (15.0 + 0.25 * i, 0.2, { run[i], run[i] + 12 }, kPlain - 0.08f + 0.05f * (float) i);
-            chord (27.0 + 0.25 * i, 0.2, { run[i] + 4, run[i] + 16 }, kPlain - 0.08f + 0.05f * (float) i);
-        }
-        chord (24.0, 7.0, { 88, 100 }, kPlain - 0.1f, 1);
-        // (Where a section sits: on those records the violins play their stabs in octaves around the A over middle C, where
-        // they have body, not an octave higher where they are thin; violas and cellos double the stab on the chord's
-        // root an octave and two below; and the held line on top is the violins' E, not the one over it.)
-        static constexpr int kRoot[9] = { 57, 50, 55, 48, 53, 59, 52, 52, 52 };
-        const size_t written = n.size();
-        for (size_t i = 0; i < written; ++i) n[i].note -= 12;
-        double lastAt = -1.0;
-        for (size_t i = 0; i < written; ++i)
-        {
-            if (n[i].colour != 0 || n[i].len > 0.5 || n[i].at == lastAt) continue;
-            lastAt = n[i].at;
-            const double inBar = n[i].at - 4.0 * std::floor (n[i].at / 4.0);
-            const bool stab = inBar == 0.0 || inBar == 1.5 || inBar == 2.5 || inBar == 3.75 || inBar == 0.75;
-            if (! stab) continue;
-            const int root = kRoot[(int) std::floor (n[i].at / 4.0) + (inBar > 3.5 ? 1 : 0)];
-            // (violas and cellos are parts of their own, in colours that are read as the first: three desks, not one hand)
-            add (n[i].at, n[i].len, root, n[i].vel - 0.08f, 10);
-            add (n[i].at, n[i].len, root - 12, n[i].vel - 0.12f, 11);
-        }
-        // (a rhythm section of strings is tight, but it is people: the desks are a few thousandths of a second apart)
+        // (the last answer: two notes, the run up the scale of five notes, and all desks on the downbeat)
+        chord (29.0, 0.42, { 71, 83 }, kPlain - 0.04f); chord (29.5, 0.42, { 74, 86 }, kPlain - 0.02f);
+        const int run[8] = { 67, 69, 71, 74, 76, 79, 81, 83 };
+        for (int i = 0; i < 8; ++i) chord (30.0 + 0.25 * i, 0.2, { run[i], run[i] + 12 }, kPlain - 0.1f + 0.03f * (float) i);
+        stab (32.0, 0.5, 81, kAccent, kRoot[8]);
+        add (24.0, 4.07, 76, kPlain - 0.14f, 1); add (24.0, 4.07, 88, kPlain - 0.14f, 1);
+        add (28.0, 3.8, 74, kPlain - 0.06f, 1);  add (28.0, 3.8, 86, kPlain - 0.06f, 1);
+        // (a rhythm section of strings is tight, but it is people: half as far apart as the players of a slow movement)
         Playing how; how.lead = 0; how.under = 0.0f; how.bass = 0.0f; how.phrase = 8.0; how.arc = 0.08f; how.weight = 0.03f; how.rises = 0.03f;
-        how.breath = 0.0; how.apart = 0.012; how.turn = 0.0; how.seed = 13;
+        how.breath = 0.0; how.apart = 0.022; how.turn = 0.0; how.seed = 13;
         perform (p, how);
-        p.beats = 32.5;
+        BowArm arm; arm.spb = 60.0 / 124.0; arm.depth = 0.9f; arm.rests = 0.0f; arm.seed = 13;
+        bowArm (p, 1, arm);
+        p.beats = 33.5;
     }
     else if (name == "off-beat")
     {   // the chord on every off-beat, tight, its top note a tune of its own from bar to bar; and a lighter bounced run
