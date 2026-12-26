@@ -234,8 +234,17 @@ struct Dynamics
     static constexpr float kPosition[kPlaces]   = { -0.12f, -0.08f, 0.0f,  0.0f,  0.04f, 0.08f,  0.18f,  0.25f };
     // its weight, against Bow
     static constexpr float kBow[kPlaces]        = { -0.06f, -0.03f, 0.0f,  0.0f,  0.05f, 0.08f,  0.12f,  0.18f };
-    // its noise, against Rosin
-    static constexpr float kRosin[kPlaces]      = { 0.8f,   0.85f,  1.0f,  1.0f,  1.2f,  1.3f,   1.45f,  1.6f };
+    // its noise, against Rosin. Measured on a recorded solo violin, a loud held note has its noise 30 dB under its
+    // tone and a soft one 23 dB: a firm bow holds the string and a light one lets air through.
+    static constexpr float kRosin[kPlaces]      = { 1.0f,   1.0f,   1.0f,  1.0f,  0.8f,  0.6f,   0.4f,   0.3f };
+    // (a short stroke scratches more the harder it is played: its noise is the stroke's own)
+    static constexpr float kRosinStroke[kPlaces] = { 0.8f,  0.85f,  1.0f,  1.0f,  1.2f,  1.3f,   1.45f,  1.6f };
+    // How a held note lands. The hair meets the string before the string sounds: for the first few hundredths of a
+    // second a recorded loud note is as much noise as tone (2 dB between them, 7 dB in a soft one), and it is 2.5 dB
+    // over its held level 60 ms in, before the bow settles. So many times the start's noise (AcousticParams::Begins::
+    // hiss), and so many dB over (NoteReading::lands).
+    static constexpr float kStartHiss[kPlaces]  = { 1.0f,   1.3f,   1.7f,  2.2f,  2.6f,  3.6f,   5.5f,   6.0f };
+    static constexpr float kLandsDb[kPlaces]    = { 0.0f,   0.0f,   0.0f,  0.5f,  1.5f,  2.5f,   3.5f,   4.5f };
     // how deep the vibrato gets, against Vibrato (at 50 %: 15 cents either way)
     static constexpr float kVibDeep[kPlaces]    = { 0.1f,   0.3f,   0.65f, 0.78f, 0.86f, 1.0f,   1.1f,   1.2f };
     // and when it begins, against Vibrato delay
@@ -311,9 +320,24 @@ struct NoteReading
     float bite      = 0.0f;     // so many times more of the bow's noise at the very start ..
     float biteBow   = 0.0f;     // .. with the bow this much heavier (it creaks) or lighter (it slips) ..
     float biteFor   = 0.05f;    // .. and both are gone after about this long (seconds)
+    struct Flick { float at = 0.0f, lasts = 0.0f, semis = 0.0f; };
+    Flick flicks[2];            // a fiddler's cuts and taps in this note (lasts 0: none)
+    float enters    = 0.0f;     // a part that comes in: how far its start is kept low and let grow late (0..1; halfway in, 18 dB under at 1)
+    float lands     = 0.0f;     // a bow that lands on the string: the note is this many dB over its level at first ..
+    float landsFor  = 0.15f;    // .. and settles in about this long (seconds)
     // who plays it
     int   person    = 0;        // the player of this note (of a desk: its first chair), see AcousticParams::person
     float persons   = 0.0f;     // how much of the players' lasting characters is heard (AcousticParams::persons)
+    /** Where a flicking finger has the pitch now, in semitones off the note (it is down within 4 ms and off as fast). */
+    float flicksAt (float seconds) const noexcept
+    {
+        float off = 0.0f;
+        for (const auto& f : flicks)
+            if (f.lasts > 0.0f && seconds >= f.at && seconds < f.at + f.lasts)
+                off += f.semis * clampf (std::min (seconds - f.at + 0.001f, f.at + f.lasts - seconds) * 250.0f, 0.0f, 1.0f);
+        return off;
+    }
+    float landsAt (float seconds) const noexcept { return lands != 0.0f && seconds < 8.0f * landsFor ? lands * std::exp (-seconds / landsFor) : 0.0f; }
     float biteAt (float seconds) const noexcept { return seconds < 8.0f * biteFor ? std::exp (-seconds / biteFor) : 0.0f; }
 
     /** How the bow's weight goes along a long note: it grows into the note, and where the end is known, it eases
@@ -467,9 +491,10 @@ public:
         like a pipe. A soloist's firm bow gives the string so much more of the wave's top (ShortStroke::Plan::crisp);
         two or three players half of it. */
     static constexpr float kStrokeBright = 4.0f;
+    static constexpr float kLandsFull    = 0.4f;            // a note this long has all of a landing (seconds)
     static constexpr int    kChairs  = 4;                   // the players a colour can tell apart
     static constexpr double kManyFor = 5.0;                 // so long after several notes of a colour sounded at once, its notes are still shared out
-    static constexpr float kComesIn       = 1.6f;           // a note that comes in under sounding notes of its colour grows in over this much longer
+    static constexpr float kComesIn       = 2.2f;           // a note that comes in under sounding notes of its colour grows in over this much longer
     static constexpr float kEntersAfter   = 1.0f;           // a colour that has rested this long and comes in with a held note or a tremolo while others play: an entry ..
     static constexpr float kEnters        = 1.0f;           // .. which grows in this much as far (1: as far as a note that joins its own colour)
     static constexpr float kComesInLate   = 0.8f;           // and both keep their level back this much longer (of NoteReading::late)
@@ -485,6 +510,17 @@ public:
     static constexpr float kSlideVaries   = 0.3f;           // one takes up to this much longer or shorter than the next
     static constexpr float kCarried       = 0.12f;          // of the slurs from a minor third on, this many are carried over (at Legato glide 50 %; none at 0, twice as many at 100 %)
     static constexpr float kCarriedTimes  = 2.2f;           // .. and take so many times as long
+    static constexpr float kFingerFalls   = 0.33f;          // a player alone: this much of a slur's way is heard (semitones) ..
+    static constexpr float kFingerTakes   = 0.025f;         // .. in so long (seconds, at Legato glide 50 %; twice that at 100 %), unless the slide is carried ..
+    static constexpr float kCarriedOnto   = 0.25f;          // .. which a player alone does only onto a note that lasts (seconds), a sixth away at most
+    // A fiddle (Frills from kLiftFrom on) ornaments with the fingers, on the bow that is going: a cut is a flick of the
+    // finger above before a note that repeats the one before it, and a roll goes round a long note: the note, a cut,
+    // the note, a tap of the finger below, the note. A flick is too short to be heard as a note of its own.
+    static constexpr float kFlickFor      = 0.028f;         // a cut or a tap lasts so long (seconds; a quarter more or less from one to the next)
+    static constexpr float kRollFrom      = 0.3f;           // a note this long can be rolled (seconds) ..
+    static constexpr float kRollTo        = 0.9f;           // .. but not a longer one ..
+    static constexpr float kRollOf        = 0.6f;           // .. and this many of them are (all at Human 0)
+    static constexpr float kCutOf         = 0.35f;          // of the other bowed notes of a fiddle, this many begin with a cut (repeated notes: all)
     static constexpr float kLiftFrom      = 0.9f;           // Frills from here on: a fiddle ..
     static constexpr float kLiftKey       = 108.0f;         // .. whose notes struck this hard are lifted into from below ..
     static constexpr float kLiftOf        = 0.7f;           // .. this many of them (all at Human 0)
@@ -542,6 +578,9 @@ public:
         slideDice.setSeed (0x51D3A7C5u);
         strokeDice.setSeed (0x6C8E9CF5u);
         biteDice.setSeed (0x3B1E55A9u);
+        landDice.setSeed (0x7A4D19C3u);
+        rollDice.setSeed (0x51C0FFEEu);
+        shakeDice.setSeed (0x1F83D9ABu);
         heldNow = 0;
         lastKind = -1; lastKindPart = -1; lastKindAt = -100.0;
     }
@@ -585,10 +624,20 @@ public:
         r.glideSeconds = glideSeconds (semitones, rp.glide) * size;
         r.glideDip     = glideDip (semitones);
         r.glideLate    = 0.0f;
+        // One player alone: a slur is a finger put down or another string taken, and a shift is made with a finger as
+        // light as for a harmonic, so that nothing of the way is heard. What is left is the finger arriving: a third
+        // of a semitone at most, in a fortieth of a second. Only a slide that is meant (carried, below) is heard.
+        if (rp.players <= 1 && r.glideSeconds > 0.0f)
+        {
+            r.glideFrom    = clampf (semitones, -kFingerFalls, kFingerFalls);
+            r.glideSeconds = std::min (r.glideSeconds, kFingerTakes * 2.0f * clampf (rp.glide, 0.0f, 1.0f));
+            r.glideDip     = 0.0f;
+        }
         if (human <= 0.0f || r.glideSeconds <= 0.0f) return;
         r.glideSeconds *= 1.0f + kSlideVaries * std::min (human, 1.5f) * vary;
-        if (std::abs (semitones) >= 3.0f && which < kCarried * meant * 2.0f * clampf (rp.glide, 0.0f, 1.0f) * std::min (human, 1.5f))
+        if (std::abs (semitones) >= 3.0f && (rp.players > 1 || ((r.lasts <= 0.0f || r.lasts >= kCarriedOnto) && std::abs (semitones) <= 9.0f)) && which < kCarried * meant * 2.0f * clampf (rp.glide, 0.0f, 1.0f) * std::min (human, 1.5f))
         {
+            if (rp.players <= 1) r.glideSeconds = glideSeconds (semitones, rp.glide) * (1.0f + kSlideVaries * std::min (human, 1.5f) * vary);
             r.glideSeconds *= kCarriedTimes;
             r.glideLate     = 0.5f + 0.5f * how;
             r.glideFrom     = glideHeard (semitones, true);
@@ -682,7 +731,8 @@ public:
                 r.again = true;
             }
             // (a very soft key, high up, for long: the finger only touches the string)
-            const float softest = 0.08f + 0.22f * clampf (rp.frills, 0.0f, 1.0f);       // velocity 24 at Frills 50 %
+            // (only the softest keys: the piano of a melody is bowed, or a soft high note of a tune hisses as a harmonic does)
+            const float softest = 0.04f + 0.16f * clampf (rp.frills, 0.0f, 1.0f);       // velocity 15 at Frills 50 %
             if (stroke == (int) Stroke::sustain && known && lasts >= r.longFrom && midiNote >= kHarmonicFrom
                 && rp.frills >= kFrillsFrom && hard <= softest)
                 stroke = (int) Stroke::harmonics;
@@ -696,7 +746,7 @@ public:
         // ---- The bow: the four dynamics ----------------------------------------------------------
         r.position = Dynamics::at (Dynamics::kPosition, vel);
         r.bow      = Dynamics::at (Dynamics::kBow, vel);
-        r.rosin    = Dynamics::at (Dynamics::kRosin, vel);
+        r.rosin    = Dynamics::at (startsItself (stroke) || stroke == (int) Stroke::tremolo ? Dynamics::kRosinStroke : Dynamics::kRosin, vel);
         if (! startsItself (stroke))
         {
             r.attack = 0.001f * Dynamics::at (Dynamics::kAttackMs, vel);
@@ -784,6 +834,21 @@ public:
                 r.frillAmount = 0.35f + 0.4f * slideIn / kLiftOf;
                 r.settles    *= 0.3f;
             }
+            // A fiddler's cuts and rolls (their own generator).
+            {
+                const float rolls = rollDice.nextUnipolar(), a = rollDice.nextBipolar(), b = rollDice.nextBipolar(), up = rollDice.nextUnipolar();
+                if (frills >= kLiftFrom && r.frill == 0 && part.lastNote >= 0)
+                {
+                    const float over = up < 0.7f ? 2.0f : 1.0f;
+                    if (known && lasts >= kRollFrom && lasts <= kRollTo && (rp.human <= 0.0f || rolls < kRollOf))
+                    {
+                        r.flicks[0] = { lasts * (1.0f / 3.0f),  kFlickFor * (1.0f + 0.25f * a), over };
+                        r.flicks[1] = { lasts * (2.0f / 3.0f),  kFlickFor * (1.0f + 0.25f * b), -2.0f };
+                    }
+                    else if (midiNote == part.lastNote || (rp.human > 0.0f && rolls > 1.0f - kCutOf))
+                        r.flicks[0] = { 0.0f, kFlickFor * (1.0f + 0.25f * a), over };
+                }
+            }
         }
 
         // ---- A change of stroke is prepared ---------------------------------------------------------
@@ -805,7 +870,14 @@ public:
                              && (kind == 3 || (kind == 0 && known && lasts >= r.longFrom));
             part.comesIn = under ? std::min (human, 1.5f) : enters ? kEnters * std::min (human, 1.5f) : 0.0f;
         }
-        if (part.comesIn > 0.0f && ! startsItself (stroke)) r.attack += kComesIn * part.comesIn;
+        if (part.comesIn > 0.0f && ! startsItself (stroke))
+        {
+            // (it takes its time, but not more than six tenths of a note whose length is known; and it stays low for most
+            // of that time, see NoteReading::enters)
+            const float takes = kComesIn * part.comesIn;
+            r.attack += known ? std::min (takes, std::max (0.4f, 0.6f * lasts)) : takes;
+            r.enters  = std::min (1.0f, part.comesIn);
+        }
         if (r.poise > 0.0f)
         {
             if (kind == 3)      { r.attack += kPoiseShakes * r.poise; r.bow -= kPoiseLighter * r.poise; }
@@ -845,6 +917,19 @@ public:
             r.vibRate = kVibratoSlower * (1.0f + 0.06f * std::min (by, 1.5f) * draws[11]);
             if (by > 0.0f && ! startsItself (stroke)) r.late = clampf (kLate * std::min (by, 1.5f) * (1.0f + 0.5f * draws[8]), 0.0f, 1.0f);
             if (part.comesIn > 0.0f && ! startsItself (stroke)) r.late = std::min (1.0f, r.late + kComesInLate * part.comesIn);
+            // How the bow lands (Dynamics::kStartHiss, kLandsDb): no two landings are alike, a note inside a slur has
+            // none, and a quick note has no more of it than its length carries: all of it only from kLandsFull on.
+            // (Two draws for every note, whatever is set.)
+            {
+                const float much = landDice.nextUnipolar(), over = landDice.nextUnipolar();
+                if (! startsItself (stroke) && stroke != (int) Stroke::tremolo && ! r.again && ! under)
+                {
+                    const float room = known ? clampf (lasts * (1.0f / kLandsFull), 0.25f, 1.0f) : 1.0f, own = std::min (by, 1.5f);
+                    r.begins.hiss = 1.0f + (Dynamics::at (Dynamics::kStartHiss, vel) - 1.0f) * room * (1.0f + 0.8f * own * (much - 0.5f));
+                    r.lands       = Dynamics::at (Dynamics::kLandsDb, vel) * room * (1.0f + 1.2f * own * (over - 0.5f));
+                    r.landsFor    = 0.12f + 0.08f * much;
+                }
+            }
             // How the bow catches the string. Of the bowed starts of a good player about every second one is clean; in
             // the others the string slips under a bow that is too light before it catches (airy, a moment late), or
             // creaks under one that is too heavy. (Three draws for every note, whatever is set.)
@@ -857,6 +942,21 @@ public:
                     if (which < kBite.clean)                    r.bite = kBite.cleanNoise * much * own;
                     else if (which < kBite.clean + kBite.slips) { r.bite = kBite.slipNoise * much * own; r.biteBow = -kBite.bow * own * (0.5f + 0.5f * much); r.attack *= 1.0f + kBite.slipLater * own; }
                     else                                        { r.bite = (kBite.creakNoise + kBite.creakNoise * much) * own; r.biteBow = kBite.bow * own * (0.5f + 0.5f * much); }
+                }
+            }
+            // How a tremolo begins: the arm does not shake at full depth from the first stroke. It comes in 5 to 8 dB
+            // under itself and is there after a quarter of a second, its strokes die away two thirds as far as written
+            // (more or less from note to note), and the first is not knocked. (Two draws for every note.)
+            {
+                const float deep = shakeDice.nextUnipolar(), grows = shakeDice.nextUnipolar();
+                if (rp.human > 0.0f && stroke == (int) Stroke::tremolo)
+                {
+                    const float own = std::min (rp.human * 2.0f, 1.0f);
+                    r.begins.shake  = 1.0f - own * (0.25f + 0.2f * deep);
+                    r.begins.accent = 1.0f - 0.5f * own;
+                    r.begins.knock  = 1.0f - 0.6f * own;
+                    r.lands         = -own * (5.0f + 3.0f * grows);
+                    r.landsFor      = 0.12f + 0.08f * deep;
                 }
             }
             // How a short stroke or a pluck begins: never twice alike (five draws for every note, whatever is set).
@@ -951,6 +1051,9 @@ private:
     KeyGuess key;
     Random   dice { 0x57A1B0D5u };
     Random   nuance { 0x2B0E57A9u };        // what makes no two notes alike: a generator of its own
+    Random   shakeDice { 0x1F83D9ABu };     // how deep the arm shakes in each tremolo
+    Random   rollDice { 0x51C0FFEEu };      // a fiddler's cuts and rolls
+    Random   landDice { 0x7A4D19C3u };      // how the bow lands on the string of each held note
     Random   biteDice { 0x3B1E55A9u };      // how the bow catches the string of each bowed note: another one again
     Random   slideDice { 0x51D3A7C5u };     // which slides are carried, how long each takes, which long note slides in: another
     Random   strokeDice { 0x6C8E9CF5u };    // how each short stroke begins: another

@@ -121,7 +121,21 @@ inline Phrase phrase (std::string_view name)
         { "air", kAir, std::size (kAir), kAirBeats },                          { "prelude", kPrelude, std::size (kPrelude), kPreludeBeats },
         { "gavotte", kGavotte, std::size (kGavotte), kGavotteBeats } };
     for (const auto& score : kScores)
-        if (name == score.name) { p.notes.assign (score.notes, score.notes + score.count); p.beats = score.beats + 0.5; return p; }
+        if (name == score.name)
+        {
+            p.notes.assign (score.notes, score.notes + score.count);
+            p.beats = score.beats + 0.5;
+            // (The two concertos for four parts are balanced as a conductor balances them: the score gives every part
+            // the same dynamic, the first violins lead, the inner parts play a little under them and the bass under
+            // those, and a tutti fortissimo is not every part at its loudest.)
+            if (name == "spring and nachtmusik")
+                for (auto& n : p.notes)
+                {
+                    if (n.vel > 0.86f) n.vel = 0.86f + 0.5f * (n.vel - 0.86f);
+                    n.vel -= n.colour == 0 ? 0.0f : n.colour == 12 ? 0.16f : 0.08f;
+                }
+            return p;
+        }
 
     if (name == "pad")
     {   // whole-bar chords that overlap a little, so that every voice slurs into the next; the last bar played softly
@@ -230,17 +244,23 @@ inline Phrase phrase (std::string_view name)
         }
     }
     else if (name == "sweep")
-    {   // The line a disco section plays over the groove, at 122: violins in octaves hold the note every chord of the
-        // circle of fifths has in common with the next (Am7, D7, Gmaj7, Cmaj7, F#m7b5, B7, Em, Em) and step down with
-        // the harmony, one bar each and slurred; a run up the scale leads into the fifth bar, and the answer is
-        // syncopated: it comes in an eighth early, as the singer of such a record would.
+    {   // What the violins of a disco record of the late seventies play over the groove, at 122 and in A minor (Am, Am,
+        // Dm7, G, C, F, Dm7, E7), in octaves throughout. A new part made of the habits of those records, none of their
+        // melodies: a singing line that comes down the scale in long and short notes and is tied over the bar line
+        // (bars 1, 3 and 7); short detached answers in the gap the singer would leave (bars 2 and 4); a run up the
+        // five-note scale that ends on the last sixteenth before the bar; a high note held over the change of chord
+        // (bars 5 and 6); and the leading note at the end, rising into the repeat.
         const struct { double at, len; int key; float vel; } t[] = {
-            { 0, 4.1, 88, kPlain }, { 4, 4.1, 86, kPlain }, { 8, 4.1, 86, kPlain }, { 12, 3.0, 84, kPlain },
-            { 15, 0.24, 76, kPlain - 0.1f }, { 15.25, 0.24, 78, kPlain - 0.05f }, { 15.5, 0.24, 79, kPlain }, { 15.75, 0.3, 81, kPlain },
-            { 16, 1.6, 84, kAccent }, { 17.5, 1.1, 83, kPlain }, { 18.5, 1.6, 81, kPlain }, { 20, 1.6, 83, kPlain }, { 21.5, 1.1, 81, kPlain }, { 22.5, 1.6, 78, kPlain },
-            { 24, 3.6, 79, kPlain }, { 27.5, 0.6, 78, kPlain }, { 28, 4.0, 76, kSoft + 0.1f } };
+            { 0, 1.58, 81, kPlain + 0.04f }, { 1.5, 0.58, 79, kPlain }, { 2, 1.08, 76, kPlain }, { 3, 0.58, 74, kPlain - 0.04f }, { 3.5, 1.6, 76, kPlain },
+            { 6, 0.2, 69, kPlain - 0.06f }, { 6.25, 0.2, 72, kPlain - 0.06f }, { 6.5, 0.2, 74, kPlain - 0.04f }, { 6.75, 0.2, 76, kPlain }, { 7, 0.4, 79, kPlain + 0.04f }, { 7.5, 0.5, 76, kPlain },
+            { 8, 1.58, 77, kPlain + 0.04f }, { 9.5, 0.58, 76, kPlain }, { 10, 1.08, 74, kPlain }, { 11, 0.58, 72, kPlain - 0.04f }, { 11.5, 1.6, 74, kPlain },
+            { 13.5, 0.4, 71, kPlain - 0.06f }, { 14, 0.4, 74, kPlain - 0.04f }, { 14.5, 0.4, 71, kPlain - 0.06f },
+            { 15, 0.24, 72, kPlain - 0.08f }, { 15.25, 0.24, 74, kPlain - 0.04f }, { 15.5, 0.24, 76, kPlain }, { 15.75, 0.3, 79, kPlain + 0.04f },
+            { 16, 6.0, 84, kAccent - 0.04f }, { 22.5, 0.58, 81, kPlain }, { 23, 0.58, 79, kPlain }, { 23.5, 0.55, 77, kPlain },
+            { 24, 1.58, 77, kPlain + 0.04f }, { 25.5, 0.58, 76, kPlain }, { 26, 1.58, 74, kPlain }, { 27.5, 0.55, 72, kPlain - 0.04f },
+            { 28, 1.08, 71, kPlain }, { 29, 0.58, 74, kPlain }, { 29.5, 0.55, 76, kPlain + 0.04f }, { 30, 1.08, 80, kPlain + 0.06f }, { 31, 1.4, 83, kAccent - 0.04f } };
         for (const auto& k : t) { add (k.at, k.len, k.key, k.vel); add (k.at, k.len, k.key - 12, k.vel - 0.08f); }
-        p.beats = 32.5;
+        p.beats = 33.0;
     }
     else if (name == "ostinato")
     {   // the pattern of a chase: sixteenths with accents in threes, the root and its fifth, and a bar in colour 2 and in colour 3
@@ -312,6 +332,7 @@ inline Phrase phrase (std::string_view name)
     else if (name == "washerwoman")
     {   // "The Irish Washerwoman" (a traditional jig), in G: a beat is three eighths. The first of every three is
         // leant on (which a fiddle lifts into from below), the first two are often slurred, and the last note stands over the open strings.
+        // The cuts and the rolls are the player's (StringReader, Frills all the way up): none is written here.
         const int jig[] = { 74,
                             71, 67, 67, 62, 67, 67,   71, 67, 71, 74, 72, 71,   72, 69, 69, 64, 69, 69,   72, 69, 72, 76, 74, 72,
                             71, 67, 67, 62, 67, 67,   71, 67, 71, 74, 72, 71,   72, 71, 72, 69, 74, 72,   71, 67, 67 };
@@ -320,16 +341,10 @@ inline Phrase phrase (std::string_view name)
         for (int i = 0; i < count; ++i)
         {
             const int inBeat = (i + 2) % 3;                         // (the first note is an upbeat)
+            // (the third and the fifth bar begin with a long note in place of three, as fiddlers vary a tune: a note to roll)
+            if (i == 13 || i == 25) { add ((i - 1 + 3) * third, 0.95, jig[i], kPlain + 0.04f); i += 2; continue; }
             const bool slurs = inBeat == 0 && (i / 3) % 2 == 0 && i + 1 < count;
             add ((i - 1 + 3) * third, third * (slurs ? 1.15 : 0.8), jig[i], inBeat == 0 ? ((i + 5) % 6 == 0 ? kAccent : kPlain + 0.04f) : kPlain - 0.1f);
-        }
-        // (cuts: on the leant-on note of every other bar the finger above flicks the string as the bow starts, far too
-        // short to be a note: the pitch is a step up for a twentieth of a second)
-        for (int i = 7; i < count; i += 12)
-        {
-            const double at = (i - 1 + 3) * third;
-            p.bends.push_back ({ at, i, jig[i] % 12 == 11 || jig[i] % 12 == 4 ? 1.0f : 2.0f });
-            p.bends.push_back ({ at + 0.09, i, 0.0f });
         }
         const double last = (count - 1 + 3) * third;
         // (the open strings below ring, and only the note on top is slid into)

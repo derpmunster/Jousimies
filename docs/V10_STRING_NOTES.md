@@ -155,7 +155,7 @@ note: the stroke is settled in its first block, from its reading.
 | Vibrato | Begins after Vibrato delay at mp (250 to 600 ms; a hard key sooner, a soft one later), at the players' own rates of 5.4 to 6.25 Hz, and grows to 15 cents either way at mf and Vibrato 50 %, 27 at f, never over 36. None on a pluck, a short bow or the wood |
 | Grace note | A very short note a step away, up to 250 ms before a longer one of its colour. Its string is stopped and the finger falls from it onto the note in 50 ms |
 | Bow change | A long note turns its bow after 2.3 to 3.6 s, in 30 to 50 ms, with a dip of 1.8 to 3 dB. Never two players at once |
-| Harmonic | A note of 1.2 s or more, from G5 up, with a key at velocity 24 or softer: the finger only touches the string |
+| Harmonic | A note of 1.2 s or more, from G5 up, with a key at velocity 15 or softer: the finger only touches the string |
 | Slide-in | A note of 1.2 s or more after half a second of rest, softer than velocity 76: the finger lands some 45 cents flat and rolls up in 78 ms |
 
 A frill that a stroke cannot carry is dropped, as before.
@@ -582,3 +582,66 @@ by hand:
 - MIDI test 7: channels as colours, with bend, mod wheel and expression of one channel.
 - The stand-in FL host: 334 parameters with the first 309 where 0.8.0 has them, the names of the
   colours, a length from the piano roll, the seventeen bars.
+
+## How a bowed note starts, the noise of the bow, and the fingers of a player alone
+
+Measured first, on the recorded solo violin that is here (fifteen notes soft and fifteen loud; measured only, never
+heard in the plugin), against one violin of ours. Figures are medians. "Tone to noise" is the level of the overtones
+against everything between them.
+
+| | Recorded, soft | Ours before | Ours now | Recorded, loud | Ours before | Ours now |
+|---|---|---|---|---|---|---|
+| Half of the level after | 185 ms | 283 ms | 285 ms | 25 ms | 45 ms | 11 ms |
+| Nine tenths after | 454 ms | 379 ms | 380 ms | 67 ms | 111 ms | 69 ms |
+| Tone to noise, first 60 ms | 7 dB | 12 dB | 9.5 dB | 0.4 dB | 11 dB | 0 dB |
+| Tone to noise, held | 23 dB | 34 dB | 33 dB | 26 dB | 16 dB | 27 dB |
+
+(Ours: velocity 35 % and 95 %, four notes each. At 70 % the first 60 ms went from 12.6 to 2.5 dB and the held note
+stayed at 31 dB. A cello of ours: first 60 ms 2.4, 3.2 and 4.7 dB before, 2.0, 1.6 and 2.1 dB now; held 30, 28.5 and
+26 dB before, 29, 29 and 28 dB now. No recorded solo cello is here to set against it.)
+
+What that says, and what was done:
+
+- **The landing.** A recorded loud note is as much noise as tone for its first few hundredths of a second: the hair
+  meets the string before the string speaks. Ours was all tone from the first moment. Now the hair lands
+  (`Dynamics::kStartHiss`, `AcousticParams::Begins::hiss`): a burst of noise that does not wait for the tone, an
+  octave and more below the hiss of the rosin, gone when the string has caught. Much of it on a loud note, hardly
+  any on a soft one, none on a note inside a slur or on a bow that only turns, and a quick note has only as much as
+  its length carries (`kLandsFull`). A loud note is also a few dB over its level at first (`kLandsDb`,
+  `NoteReading::lands`). No two landings are alike (`landDice`).
+- **The steady noise.** Ours grew with the dynamic and the recorded one falls: a firm bow holds the string. The row
+  `Dynamics::kRosin` now falls from mf on. The short strokes keep their own row (`kRosinStroke`): their scratch is
+  the stroke's and was fitted by ear.
+- **A hiss that was a wrong reading.** A long soft note from G5 up was played as a harmonic whenever its key, as
+  read, was under velocity 24. A melody marked piano got there. Now only the very softest keys do (velocity 15 at
+  Frills 50 %). On the G5 of "Soul Section Slides" the noise between the overtones fell by 19 dB.
+- **A slur of a player alone** is a finger put down or another string taken. A shift is made with a finger as
+  light as for a harmonic, so nothing of the way is heard (Dounis, quoted by The Strad). What is left is the finger
+  arriving: a third of a semitone at most, in 25 ms (`kFingerFalls`, `kFingerTakes`). Only a slide that is meant is
+  heard: carried, onto a note of a quarter of a second or more, a sixth away at most. Desks slide as they did.
+- **A fiddle** (Frills from 90 % on) ornaments with the fingers on the bow that is going: a cut, the finger above
+  flicked for about 28 ms, before a repeated note and about a third of the others; and a roll round a note of 0.3 to
+  0.9 s: the note, a cut, the note, a tap of the finger below, the note (`NoteReading::flicks`, `rollDice`).
+- **A part that comes in** takes up to 2.2 s longer, never more than six tenths of a note whose length is known,
+  and stays low for most of that: halfway in it is 18 dB under its level (`NoteReading::enters`).
+- **A tremolo that is read** comes in 5 to 8 dB under itself and is there after a quarter of a second; its strokes
+  die away about two thirds as far, the first is not knocked, and no stroke is as deep as the last
+  (`Begins::shake`, `shakeDice`, the engine's `rng8`).
+
+Looked up: how fiddlers play cuts, rolls and slides (violinspiration.com, "Ornamentation in Irish music"); shifting
+and the two ways of a portamento, on the old finger or on the new one (The Strad, "How to shift correctly on the
+violin"; violinlounge.com, "Shifting vs glissando vs portamento"); the idioms of disco strings (vi-control.net,
+"What are the idioms and techniques behind funk / disco strings": stabs, falls repeated on the beats, runs that are
+mostly five-note scales and end on the last sixteenth before the bar, slow legato lines with a fall now and then,
+answers in the gaps of the vocal). The demo of "Disco Lush Section" is a new part made of those habits. For soul
+slides the sources found name the arrangers (Gene Page, Paul Riser, the Philadelphia arrangers) and not their
+technique: what is used here is what the string sources say of a slide (it sits at one end of the interval, the
+bow is light at its start, the vibrato comes after the landing).
+
+For the Bowshots, when their time comes: soul lines want a slide into the long note of a phrase and a fall off its
+last one; trap lines in the spirit of Vivaldi's "Winter" are repeated staccato chords that build by adding parts;
+riffs in the spirit of Mozart's Rondo are bounced eighths with slurred pairs; an octave hook wants an answer.
+
+Missing, and not faked: a recorded solo cello to fit the cello's start to; the bow's speed and its weight as two
+things in a held note; a string crossing that is heard as one; a fiddler's bowed triplet; double stops with a drone
+string under a tune.

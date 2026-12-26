@@ -508,7 +508,7 @@ public:
         if (reading.reads && ap != nullptr)
         {
             const float slide = reading.glideAt (noteSeconds);
-            float alive = 0.0f;         // dB
+            float alive = reading.landsAt (noteSeconds);         // dB (a bow that lands is over the note's level at first)
             armIs[0] = armIs[1] = 0.0f;
             if (reading.moves > 0.0f)
             {
@@ -523,9 +523,9 @@ public:
                 for (int k = 0; k < 4; ++k) armAt[k] += nearer * (armTo[k] - armAt[k]);
                 armIs[0] = moves.bow * reading.moves * armAt[0];
                 armIs[1] = moves.position * reading.moves * armAt[1];
-                alive    = moves.levelDb * reading.moves * armAt[2] + StringReader::kLeanDb * (reading.lean / StringReader::kLean) * reading.leanAt (noteSeconds);
+                alive   += moves.levelDb * reading.moves * armAt[2] + StringReader::kLeanDb * (reading.lean / StringReader::kLean) * reading.leanAt (noteSeconds);
             }
-            readTo    = slide + reading.cents * 0.01f;
+            readTo    = slide + reading.cents * 0.01f + reading.flicksAt (noteSeconds);
             readLevel = reading.level * dbToGain (alive) * reading.glideLevel (noteSeconds) * (1.0f - 0.3f * clampf ((slides - 2.0f) * (1.0f / 20.0f), 0.0f, 1.0f))
                       * (g.partLevel != nullptr ? g.partLevel[reading.part] : 1.0f);
             m.pitchNote += readTo;
@@ -610,6 +610,8 @@ public:
                 a.ampCurveA += (AdsrEnvelope::kStraightAttack - a.ampCurveA) * share * slow;
                 // (and it begins low and grows into itself, as a string does that the bow has only just caught)
                 a.ampCurveA += (AdsrEnvelope::kStraightAttack - 0.3f - a.ampCurveA) * reading.late;
+                // (a part that comes in under others stays low for most of its way in)
+                a.ampCurveA += (AdsrEnvelope::kStraightAttack - 0.65f - a.ampCurveA) * reading.enters;
                 a.ampAttack  = whole;
             }
             const bool machinePlays = classicGain > 1.0e-4f || (choirL != nullptr && ! sung);

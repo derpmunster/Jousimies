@@ -6892,7 +6892,7 @@ int main (int argc, char** argv)
                    "From velocity 76 on a staccato is hammered: firmer, and a tenth longer (what stands in for a martele)");
 
             // (frills that are read off the note itself)
-            const int touched = one (2.0f, 20, 0, 84).stroke, lowDown = one (2.0f, 20, 0, 72).stroke, notSoft = one (2.0f, 40, 0, 84).stroke, notLong = one (1.0f, 20, 0, 84).stroke;
+            const int touched = one (2.0f, 12, 0, 84).stroke, lowDown = one (2.0f, 12, 0, 72).stroke, notSoft = one (2.0f, 24, 0, 84).stroke, notLong = one (1.0f, 12, 0, 84).stroke;
             const auto slid = one (2.0f, 60), struck = one (2.0f, 90), shorter = one (0.8f, 60);
             rp.frills = 0.0f;
             const auto bare = one (2.0f, 60); const int untouched = one (2.0f, 20, 0, 84).stroke;
@@ -6958,8 +6958,8 @@ int main (int argc, char** argv)
             std::printf ("  the colour that bows: velocity 20 puts the bow %+.2f of Position and brings it in over %.0f ms, velocity 120 %+.2f and %.1f ms\n",
                          softBow.position, 1000.0f * softBow.attack, hardBow.position, 1000.0f * hardBow.attack);
             check (softPluck.stroke == kPizzicato && hardPluck.stroke == kSnap, "there too: a pluck snaps from velocity 106 on");
-            check (softBow.position < -0.08f && hardBow.position > 0.15f && softBow.attack > 0.08f && hardBow.attack < 0.025f && softBow.rosin < 1.0f && hardBow.rosin > 1.4f,
-                   "a soft bow is slow and over the fingerboard, a hard one bites at the bridge");
+            check (softBow.position < -0.08f && hardBow.position > 0.15f && softBow.attack > 0.08f && hardBow.attack < 0.025f && softBow.rosin > 0.9f && hardBow.rosin < 0.5f,
+                   "a soft bow is slow and over the fingerboard, a hard one bites at the bridge and holds the string: less of its noise");
             check (hardShort.length > softShort.length && hardShort.bow > softShort.bow + 0.1f, "and a staccato is hammered by a hard key");
 
             // (the colours can be given other strokes; a note that has no colour reads by itself whatever they say)
@@ -6978,8 +6978,10 @@ int main (int argc, char** argv)
             {
                 falls  = falls && ms ((float) v) <= ms ((float) v - 1.0f);
                 widest = std::max (widest, ms ((float) v - 1.0f) - ms ((float) v));
-                for (const auto* row : { &Dynamics::kPosition, &Dynamics::kBow, &Dynamics::kRosin, &Dynamics::kVibDeep })
+                for (const auto* row : { &Dynamics::kPosition, &Dynamics::kBow, &Dynamics::kVibDeep, &Dynamics::kStartHiss, &Dynamics::kLandsDb })
                     falls = falls && Dynamics::at (*row, (float) v) >= Dynamics::at (*row, (float) v - 1.0f);
+                // (the bow's steady noise goes the other way: a firm bow holds the string)
+                falls = falls && Dynamics::at (Dynamics::kRosin, (float) v) <= Dynamics::at (Dynamics::kRosin, (float) v - 1.0f);
             }
             std::printf ("  the bow comes in over %.0f / %.0f ms at velocity 1 / 32, %.1f / %.1f at 39 / 72, %.1f / %.1f at 79 / 102, %.1f / %.1f at 109 / 127; the most that one velocity changes: %.1f ms\n",
                          ms (1), ms (32), ms (39), ms (72), ms (79), ms (102), ms (109), ms (127), widest);
@@ -6987,8 +6989,8 @@ int main (int argc, char** argv)
                    "The four dynamics: the bow comes in over 150 to 95 ms (pp), 60 to 45 (mp, mf), 38 to 28 (f) and 22 to 16 (ff)");
             check (falls && widest < 7.0f, "and from one velocity to the next nothing jumps: the dynamics go over into each other");
             check (Dynamics::at (Dynamics::kPosition, 20.0f) < 0.0f && Dynamics::at (Dynamics::kPosition, 60.0f) == 0.0f && Dynamics::at (Dynamics::kPosition, 120.0f) > 0.2f
-                   && Dynamics::at (Dynamics::kVibDeep, 20.0f) < 0.3f && Dynamics::at (Dynamics::kRosin, 90.0f) > 1.2f,
-                   "pp is over the fingerboard with hardly a vibrato, mf as the sound is set, f has more rosin, ff sits at the bridge");
+                   && Dynamics::at (Dynamics::kVibDeep, 20.0f) < 0.3f && Dynamics::at (Dynamics::kRosin, 90.0f) < 0.8f,
+                   "pp is over the fingerboard with hardly a vibrato, mf as the sound is set, f has less of the bow's noise, ff sits at the bridge");
         }
 
         // e) Notes that do not go on from one another: the bow goes down and up in turn, in every colour by itself, an up-bow
@@ -7302,16 +7304,17 @@ int main (int argc, char** argv)
                 std::printf ("  %-30s the finger is heard to slide %+5.1f semitones in %3.0f ms (heard: all but there after %3.0f ms); the level dips %+5.1f dB; of the A4 %+6.1f dB are left; voices %d; roughest step %.1f times the tone's own\n",
                              twos[k].name, from[k], 1000.0f * seconds[k], half[k] > 90.0 ? -1.0 : 1000.0 * half[k], dip[k], before[k], voices[k], rough[k]);
             }
-            check (within (seconds[0], 0.0275, 1.0e-4) && within (seconds[1], 0.06, 1.0e-4) && within (seconds[2], 0.09, 1.0e-4) && seconds[3] == 0.0f && within (seconds[4], 0.18, 1.0e-4),
-                   "Legato: the finger gets there in 28 ms for a tone, 60 ms for a fifth, 90 ms for an octave; Legato glide makes it fall at once or take twice as long");
+            // (one player: a slur is a finger put down or another string taken, in 25 ms whatever the leap)
+            check (within (seconds[0], 0.025, 1.0e-4) && within (seconds[1], 0.025, 1.0e-4) && within (seconds[2], 0.025, 1.0e-4) && seconds[3] == 0.0f && within (seconds[4], 0.05, 1.0e-4),
+                   "Legato: the finger of a player alone is down in 25 ms for a tone, a fifth or an octave; Legato glide makes it fall at once or take twice as long");
             // (a hand that shifts is heard only as it lands: of a tone 1.3 semitones, of a fifth 1.7, of an octave 2)
-            check (within (from[0], StringReader::glideHeard ((float) (69 - twos[0].to), false), 1.0e-4) && std::abs (from[1]) > 1.6f && std::abs (from[1]) < 1.8f && std::abs (from[2]) > 1.9f && std::abs (from[2]) < 2.1f
-                   && half[0] < seconds[0] + 0.02 && half[1] > 0.004 && half[1] < seconds[1] + 0.02 && half[2] > 0.004 && half[2] < seconds[2] + 0.02 && half[3] < 0.03 && half[4] > 0.02 && half[4] < seconds[4] + 0.03,
-                   "and that is what is heard: the finger lands a tone or two short of a leap and rolls into the note in that time");
+            check (within (std::abs (from[0]), StringReader::kFingerFalls, 1.0e-4) && within (std::abs (from[1]), StringReader::kFingerFalls, 1.0e-4) && within (std::abs (from[2]), StringReader::kFingerFalls, 1.0e-4)
+                   && half[0] < seconds[0] + 0.02 && half[1] < seconds[1] + 0.02 && half[2] < seconds[2] + 0.04 && half[3] < 0.03 && half[4] < seconds[4] + 0.03,
+                   "and that is what is heard: nothing of the way but the finger arriving, a third of a semitone");
             // (the level where two notes of a soloist meet: see section 29 c, which allows 9 dB over 30 ms)
             check (dip[0] > -8.0 && dip[1] > -8.0 && dip[2] > -8.0 && dip[4] > -8.0 && before[0] < -15.0 && before[1] < -15.0 && voices[0] <= 2,
                    "a slur has no new start: the level does not fall into a hole, and the note before is gone");
-            check (seconds[5] > 0.05f && from[5] == StringReader::glideHeard (-7.0f, false), "a played line is slurred the same way");
+            check (within (seconds[5], 0.025, 1.0e-4) && from[5] == -StringReader::kFingerFalls, "a played line is slurred the same way");
             check (seconds[6] == 0.0f && within (level[6], dbToGain (StringReader::kUpBowDb), 1.0e-6) && seconds[7] == 0.0f && dip[7] < -20.0,
                    "notes that touch turn the bow and do not slide; after a gap the note is a new one");
             check (seconds[8] == 0.0f && from[8] == 0.0f && level[8] == 1.0f && before[8] > -3.0 && voices[8] == 2,
@@ -7940,22 +7943,22 @@ int main (int argc, char** argv)
             int carried = 0, different = 0; float shortest = 1.0f, longestQuick = 0.0f, quickSum = 0.0f, deskSum = 0.0f; int deskQuick = 0;
             for (size_t i = 0; i < exact.size(); ++i)
             {
-                written = written && std::abs (exact[i].glideSeconds - 0.06f) < 1.0e-5f && exact[i].glideLate == 0.0f;
+                written = written && std::abs (exact[i].glideSeconds - 0.025f) < 1.0e-5f && exact[i].glideLate == 0.0f;
                 same    = same && alive[i].glideSeconds == again[i].glideSeconds && alive[i].glideLate == again[i].glideLate;
                 const bool isCarried = alive[i].glideLate > 0.0f;
                 carried += isCarried ? 1 : 0;
                 if (i > 0 && alive[i].glideSeconds != alive[i - 1].glideSeconds) ++different;
                 if (! isCarried) { shortest = std::min (shortest, alive[i].glideSeconds); longestQuick = std::max (longestQuick, alive[i].glideSeconds); quickSum += alive[i].glideSeconds; }
-                else lateOnlyCarried = lateOnlyCarried && alive[i].glideSeconds > 0.09f;
+                else lateOnlyCarried = lateOnlyCarried && alive[i].glideSeconds > 0.09f && std::abs (alive[i].glideFrom) > 2.0f;
                 if (desk[i].glideLate == 0.0f) { deskSum += desk[i].glideSeconds; ++deskQuick; }
             }
             const float quickMean = quickSum / (float) std::max (1, 60 - carried), deskMean = deskSum / (float) std::max (1, deskQuick);
             std::printf ("  sixty slurs of a fifth by a soloist at Human 50 %%: %d carried over, the others take %.0f to %.0f ms (%.0f on average); a desk of twelve %.0f ms on average\n",
                          carried, 1000.0f * shortest, 1000.0f * longestQuick, 1000.0f * quickMean, 1000.0f * deskMean);
             check (written, "Slides: at Human 0 every one takes the time that is written");
-            check (same && different >= 55 && shortest > 0.04f && longestQuick < 0.08f && carried >= 2 && carried <= 14 && lateOnlyCarried,
-                   "with Human no two are alike, most are quick, a few are carried over, and the same song is played the same way");
-            check (within (deskMean / quickMean, 0.6, 0.06), "a desk slides for six tenths of a soloist's time");
+            check (same && different >= 55 && shortest > 0.015f && longestQuick < 0.035f && carried >= 2 && carried <= 14 && lateOnlyCarried,
+                   "with Human no two are alike, most are a finger put down, a few are carried over and heard, and the same song is played the same way");
+            check (deskMean > 1.2f * quickMean && deskMean < 0.05f, "a desk, whose fingers do not land together, takes longer than a player alone");
             // (long notes after a rest)
             int slideIns[2] = {};
             for (int k = 0; k < 2; ++k)
@@ -8255,6 +8258,119 @@ int main (int argc, char** argv)
             check (got[0] == (int) Stroke::sustain && got[1] == (int) Stroke::sustain && got[2] == (int) Stroke::staccato && got[3] == (int) Stroke::staccato
                    && restarts == 0 && step < 0.2,
                    "Heard: overlapping short notes are bowed on, also after a short stroke; a chord and touching notes are short strokes; no click");
+        }
+
+        // q) How a bowed note lands, and what a player alone does with the fingers. A loud held note begins with the
+        //    noise of the hair and a shade over its level, a soft one hardly, a note inside a slur not at all, and a
+        //    quick note has less of it than a long one; the bow's steady noise falls as the note gets louder. A slur
+        //    of a player alone is a finger put down: a third of a semitone of the way at most, unless the slide is
+        //    carried. A fiddle cuts a repeated note and rolls a long one. A part that comes in stays low on its way in,
+        //    and a tremolo that is read begins under itself with strokes less deep.
+        {
+            using Stroke = AcousticArticulation;
+            ReadingParams rp; rp.players = 1; rp.alone = true; rp.human = 0.5f;
+            float hiss[4] = {}, lands[4] = {}, rosin[2] = {};
+            auto bows = rp; bows.shortPlays = (int) ShortPlays::bowed;       // (a quick note that is bowed, not a short stroke)
+            {
+                StringReader reader;
+                for (int i = 0; i < 40; ++i)
+                {
+                    const auto loud = reader.down (rp, 67, 0.95f, 0, 1.0f), soft = reader.down (rp, 67, 0.3f, 0, 1.0f),
+                               quick = reader.down (bows, 67, 0.95f, 0, 0.27f), slurred = reader.down (rp, 69, 0.95f, 0, 1.0f, true);
+                    const NoteReading* all[4] = { &loud, &soft, &quick, &slurred };
+                    for (int k = 0; k < 4; ++k) { hiss[k] += all[k]->begins.hiss / 40.0f; lands[k] += all[k]->lands / 40.0f; }
+                    rosin[0] = loud.rosin; rosin[1] = soft.rosin;
+                    for (int t = 0; t < 100; ++t) reader.advance (0.01f, 0u);
+                }
+            }
+            std::printf ("  a bow lands: a loud note with %.1f times the noise of its start and %.1f dB over, a soft one %.1f and %.1f, a quick loud one %.1f and %.1f, a slurred one %.1f and %.1f\n",
+                         hiss[0], lands[0], hiss[1], lands[1], hiss[2], lands[2], hiss[3], lands[3]);
+            check (hiss[0] > 4.0f && lands[0] > 2.5f && hiss[1] < 2.2f && lands[1] < 0.3f, "A loud held note lands with the noise of the hair and over its level, a soft one hardly");
+            check (hiss[2] > 1.5f && hiss[2] < 0.85f * hiss[0] && lands[2] < 0.85f * lands[0] && std::abs (hiss[3] - 1.0f) < 1.0e-3f && lands[3] == 0.0f, "a quick note has less of it than a long one, and a note inside a slur none");
+            check (rosin[0] < 0.5f * rosin[1], "the steady noise of the bow falls as the note gets louder");
+
+            // Heard: the first 40 ms of a loud note of one violin are noisier, against their level, than the held note
+            EngineParameters p = oneViolin();
+            double startNoise = 0.0, heldNoise = 0.0; int restarts = 0;
+            {
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                std::vector<float> L ((size_t) (1.2 * kSampleRate) / 16 * 16), R (L.size());
+                for (size_t at = 0; at < L.size(); at += 16)
+                {
+                    if (at == 0) { NoteExpression x; x.colour = 0; x.lasts = 1.0f; e->noteOn (1, 69, 0.95f, x); }
+                    e->render (L.data() + at, R.data() + at, 16);
+                }
+                restarts = e->getRecoveryCount();
+                // (noise: what is left above 6 kHz of the second difference, against the level of the stretch)
+                const auto share = [&] (double from, double to)
+                {
+                    double all = 0.0, high = 0.0;
+                    for (size_t i = (size_t) (from * kSampleRate) + 2; i < (size_t) (to * kSampleRate); ++i)
+                    {
+                        const double d = (double) L[i] - 2.0 * L[i - 1] + L[i - 2];
+                        all += (double) L[i] * L[i]; high += d * d;
+                    }
+                    return 10.0 * std::log10 ((high + 1.0e-20) / (all + 1.0e-20));
+                };
+                startNoise = share (0.0, 0.04); heldNoise = share (0.6, 1.0);
+                bool finite = true;
+                for (const float v : L) finite = finite && std::isfinite (v);
+                check (finite && restarts == 0, "a note that lands is sound all the way, and nothing starts anew");
+            }
+            std::printf ("  one violin, a loud A4: the top of its first 40 ms is %.1f dB against their level, of the held note %.1f dB\n", startNoise, heldNoise);
+            check (startNoise > heldNoise + 4.0, "Heard: the start of a loud note has the noise of the hair, the held note has not");
+
+            // the fingers of a player alone
+            {
+                StringReader reader;
+                float most = 0.0f, longest = 0.0f; int carried = 0;
+                for (int i = 0; i < 200; ++i)
+                {
+                    auto r = reader.down (rp, 74, 0.6f, 0, 0.6f);
+                    reader.glides (r, 7.0f, rp);
+                    if (r.glideLate > 0.0f) { ++carried; continue; }
+                    most = std::max (most, std::abs (r.glideFrom)); longest = std::max (longest, r.glideSeconds);
+                }
+                auto desk = rp; desk.players = 6; desk.alone = false;
+                auto d = reader.down (desk, 74, 0.6f, 0, 0.6f);
+                reader.glides (d, 7.0f, desk);
+                std::printf ("  a fifth slurred by one player: %.2f semitones of the way are heard at most, in %.0f ms at most; %d of 200 were carried; a desk: %.2f semitones\n",
+                             most, 1000.0f * longest, carried, std::abs (d.glideFrom));
+                check (most <= 0.34f && longest <= 0.034f && carried > 0 && carried < 100, "A slur of a player alone is a finger put down, and only a slide that is carried is heard");
+                check (std::abs (d.glideFrom) > 1.0f, "a desk slides as it did");
+            }
+            {
+                auto fiddle = rp; fiddle.frills = 1.0f; fiddle.shortPlays = (int) ShortPlays::bowed;
+                auto plain = rp; plain.frills = 0.5f;
+                StringReader reader, other;
+                int cuts = 0, rolls = 0, none = 0; bool within = true;
+                for (int i = 0; i < 60; ++i)
+                {
+                    const auto before = reader.down (fiddle, 67, 0.6f, 0, 0.25f), again = reader.down (fiddle, 67, 0.6f, 0, 0.25f), longNote = reader.down (fiddle, 71, 0.6f, 0, 0.6f);
+                    (void) before;
+                    const auto asWritten = other.down (plain, 67, 0.6f, 0, 0.6f);
+                    if (again.flicks[0].lasts > 0.0f && again.flicks[0].at == 0.0f) ++cuts;
+                    if (longNote.flicks[0].lasts > 0.0f && longNote.flicks[1].lasts > 0.0f && longNote.flicks[1].semis < 0.0f) ++rolls;
+                    if (asWritten.flicks[0].lasts == 0.0f && asWritten.flicks[1].lasts == 0.0f) ++none;
+                    for (const auto& f : longNote.flicks) within = within && f.lasts < 0.04f && std::abs (f.semis) <= 2.0f && (f.lasts == 0.0f || longNote.flicksAt (f.at + 0.5f * f.lasts) == f.semis);
+                    for (int t = 0; t < 30; ++t) { reader.advance (0.01f, 0u); other.advance (0.01f, 0u); }
+                }
+                std::printf ("  a fiddle, sixty times a short note and a long one: %d cuts, %d rolls; with Frills halfway %d of 60 notes have neither\n", cuts, rolls, none);
+                check (cuts >= 40 && rolls >= 20 && rolls <= 50 && none == 60 && within, "A fiddle cuts notes and rolls long ones with a flick of a finger, and only a fiddle");
+            }
+            {
+                auto desk = rp; desk.players = 6; desk.alone = false; desk.lanes[1] = (int) StrokeLane::tremolo;
+                auto still = desk; still.human = 0.0f;
+                StringReader reader, other;
+                const auto held = reader.down (desk, 62, 0.5f, 0, 4.0f);
+                for (int t = 0; t < 300; ++t) reader.advance (0.005f, 2u);
+                const auto comes = reader.down (desk, 69, 0.5f, 0, 3.0f), shakes = reader.down (desk, 62, 0.5f, 1, 2.0f), written = other.down (still, 62, 0.5f, 1, 2.0f);
+                std::printf ("  a tremolo that is read: stroke %d, its strokes %.2f as deep, %.1f dB at first; at Human 0 %.2f and %.1f dB\n", shakes.stroke, shakes.begins.shake, shakes.lands, written.begins.shake, written.lands);
+                check (held.enters == 0.0f && comes.enters > 0.4f, "A part that comes in stays low on its way in; the first note does not");
+                check (shakes.stroke == (int) Stroke::tremolo && shakes.begins.shake < 0.8f && shakes.lands < -4.0f && written.begins.shake == 1.0f && written.lands == 0.0f,
+                       "A tremolo that is read begins under itself with strokes less deep, and at Human 0 as it is written");
+            }
         }
     }
 

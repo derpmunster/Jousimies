@@ -199,7 +199,7 @@ struct AcousticParams
     /** How this one short stroke or pluck begins, against the way the stroke is written (ShortStroke::Plan): how long
         the bow takes to bite, how hard it leans in, how much it scratches and rubs, how much the box knocks (all 1:
         as written), and how much more of the bow's overtones the string gets (0: as written, see ShortStroke::Plan::crisp). (A note that is read gets its own: AcousticReading.h.) */
-    struct Begins { float rise = 1.0f, accent = 1.0f, scratch = 1.0f, rubs = 1.0f, knock = 1.0f, bright = 0.0f; };
+    struct Begins { float rise = 1.0f, accent = 1.0f, scratch = 1.0f, rubs = 1.0f, knock = 1.0f, bright = 0.0f, hiss = 1.0f, shake = 1.0f; };
     Begins begins;
     /** The players as persons (for a note that is read: AcousticReading.h). persons: how much of each player's lasting
         character is in what is drawn for a note, 0 none (every note is drawn anew, as before) .. 1 all of it. person:
@@ -1296,6 +1296,7 @@ public:
         rng5.setSeed (0xA54FF5u * (uint32_t) (index + 13) ^ 0x5BE0CD19u);
         rng6.setSeed (0x510E52u * (uint32_t) (index + 17) ^ 0xCBBB9D5Du);
         rng7.setSeed (0x428A2Fu * (uint32_t) (index + 19) ^ 0x71374491u);
+        rng8.setSeed (0x9E3779B9u * (uint32_t) (index + 23) ^ 0x2545F491u);
         // the strings of the short strokes: each way of each holds one wave of the lowest note there is (16 Hz);
         // and what the player beside each player is still to play
         size_t size = 64, besideSize = 64;
@@ -1789,7 +1790,7 @@ public:
         float inc[kMaxPlayers], ampStep[kMaxPlayers], aStep[kMaxPlayers], betaStep[kMaxPlayers], comb[kMaxPlayers];
         float surfStep[kMaxPlayers], fingers[kMaxPlayers], leaves[kMaxPlayers];
         bool  soft[kMaxPlayers];
-        float noiseTarget[2] = { 0.0f, 0.0f }, crowd = 0.0f;
+        float noiseTarget[2] = { 0.0f, 0.0f }, crowd = 0.0f, landing = 0.0f;
         // (Very many notes at once, a chord whose predecessors still ring under it: a note that has faded by
         // 12 dB makes do with two players, who then carry it alone.)
         const bool thinned = p.crowded && released && ! first && level < 0.25f * releaseLevel;
@@ -2117,6 +2118,14 @@ public:
                 fast = 1.0f + (hurry - 1.0f) * texed;
             }
             float hiss = s.onset * s.present * (1.0f + 2.2f * startNoise * s.starting + 1.5f * (1.0f + tipSide) * turn) * (1.0f + s.surfNow) * fast * std::exp2 (colour);
+            // (the hair lands before the string sounds: that much of the noise does not wait for the tone, and it
+            // is the string's own rattle, lower than the hiss of the rosin)
+            if (p.begins.hiss > 1.0f)
+            {
+                const float lands = s.present * (p.begins.hiss - 1.0f) * startNoise * 4.0f * s.starting * (1.0f - s.starting) * fast * std::exp2 (colour) / std::max (level, 0.06f);
+                landing = std::max (landing, lands / (hiss + lands + 1.0e-6f));
+                hiss += lands;
+            }
             if (byItself) hiss = s.onset * s.present * strokeGain * opens * (1.0f + 1.5f * (1.0f + tipSide) * turn) * (1.0f + s.surfNow) * fast * std::exp2 (colour);
             if (frill != 0) hiss *= frilled.level;
             if (touched)    hiss *= kTouchedAir;
@@ -2152,7 +2161,7 @@ public:
         if (inBack > 0.0f) hissLevel *= std::sqrt ((crowd + inBack) / std::max (1.0f, crowd));
         float noiseStep[2];
         // (on the plain upper strings it sits a quarter higher than on the wound lower ones)
-        const float hissHz = rosinHz * (1.0f + 0.25f * plainNote);
+        const float hissHz = rosinHz * (1.0f + 0.25f * plainNote) / (1.0f + 1.5f * landing);
         if (std::abs (hissHz - noiseHz) > 1.0f) { noiseHz = hissHz; for (auto& b : noiseBand) b.set (sr, hissHz, 0.7f); }
         for (int c = 0; c < 2; ++c) noiseStep[c] = (noiseTarget[c] * hissLevel - noiseNow[c]) / (float) n;
         const bool hissing = hissLevel > 0.0f || noiseNow[0] != 0.0f || noiseNow[1] != 0.0f;
@@ -3075,7 +3084,7 @@ private:
         {
             // (a few centimetres to and fro: the hair stays on the string, and dies away into every turn)
             plan.contact  = s.strokeSeconds;
-            plan.fade     = 0.6f;
+            plan.fade     = 0.6f * p.begins.shake;
             plan.fadeFrom = 0.45f;
             plan.accent  *= 0.5f;
             plan.scratch *= 0.7f;
@@ -3231,7 +3240,14 @@ private:
                     s.strokeSeconds = 1.0f / s.shakeHz;
                     s.bowDir  = -s.bowDir;
                     s.phase   = rng6.nextUnipolar();
-                    s.hand.begin (planFor (p, m, s, 0.0f, true), hz, s.phase);
+                    auto plan = planFor (p, m, s, 0.0f, true);
+                    if (p.begins.shake != 1.0f)
+                    {
+                        // (an arm that is read: no stroke dies away as far as the last, or is leant on as much)
+                        plan.fade    = std::min (0.9f, plan.fade * (1.0f + 0.4f * rng8.nextBipolar()));
+                        plan.accent *= 1.0f + 0.3f * rng8.nextBipolar();
+                    }
+                    s.hand.begin (plan, hz, s.phase);
                 }
                 if (trembles && m.released && ! s.stopped)
                 {
@@ -3621,7 +3637,8 @@ private:
     static constexpr float kStrokeLevel[(int) AcousticArticulation::count] = { 1.0f, 1.17f, 1.15f, 2.0f, 1.46f, 1.59f, 1.28f, 1.0f, 1.39f };
     // rng2: everything the travelling bows draw; rng3: the grain of noise and tone; rng4: a soloist's habits;
     // rng5: what differs from stroke to stroke; rng6: tremolo and ornaments; rng7: what a hand does to a string
-    Random rng, rng2, rng3, rng4, rng5, rng6, rng7;
+    // rng8: the strokes of a tremolo that is read
+    Random rng, rng2, rng3, rng4, rng5, rng6, rng7, rng8;
     Rates rates;
     std::array<Player, kMaxPlayers> players;
     SvfBandpass noiseBand[2];
