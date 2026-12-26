@@ -1,0 +1,19 @@
+name: reel-once
+# One time only: puts the approved reel and its timings in place of the old ones on the 0.8.0 release. Removed after it ran.
+on:
+  push:
+    branches: [claude/project-thread-kwb7sb]
+permissions:
+  contents: write
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "7ac007602fb08b2cb29966e245ad155075cb0b0416fcfa6eff5370463e6f49f3  Reel/Jousimies-demo-reel.mp3" | sha256sum -c
+          echo "3f239301b08c28cd00cb90fbb77fffd7344f27c034c8275a79bf1ec89ffa4e3a  Reel/Jousimies-demo-reel-timings.txt" | sha256sum -c
+          gh release upload v0.8.0 Reel/Jousimies-demo-reel.mp3 Reel/Jousimies-demo-reel-timings.txt --clobber
