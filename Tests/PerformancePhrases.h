@@ -81,7 +81,7 @@ inline constexpr Job kJobs[] = {
     { "Indie Close Violin",        "greensleeves", 84.0,   0 },
     { "Indie Solo Cello",         "prelude",               70.0,   0 },
     { "Folk Uneven Quartet",       "quartet",      92.0,   2 },
-    { "Folk Fiddle Slides",        "grace",        84.0,   0 },
+    { "Folk Fiddle Slides",        "joe clark",   104.0,   0 },
     { "Indie Warm Pizzicato",     "air",                   50.0,   0 },
     // Ambient and modern classical
     { "Ambient Harmonics",         "glass",        60.0,   0 },
@@ -212,15 +212,20 @@ inline Phrase phrase (std::string_view name)
         p.beats = 16.5;
     }
     else if (name == "bounce")
-    {   // a plucked figure that bounces along, six bars of it, and a held third in colour 2 that comes in under it in the
-        // third bar: it has two whole bars to grow, and moves down a step in the fifth without a new bow
-        for (int bar = 0; bar < 6; ++bar)
+    {   // a plucked figure that bounces along, eight bars of it, and a line in colour 2 that comes in over it in the third
+        // bar and sings: long notes that lead into each other under one bow, a new bow where the line breathes, rising
+        // to the sixth bar and coming home
+        for (int bar = 0; bar < 8; ++bar)
         {
             const int* c = kChords[bar % 4];
             const int figure[8] = { c[0] - 12, c[1], c[2], c[1], c[0], c[2], c[1] + 12, c[2] };
             for (int i = 0; i < 8; ++i) add (4.0 * bar + 0.5 * i, 0.3, figure[i], i % 4 == 0 ? kAccent : kPlain - 0.1f);
         }
-        add (8.0, 8.1, 72, kSoft + 0.1f, 1); add (16.0, 7.9, 71, kSoft + 0.1f, 1);
+        struct Sung { double at, len; int note; float vel; };
+        const Sung line[] = { { 8, 3.1, 76, kSoft + 0.1f }, { 11, 1.1, 79, kSoft + 0.14f }, { 12, 3.7, 74, kSoft + 0.16f },
+                              { 16, 2.1, 72, kPlain - 0.1f }, { 18, 2.1, 76, kPlain - 0.04f }, { 20, 3.1, 81, kPlain + 0.04f }, { 23, 0.9, 79, kPlain - 0.04f },
+                              { 24, 2.1, 76, kPlain - 0.08f }, { 26, 1.1, 74, kPlain - 0.12f }, { 27, 1.1, 72, kPlain - 0.14f }, { 28, 3.8, 74, kSoft + 0.1f } };
+        for (const auto& n : line) add (n.at, n.len, n.note, n.vel, 1);
     }
     else if (name == "trap melody")
     {   // a loop of two bars for a trap beat, played twice: it ends where it begins, has no build, and every note is the
@@ -448,6 +453,30 @@ inline Phrase phrase (std::string_view name)
         }
         add (from + 13 * third, 2.0, 72, kPlain + 0.04f);
         p.beats = from + 13 * third + 2.5;
+    }
+    else if (name == "joe clark")
+    {   // "Old Joe Clark" (a traditional American fiddle tune, in A with the lowered seventh), from memory as fiddlers play
+        // it for a dance at an easy pace: quarters with room to be slid into, the second half in eighths with two under a
+        // bow here and there, and a long note to end each half. Slides, cuts and rolls are the player's (Frills all the way up).
+        struct Bowed { double at, len; int note; float vel; };
+        const Bowed first[] = { { 0, 0.9, 76, kPlain + 0.06f }, { 1, 0.9, 78, kPlain - 0.06f }, { 2, 0.9, 79, kPlain + 0.04f }, { 3, 0.9, 78, kPlain - 0.08f },
+                                { 4, 0.9, 76, kPlain + 0.04f }, { 5, 0.9, 74, kPlain - 0.08f }, { 6, 1.8, 73, kPlain + 0.02f },
+                                { 8, 0.9, 76, kPlain + 0.06f }, { 9, 0.9, 78, kPlain - 0.06f }, { 10, 0.9, 79, kPlain + 0.06f }, { 11, 0.9, 78, kPlain - 0.08f },
+                                { 12, 1.9, 76, kPlain + 0.08f }, { 14, 1.7, 76, kPlain - 0.04f },
+                                { 16, 0.9, 76, kPlain + 0.06f }, { 17, 0.9, 78, kPlain - 0.06f }, { 18, 0.9, 79, kPlain + 0.06f }, { 19, 0.9, 78, kPlain - 0.08f },
+                                { 20, 0.9, 76, kPlain + 0.04f }, { 21, 0.9, 74, kPlain - 0.08f }, { 22, 0.9, 73, kPlain }, { 23, 0.9, 69, kPlain - 0.1f },
+                                { 24, 0.9, 71, kPlain + 0.04f }, { 25, 0.9, 69, kPlain - 0.08f }, { 26, 0.9, 67, kPlain + 0.02f }, { 27, 0.9, 64, kPlain - 0.1f },
+                                { 28, 3.6, 69, kPlain + 0.08f } };
+        for (const auto& n : first) add (n.at, n.len, n.note, n.vel);
+        const int second[4][8] = { { 69, 69, 71, 73, 73, 71, 69, 71 }, { 67, 67, 69, 71, 71, 69, 67, 64 }, { 69, 69, 71, 73, 76, 73, 76, 78 }, { 74, 71, 67, 71, 69, 69, 69, 69 } };
+        for (int bar = 0; bar < 4; ++bar)
+            for (int i = 0; i < 8; ++i)
+            {
+                if (bar == 3 && i >= 5) continue;
+                const bool last = bar == 3 && i == 4, slurs = ! last && i % 4 == 2;       // (the third and fourth eighth of a half bar under one bow)
+                add (32.0 + 4.0 * bar + 0.5 * i, last ? 3.4 : slurs ? 0.58 : 0.4, second[bar][i], i % 4 == 0 ? kPlain + 0.08f : i % 2 == 0 ? kPlain - 0.02f : kPlain - 0.1f);
+            }
+        p.beats = 52.0;
     }
     else if (name == "boom bap")
     {   // Eight bars as a chamber group is cut into a boom bap beat, at 90: Am9, Fmaj7, Dm7, E7, twice. Every chord is

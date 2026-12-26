@@ -780,6 +780,25 @@ the wide dip and hill of the cello's and the violin's body to where the recorded
 (`AcousticBodies::kBody`). At nothing every body is as it was, sample for sample. A group of six on gut strings
 ("Boom Bap Chamber Stabs") and "Intelligent Strings" hardly move by this measure: not solved there.
 
+### The body fitted to a recorded instrument
+
+Bands of a third of an octave say too little about a box. So every overtone of every recorded note was set against
+the same overtone of ours at the same pitch (its level against the whole note), for the cello at three dynamics.
+What stood at the same frequency soft, medium and loud is the box: the recorded cello had 8 to 15 dB more than ours
+around 220 and 430 Hz, 5 dB more near 960 Hz and 1.8 kHz, and 4 to 15 dB less at 150, 380, 600 and 1080 Hz.
+Nine resonances were then fitted by a search that brings all overtones of all notes as near the recorded ones as
+nine can (`AcousticBodies::kBodyFit`, heard by as much as Body is turned up). After it the overtones are within
+about 3 dB of the recording in most bands (the median miss of a single overtone fell from 5.3 to about 4.2 dB,
+which is near what nine resonances can do: the rest is the fine structure), and neighbouring overtones are as
+unlike each other as recorded at soft (4.6 dB against 4.6; medium 4.1 against 5.3, loud 3.4 against 6.0).
+The violin was fitted the same way to one recorded violin, of which there are only eight usable notes: 0.7 of what
+the search gave, and a gap that one note decided at a quarter. The basses and violas have no recording and stay.
+
+A held note also stands too still: over 40 ms frames the level of a recorded cello note moves by 0.6 to 1.1 dB and
+of a recorded violin note (with vibrato) by 1.3 to 2.5 dB; ours moved by 0.5 to 0.9. A player alone now wanders
+1.9 times as far (`kMovesAlone`): the cello reads 0.6 to 0.8 dB, a violin 1.0 to 1.1. The recorded violin's vibrato
+moves its tone more than that: not reached.
+
 `Tremolo` (`acTremoloDepth`) is how hard a tremolo shakes: how far its strokes die away between the turns of the bow
 and how bright they are. In the middle it is as it was.
 

@@ -7991,7 +7991,7 @@ int main (int argc, char** argv)
             ReadingParams still = rp; still.human = 0.0f;
             StringReader other;
             const auto plain = other.down (still, 67, 0.5f, 0, 0.8f);
-            check (down.bowGoes == 1 && down.lean > 0.0f && up.bowGoes == -1 && up.lean < 0.0f && down.moves == 1.0f && down.leanAt (0.0f) == 1.0f && down.leanAt (0.8f) == -1.0f,
+            check (down.bowGoes == 1 && down.lean > 0.0f && up.bowGoes == -1 && up.lean < 0.0f && down.moves == StringReader::kMovesAlone && down.leanAt (0.0f) == 1.0f && down.leanAt (0.8f) == -1.0f,
                    "A held note is not held still: a down-bow leans from its heavy end to its tip, an up-bow the other way, and the arm wanders");
             check (plain.lean == 0.0f && plain.moves == 0.0f && tap.moves == 0.0f && tap.lean == 0.0f, "nothing of it at Human 0, and not on a short stroke");
             check (high.level > 1.05f * (high.bowGoes < 0 ? up.level : down.level), "a note above where its line has been is louder");

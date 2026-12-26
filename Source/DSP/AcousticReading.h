@@ -526,6 +526,7 @@ public:
     static constexpr float kContourMost   = 1.2f;           // .. up to this much, in dB either way
     static constexpr float kContourStays  = 0.7f;           // (how much of that place a new note leaves)
     struct Moves { float bow, position, levelDb, vibrato, least, most, takes; };
+    static constexpr float kMovesAlone    = 1.9f;           // a player alone wanders this much further: recorded held notes of one cello and one violin move twice as much in level and brightness as ours did
     static constexpr Moves kMoves         = { 0.06f, 0.035f, 0.6f, 0.3f, 0.25f, 0.7f, 0.18f };    // how far the arm wanders (of Bow, of Position, in dB) and the vibrato with it (of its depth), how many seconds it stays, how long it takes to get somewhere
     // Slides, with Human (nothing of it at Human 0):
     static constexpr float kSlideVaries   = 0.3f;           // one takes up to this much longer or shorter than the next
@@ -1055,7 +1056,7 @@ public:
             r.seed = (uint32_t) (draws[10] * 2147483647.0f) | 1u;
             if (by > 0.0f && (held || kind == 3))
             {
-                r.moves = std::min (by, 1.5f);
+                r.moves = std::min (by, 1.5f) * (rp.alone ? kMovesAlone : 1.0f);
                 r.lean  = kLean * std::min (by, 1.5f) * (float) r.bowGoes;
             }
             if (! chord) part.centre = part.lastNote < 0 || since > 4.0f ? (float) midiNote : part.centre;

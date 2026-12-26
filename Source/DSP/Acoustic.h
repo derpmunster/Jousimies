@@ -388,7 +388,8 @@ public:
     static constexpr int kFamilies = AcousticBus::kFamilies;
     static constexpr int kViolins  = kFamilies - 1;
     static constexpr int kPeaks    = 13;
-    static constexpr int kSections = kPeaks + 7;   // two low cuts, the peaks, dip, hill, the mute, two cuts over the top
+    static constexpr int kFitted   = 9;            // what Body adds of a recorded instrument's own resonances (kBodyFit)
+    static constexpr int kSections = kPeaks + 7 + kFitted;   // two low cuts, the peaks, dip, hill, the mute, two cuts over the top, the fitted ones
     static constexpr int kLines    = 4;            // the lines of the small resonances
 
     enum class Kind { highpass, lowpass, bell, highShelf };
@@ -449,6 +450,21 @@ public:
     struct BodyMore { float dipTimes, dipDb, hillTimes, hillDb; };
     static constexpr BodyMore kBody[kFamilies] = { { 1.0f, 0.0f, 1.0f, 0.0f }, { 1.4f, -6.0f, 1.5f, 4.5f }, { 1.0f, 0.0f, 1.0f, 0.0f }, { 1.6f, -6.0f, 1.5f, 3.0f } };
     static constexpr float kBodyMore = 0.35f;
+
+    /** And what a recorded instrument's box does that the built one does not, overtone by overtone: every
+        overtone of every recorded note against the same overtone of ours at the same pitch, pooled over the
+        notes in sixth-octave bands (tools: the notes on the string model). What stands at the same frequency
+        soft, medium and loud is the box and not the bow: resonances and the gaps beside them, in pairs. */
+    struct Fitted { float hz, gainDb, q; };
+    static constexpr Fitted kBodyFit[kFamilies][kFitted] = {
+        { { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f } },
+        // cellos (University of Iowa, one cello, G2 to B3 at three dynamics)
+        { { 153.5f, -7.6f, 7.0f }, { 219.5f, 12.0f, 4.4f }, { 253.5f, -3.0f, 8.0f }, { 417.7f, 12.0f, 1.7f }, { 600.0f, -11.1f, 5.0f }, { 900.2f, 10.5f, 2.7f }, { 1054.3f, -11.1f, 8.0f }, { 1954.3f, 4.6f, 5.8f }, { 8000.0f, 12.0f, 2.2f } },
+        { { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f }, { 100.0f, 0.0f, 1.0f } },
+        // violins (one recorded violin, eight notes from G3 to E5, soft and loud: fewer notes than the cello has, so 0.7 of what
+        // the fit gave, and its gap at 432 Hz, which one note decided, at a quarter)
+        { { 280.0f, 6.9f, 4.5f }, { 431.9f, -3.0f, 6.0f }, { 550.0f, 6.6f, 3.9f }, { 1348.6f, -1.1f, 1.4f }, { 805.4f, -5.5f, 8.0f }, { 2187.5f, -4.3f, 1.3f }, { 2360.9f, 5.5f, 5.7f }, { 4177.8f, 4.7f, 3.7f }, { 8000.0f, 4.1f, 0.7f } },
+    };
 
     /** The open strings that ring along: how long the thickest one rings at its own pitch on
         synthetic strings (seconds to 60 dB down; every thinner string a tenth less), where a
@@ -565,6 +581,10 @@ public:
         out[k++] = { Kind::highShelf, t.muteHz * scale,                      -3.5f - 9.0f * m,         0.7f };
         out[k++] = { Kind::lowpass,   t.topHz * scale,                       0.0f,                     0.75f };
         out[k++] = { Kind::lowpass,   t.top2Hz * scale,                      0.0f,                     0.7f };
+        // (at Body nothing these are bells of 0 dB, which are left out: a box as it was built)
+        const auto& fit = kBodyFit[(size_t) std::clamp (family, 0, kFamilies - 1)];
+        const float b = clampf (body, 0.0f, 1.0f);
+        for (int i = 0; i < kFitted; ++i) out[k++] = { Kind::bell, fit[i].hz * scale, fit[i].gainDb * b, fit[i].q };
         return out;
     }
 

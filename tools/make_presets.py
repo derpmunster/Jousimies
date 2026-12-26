@@ -2581,7 +2581,7 @@ PERFORMANCE = [
      reads(L_TREMOLO, (L_BOWED, L_STACCATO), acInstrument=ORCHESTRA, acPlayers=4, acSection=8, acStage=.7, acPosition=.62, acBow=.5),
      bowed(.08, .6), hall(.3, 3.2, .85), low(150, 2)),
     ("Boom Bap Chamber Stabs", "Hip-hop", "Classic", "violins", "Dusty chamber chords, as cut from a record. Notes up to a beat are stabs, longer ones are bowed.",
-     reads(short=S_STACCATO, upto=2.0, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.45, acStrings=GUT, acIntonation=.65, acBody=1.0),
+     reads(short=S_BOW, upto=2.0, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.45, acStrings=GUT, acIntonation=.65, acBody=1.0, acBow=.45),
      bowed(.02, .3), more(saturation=1.5), hall(.16, 1.4, .6), low(120, 2, top=11000)),
 
     # ---- House, disco and trance
@@ -2643,7 +2643,7 @@ PERFORMANCE = [
      bowed(.03, .35), hall(.14, 1.4, .55), low(90, 1)),
     ("Folk Fiddle Slides", "Indie", "Classic", "bright solo violin", "A fiddle: hardly any vibrato, every note on the string, a repeated note shakes.",
      reads(short=S_BOW, tremolo=1, acInstrument=VIOLINS, acSolo=.5, acStage=.25, acStrings=STEEL, acVibrato=.25, acGlide=.9, acFrillAmount=1.0, acIntonation=.85, acHuman=.7,
-           acBody=1.0, acRosin=.2),
+           acBody=1.0, acRosin=.2, acViolin=FULL_BODY),
      bowed(.015, .25), hall(.12, 1.2, .5), low(190, 1)),
     ("Indie Warm Pizzicato", "Indie", "Classic", "violins", "A warm pluck on gut strings, left to ring. Colour 2 bows.",
      reads(L_PIZZICATO, (L_BOWED,), acInstrument=ORCHESTRA, acPlayers=2, acStage=.3, acStrings=GUT, acLength=.65, acKnock=.6, acMute=.2, acBody=1.0, acRosin=.25),
