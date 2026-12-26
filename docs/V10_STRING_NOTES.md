@@ -964,9 +964,9 @@ is a guess.
 
 | | All-Round Solo Violin as it is | set for it, with Alive |
 |---|---|---|
-| held notes (0.6 s and longer, 265) | 96 % | 60 % |
-| joins between notes (1160) | 86 % | 76 % |
-| short notes (only 32 clear ones) | 73 % | 64 % |
+| held notes (0.6 s and longer, 265) | 96 % | 57 % |
+| joins between notes (1160) | 86 % | 73 % |
+| short notes (52, with the Minuet's) | 83 % | 74 % |
 
 Alive (`acAlive`, `kAlive...` in `Acoustic.h`) is what was lacking: overtones that come and go one by one, a pitch that is never
 quite still, an uneven vibrato that is heard in the low overtones too, a bow that all but stops where it turns and brings the
@@ -977,8 +977,19 @@ lengths 0 (with the usual limits three notes in four of a quick part go to the s
 Found on the way: at one pitch a player's notes differ in brightness (overtones 6 to 20) by 6 to 10 dB, the plugin's by 3 to 5.
 Loudness explains 1 to 4 dB of brightness for 10 dB of level. About half carries over from note to note.
 
-What is not solved: the treble at a new stroke varies far more with a player than with us, and short strokes have none of Alive.
+The yardstick (`pairs.py`): the same kind of test tells the two recorded violinists apart at 50 % on held notes and 59 % at
+joins, a violin from a viola at 63 to 64 %, a viola from a cello at 81 %. Three things brought the joins nearer. A bow that
+turns stops first: the note before now ends within 10 ms instead of fading over the dip (dips 5 to 7 dB, players 7 to 8, before
+under 4). A bow that eases off or leaves the string takes the top of the note first: the very bright starts of the players (12
+dB and more over the rest of the note) are notes that fall 7 to 12 dB in 100 ms, and it is their end that is dark. And a third
+of the violin's notes are short strokes, which have all of it now as well.
+
+What is not solved: at joins the sound between the overtones is 5 to 9 dB lower than a player's (more bow noise does not mend
+it), and the viola and the cello are too full between 0.9 and 2.5 kHz; without the color that stays, the cello's joins are told
+apart at 63 %, the violins' and the viola's at 71 to 74 %.
 The figures of a note are ours, chosen by hand: 50 % would mean that nothing is left in them, not that an ear cannot tell. The
-values were chosen on the first two movements; the third (77 % on held notes) and the fourth (58 %) are the better judges. The
+values were chosen on all four movements. The fair judge is therefore the Minuet of the same recording, fetched only when they
+were settled: its joins (146) are told apart at 89 % as the sound is and at 72 % now, its notes of 0.35 s and longer (64) at
+98 % and 70 %. The
 Mozart (K. 465) was recorded with the four in one room, so each microphone hears the others: it serves for tone, vibrato and
 note starts, not for what the overtones do.

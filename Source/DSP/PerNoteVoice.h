@@ -140,6 +140,7 @@ public:
         held       = true;
         hasPending = false;
         handedOn   = false;
+        bowTurned  = false;
         sungOn     = false;
         joining    = 1.0f;
         sinceUp    = 0.0f;
@@ -243,6 +244,7 @@ public:
         engine.goOnFrom (before.engine, how == AcousticNote::Joined::slurred ? (desk ? leans : 1.0f) : desk ? std::min (leans, 0.6f) : 0.6f);
         joining = 0.0f;
         before.handedOn = true;
+        before.bowTurned = how == AcousticNote::Joined::turned;
         before.besideNext = desk ? 0.0f : -1.0f;
     }
 
@@ -583,7 +585,7 @@ public:
             const float rings = players.ringTime();
             a.ampRelease = rings <= 1.0f ? a.ampRelease * rings : std::max (a.ampRelease, std::min (a.ampRelease * rings, 4.0f));
             a.ampRelease = std::max (a.ampRelease, players.fallTime());      // (a note that falls off takes the time it takes)
-            if (handedOn && ! held && besideNext < kOwnPart) a.ampRelease = std::min (a.ampRelease, kHandedOn);      // (its players have gone on to the next)
+            if (handedOn && ! held && besideNext < kOwnPart) a.ampRelease = std::min (a.ampRelease, bowTurned && ap->alive > 0.0f ? kBowTurned : kHandedOn);      // (its players have gone on to the next)
             else if (endsWithin > 0.0f && ! held) a.ampRelease = endsWithin;                                          // (a note that is read, and was short: see release)
             // Soft starts: a soft key swells in, as a quiet note is bowed (acousticSwellsIn). The longer that takes
             // against the note's own Attack, the straighter the swell. Whatever sounds with the note swells with it.
@@ -815,7 +817,8 @@ private:
     // One line of a soloist: how long a note whose players have gone on takes to end (seconds), whether they have,
     // how far the string machine under a note that goes on from another has faded in, and how long the key has been up
     static constexpr float kHandedOn = 0.045f;
-    bool  handedOn = false, sungOn = false;
+    static constexpr float kBowTurned = 0.01f;      // (alive, and the bow turned: it stops before it turns, see AcousticNote::kAliveTurn)
+    bool  bowTurned = false, handedOn = false, sungOn = false;
     float joining = 1.0f, sinceUp = 0.0f;
     // A desk that plays legato: for how long this note has been held beside the one its players went on to (-1: they did not,
     // or they are soloists). Held on for longer than kOwnPart it is a part of its own, a held note under a tune, and ends
