@@ -126311,7 +126311,7 @@
     <Param id="acVibratoDelay" value="0.4"/>
     <Param id="acIntonation" value="0.5"/>
     <Param id="acBody" value="1"/>
-    <Param id="acAutoShort" value="3"/>
+    <Param id="acAutoShort" value="5"/>
     <Param id="acAutoTremolo" value="0"/>
     <Param id="acPlainAt" value="0.78"/>
     <Param id="ampCurveR" value="-0.3"/>
@@ -126575,7 +126575,7 @@
     <Param id="acStage" value="0.6"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="acIntelligent" value="1"/>
-    <Param id="acAutoShort" value="3"/>
+    <Param id="acAutoShort" value="5"/>
     <Param id="acAutoLengths" value="0.5"/>
     <Param id="acAutoTremolo" value="0"/>
     <Param id="acPlainAt" value="0.78"/>
@@ -126601,7 +126601,6 @@
     <Param id="acLane14" value="0"/>
     <Param id="acLane15" value="0"/>
     <Param id="acLane16" value="0"/>
-    <Param id="acBody" value="1"/>
     <Param id="ampCurveR" value="-0.3"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.24"/>
@@ -126618,7 +126617,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="3.87"/>
+    <Param id="fxCOut" value="4.18"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>

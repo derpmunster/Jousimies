@@ -79,9 +79,9 @@ inline constexpr Job kJobs[] = {
     { "Action Col Legno",          "action",      132.0,   0 },
     // Indie, folk and singer-songwriter
     { "Indie Close Violin",        "greensleeves", 84.0,   0 },
-    { "Indie Solo Cello",         "prelude",               70.0,   0 },
+    { "Indie Solo Cello",         "ave cello",             60.0,   0 },
     { "Folk Uneven Quartet",       "quartet",      92.0,   2 },
-    { "Folk Fiddle Slides",        "joe clark",   104.0,   0 },
+    { "Folk Fiddle Slides",        "soldiers joy", 96.0,   0 },
     { "Indie Warm Pizzicato",     "air",                   50.0,   0 },
     // Ambient and modern classical
     { "Ambient Harmonics",         "glass",        60.0,   0 },
@@ -101,7 +101,7 @@ inline constexpr Job kJobs[] = {
 /** A score as players play it. under: how far under the leading part (the colour that lies highest) the others play;
     pulse: how much lighter a note is that repeats the pitch before it within a beat, which is also made a third shorter;
     rises: how much louder a part is an octave over its own middle. (Velocities of 1.) */
-inline void asPlayed (Phrase& p, float under, float pulse, float rises)
+inline void asPlayed (Phrase& p, float under, float pulse, float rises, bool shorter = true)
 {
     double sum[17] = {}; int count[17] = {};
     for (const auto& n : p.notes) { sum[n.colour % 17] += n.note; ++count[n.colour % 17]; }
@@ -118,10 +118,30 @@ inline void asPlayed (Phrase& p, float under, float pulse, float rises)
         for (int k : l.was) again = again || (k == n.note && n.at - l.before <= 1.0 && n.len <= 0.55);
         const double beat = n.at - std::floor (n.at), middle = sum[n.colour % 17] / std::max (1, count[n.colour % 17]);
         float vel = n.vel - (n.colour % 17 == lead ? 0.0f : under);
-        if (again) { vel -= pulse; if (n.len <= 0.55) n.len *= 0.68; }
+        if (again) { vel -= pulse; if (shorter && n.len <= 0.55) n.len *= 0.68; }
         vel += beat < 0.01 ? 0.04f : std::abs (beat - 0.5) < 0.01 ? 0.0f : -0.04f;
         vel += rises * (float) std::clamp ((n.note - middle) / 12.0, -1.0, 1.0);
         n.vel = std::clamp (vel, 0.15f, 1.0f);
+    }
+}
+
+/** The grace notes of a score as a player plays them. A score's MIDI has a grace note as a note of its own, a few
+    hundredths of a second long, just before the beat: struck as written it is a bow stroke too short to sound, and
+    a stumble in the time. A player takes it on the same bow as the note it leads to, a little earlier and lighter.
+    (A note shorter than a tenth of a beat with a note of its colour right after it; before: how long before, in beats.) */
+inline void graces (Phrase& p, double before)
+{
+    for (auto& g : p.notes)
+    {
+        if (g.len >= 0.1) continue;
+        for (const auto& n : p.notes)
+            if (&n != &g && n.colour == g.colour && n.at > g.at && n.at - g.at < g.len + 0.1 && n.len >= 0.1)
+            {
+                g.at  = n.at - before;
+                g.len = before + 0.06;                          // (it overlaps the note it leads to: one bow)
+                g.vel = std::max (0.15f, n.vel - 0.1f);
+                break;
+            }
     }
 }
 
@@ -144,7 +164,7 @@ inline Phrase phrase (std::string_view name)
         { "spring and nachtmusik", kSpringAndNachtmusik, std::size (kSpringAndNachtmusik), kSpringAndNachtmusikBeats },
         { "summer", kSummer, std::size (kSummer), kSummerBeats },              { "rondo", kRondo, std::size (kRondo), kRondoBeats },
         { "allegretto", kAllegretto, std::size (kAllegretto), kAllegrettoBeats }, { "aase", kAase, std::size (kAase), kAaseBeats },
-        { "aase violins", kAaseViolins, std::size (kAaseViolins), kAaseViolinsBeats }, { "ave maria", kAveMaria, std::size (kAveMaria), kAveMariaBeats },
+        { "aase violins", kAaseViolins, std::size (kAaseViolins), kAaseViolinsBeats }, { "ave maria", kAveMaria, std::size (kAveMaria), kAveMariaBeats }, { "ave cello", kAveMaria, std::size (kAveMaria), kAveMariaBeats },
         { "air", kAir, std::size (kAir), kAirBeats },                          { "prelude", kPrelude, std::size (kPrelude), kPreludeBeats },
         { "gavotte", kGavotte, std::size (kGavotte), kGavotteBeats } };
     for (const auto& score : kScores)
@@ -165,8 +185,11 @@ inline Phrase phrase (std::string_view name)
             // dynamic that stands over the bar: the part that has the tune leads and the others stay under it; a note
             // that is repeated as a pulse is the accompaniment, played lightly, off the string and a little apart, with
             // the weight on the beat; and a line rises a little in level as it rises in pitch.)
-            if (name == "nachtmusik")            asPlayed (p, 0.14f, 0.06f, 0.06f);
-            if (name == "spring and nachtmusik") asPlayed (p, 0.0f, 0.05f, 0.05f);
+            // (the pulse keeps its written length here: made shorter, the eighths of the Mozart were heard cut off)
+            if (name == "nachtmusik")            { graces (p, 0.2);  asPlayed (p, 0.14f, 0.06f, 0.06f, false); }
+            if (name == "spring and nachtmusik") { graces (p, 0.15); asPlayed (p, 0.0f, 0.05f, 0.05f, false); }
+            // (the melody of the Ave Maria an octave lower, where a cello sings it: it swells as it rises)
+            if (name == "ave cello")             { for (auto& n : p.notes) n.note -= 12; asPlayed (p, 0.0f, 0.0f, 0.2f); }
             if (name == "summer")                asPlayed (p, 0.1f, 0.12f, 0.05f);
             return p;
         }
@@ -477,6 +500,28 @@ inline Phrase phrase (std::string_view name)
                 add (32.0 + 4.0 * bar + 0.5 * i, last ? 3.4 : slurs ? 0.58 : 0.4, second[bar][i], i % 4 == 0 ? kPlain + 0.08f : i % 2 == 0 ? kPlain - 0.02f : kPlain - 0.1f);
             }
         p.beats = 52.0;
+    }
+    else if (name == "soldiers joy")
+    {   // "Soldier's Joy" (a traditional reel, in D major), its first part twice, from memory, as it is fiddled for a dance:
+        // a shuffle bow (two eighths under one bow, then two apart), the weight on the off-beats, and quarters that have
+        // room to be slid into. A tune in plain major: with the lowered seventh of "Old Joe Clark" a fiddle is a bagpipe.
+        const int tune[8][8] = { { 69, 66, 62, 66, 69, 66, 62, 66 }, { 69, 0, 74, 0, 74, 0, 73, 71 }, { 69, 66, 62, 66, 69, 66, 62, 66 }, { 67, 0, 64, 0, 64, 0, 66, 67 },
+                                 { 69, 66, 62, 66, 69, 66, 62, 66 }, { 69, 0, 74, 0, 74, 0, 74, 76 }, { 78, 81, 78, 74, 76, 79, 76, 73 }, { 74, 0, 74, 0, 74, 0, 0, 0 } };
+        add (-1.0, 0.45, 66, kPlain - 0.08f); add (-0.5, 0.45, 67, kPlain - 0.04f);            // (the two notes that lead in)
+        for (int rep = 0; rep < 2; ++rep)
+            for (int bar = 0; bar < 8; ++bar)
+                for (int i = 0; i < 8; ++i)
+                {
+                    const int k = tune[bar][i];
+                    if (k == 0) continue;
+                    const bool quarter = i < 7 && tune[bar][i + 1] == 0, longest = bar == 7 && i == 4;
+                    const bool slurs = ! quarter && i % 4 == 0;                                  // (the first two eighths of a half bar under one bow)
+                    const double len = longest ? 1.6 : quarter ? 0.82 : slurs ? 0.58 : 0.36;
+                    const float vel = i % 4 == 2 ? kPlain + 0.1f : i % 2 == 1 ? kPlain - 0.08f : kPlain;      // (the off-beat has the weight)
+                    add (32.0 * rep + 4.0 * bar + 0.5 * i, len, k, vel);
+                }
+        for (auto& x : n) x.at += 1.0;
+        p.beats = 66.0;
     }
     else if (name == "boom bap")
     {   // Eight bars as a chamber group is cut into a boom bap beat, at 90: Am9, Fmaj7, Dm7, E7, twice. Every chord is

@@ -2498,7 +2498,7 @@ READING = [
      dict(acIntelligent=1, acSection=4, acStage=.6, acLowStrings=1, acSoftStarts=0.0, acFrillAmount=.5,
           acStrokeSense=.5, acGlide=.5, acVibratoDelay=.4, acIntonation=.5, acBody=1.0,
           # (for a whole arrangement: nothing is plucked or shaken by mistake, and FL Studio's usual velocity is plain)
-          acAutoShort=3, acAutoTremolo=0, acPlainAt=.78),
+          acAutoShort=5, acAutoTremolo=0, acPlainAt=.78),       # (5: Staccato, marked)
      amp(.02, .3, 1.0, ampCurveR=-.3), hall(.24, 2.4, .8), more(velSens=.6, spread=.7)),
 ]
 
@@ -2528,7 +2528,7 @@ def build_reading(taken):
 # ==============================================================================================
 PERFORMANCE_CATEGORY = "Performance Strings"
 L_AUTO, L_BOWED, L_STACCATO, L_SPICCATO, L_PIZZICATO, L_TREMOLO, L_MARCATO, L_HARMONICS, L_SNAP, L_LEGNO = range(10)     # StrokeLane
-S_BOTH, S_PLUCK, S_BOUNCE, S_STACCATO, S_BOW = range(5)                                                                  # ShortPlays
+S_BOTH, S_PLUCK, S_BOUNCE, S_STACCATO, S_BOW, S_MARKED = range(6)                                                                  # ShortPlays
 FL_PLAIN = .78
 
 def reads(first=L_AUTO, others=(), short=S_BOTH, upto=1.0, tremolo=0, plain=FL_PLAIN, **kw):
@@ -2674,7 +2674,7 @@ PERFORMANCE = [
      reads(short=S_STACCATO, upto=.5, acInstrument=ORCHESTRA, acPlayers=1, acSolo=.5, acStage=.45, acHuman=.68, acMovement=.65),
      bowed(.03, .4), hall(.2, 1.8, .65), low(70, 1)),
     ("All-Round Chamber Strings", "Cinematic", "Classic", "violins", "A chamber section for anything: short notes short, long notes sung.",
-     reads(short=S_STACCATO, upto=1.0, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.6, acHuman=.62, acMovement=.6, acBody=1.0),
+     reads(short=S_MARKED, upto=1.0, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.6, acHuman=.62, acMovement=.6),
      bowed(.03, .45), hall(.24, 2.2, .75), low(60, 1)),
     ("All-Round Full Section", "Cinematic", "Classic", "violins", "A full section for anything: short notes short, long notes sung.",
      reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=6, acSection=14, acStage=.85),

@@ -807,3 +807,27 @@ A part that comes in grows over 1.6 times its usual time (`kComesIn`): the milde
 Not built and not faked: a recorded fiddler was not at hand (the search of Wikimedia Commons did not answer), so
 the fiddle's slides follow the written sources only; the solo cello has no vibrato in the recordings, so its
 vibrato is not measured; a soft tremolo's top band.
+
+## Fast movements: marked notes, grace notes, and a slide in three parts
+
+**Marked notes.** In a fast movement Auto read the eighths as staccato strokes and the quarters among them as plain
+bowed notes, laid on the string like the notes of an adagio. Such a note has no start that can be heard among the
+strokes, and it covers the strokes of the other parts: on ten bars of Mozart for four parts (*Eine kleine Nachtmusik*,
+bars with running eighths), 38 of 56 written starts were not heard as starts in the rendering. With every note on one
+lane of short strokes none was missed, so the reading was at fault and not the strokes. The list of what Auto plays for
+short notes has a sixth choice at its end, **Staccato, marked**: short notes as Staccato has them, and a note that is
+not slurred and lasts less than a second and a half (`kMarkedUpTo`) is a marcato, a stroke that goes on into the held
+note. Longer notes and slurred ones are bowed as before. With it 23 of the 56 starts are not heard: better, not solved.
+All-Round Chamber Strings and Intelligent Strings use it.
+
+**Grace notes.** A grace note in a score is written with next to no length before its beat. Played as written it is a
+bow stroke of a fiftieth of a second, which is heard as a stumble. `graces` in `Tests/PerformancePhrases.h` gives it
+its time before the beat and lets it lead into its note.
+
+**A slide in three parts.** A fiddler's upslide from a half step ran along one curve from the first moment of the note,
+and most of it was over before the bow had the string: of a slide of 80 cents, 20 were heard. Now the finger waits low
+for the first part of the slide and creeps (an eighth of the way), then goes, faster and faster, and slows down onto
+the note (`NoteReading::slideCome`, `kSlideWaits`, `kSlideCreeps`). A slide that hurries at its start waits for a fifth
+of its time, one that hurries at its end for two fifths. Measured on a quarter note: 85 cents low for 70 ms at the full
+level of the note, on the note after 160 ms. A fiddle also rolls and cuts half as often as it did (`kRollOf`, `kCutOf`):
+a flick of the finger on every other note is what a piper does.

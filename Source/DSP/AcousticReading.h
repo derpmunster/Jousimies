@@ -218,8 +218,8 @@ struct ReadingParams
 /** What Auto plays for a very short note. bothByKey: a pluck under Stroke sensitivity, a bounced bow over it. bowed:
     no note is short to it, however short: the bow is drawn, and a key let go at once has the Release of the sound (a
     pad never taps). New ones at the end only. */
-enum class ShortPlays : int { bothByKey = 0, plucked, bounced, staccato, bowed, count };
-inline constexpr const char* kShortPlaysNames[] = { "Pluck or bounce", "Pluck", "Bounce", "Staccato", "Bow" };
+enum class ShortPlays : int { bothByKey = 0, plucked, bounced, staccato, bowed, marked, count };
+inline constexpr const char* kShortPlaysNames[] = { "Pluck or bounce", "Pluck", "Bounce", "Staccato", "Bow", "Staccato, marked" };
 
 /** The four dynamics: what a key's velocity does to the bow, besides how loud the note is. Every row has eight
     figures: for the soft and the loud end of pp, mp, f and ff, at the velocities of kAt. In between they run straight,
@@ -323,6 +323,20 @@ struct NoteReading
     float biteFor   = 0.05f;    // .. and both are gone after about this long (seconds)
     struct Flick { float at = 0.0f, lasts = 0.0f, semis = 0.0f; };
     float slideFrom = 0.0f, slideFor = 0.0f, slideCurve = 1.0f;     // a fiddler's upslide: semitones under the note, seconds, and how it hurries (under 1 at its start, over 1 at its end)
+    float slideWaits = 0.0f;    // .. and in three parts: this share of its time the finger stays low and creeps, then it goes, then it lands softly (0: one curve)
+    /** How far a slide has come (0..1) after this share of its time. In three parts it waits low while the bow takes the
+        string, so that the low pitch is heard, goes faster and faster, and slows down onto the note. */
+    float slideCome (float x) const noexcept
+    {
+        if (slideWaits <= 0.0f) return std::pow (x, slideCurve);
+        const float crept = kSlideCreeps * std::min (1.0f, x / slideWaits);
+        if (x <= slideWaits) return crept;
+        const float u = (x - slideWaits) / (1.0f - slideWaits);
+        // (hurrying at its start: most of the way at once and a long landing; at its end: a run-up and a short landing)
+        const float goes = slideCurve < 1.0f ? 1.0f - std::pow (1.0f - u, 2.4f) : u * u * (3.0f - 2.0f * u);
+        return crept + (1.0f - kSlideCreeps) * goes;
+    }
+    static constexpr float kSlideCreeps = 0.12f;       // how much of the way the finger creeps while it waits
     float fallAt = 0.0f, fallFor = 0.0f;                             // and a downslide: when it begins, how long it takes (a half step down)
     Flick flicks[2];            // a fiddler's cuts and taps in this note (lasts 0: none)
     float enters    = 0.0f;     // a part that comes in: how far its start is kept low and let grow late (0..1; halfway in, 18 dB under at 1)
@@ -337,7 +351,7 @@ struct NoteReading
     float flicksAt (float seconds) const noexcept
     {
         float off = 0.0f;
-        if (slideFor > 0.0f && seconds < slideFor) off += slideFrom * (1.0f - std::pow (clampf (seconds / slideFor, 0.0f, 1.0f), slideCurve));
+        if (slideFor > 0.0f && seconds < slideFor) off += slideFrom * (1.0f - slideCome (clampf (seconds / slideFor, 0.0f, 1.0f)));
         if (fallFor > 0.0f && seconds > fallAt)    off -= std::pow (clampf ((seconds - fallAt) / fallFor, 0.0f, 1.0f), 1.6f);
         for (const auto& f : flicks)
             if (f.lasts > 0.0f && seconds >= f.at && seconds < f.at + f.lasts)
@@ -526,6 +540,7 @@ public:
     static constexpr float kContourMost   = 1.2f;           // .. up to this much, in dB either way
     static constexpr float kContourStays  = 0.7f;           // (how much of that place a new note leaves)
     struct Moves { float bow, position, levelDb, vibrato, least, most, takes; };
+    static constexpr float kMarkedUpTo    = 1.5f;           // Staccato, marked: a note shorter than this (seconds) that is not slurred is marked
     static constexpr float kMovesAlone    = 1.9f;           // a player alone wanders this much further: recorded held notes of one cello and one violin move twice as much in level and brightness as ours did
     static constexpr Moves kMoves         = { 0.06f, 0.035f, 0.6f, 0.3f, 0.25f, 0.7f, 0.18f };    // how far the arm wanders (of Bow, of Position, in dB) and the vibrato with it (of its depth), how many seconds it stays, how long it takes to get somewhere
     // Slides, with Human (nothing of it at Human 0):
@@ -541,14 +556,15 @@ public:
     static constexpr float kFlickFor      = 0.028f;         // a cut or a tap lasts so long (seconds; a quarter more or less from one to the next)
     static constexpr float kRollFrom      = 0.3f;           // a note this long can be rolled (seconds) ..
     static constexpr float kRollTo        = 0.9f;           // .. but not a longer one ..
-    static constexpr float kRollOf        = 0.6f;           // .. and this many of them are (all at Human 0)
-    static constexpr float kCutOf         = 0.35f;          // of the other bowed notes of a fiddle, this many begin with a cut (repeated notes: all)
+    static constexpr float kRollOf        = 0.3f;           // .. and this many of them are (all at Human 0)
+    static constexpr float kCutOf         = 0.15f;          // of the other bowed notes of a fiddle, this many begin with a cut (repeated notes: all)
     static constexpr float kLiftFrom      = 0.9f;           // Frills from here on: a fiddle ..
     static constexpr float kLiftKey       = 108.0f;         // .. whose notes struck this hard are lifted into from below ..
     static constexpr float kLiftLong      = 0.5f;           // .. and those that last this long (seconds): a fiddler slides into the notes that have room for it ..
     static constexpr float kLiftRoom      = 0.28f, kLiftOfRoomy = 0.35f;   // .. this many of those that last at least so long ..
     static constexpr float kLiftOfOthers  = 0.12f;          // .. and this many of its other notes ..
-    static constexpr float kSlideShare    = 0.22f, kSlideLeast = 0.035f, kSlideMost = 0.2f;      // .. in this much of the note, seconds at least and at most
+    static constexpr float kSlideShare    = 0.32f, kSlideLeast = 0.05f, kSlideMost = 0.26f;      // .. in this much of the note, seconds at least and at most
+    static constexpr float kSlideWaits[2] = { 0.22f, 0.38f };                                    // .. of which the finger waits low this long, in a slide that hurries at its start and in one that hurries at its end
     static constexpr float kFallOf        = 0.2f;           // of a fiddle's longer notes, this many end with a downslide
     static constexpr float kLiftOf        = 0.7f;           // .. this many of them (all at Human 0)
     static constexpr float kSlideInOf     = 0.25f;          // of the long notes after a rest, this many slide in from below (all of them at Human 0)
@@ -729,7 +745,10 @@ public:
             r.person  = r.part * kChairs + chair;
             r.persons = clampf (rp.human * 2.0f, 0.0f, 1.0f);
         }
-        const int   shortIs = reading ? std::clamp (rp.shortPlays, 0, (int) ShortPlays::count - 1) : (int) ShortPlays::bothByKey;
+        const int   shortSet = reading ? std::clamp (rp.shortPlays, 0, (int) ShortPlays::count - 1) : (int) ShortPlays::bothByKey;
+        // (Staccato, marked: short notes as Staccato has them, and a longer note among them is marked, see below)
+        const bool  marks   = shortSet == (int) ShortPlays::marked;
+        const int   shortIs = marks ? (int) ShortPlays::staccato : shortSet;
         const float times   = reading ? ReadingParams::lengthsTimes (rp.lengths) : 1.0f;
         r.rings      = reading && shortIs <= (int) ShortPlays::bounced;
         r.stops      = shortIs != (int) ShortPlays::bowed;
@@ -756,6 +775,12 @@ public:
             else if (known && lasts < r.veryShort)
                 stroke = (int) (shortIs == (int) ShortPlays::staccato ? Stroke::staccato : hard < r.pluckBelow ? Stroke::pizzicato : Stroke::spiccato);
             else if (known && lasts < r.shortBelow)           stroke = (int) Stroke::staccato;
+            // (Staccato, marked, for fast movements: a longer note that is not slurred is not laid on the string like the
+            // note of an adagio. It is marked, a stroke that goes on into the held note. Bowed plainly, its start is not
+            // heard among the strokes: on ten bars of Mozart for four parts 38 of 56 written starts were not heard as
+            // starts, and 23 with the longer notes marked.)
+            else if (marks && known && lasts < kMarkedUpTo)
+                stroke = (int) Stroke::marcato;
             // (the same pitch again, sooner than a sixth of a second after it was last played, and not a note that is known to be held)
             if (rp.tremolo && again < kTremoloWithin && again >= kChord && (! known || lasts < r.shortBelow))
             {
@@ -887,6 +912,7 @@ public:
                 r.slideFrom  = -(0.8f + 0.2f * std::min (1.0f, shape));
                 r.slideFor   = clampf (kSlideShare * lasts, kSlideLeast, kSlideMost) * (0.85f + 0.3f * std::min (1.0f, shape));
                 r.slideCurve = shape < 0.5f ? 0.55f : 1.8f;
+                r.slideWaits = shape < 0.5f ? kSlideWaits[0] : kSlideWaits[1];
                 r.settles   *= 0.3f;
             }
             // A fiddler's cuts and rolls (their own generator).

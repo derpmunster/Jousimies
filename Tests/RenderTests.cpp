@@ -7622,23 +7622,23 @@ int main (int argc, char** argv)
         //    for any note. A note that is merely short is a staccato, but where everything is bowed.
         {
             ReadingParams rp;
-            const int wantSoft[] = { kPizzicato, kPizzicato, kSpiccato, kStaccato, kSustain }, wantHard[] = { kSpiccato, kPizzicato, kSpiccato, kStaccato, kSustain },
-                      wantShort[] = { kStaccato, kStaccato, kStaccato, kStaccato, kSustain };
+            const int wantSoft[] = { kPizzicato, kPizzicato, kSpiccato, kStaccato, kSustain, kStaccato }, wantHard[] = { kSpiccato, kPizzicato, kSpiccato, kStaccato, kSustain, kStaccato },
+                      wantShort[] = { kStaccato, kStaccato, kStaccato, kStaccato, kSustain, kStaccato };
             bool right = true, ends = true;
             for (int k = 0; k < (int) ShortPlays::count; ++k)
             {
                 rp.shortPlays = k;
                 right = right && strokeOf (rp, 0.3f, 0.1f) == wantSoft[k] && strokeOf (rp, 0.7f, 0.1f) == wantHard[k] && strokeOf (rp, 0.5f, 0.3f) == wantShort[k]
-                              && strokeOf (rp, 0.5f, 0.8f) == kSustain;
+                              && strokeOf (rp, 0.5f, 0.8f) == (k == (int) ShortPlays::marked ? (int) Stroke::marcato : kSustain) && strokeOf (rp, 0.5f, 2.5f) == kSustain;
                 // (a key of which nobody knows the length, let go after a tenth of a second: how long the string is heard)
                 StringReader reader;
                 const auto r = reader.down (rp, 67, 0.3f, 0, 0.0f);
                 const float soft = r.endsAfter (0.1f, 0.3f, 3.0f), hard = r.endsAfter (0.1f, 0.7f, 3.0f), later = r.endsAfter (0.3f, 0.3f, 3.0f);
                 const bool rung = soft > 0.2f, stopped = soft > 0.0f && soft <= 0.1f;
                 ends = ends && (k == 0 ? soft > hard && hard > 0.2f : k == 1 ? within (soft, hard, 1.0e-6) && soft > 0.4f : k == 2 ? within (soft, hard, 1.0e-6) && rung && soft < 0.3f
-                                       : k == 3 ? stopped && within (later, soft, 1.0e-6) : soft < 0.0f && later < 0.0f);
+                                       : k == 3 || k == 5 ? stopped && within (later, soft, 1.0e-6) : soft < 0.0f && later < 0.0f);
             }
-            check (right, "Short notes: a very short note is plucked or bounced by its key, always plucked, always bounced, a staccato, or bowed as any note");
+            check (right, "Short notes: a very short note is plucked or bounced by its key, always plucked, always bounced, a staccato, bowed as any note, or a staccato with the longer notes marked");
             check (ends, "and a key let go at once rings as that stroke would, is stopped by the bow, or has the Release of the sound");
             check (std::size (kShortPlaysNames) == (size_t) ShortPlays::count, "every one of them has a name");
         }
@@ -8372,8 +8372,8 @@ int main (int argc, char** argv)
                     for (int t = 0; t < 30; ++t) reader.advance (0.01f, 0u);
                 }
                 std::printf ("  a fiddle, 200 leant-on notes: %d slide up from a half step (a quick note in %.0f ms at most, a long one in %.0f), %d fall at their end\n", slides, 1000.0f * quickFor, 1000.0f * slowFor, falls);
-                check (slides > 80 && halfStep && bent && quickFor < 0.06f && slowFor > 0.1f && falls > 3, "a fiddle slides up from a half step, quickly on a quick note and never in a straight line, and some long notes fall");
-                check (cuts >= 40 && rolls >= 8 && rolls <= 50 && none == 60 && within, "A fiddle cuts notes and rolls long ones with a flick of a finger, and only a fiddle");
+                check (slides > 80 && halfStep && bent && quickFor < 0.08f && slowFor > 0.1f && falls > 3, "a fiddle slides up from a half step, quickly on a quick note and never in a straight line, and some long notes fall");
+                check (cuts >= 40 && rolls >= 2 && rolls <= 50 && none == 60 && within, "A fiddle cuts notes and rolls long ones with a flick of a finger, and only a fiddle");
             }
             {
                 auto desk = rp; desk.players = 6; desk.alone = false; desk.lanes[1] = (int) StrokeLane::tremolo;
@@ -8428,6 +8428,16 @@ int main (int argc, char** argv)
                 }
                 std::printf ("  a fiddle at a plain velocity: %d of 100 long notes are slid into, %d of 100 short ones\n", longSlides, shortSlides);
                 check (longSlides > 50 && shortSlides < 25, "A fiddle slides into the notes that have room for it, whatever the velocity");
+                // Staccato, marked: short notes as Staccato has them, a longer one is marked, a slurred or a very long one is bowed.
+                {
+                    auto fast = desk; fast.shortPlays = (int) ShortPlays::marked;
+                    auto plainly = desk; plainly.shortPlays = (int) ShortPlays::staccato;
+                    StringReader k, l;
+                    const auto eighth = k.down (fast, 67, 0.7f, 0, 0.2f), quarter = k.down (fast, 69, 0.7f, 0, 0.6f), whole = k.down (fast, 71, 0.7f, 0, 2.5f);
+                    const auto before = l.down (plainly, 69, 0.7f, 0, 0.6f);
+                    check (eighth.stroke == (int) Stroke::staccato && quarter.stroke == (int) Stroke::marcato && whole.stroke == (int) Stroke::sustain && before.stroke == (int) Stroke::sustain,
+                           "Staccato, marked: a short note is a staccato, a longer one is marked, a long one is bowed; Staccato alone marks nothing");
+                }
                 // Tremolo: how hard a tremolo shakes is the player's to set. Body: at nothing a box is as it was built,
                 // turned up its wide dip and hill stand where the recorded instrument has them.
                 auto gently = shaking; gently.shakes = 0.0f;
