@@ -1,0 +1,28 @@
+# Can a machine tell the plugin from the recorded players? For every held note the figures of fingerprint.py; a line is drawn
+# through them that parts the plugin's notes from the players' as well as it can, on all players but one, and is tried on that one.
+# 50 % right is a guess: nothing is left that tells them apart (in these figures). It also says which figures give the plugin away.
+# python3 -I tell.py <match program> <bank> "<sound>" <part.json,track.npz,recording.wav,seconds,parameter=value,...> ...
+import os, sys, warnings, numpy as np
+from multiprocessing import Pool
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from matching import *; from fingerprint import notes; warnings.simplefilter('ignore')
+def one(a):
+    program, bank, sound, s = a; q = s.split(','); p = Part(program, bank, sound, q[0], q[1], q[2], float(q[3])); v = {k.split('=')[0]: float(k.split('=')[1]) for k in q[4:]}
+    for i, n in enumerate(p.notes): n['touched'] = i > 0 and n['on'] - p.notes[i - 1]['off'] < 0.05
+    x = p.matched(v); f0, cl, db = track(x.astype(np.float64), RATE, p.lo, p.hi); return os.path.basename(q[0])[:-5], notes(p.rec, p.notes, p.f0, p.cl), notes(x.astype(np.float64), p.notes, f0, cl)
+def fit(X, y, c=0.3):
+    w = np.zeros(X.shape[1] + 1); Z = np.hstack([X, np.ones((len(X), 1))])
+    for _ in range(60):
+        q = 1 / (1 + np.exp(-np.clip(Z @ w, -30, 30))); R = np.eye(len(w)) * c * len(X) / 20; R[-1, -1] = 0; w -= np.linalg.solve((Z * (q * (1 - q))[:, None]).T @ Z + R + 1e-9 * np.eye(len(w)), Z.T @ (q - y) + R @ w)
+    return w
+if __name__ == '__main__':
+    with Pool(4) as pool: got = pool.map(one, [(*sys.argv[1:4], s) for s in sys.argv[4:]])
+    keys = [k for k in dict.fromkeys(k for g in got for r in g[1] + g[2] for k in r) if not k.startswith('start') and not k.startswith('between')] if os.environ.get('NOTES') != '1' else list(dict.fromkeys(k for g in got for r in g[1] + g[2] for k in r))
+    X, y, who = [], [], []
+    for i, (nm, a, b) in enumerate(got):
+        for lab, rows in ((0, a), (1, b)):
+            for r in rows: X.append([r.get(k, np.nan) for k in keys]); y.append(lab); who.append(i)
+    X, y, who = np.array(X, float), np.array(y), np.array(who); m = np.nanmedian(X, 0); X = np.where(np.isfinite(X), X, m); s = np.percentile(X, 84, 0) - np.percentile(X, 16, 0) + 1e-6; X = np.clip((X - m) / s * 2, -4, 4); ok = 0
+    for i in range(len(got)):
+        w = fit(X[who != i], y[who != i]); p = X[who == i] @ w[:-1] + w[-1]; r = np.mean([np.mean((p > 0)[y[who == i] == l] == l) for l in (0, 1)]); ok += r; print('%-8s told apart: %.0f %% right (%d notes)' % (got[i][0], 100 * r, (who == i).sum() // 2))
+    w = fit(X, y); o = np.argsort(-np.abs(w[:-1])); print('mean %.0f %%; what gives the plugin away (+: more of it than players): ' % (100 * ok / len(got)) + ', '.join('%s %+.1f' % (keys[j], w[j]) for j in o[:7]))

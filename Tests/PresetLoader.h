@@ -163,7 +163,7 @@ inline EngineParameters parametersFromValues (const std::map<std::string, float>
     L.acVibratoDelay = value ("acVibratoDelay", L.acVibratoDelay);   L.acIntonation = value ("acIntonation", L.acIntonation);
     L.acAutoShort = std::clamp (ivalue ("acAutoShort", L.acAutoShort), 0, (int) ShortPlays::count - 1);   L.acAutoLengths = value ("acAutoLengths", L.acAutoLengths);
     L.acAutoTremolo = ivalue ("acAutoTremolo", 1) != 0;   L.acPlainAt = value ("acPlainAt", L.acPlainAt);
-    L.acBody = value ("acBody", L.acBody);   L.acTremoloDepth = value ("acTremoloDepth", L.acTremoloDepth);
+    L.acBody = value ("acBody", L.acBody);   L.acTremoloDepth = value ("acTremoloDepth", L.acTremoloDepth);   L.acAlive = value ("acAlive", L.acAlive);
     L.acLength = value ("acLength", L.acLength);   L.acKnock = value ("acKnock", L.acKnock);
     L.acSection = std::clamp (ivalue ("acSection", L.acSection), 0, SectionPlayers::kMost);   L.acStage = value ("acStage", L.acStage);
     L.voiceSection = std::clamp (ivalue ("voiceSection", L.voiceSection), 0, ChoirNote::kMaxBehind);   L.voiceStage = value ("voiceStage", L.voiceStage);

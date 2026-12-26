@@ -159,6 +159,7 @@ struct LayerParams
     bool  acAutoTremolo    = true;    // Auto turns one pitch more than six times a second into a tremolo
     float acPlainAt        = ReadingParams::kPlainKey;   // the velocity (of 1) that is played plainly
     float acBody           = 0.0f;    // 0..1: how much more of the wooden box is heard (AcousticBodies::kBody); at nothing the boxes are as they were
+    float acAlive          = 0.0f;    // 0..1: how much every overtone of a held note moves by itself
     float acTremoloDepth   = 0.5f;    // 0..1: how hard a tremolo shakes, 0 a shimmer .. 0.5 as built .. 1 every stroke apart
     int   acParts          = AcousticPart::all;   // for the test bench only: which parts of the bow run
     float acRinging        = 1.0f;    // for the test bench only: the open strings that ring along (1 as built, 0 none)
@@ -1407,7 +1408,7 @@ public:
             acp.movement = sAcMovement.next();    acp.texture  = sAcTexture.next();
             acp.sustain  = a.ampSustain;          acp.parts    = L.acParts;
             acp.strung   = sAcStrung.next();      acp.core     = sAcCore.next();    acp.solo       = sAcSolo.next();
-            acp.bright   = sAcBright.next();      acp.wood     = sAcWood.next();    acp.low        = sAcLow.next();   acp.body = sAcBody.next();   acp.shakes = 2.0f * L.acTremoloDepth;
+            acp.bright   = sAcBright.next();      acp.wood     = sAcWood.next();    acp.low        = sAcLow.next();   acp.body = sAcBody.next();   acp.shakes = 2.0f * L.acTremoloDepth;   acp.alive = L.acAlive;
             acp.colours  = L.acStringColours;
             acp.tune     = expr.masterTuneSemis - std::round (expr.masterTuneSemis);   // (the whole semitones of Master Tune move the notes, the rest tunes the instruments)
             acp.vibratoRate = expr.vibratoRateHz * (1.0f / 5.0f);

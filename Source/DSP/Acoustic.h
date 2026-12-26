@@ -219,6 +219,7 @@ struct AcousticParams
     float wood        = 1.0f;   // how much of the violins' small resonances is heard (both: the players know their instruments)
     float body        = 0.0f;   // Body: how much more of the wooden box is heard, 0 as the boxes were built .. 1 as recorded instruments measure (AcousticBodies::kBody)
     float shakes      = 1.0f;   // Tremolo: how far a tremolo's strokes die away between the turns of the bow, 0 hardly .. 1 as built .. 2 twice that
+    float alive       = 0.0f;   // held notes: how much every overtone moves by itself, 0 as built .. 1 as recorded players (see kAliveCopy)
     float tune        = 0.0f;   // how far the instruments are tuned off the usual pitch, in semitones (-0.5 .. 0.5)
     float mute        = 0.0f;   // the mute on the bridge (AcousticBodies): under it a plucked string rings shorter
     int   frill       = 0;      // AcousticFrill: the ornament of the note (settled when it starts)
@@ -1343,6 +1344,7 @@ public:
         rng6.setSeed (0x510E52u * (uint32_t) (index + 17) ^ 0xCBBB9D5Du);
         rng7.setSeed (0x428A2Fu * (uint32_t) (index + 19) ^ 0x71374491u);
         rng8.setSeed (0x9E3779B9u * (uint32_t) (index + 23) ^ 0x2545F491u);
+        rng9.setSeed (0x5BE0CDu * (uint32_t) (index + 29) ^ 0x1F83D9ABu);
         // the strings of the short strokes: each way of each holds one wave of the lowest note there is (16 Hz);
         // and what the player beside each player is still to play
         size_t size = 64, besideSize = 64;
@@ -1501,6 +1503,7 @@ public:
             auto& s = players[(size_t) i];
             const auto& o = before.players[(size_t) i];
             s.drift.goOnFrom (o.drift);
+            s.aliveAt = o.aliveAt; s.aliveOff = o.aliveOff; s.aliveSlow[0] = o.aliveSlow[0]; s.aliveSlow[1] = o.aliveSlow[1]; s.handOff = o.handOff; s.aliveWay[0] = o.aliveWay[0]; s.aliveWay[1] = o.aliveWay[1];
             s.tuning = o.tuning; s.levelDb = o.levelDb; s.bowOff = o.bowOff; s.posOff = o.posOff; s.pace = o.pace;
             s.tilt = o.tilt; s.skew = o.skew; s.hold = o.hold; s.sway = o.sway; s.swayHz = o.swayHz; s.box = o.box;
             s.vibRate = o.vibRate; s.vibDepth = o.vibDepth; s.vibDelay = o.vibDelay; s.vibPhase = o.vibPhase;
@@ -1847,6 +1850,9 @@ public:
         // (near the bridge a hard bow's noise grows: 6 dB at Texture 50 %, 10 dB at the top)
         const float nearDb = tex <= 1.0f ? 6.0f * tex : 2.0f + 4.0f * tex;
         sinceTurn = std::min (10.0f, sinceTurn + dt);
+        const float alive  = clampf (p.alive, 0.0f, 2.0f);
+        const bool  lively = alive > 0.0f;
+        float handA = 1.0f;
 
         if (first && byItself && ! isAgain && count > 1) strokeGain *= deal (count, f0Now, human, wanders, 0.15f);
 
@@ -1894,14 +1900,14 @@ public:
                 life = 0.25f * s.vibLife[1] * rates.lifeUnit * habits;
             }
             // (A soloist's hand is a little slower than a desk player's: 5 to 5.5 times a second on a violin, as measured.)
-            const float rate = (vibHz * (1.0f - 0.14f * alone) + vibWidth * s.vibRate * human + life) * p.vibratoRate * (1.0f + 0.05f * drift * apart);
+            const float rate = (vibHz * (1.0f - 0.14f * alone) + vibWidth * s.vibRate * human + life) * p.vibratoRate * (1.0f + 0.05f * drift * apart) * (1.0f + alive * (kAliveRate + kAliveUneven * 0.35f * s.aliveSlow[1] * rates.aliveUnit + kAliveUneven * 0.35f * s.aliveWay[1] * rates.wayUnit));
             s.vibPhase += rate * dt;
             if (s.vibPhase >= 1.0f) s.vibPhase -= 1.0f;
             // (A soloist's comes sooner. From one note to the next in the same line it goes on, a little less under the new finger.)
             const float delay  = std::max (0.05f, (vibAfter + 0.15f * s.vibDelay * human) * (1.0f - 0.5f * alone));
             float fadeIn = clampf ((since - delay) / p.vibGrows, 0.0f, 1.0f);
             if (joined != Joined::no) fadeIn = std::max (fadeIn, 0.5f + 0.5f * clampf (since * 5.0f, 0.0f, 1.0f));
-            const float vibrato = vibCents > 0.0f ? std::sin (kTwoPi * s.vibPhase) * fadeIn * fadeIn * vibCents * std::max (0.0f, 1.0f + 0.4667f * s.vibDepth * human) : 0.0f;
+            const float vibrato = vibCents > 0.0f ? std::sin (kTwoPi * s.vibPhase) * fadeIn * fadeIn * vibCents * std::max (0.0f, 1.0f + 0.4667f * s.vibDepth * human) * (lively ? std::max (0.2f, 1.0f + kAliveUneven * alive * s.aliveWay[0] * rates.wayUnit * 0.55f) : 1.0f) : 0.0f;
 
             // ---- The stroke ------------------------------------------------------------
             // The bow travels: a full bow lasts 2 to 3 s on violins, violas and cellos (0.2 to
@@ -2052,6 +2058,14 @@ public:
                         + vibrato * vibShape
                         - s.startCents * s.starting * (1.0f - 0.5f * alone)               // (a soloist's finger is surer)
                         - 2.0f * turn;
+            if (lively)
+            {
+                s.aliveFine[0] += rates.fineA * (rng9.nextBipolar() - s.aliveFine[0]);
+                s.aliveFine[1] += rates.fineA * (s.aliveFine[0] - s.aliveFine[1]);
+                s.aliveWay[0] += rates.wayA * (rng9.nextBipolar() - s.aliveWay[0]);
+                s.aliveWay[1] += rates.wayA * (s.aliveWay[0] - s.aliveWay[1]);
+                cents += kAliveFine * alive * s.aliveFine[1] * rates.fineUnit + kAliveWay * alive * s.aliveWay[1] * rates.wayUnit;
+            }
             // (a note that is read: the hand rolls back from the note and up to it again, so the vibrato's middle lies under it)
             if (p.vibUnder > 0.0f && vibCents > 0.0f)
                 cents -= std::min (p.vibUnder, 0.6667f * vibCents * std::max (0.0f, 1.0f + 0.4667f * s.vibDepth * human)) * fadeIn * fadeIn * vibShape;
@@ -2086,6 +2100,24 @@ public:
             const float pos    = clampf (posOwn - 0.06f * lean, 0.0f, 1.0f);
             const float beta = (1.0f / 12.0f) * std::exp2 (pos < 0.5f ? 1.2630344f * (1.0f - 2.0f * pos) : -1.0588936f * (2.0f * pos - 1.0f));
             comb[i] = 0.5f - 0.2f * pos;
+            if (lively)
+            {
+                if (first && joined == Joined::no)
+                {
+                    s.aliveAt = 0.15f + 0.3f * rng9.nextUnipolar();
+                    // (it has been moving before the note began: three draws together spread by one)
+                    const float a1 = rng9.nextBipolar(), a2 = rng9.nextBipolar(), a3 = rng9.nextBipolar();
+                    s.aliveSlow[0] = s.aliveSlow[1] = (a1 + a2 + a3) / rates.aliveUnit;
+                }
+                s.aliveSlow[0] += rates.aliveA * (rng9.nextBipolar() - s.aliveSlow[0]);
+                s.aliveSlow[1] += rates.aliveA * (s.aliveSlow[0] - s.aliveSlow[1]);
+                const float to = s.aliveAt + kAliveDrift * s.aliveSlow[1] * rates.aliveUnit;
+                const float handTo = s.aliveAt + kAliveHand * std::sin (kTwoPi * s.vibPhase) * fadeIn * fadeIn;
+                if (first && joined == Joined::no) { s.aliveOff = to; s.handOff = handTo; }
+                s.aliveStep = (to - s.aliveOff) / (float) n;
+                s.handStep  = (handTo - s.handOff) / (float) n;
+                handA = 1.0f - std::exp (-kTwoPi * std::min (0.4f, kAliveLow * f0 / sr));
+            }
             const float alike    = 1.0f - 6.0f * beta + 6.0f * beta * beta;      // how alike the wave and its shifted copy are
             const float combNorm = 1.0f / std::sqrt (1.0f + comb[i] * comb[i] - 2.0f * comb[i] * alike);
             if (first) s.beta = beta;
@@ -2249,7 +2281,7 @@ public:
         if (over && (first || pitchSlow != overPitch))
         {
             overPitch = pitchSlow;
-            const float g = std::tan (kPi * std::min (AcousticBodies::kOverFrom * f0, 0.4f * sr) / sr), k = 1.0f / AcousticBodies::kOverQ;
+            const float g = std::tan (kPi * std::min (AcousticBodies::kOverFrom * (lively ? 1.0f - kAliveUnder * std::min (1.0f, alive) : 1.0f) * f0, 0.4f * sr) / sr), k = 1.0f / AcousticBodies::kOverQ;
             overA1 = 1.0f / (1.0f + g * (g + k));
             overA2 = g * overA1;
             overA3 = g * overA2;
@@ -2295,6 +2327,7 @@ public:
         }
 
         const bool  fading = fade[0] != 0.0f || fade[1] != 0.0f;
+        const float aliveCopy = kAliveCopy * alive, aliveNorm = 1.0f / std::sqrt (1.0f + aliveCopy * aliveCopy);
 
         for (int k = 0; k < n; ++k)
         {
@@ -2311,6 +2344,17 @@ public:
                 float shifted = s.phase + s.beta;
                 if (shifted >= 1.0f) shifted -= 1.0f;
                 y -= comb[i] * (2.0f * shifted - 1.0f - polyBlep (shifted, d));
+                if (lively)
+                {
+                    s.aliveOff += s.aliveStep;
+                    float other = s.phase + s.aliveOff;
+                    other -= std::floor (other);
+                    s.handOff += s.handStep;
+                    float hand = s.phase + s.handOff;
+                    hand -= std::floor (hand);
+                    s.handLp += handA * (2.0f * hand - 1.0f - polyBlep (hand, d) - s.handLp);
+                    y = (y + aliveCopy * (2.0f * other - 1.0f - polyBlep (other, d)) + kAliveTwo * alive * s.handLp) * aliveNorm;
+                }
                 if (soft[i])
                 {
                     // Too light for its speed, the bow lets the string slip twice in a cycle: the
@@ -2506,6 +2550,8 @@ private:
         float phase = 0.0f, beta = 1.0f / 12.0f, lp1 = 0.0f, lp2 = 0.0f, a = 0.0f, amp = 0.0f, onset = 0.0f, present = 0.0f;
         float vibPhase = 0.0f, starting = 1.0f, panL = 1.0f, panR = 1.0f;
         float wanderPitch[3] = { 0.0f, 0.0f, 0.0f }, wanderLevel[3] = { 0.0f, 0.0f, 0.0f };
+        // what the instrument sends from another part of its box (Alive): how far behind the string it is, in cycles, and what moves that
+        float aliveAt = 0.25f, aliveOff = 0.25f, aliveStep = 0.0f, aliveSlow[2] = { 0.0f, 0.0f }, aliveFine[2] = { 0.0f, 0.0f }, aliveWay[2] = { 0.0f, 0.0f }, handOff = 0.25f, handStep = 0.0f, handLp = 0.0f;
         float tuning = 0.0f, vibRate = 0.0f, vibDepth = 0.0f, vibDelay = 0.0f, entry = 0.0f, levelDb = 0.0f, bowOff = 0.0f, posOff = 0.0f, startCents = 0.0f;
         // the person (readAnew): how far the bow is tilted onto the edge of its hair (0 flat .. 1), how crooked it is drawn
         // (-1 .. 1: the bow then wanders along the string as it travels), how much the instrument moves where it rests on
@@ -2655,7 +2701,7 @@ private:
         int   n = 0, jitterN = 0;
         float presentA = 1.0f, wanderA = 1.0f, wanderUnit = 1.0f, grainA = 1.0f, grainUnit = 1.0f, loudA = 1.0f, contactA = 1.0f;
         float trembleFall = 0.0f, surfaceA = 1.0f, jitterA = 1.0f, jitterUnit = 1.0f, jitterF0 = 0.0f;
-        float aloneA = 1.0f, lifeA = 1.0f, lifeUnit = 1.0f;
+        float aloneA = 1.0f, lifeA = 1.0f, lifeUnit = 1.0f, aliveA = 1.0f, aliveUnit = 1.0f, fineA = 1.0f, fineUnit = 1.0f, wayA = 1.0f, wayUnit = 1.0f;
 
         void set (int samples, float dt) noexcept
         {
@@ -2672,6 +2718,12 @@ private:
             aloneA      = 1.0f - std::exp (-dt / 0.03f);
             lifeA       = 1.0f - std::exp (-kTwoPi * 0.3f * dt);
             lifeUnit    = unitOfTwo (lifeA);
+            aliveA      = 1.0f - std::exp (-kTwoPi * kAliveHz * dt);
+            aliveUnit   = unitOfTwo (aliveA);
+            fineA       = 1.0f - std::exp (-kTwoPi * 18.0f * dt);
+            fineUnit    = unitOfTwo (fineA);
+            wayA        = 1.0f - std::exp (-kTwoPi * 1.2f * dt);
+            wayUnit     = unitOfTwo (wayA);
         }
 
         void setJitter (int samples, float dt, float f0) noexcept
@@ -3684,8 +3736,19 @@ private:
     static constexpr float kStrokeLevel[(int) AcousticArticulation::count] = { 1.0f, 1.17f, 1.15f, 2.0f, 1.46f, 1.59f, 1.28f, 1.0f, 1.39f };
     // rng2: everything the travelling bows draw; rng3: the grain of noise and tone; rng4: a soloist's habits;
     // rng5: what differs from stroke to stroke; rng6: tremolo and ornaments; rng7: what a hand does to a string
-    // rng8: the strokes of a tremolo that is read
-    Random rng, rng2, rng3, rng4, rng5, rng6, rng7, rng8;
+    // rng8: the strokes of a tremolo that is read; rng9: what moves by itself (Alive)
+    Random rng, rng2, rng3, rng4, rng5, rng6, rng7, rng8, rng9;
+    // ALIVE. On a recorded player every overtone of a held note moves by itself: slowly by 2 dB and more, and by 1 to 2 dB
+    // with the vibrato, the low ones too, neighbours hardly alike. So the instrument sends the string's wave a second time,
+    // from another part of its box: some way behind, and how far wanders as the player moves (kAliveDrift, in cycles of the
+    // note, about kAliveHz times a second). The overtones then come and go one by one, the higher the sooner. A third copy
+    // without its top (kAliveLow times the note's pitch) is moved by the vibrato and does the same for the low overtones,
+    // and more of the note goes round the small resonances (kAliveUnder: how far their high-pass comes down). The left hand
+    // is never quite still either: a fine unrest (kAliveFine) and a slow way (kAliveWay), both in cents, and a vibrato
+    // a little quicker (kAliveRate) and uneven in speed and depth (kAliveUneven). Fitted to four recorded players, each
+    // alone in a room without any echo (tools/bench/scores/players/tell.py): change it by measurement only.
+    static constexpr float kAliveCopy = 0.7f, kAliveDrift = 0.1f, kAliveHz = 0.1f, kAliveTwo = 0.5f, kAliveHand = 0.03f, kAliveLow = 3.0f, kAliveUnder = 0.8f;
+    static constexpr float kAliveFine = 1.8f, kAliveWay = 2.0f, kAliveRate = 0.1f, kAliveUneven = 0.25f;
     Rates rates;
     std::array<Player, kMaxPlayers> players;
     SvfBandpass noiseBand[2];
