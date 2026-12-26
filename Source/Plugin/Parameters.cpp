@@ -504,6 +504,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
               Attr().withStringFromValueFunction ([] (float v, int) { return "Velocity " + juce::String (juce::roundToInt (v * 127.0f)); })
                     .withValueFromStringFunction ([] (const juce::String& t) { return typedNumber (t.retainCharacters ("0123456789.,-")) * (1.0f / 127.0f); }));
 
+    addFloat (acBody,         "Acoustic Body",          Range (0.0f, 1.0f), 0.0f, percent());
+    addFloat (acTremoloDepth, "Acoustic Tremolo Depth", Range (0.0f, 1.0f), 0.5f, percent());
+
     return { p.begin(), p.end() };
 }
 
@@ -558,6 +561,7 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acIntonation = get (s, ParamIDs::acIntonation);
     acAutoShort = get (s, ParamIDs::acAutoShort);       acAutoLengths = get (s, ParamIDs::acAutoLengths);
     acAutoTremolo = get (s, ParamIDs::acAutoTremolo);   acPlainAt = get (s, ParamIDs::acPlainAt);
+    acBody = get (s, ParamIDs::acBody);                 acTremoloDepth = get (s, ParamIDs::acTremoloDepth);
     for (size_t i = 0; i < acLane.size(); ++i) acLane[i] = get (s, ParamIDs::acLaneAt ((int) i));
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
@@ -752,6 +756,8 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.acAutoLengths   = acAutoLengths->load();
     L.acAutoTremolo   = acAutoTremolo->load() > 0.5f;
     L.acPlainAt       = acPlainAt->load();
+    L.acBody          = acBody->load();
+    L.acTremoloDepth  = acTremoloDepth->load();
     L.acLength        = acLength->load();
     L.acKnock         = acKnock->load();
     L.acSection       = juce::jlimit (0, dsp::SectionPlayers::kMost, choice (acSection));

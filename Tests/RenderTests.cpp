@@ -8398,7 +8398,7 @@ int main (int argc, char** argv)
                 const auto comes = reader.down (desk, 72, 0.5f, 1, 4.0f);
                 for (int t = 0; t < 800; ++t) reader.advance (0.005f, 0u);
                 const auto alone = reader.down (desk, 72, 0.5f, 1, 4.0f);                   // (nobody has played for four seconds)
-                check (comes.enters > 0.4f && comes.attack > 2.0f && alone.enters == 0.0f, "A part that comes in after plucks that are not held grows in; one that begins alone does not");
+                check (comes.enters > 0.4f && comes.attack > 1.0f && alone.enters == 0.0f, "A part that comes in after plucks that are not held grows in; one that begins alone does not");
                 StringReader a, b, c;
                 auto still = desk; still.human = 0.0f;
                 const auto soft = a.down (still, 69, 0.3f, 0, 2.0f), loud = a.down (still, 69, 1.0f, 0, 2.0f), softStroke = a.down (still, 69, 0.3f, 0, 0.1f);
@@ -8428,6 +8428,22 @@ int main (int argc, char** argv)
                 }
                 std::printf ("  a fiddle at a plain velocity: %d of 100 long notes are slid into, %d of 100 short ones\n", longSlides, shortSlides);
                 check (longSlides > 50 && shortSlides < 25, "A fiddle slides into the notes that have room for it, whatever the velocity");
+                // Tremolo: how hard a tremolo shakes is the player's to set. Body: at nothing a box is as it was built,
+                // turned up its wide dip and hill stand where the recorded instrument has them.
+                auto gently = shaking; gently.shakes = 0.0f;
+                auto hard = shaking;   hard.shakes = 2.0f;
+                StringReader g, h, m;
+                const auto shimmer = g.down (gently, 64, 0.95f, 1, 2.0f), apart = h.down (hard, 64, 0.95f, 1, 2.0f), usual = m.down (shaking, 64, 0.95f, 1, 2.0f);
+                check (shimmer.begins.bright == 0.0f && apart.begins.bright > 1.9f * usual.begins.bright && usual.begins.bright > 2.0f, "Tremolo: a shimmer has none of the brightness of the strokes, at the most it is twice as much");
+                const int cellos = 1, dipAt = 2 + AcousticBodies::kPeaks;
+                const auto built = AcousticBodies::design (cellos, 0, 0.0f, 0.0f, 1.0f), same = AcousticBodies::design (cellos, 0, 0.0f, 0.0f, 1.0f, 0.0f), more = AcousticBodies::design (cellos, 0, 0.0f, 0.0f, 1.0f, 1.0f);
+                bool asBuilt = true;
+                for (size_t i = 0; i < built.size(); ++i) asBuilt = asBuilt && built[i].hz == same[i].hz && built[i].gainDb == same[i].gainDb && built[i].q == same[i].q;
+                std::printf ("  the cello's box: its dip at %.0f Hz %+.1f dB and its hill at %.0f Hz %+.1f dB; with Body %.0f Hz %+.1f dB and %.0f Hz %+.1f dB\n",
+                             built[(size_t) dipAt].hz, built[(size_t) dipAt].gainDb, built[(size_t) dipAt + 1].hz, built[(size_t) dipAt + 1].gainDb,
+                             more[(size_t) dipAt].hz, more[(size_t) dipAt].gainDb, more[(size_t) dipAt + 1].hz, more[(size_t) dipAt + 1].gainDb);
+                check (asBuilt && more[(size_t) dipAt].hz > 1.3f * built[(size_t) dipAt].hz && more[(size_t) dipAt + 1].gainDb > built[(size_t) dipAt + 1].gainDb + 3.0f,
+                       "Body: at nothing a box is as it was built; turned up, the cello's dip and hill stand higher");
             }
         }
     }

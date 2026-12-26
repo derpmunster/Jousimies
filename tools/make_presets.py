@@ -94,7 +94,8 @@ RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cu
     acLength=(0, 1), acKnock=(0, 1), acSection=(0, 16), acStage=(0, 1),
     acLowStrings=(0, 1), acLegato=(0, 1), acSoftStarts=(0, 1),
     acIntelligent=(0, 1), acStrokeSense=(0, 1), acGlide=(0, 1), acVibratoDelay=(.25, .6), acIntonation=(0, 1),
-    acAutoShort=(0, 15), acAutoLengths=(0, 1), acAutoTremolo=(0, 1), acPlainAt=(.2, .95))
+    acAutoShort=(0, 15), acAutoLengths=(0, 1), acAutoTremolo=(0, 1), acPlainAt=(.2, .95),
+    acBody=(0, 1), acTremoloDepth=(0, 1))
 for _i in range(1, 17): RANGES[f"acLane{_i}"] = (0, 31)
 for _e in ("amp", "f", "mod"):
     for _s in "ADR": RANGES[f"{_e}Curve{_s}"] = (-1, 1)
@@ -2495,7 +2496,7 @@ READING = [
     ("Intelligent Strings", "Cinematic", "Unique", "orchestra",
      "The players read every note: plucked, bounced, bowed or slurred. Its colour can choose the stroke.",
      dict(acIntelligent=1, acSection=4, acStage=.6, acLowStrings=1, acSoftStarts=0.0, acFrillAmount=.5,
-          acStrokeSense=.5, acGlide=.5, acVibratoDelay=.4, acIntonation=.5,
+          acStrokeSense=.5, acGlide=.5, acVibratoDelay=.4, acIntonation=.5, acBody=1.0,
           # (for a whole arrangement: nothing is plucked or shaken by mistake, and FL Studio's usual velocity is plain)
           acAutoShort=3, acAutoTremolo=0, acPlainAt=.78),
      amp(.02, .3, 1.0, ampCurveR=-.3), hall(.24, 2.4, .8), more(velSens=.6, spread=.7)),
@@ -2560,7 +2561,7 @@ PERFORMANCE = [
      reads(short=S_BOW, acPlayers=5, acSection=10, acStage=.85, acSoftStarts=.9, acVibrato=.6, acVibratoDelay=.5, acIntonation=.6),
      bowed(.3, 1.2), more(spread=.9), hall(.36, 3.6, .9), low(120, 1.5)),
     ("Pop Pizzicato Bounce", "Pop", "Classic", "violins", "Plucked strings that bounce along. Colour 2 bows a long note over them.",
-     reads(L_PIZZICATO, (L_BOWED,), acInstrument=ORCHESTRA, acPlayers=4, acSection=4, acStage=.5, acLength=.5, acKnock=.5),
+     reads(L_PIZZICATO, (L_BOWED,), acInstrument=ORCHESTRA, acPlayers=4, acSection=4, acStage=.5, acLength=.5, acKnock=.5, acBody=1.0, acHuman=.6),
      struck(.4), hall(.2, 1.8, .7), low(130, 2)),
 
     # ---- Hip-hop, trap and R&B
@@ -2580,7 +2581,7 @@ PERFORMANCE = [
      reads(L_TREMOLO, (L_BOWED, L_STACCATO), acInstrument=ORCHESTRA, acPlayers=4, acSection=8, acStage=.7, acPosition=.62, acBow=.5),
      bowed(.08, .6), hall(.3, 3.2, .85), low(150, 2)),
     ("Boom Bap Chamber Stabs", "Hip-hop", "Classic", "violins", "Dusty chamber chords, as cut from a record. Notes up to a beat are stabs, longer ones are bowed.",
-     reads(short=S_STACCATO, upto=2.0, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.45, acStrings=GUT, acIntonation=.65),
+     reads(short=S_STACCATO, upto=2.0, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.45, acStrings=GUT, acIntonation=.65, acBody=1.0),
      bowed(.02, .3), more(saturation=1.5), hall(.16, 1.4, .6), low(120, 2, top=11000)),
 
     # ---- House, disco and trance
@@ -2634,16 +2635,18 @@ PERFORMANCE = [
      reads(short=S_STACCATO, upto=.5, acInstrument=VIOLINS, acSolo=1.0, acStage=.2, acHuman=.7, acVibrato=.38, acIntonation=.8, acFrillAmount=.7, acGlide=.6, acRosin=.65, acTexture=.65),
      bowed(.03, .35), hall(.12, 1.2, .5), low(180, 1)),
     ("Indie Solo Cello", "Indie", "Classic", "cellos", "One cello, close and woody. Made for a line under a voice.",
-     reads(short=S_STACCATO, upto=.5, acPlayers=1, acSolo=1.0, acStage=.2, acHuman=.42, acVibrato=.38, acIntonation=.8, acFrillAmount=.7, acGlide=.6, acRosin=.42, acTexture=.5),
+     reads(short=S_STACCATO, upto=.5, acPlayers=1, acSolo=1.0, acStage=.2, acHuman=.42, acVibrato=.38, acIntonation=.8, acFrillAmount=.7, acGlide=.6, acRosin=.42, acTexture=.5,
+           acBody=1.0, acStrings=STEEL),
      bowed(.04, .4), hall(.12, 1.3, .5), low(55)),
     ("Folk Uneven Quartet", "Indie", "Classic", "solo violin", "Four players who do not quite agree, on gut strings. Short soft notes are plucked.",
      reads(acInstrument=ORCHESTRA, acPlayers=1, acStage=.4, acHuman=.9, acIntonation=.9, acVibrato=.35, acStrings=GUT, acSolo=.4),
      bowed(.03, .35), hall(.14, 1.4, .55), low(90, 1)),
     ("Folk Fiddle Slides", "Indie", "Classic", "bright solo violin", "A fiddle: hardly any vibrato, every note on the string, a repeated note shakes.",
-     reads(short=S_BOW, tremolo=1, acInstrument=VIOLINS, acSolo=.5, acStage=.25, acStrings=STEEL, acVibrato=.25, acGlide=.9, acFrillAmount=1.0, acIntonation=.85, acHuman=.7),
+     reads(short=S_BOW, tremolo=1, acInstrument=VIOLINS, acSolo=.5, acStage=.25, acStrings=STEEL, acVibrato=.25, acGlide=.9, acFrillAmount=1.0, acIntonation=.85, acHuman=.7,
+           acBody=1.0, acRosin=.2),
      bowed(.015, .25), hall(.12, 1.2, .5), low(190, 1)),
     ("Indie Warm Pizzicato", "Indie", "Classic", "violins", "A warm pluck on gut strings, left to ring. Colour 2 bows.",
-     reads(L_PIZZICATO, (L_BOWED,), acInstrument=ORCHESTRA, acPlayers=2, acStage=.3, acStrings=GUT, acLength=.65, acKnock=.6, acMute=.2),
+     reads(L_PIZZICATO, (L_BOWED,), acInstrument=ORCHESTRA, acPlayers=2, acStage=.3, acStrings=GUT, acLength=.65, acKnock=.6, acMute=.2, acBody=1.0, acRosin=.25),
      struck(.6), hall(.14, 1.4, .55), low(90, 1)),
 
     # ---- Ambient and modern classical
@@ -2671,7 +2674,7 @@ PERFORMANCE = [
      reads(short=S_STACCATO, upto=.5, acInstrument=ORCHESTRA, acPlayers=1, acSolo=.5, acStage=.45, acHuman=.68, acMovement=.65),
      bowed(.03, .4), hall(.2, 1.8, .65), low(70, 1)),
     ("All-Round Chamber Strings", "Cinematic", "Classic", "violins", "A chamber section for anything: short notes short, long notes sung.",
-     reads(short=S_STACCATO, upto=1.0, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.6, acHuman=.62, acMovement=.6),
+     reads(short=S_STACCATO, upto=1.0, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.6, acHuman=.62, acMovement=.6, acBody=1.0),
      bowed(.03, .45), hall(.24, 2.2, .75), low(60, 1)),
     ("All-Round Full Section", "Cinematic", "Classic", "violins", "A full section for anything: short notes short, long notes sung.",
      reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=6, acSection=14, acStage=.85),

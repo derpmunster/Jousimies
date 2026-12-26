@@ -758,6 +758,33 @@ note two bars long.
 Load was measured old against new in turn: no difference beyond the scatter of the machine on that day (a sound
 read between 5 and 8 % from one go to the next). It is to be measured again on a quiet machine before a build.
 
+## The wooden body, measured
+
+Single notes of the solo sounds were set against a recorded cello (soft, medium, loud; G2 to B3) and a recorded
+violin (soft and loud; G3 to A5), in three ways: the long-term spectrum in third-octave bands, how unlike the
+neighbouring overtones of a note are (the median difference between an overtone and the mean of its neighbours), and
+how long a note rings after the bow has left.
+
+| | recorded | before | with Body |
+|---|---|---|---|
+| Overtones of the cello, how unlike | 5.3 dB | 3.1 dB | 3.4 dB |
+| Overtones of the fiddle (bright violin body) | 4.0 to 5.1 dB | 2.4 dB | 3.7 dB |
+| Cello from 1.6 to 2 kHz, against the recording | | 6 dB short | level |
+| Ring after a cello note | 380 ms | 215 ms | 330 ms (steel strings that ring along) |
+| Bow noise of the fiddle, 2.5 to 5 kHz against the note | -38 to -49 dB | -32 dB | -40 dB (Rosin 20 %) |
+
+Even overtones are the tone of an organ pipe. The bright violin body and the smooth low bodies had no small
+resonances at all. `Body` (the parameter `acBody`, the slider on the instrument page) lets them go round in every
+body, by up to a third more than built (beyond that the direct sound is gone and the tone is even again), and moves
+the wide dip and hill of the cello's and the violin's body to where the recorded instruments have them
+(`AcousticBodies::kBody`). At nothing every body is as it was, sample for sample. A group of six on gut strings
+("Boom Bap Chamber Stabs") and "Intelligent Strings" hardly move by this measure: not solved there.
+
+`Tremolo` (`acTremoloDepth`) is how hard a tremolo shakes: how far its strokes die away between the turns of the bow
+and how bright they are. In the middle it is as it was.
+
+A part that comes in grows over 1.6 times its usual time (`kComesIn`): the milder of the two the owner heard.
+
 Not built and not faked: a recorded fiddler was not at hand (the search of Wikimedia Commons did not answer), so
 the fiddle's slides follow the written sources only; the solo cello has no vibrato in the recordings, so its
 vibrato is not measured; a soft tremolo's top band.

@@ -206,6 +206,9 @@ namespace ParamIDs
     inline constexpr auto acAutoLengths    = "acAutoLengths";
     inline constexpr auto acAutoTremolo    = "acAutoTremolo";
     inline constexpr auto acPlainAt        = "acPlainAt";
+    // How much of the wooden box is heard, and how hard a tremolo shakes.
+    inline constexpr auto acBody           = "acBody";
+    inline constexpr auto acTremoloDepth   = "acTremoloDepth";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -257,7 +260,7 @@ private:
                        *acSection, *acStage, *voiceSection, *voiceStage, *voiceNose, *voiceModel,
                        *voiceChant, *voiceChantPace, *voiceChantLength, *voiceChantKeys, *voiceRobot, *voiceType, *voiceRegister, *voiceWordsBy,
                        *acIntelligent, *acStrokeSense, *acGlide, *acVibratoDelay, *acIntonation,
-                       *acAutoShort, *acAutoLengths, *acAutoTremolo, *acPlainAt;
+                       *acAutoShort, *acAutoLengths, *acAutoTremolo, *acPlainAt, *acBody, *acTremoloDepth;
     std::array<std::atomic<float>*, dsp::ReadingParams::kColours> acLane {};
     std::array<std::atomic<float>*, dsp::ChantVerse::kMost - 1> voiceVerse {};
     std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};

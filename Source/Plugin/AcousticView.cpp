@@ -477,6 +477,8 @@ AcousticView::AcousticView (JousimiesProcessor& p) : processor (p), state (p.get
     instrument->choice (state, 256, 280,  92, acViolin,     "Violin",     "The body of the violins. Full has a strong middle and overtones that move with the vibrato, Smooth is the same but calmer, Bright cuts through a mix");
     instrument->choice (state, 356, 280,  84, acQuality,    "Quality",    "How much of the computer the players may use: up to three on a note, up to four, or up to six");
     instrument->choice (state, 256, 332,  92, acLowStrings, "Low strings", "The bodies of the violas, cellos and basses, for held notes. Full has more of the wood in it, and overtones that move with the vibrato. Smooth is calmer");
+    instrument->fine (state, {  40, 332,  96, Grid::named }, acBody,         "Body",    "How much of the wooden box is heard: its many small resonances, which make the overtones of every note unlike each other and move them with the vibrato. At nothing the bodies are as they always were");
+    instrument->fine (state, { 144, 332, 104, Grid::named }, acTremoloDepth, "Tremolo", "How hard a tremolo shakes: a shimmer in which the strokes run together, as players shake, or every stroke apart and bright");
     instrument->lamp (state, 360, 349, acLegato, "Legato", "Notes that follow one another are joined under one bow. Off, every key is a new stroke");
     instrument->knob (state,  80, 408, acSize,    "Size",    "The size of the wooden bodies: smaller and tighter, or larger and deeper. The pitch stays where it is");
     instrument->knob (state, 160, 408, acMute,    "Mute",    "The mute on the bridge: it takes the edge off and lays a veil over the top");

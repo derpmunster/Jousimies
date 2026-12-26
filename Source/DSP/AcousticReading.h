@@ -193,6 +193,7 @@ struct ReadingParams
     float lengths    = 0.5f;    // Note lengths: the limits between very short, short and long notes, 0 half .. 0.5 as written .. 1 three times
     bool  tremolo    = true;    // one pitch more than six times a second becomes a tremolo
     float plain      = kPlainKey;   // Plain at: the velocity (of 1) that is played plainly, in the middle of mp and mf
+    float shakes     = 1.0f;    // Tremolo: how hard a tremolo shakes, 0 a shimmer .. 1 as built .. 2 every stroke apart
     float human      = 0.0f;    // Human: how unlike two notes of the same player are, 0 not at all (the rules as written) .. 0.5 as players .. 1 twice that
     int   players    = 1;       // how many play a note, with the ones behind them: one differs most, a desk evens out
 
@@ -509,7 +510,7 @@ public:
     static constexpr float kLandsFull    = 0.4f;            // a note this long has all of a landing (seconds)
     static constexpr int    kChairs  = 4;                   // the players a colour can tell apart
     static constexpr double kManyFor = 5.0;                 // so long after several notes of a colour sounded at once, its notes are still shared out
-    static constexpr float kComesIn       = 3.2f;           // a note that comes in under sounding notes of its colour grows in over this much longer
+    static constexpr float kComesIn       = 1.6f;           // a note that comes in under sounding notes of its colour grows in over this much longer
     static constexpr float kEntersAfter   = 1.0f;           // a colour that has rested this long and comes in with a held note or a tremolo while others play: an entry ..
     static constexpr float kShakeBright   = 3.0f;           // a read tremolo gets this much more of the wave's top (ShortStroke::Plan::crisp), twice that at its softest ..
     static constexpr float kShakeLess     = 0.06f;          // .. and is turned down by this much for each of it, to be as loud as before
@@ -1029,7 +1030,7 @@ public:
                     r.lands         = -own * (5.0f + 3.0f * grows + kShakeSoftDb * softly);
                     r.landsFor      = 0.12f + 0.08f * deep + kShakeSoftFor * softly;
                     // (the hair moves fast and turns often: a tremolo is brighter and rougher than the held note beside it)
-                    r.begins.bright = kShakeBright * own * (1.0f + softly);
+                    r.begins.bright = kShakeBright * own * (1.0f + softly) * clampf (rp.shakes, 0.0f, 2.0f);
                     r.level        *= 1.0f / (1.0f + kShakeLess * r.begins.bright);
                 }
             }

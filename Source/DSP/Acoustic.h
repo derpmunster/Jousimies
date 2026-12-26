@@ -217,6 +217,8 @@ struct AcousticParams
     float bright      = 0.0f;   // the violins' box: 0 the full one .. 1 the bright one
     float low         = 0.0f;   // the boxes of the violas, cellos and basses: 0 the smooth ones .. 1 the full ones
     float wood        = 1.0f;   // how much of the violins' small resonances is heard (both: the players know their instruments)
+    float body        = 0.0f;   // Body: how much more of the wooden box is heard, 0 as the boxes were built .. 1 as recorded instruments measure (AcousticBodies::kBody)
+    float shakes      = 1.0f;   // Tremolo: how far a tremolo's strokes die away between the turns of the bow, 0 hardly .. 1 as built .. 2 twice that
     float tune        = 0.0f;   // how far the instruments are tuned off the usual pitch, in semitones (-0.5 .. 0.5)
     float mute        = 0.0f;   // the mute on the bridge (AcousticBodies): under it a plucked string rings shorter
     int   frill       = 0;      // AcousticFrill: the ornament of the note (settled when it starts)
@@ -401,6 +403,7 @@ public:
         float bright  = 0.0f;    // the violins: 0 the full box .. 1 the bright one
         float wood    = 1.0f;    // how much of the violins' small resonances is heard
         float low     = 0.0f;    // the violas, cellos and basses: 0 the smooth boxes .. 1 the full ones
+        float body    = 0.0f;    // 0 the boxes as built .. 1 as recorded instruments measure (kBody)
         float ringing = 0.0f;    // how much of the open strings that ring along is heard
         float core    = 1.0f;    // what the strings are made of: 0 gut, 1 synthetic, 2 steel
         float tune    = 0.0f;    // how far the instruments are tuned off the usual pitch, in semitones
@@ -432,6 +435,20 @@ public:
         // under a direct sound of 0.747, and the two together are as strong as 1)
         { 0.321f, 0.747f, 700.0f, 0.18f, 0.042f, 2000.0f, { { 143.0f, 210.0f, 281.0f, 383.0f }, { 116.0f, 233.0f, 255.0f, 349.0f } } },
     };
+
+    /** BODY. Measured on single notes against a recorded cello (soft, medium and loud, G2 to B3) and a recorded
+        violin (soft and loud, G3 to A5), the boxes as built are too even: neighbouring overtones of a note differ
+        by 2.4 to 3.1 dB where the recorded ones differ by 4 to 6, which is the tone of an organ pipe more than of
+        wood. The bright violin and the smooth low boxes have no small resonances at all. And the cello has 5 to
+        8 dB too much between 500 and 800 Hz and 6 to 9 dB too little from 1.6 to 2 kHz, at every loudness.
+        Body (AcousticParams::body) mends that by as much as it is turned up, and at nothing every box is as it
+        was: the small resonances are heard in every box and by up to kBodyMore more (beyond that the direct
+        sound is gone and the tone is hollow and even again: measured, 1.35 gives 3.4 to 4.5 dB), and the wide dip
+        and the wide hill of a box move to where its recorded instrument has them (how many times higher, and by
+        how many dB; the basses and violas have no recording and stay). */
+    struct BodyMore { float dipTimes, dipDb, hillTimes, hillDb; };
+    static constexpr BodyMore kBody[kFamilies] = { { 1.0f, 0.0f, 1.0f, 0.0f }, { 1.4f, -6.0f, 1.5f, 4.5f }, { 1.0f, 0.0f, 1.0f, 0.0f }, { 1.6f, -6.0f, 1.5f, 3.0f } };
+    static constexpr float kBodyMore = 0.35f;
 
     /** The open strings that ring along: how long the thickest one rings at its own pitch on
         synthetic strings (seconds to 60 dB down; every thinner string a tenth less), where a
@@ -502,7 +519,7 @@ public:
     /** The filters of one box. side: 0 left, 1 right. size: -1 smaller .. +1 larger instruments.
         mute: 0..1, the mute on the bridge (the hill sinks and moves down, the top goes dull).
         second: 0..1, how far the family's box is turned into its second one (see isFull). */
-    static std::array<Section, kSections> design (int family, int side, float size, float mute, float second = 0.0f) noexcept
+    static std::array<Section, kSections> design (int family, int side, float size, float mute, float second = 0.0f, float body = 0.0f) noexcept
     {
         Box t = kBoxes[(size_t) std::clamp (family, 0, kFamilies - 1)];
         if (second > 0.0f)
@@ -518,6 +535,13 @@ public:
             peak (t.hill, other.hill);
             toward (t.topHz,  other.topHz);
             toward (t.top2Hz, other.top2Hz);
+        }
+        if (body > 0.0f)
+        {
+            const auto& more = kBody[(size_t) std::clamp (family, 0, kFamilies - 1)];
+            const float b = std::min (1.0f, body);
+            t.dip.hz  *= 1.0f + (more.dipTimes - 1.0f) * b;    t.dip.gainDb  += more.dipDb * b;
+            t.hill.hz *= 1.0f + (more.hillTimes - 1.0f) * b;   t.hill.gainDb += more.hillDb * b;
         }
         const float m = clampf (mute, 0.0f, 1.0f);
         const float scale = std::exp2 (-clampf (size, -1.0f, 1.0f) * 0.263f) * (side == 0 ? 0.985f : 1.017f);
@@ -680,10 +704,11 @@ public:
         }
         if (set.bright != lastBright) { lastBright = set.bright; dirty[kViolins] = true; }
         if (set.low != lastLow)       { lastLow = set.low; for (int f = 0; f < kViolins; ++f) dirty[f] = true; }
+        if (set.body != lastBody)     { lastBody = set.body; for (auto& d : dirty) d = true; }
 
         // (what is switched off is not worked out, and forgets what it held: switched on again it
         // starts from silence, not from an old note)
-        const bool round = set.wood > 0.0f, lowRound = set.low > 0.0f, rings = set.ringing > 0.0f;
+        const bool round = set.wood > 0.0f || set.body > 0.0f, lowRound = set.low > 0.0f || set.body > 0.0f, rings = set.ringing > 0.0f;
         if (goingRound && ! round)   for (auto& side : wood[kViolins]) side.reset();
         if (lowGoRound && ! lowRound) for (int f = 0; f < kViolins; ++f) for (auto& side : wood[f]) side.reset();
         if (ringingAlong && ! rings) for (auto& family : open) family.reset();
@@ -727,7 +752,7 @@ public:
                 float* x = side == 0 ? bus.l[f] : bus.r[f];
                 // the small resonances first: they hear the notes' overtones alone, and what comes
                 // round them passes the big resonances with everything else
-                if (f == kViolins ? round : lowRound) wood[f][side].process (x, side == 0 ? bus.overL[f] : bus.overR[f], n, f == kViolins ? set.wood : set.low);
+                if (f == kViolins ? round : lowRound) wood[f][side].process (x, side == 0 ? bus.overL[f] : bus.overR[f], n, set.body > 0.0f ? std::max (f == kViolins ? set.wood : set.low, std::min (1.0f, set.body)) * (1.0f + kBodyMore * std::min (1.0f, set.body)) : f == kViolins ? set.wood : set.low);
                 if (rings)
                 {
                     const float g = side == 0 ? open[f].gainL : open[f].gainR;
@@ -906,7 +931,7 @@ private:
     {
         for (int side = 0; side < 2; ++side)
         {
-            const auto sections = design (family, side, lastSize, lastMute, family == kViolins ? lastBright : lastLow);
+            const auto sections = design (family, side, lastSize, lastMute, family == kViolins ? lastBright : lastLow, lastBody);
             for (int i = 0; i < kSections; ++i)
             {
                 const auto& sec = sections[(size_t) i];
@@ -1131,7 +1156,7 @@ private:
     int   tail[kFamilies] = { 0, 0, 0, 0 }, tailBlocks = 2000, ringBlocks = 12000;
     bool  dirty[kFamilies] = { true, true, true, true };
     bool  goingRound = false, lowGoRound = false, ringingAlong = false;
-    float sr = 48000.0f, lastSize = 1.0e9f, lastMute = 1.0e9f, lastBright = 1.0e9f, lastLow = 1.0e9f;
+    float sr = 48000.0f, lastSize = 1.0e9f, lastMute = 1.0e9f, lastBright = 1.0e9f, lastLow = 1.0e9f, lastBody = 1.0e9f;
 };
 
 //==============================================================================
@@ -2198,8 +2223,8 @@ public:
         // fundamental is its loudness and its place on the stage, and both would sway with every
         // wave of a vibrato if it went round too (measured on high notes: by up to 9 dB, and from
         // one side to the other). So the note passes a high-pass at twice its pitch on its way there.
-        const bool overA = toA && (lower == AcousticBodies::kViolins ? p.wood : p.low) > 0.0f;
-        const bool overB = toB && (lower + 1 == AcousticBodies::kViolins ? p.wood : p.low) > 0.0f;
+        const bool overA = toA && ((lower == AcousticBodies::kViolins ? p.wood : p.low) > 0.0f || p.body > 0.0f);
+        const bool overB = toB && ((lower + 1 == AcousticBodies::kViolins ? p.wood : p.low) > 0.0f || p.body > 0.0f);
         const bool over  = overA || overB;
         if (over && (first || pitchSlow != overPitch))
         {
@@ -3085,7 +3110,7 @@ private:
         {
             // (a few centimetres to and fro: the hair stays on the string, and dies away into every turn)
             plan.contact  = s.strokeSeconds;
-            plan.fade     = 0.6f * p.begins.shake;
+            plan.fade     = std::min (1.0f, 0.6f * p.begins.shake * p.shakes);
             plan.fadeFrom = 0.45f;
             plan.accent  *= 0.5f;
             plan.scratch *= 0.7f;
