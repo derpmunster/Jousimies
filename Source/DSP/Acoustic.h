@@ -1503,7 +1503,7 @@ public:
             auto& s = players[(size_t) i];
             const auto& o = before.players[(size_t) i];
             s.drift.goOnFrom (o.drift);
-            s.aliveAt = o.aliveAt; s.aliveOff = o.aliveOff; s.aliveSlow[0] = o.aliveSlow[0]; s.aliveSlow[1] = o.aliveSlow[1]; s.handOff = o.handOff; s.aliveWay[0] = o.aliveWay[0]; s.aliveWay[1] = o.aliveWay[1];
+            s.aliveAt = o.aliveAt; s.aliveOff = o.aliveOff; s.aliveSlow[0] = o.aliveSlow[0]; s.aliveSlow[1] = o.aliveSlow[1]; s.handOff = o.handOff; s.tilts = o.tilts; s.aliveWay[0] = o.aliveWay[0]; s.aliveWay[1] = o.aliveWay[1];
             s.tuning = o.tuning; s.levelDb = o.levelDb; s.bowOff = o.bowOff; s.posOff = o.posOff; s.pace = o.pace;
             s.tilt = o.tilt; s.skew = o.skew; s.hold = o.hold; s.sway = o.sway; s.swayHz = o.swayHz; s.box = o.box;
             s.vibRate = o.vibRate; s.vibDepth = o.vibDepth; s.vibDelay = o.vibDelay; s.vibPhase = o.vibPhase;
@@ -1772,6 +1772,7 @@ public:
         // its even stick-and-slip (about 50 ms on a violin, 90 ms on a cello or bass; longer than
         // that is heard as a scratch). A firmer bow catches sooner.
         // The plain upper strings catch a fifth sooner than the wound lower ones, and so does steel.
+        const float alive      = clampf (p.alive, 0.0f, 1.0f);
         float catchT           = catchSecs * (1.0f / 3.0f) * (1.3f - 0.6f * bowBase)
                                * (1.0f - 0.2f * plainNote) * AcousticStrings::byCore (core, 1.0f, 1.0f, 0.8f);
         // (a short stroke and a marcato press before they move, and catch at once; an up-bow has less
@@ -1779,6 +1780,7 @@ public:
         if (byItself) catchT *= gesture.quick * (upBow ? 1.4f : 1.0f);
         if (touched)  catchT = 0.045f;                                 // (a harmonic has to be coaxed: 80 ms until it is all there)
         if (joined == Joined::slurred) catchT = std::min (catchT, 0.008f);     // (a finger falls under a bow that is on its way)
+        if (alive > 0.0f && joined != Joined::slurred && ! byItself && ! touched) catchT *= 1.0f - (1.0f - kAliveCatch) * alive * (joined == Joined::turned ? 1.0f : 1.0f - p.swellsIn);
         const float startDecay = std::exp (-dt / catchT);
         const float onsetA     = 1.0f - std::exp (-dt / (catchT * 0.6f));
         const float lowNote    = clampf ((60.0f - pitchSlow) * (1.0f / 12.0f), 0.0f, 1.0f);
@@ -1850,9 +1852,9 @@ public:
         // (near the bridge a hard bow's noise grows: 6 dB at Texture 50 %, 10 dB at the top)
         const float nearDb = tex <= 1.0f ? 6.0f * tex : 2.0f + 4.0f * tex;
         sinceTurn = std::min (10.0f, sinceTurn + dt);
-        const float alive  = clampf (p.alive, 0.0f, 1.0f);
         const bool  lively = alive > 0.0f;
-        float handA = 1.0f;
+        float handA = 1.0f, tiltA = 1.0f;
+        const float edgeA = 1.0f - std::exp (-kTwoPi * kAliveEdgeHz / sr);
 
         if (first && byItself && ! isAgain && count > 1) strokeGain *= deal (count, f0Now, human, wanders, 0.15f);
 
@@ -2116,6 +2118,16 @@ public:
                 if (first && joined == Joined::no) { s.aliveOff = to; s.handOff = handTo; }
                 s.aliveStep = (to - s.aliveOff) / (float) n;
                 s.handStep  = (handTo - s.handOff) / (float) n;
+                if (first && joined != Joined::slurred)
+                {
+                    // (three draws together: spread by one)
+                    const float a1 = rng9.nextBipolar(), a2 = rng9.nextBipolar(), a3 = rng9.nextBipolar();
+                    s.tilts = joined == Joined::no ? a1 + a2 + a3 : 0.6f * s.tilts + 0.8f * (a1 + a2 + a3);
+                }
+                s.tiltGain = dbToGain (clampf (s.tilts, -2.0f, 2.0f) * kAliveTone * alive) - 1.0f;
+                tiltA = 1.0f - std::exp (-kTwoPi * std::min (0.4f, 4.5f * f0 / sr));
+                s.edge = joined == Joined::slurred ? 0.0f : kAliveEdge * alive * (since < kAliveEdgeStays ? 1.0f : std::exp ((kAliveEdgeStays - since) * (1.0f / kAliveEdgeLasts))) * (joined == Joined::turned ? 1.0f : 1.0f - p.swellsIn);
+                if (s.edge < 1.0e-3f) s.edge = 0.0f;
                 handA = 1.0f - std::exp (-kTwoPi * std::min (0.4f, kAliveLow * f0 / sr));
             }
             const float alike    = 1.0f - 6.0f * beta + 6.0f * beta * beta;      // how alike the wave and its shifted copy are
@@ -2134,7 +2146,6 @@ public:
                          * (1.0f - 0.65f * s.starting)                           // a stroke opens from dark
                          * (1.0f - 0.3f * (1.0f + tipSide) * turn)
                          * ringDark
-                         * (lively && since >= 0.0f && joined != Joined::slurred ? 1.0f + kAliveEdge * alive * std::exp (-since * (1.0f / kAliveEdgeLasts)) : 1.0f)   // (the bow bites)
                          * (s.tone * coreTone);                                  // the string the note lies on, and what it is made of
             corner = corner * brightCap / std::sqrt (corner * corner + brightCap * brightCap);
             corner = std::min ({ corner, 12000.0f, sr * 0.45f });
@@ -2382,7 +2393,14 @@ public:
                 s.lp1 += s.a * (y * s.cycle - s.lp1);
                 s.lp2 += s.a * (s.lp1 - s.lp2);
                 s.amp += ampStep[i];
-                const float v = s.lp2 * s.amp;
+                float v = s.lp2 * s.amp;
+                if (lively)
+                {
+                    s.edgeLp += edgeA * (v - s.edgeLp);
+                    v += s.edge * (v - s.edgeLp);
+                    s.tiltLp += tiltA * (v - s.tiltLp);
+                    v += s.tiltGain * (v - s.tiltLp);
+                }
                 left  += v * s.panL;
                 right += v * s.panR;
                 if (staged) seat = seat + v * Four::from (deskOf[i]);
@@ -2557,7 +2575,7 @@ private:
         float vibPhase = 0.0f, starting = 1.0f, panL = 1.0f, panR = 1.0f;
         float wanderPitch[3] = { 0.0f, 0.0f, 0.0f }, wanderLevel[3] = { 0.0f, 0.0f, 0.0f };
         // what the instrument sends from another part of its box (Alive): how far behind the string it is, in cycles, and what moves that
-        float aliveAt = 0.25f, aliveOff = 0.25f, aliveStep = 0.0f, aliveSlow[2] = { 0.0f, 0.0f }, aliveFine[2] = { 0.0f, 0.0f }, aliveWay[2] = { 0.0f, 0.0f }, handOff = 0.25f, handStep = 0.0f, handLp = 0.0f;
+        float aliveAt = 0.25f, aliveOff = 0.25f, aliveStep = 0.0f, aliveSlow[2] = { 0.0f, 0.0f }, aliveFine[2] = { 0.0f, 0.0f }, aliveWay[2] = { 0.0f, 0.0f }, handOff = 0.25f, handStep = 0.0f, handLp = 0.0f, edge = 0.0f, edgeLp = 0.0f, tilts = 0.0f, tiltGain = 0.0f, tiltLp = 0.0f;
         float tuning = 0.0f, vibRate = 0.0f, vibDepth = 0.0f, vibDelay = 0.0f, entry = 0.0f, levelDb = 0.0f, bowOff = 0.0f, posOff = 0.0f, startCents = 0.0f;
         // the person (readAnew): how far the bow is tilted onto the edge of its hair (0 flat .. 1), how crooked it is drawn
         // (-1 .. 1: the bow then wanders along the string as it travels), how much the instrument moves where it rests on
@@ -3753,11 +3771,14 @@ private:
     // is never quite still either: a fine unrest (kAliveFine) and a slow way (kAliveWay), both in cents, and a vibrato
     // a little quicker (kAliveRate) and uneven in speed and depth (kAliveUneven). Fitted to four recorded players, each
     // alone in a room without any echo (tools/bench/scores/players/tell.py): change it by measurement only.
-    // And where the bow sets in anew it bites: the tone is brighter for a moment (kAliveEdge, gone after kAliveEdgeLasts), and
-    // where it turns between two notes the sound falls farther (kAliveTurn: by how much of itself, for kAliveTurnLasts).
+    // Where the bow sets in anew the treble overshoots (above kAliveEdgeHz, by kAliveEdge times itself, for kAliveEdgeStays and
+    // then fading over kAliveEdgeLasts), and where it turns between two notes the sound all but stops for a moment (kAliveTurn,
+    // kAliveTurnLasts) and catches at once (kAliveCatch: how much of the usual time that takes). And no two strokes have
+    // the same tone: the upper overtones are kAliveTone dB (one spread) stronger or weaker, related to the stroke before.
     static constexpr float kAliveCopy = 1.0f, kAliveDrift = 0.1f, kAliveHz = 0.1f, kAliveTwo = 0.7f, kAliveHand = 0.03f, kAliveLow = 3.0f, kAliveUnder = 0.8f;
     static constexpr float kAliveFine = 2.5f, kAliveWay = 2.8f, kAliveRate = 0.14f, kAliveUneven = 0.35f;
-    static constexpr float kAliveEdge = 2.0f, kAliveEdgeLasts = 0.05f, kAliveTurn = 0.75f, kAliveTurnLasts = 0.07f;
+    static constexpr float kAliveEdge = 2.0f, kAliveEdgeHz = 1500.0f, kAliveEdgeStays = 0.03f, kAliveEdgeLasts = 0.1f;
+    static constexpr float kAliveTurn = 0.9f, kAliveTurnLasts = 0.008f, kAliveCatch = 0.1f, kAliveTone = 7.0f;
     Rates rates;
     std::array<Player, kMaxPlayers> players;
     SvfBandpass noiseBand[2];

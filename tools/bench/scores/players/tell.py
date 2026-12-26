@@ -24,7 +24,8 @@ if __name__ == '__main__':
     for i, (nm, a, b) in enumerate(got):
         for lab, rows in ((0, a), (1, b)):
             for r in rows: X.append([r.get(k, np.nan) for k in keys]); y.append(lab); who.append(i)
-    X, y, who = np.array(X, float), np.array(y), np.array(who); m = np.nanmedian(X, 0); X = np.where(np.isfinite(X), X, m); s = np.percentile(X, 84, 0) - np.percentile(X, 16, 0) + 1e-6; X = np.clip((X - m) / s * 2, -4, 4); ok = 0
+    X, y, who = np.array(X, float), np.array(y), np.array(who); m = np.nanmedian(X, 0); X = np.where(np.isfinite(X), X, m); s = np.percentile(X, 84, 0) - np.percentile(X, 16, 0) + 1e-6; X = np.clip((X - m) / s * 2, -4, 4); keys = keys + ['spread of ' + k for k in keys]; X = np.hstack([X, np.minimum(np.abs(X), 4) - 1.0])      # (how far from the usual, either way: notes that are all alike give a machine away too)
+
     pieces = list(dict.fromkeys(g[0][1] for g in got)); by = {}
     for i in range(len(got)):
         (nm, piece) = got[i][0]; near = [k for k, g in enumerate(got) if g[0][0] == nm or (len(pieces) > 1 and g[0][1] == piece)]; tr = ~np.isin(who, near)      # (neither this player nor this piece has been met)

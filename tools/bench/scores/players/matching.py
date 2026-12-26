@@ -4,6 +4,7 @@
 import os, sys, json, subprocess, tempfile, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hear import read, track; from closeness import *
+EARLY = float(os.environ.get('EARLY', 0.0))      # (seconds: how long the plugin takes from the key to the note; a player's note is timed where it is heard)
 DRY = dict(fxRvOn=0, fxCompOn=0, fxELoCut=20, fxELoG=0, velSens=0.0, acPlayers=1, acSection=0)
 def level(x, hop=0.01):
     w = int(0.064 * RATE); h = int(hop * RATE); n = (len(x) - w) // h; c = np.concatenate([[0], np.cumsum(x.astype(np.float64) ** 2)]); i = np.arange(n) * h
@@ -30,7 +31,7 @@ class Part:
         f = tempfile.mkdtemp(); p = os.path.join(f, 'p.txt'); o = os.path.join(f, 'o.f32')
         with open(p, 'w') as h:
             for n in s.notes:
-                for k in n['keys']: h.write('n %.4f %.4f %d %.3f\n' % (n['on'], n['held'], k, n['vel']))
+                for k in n['keys']: h.write('n %.4f %.4f %d %.3f\n' % (max(0.0, n['on'] - EARLY), n['held'], k, n['vel']))
             if line is not None:
                 for i in range(0, len(line), 2): h.write('l %.3f %.4f\n' % (max(0, i * 0.01 + 0.032 - 0.01), 10 ** (line[i] / 40)))
             h.write('e %.3f\n' % s.end)
