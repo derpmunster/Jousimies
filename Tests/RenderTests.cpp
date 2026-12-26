@@ -7610,7 +7610,8 @@ int main (int argc, char** argv)
         // (one violin that reads its notes, from the bank)
         const auto oneViolin = []
         {
-            for (const auto& b : factoryBank()) if (b.name == "All-Round Solo Violin") return presets::parametersFrom (b.text);
+            // (with the limits between short and long notes as they are written, whatever the sound has settled about them)
+            for (const auto& b : factoryBank()) if (b.name == "All-Round Solo Violin") { auto p = presets::parametersFrom (b.text); p.layers.acAutoLengths = 0.5f; return p; }
             return EngineParameters {};
         };
 
@@ -8200,6 +8201,60 @@ int main (int argc, char** argv)
             std::printf ("  the same G4 by the player of colour 1 twice, and by the player of colour 6: %.2f, %.2f and %.2f dB\n", level[0], level[1], level[2]);
             check (takes[0] == takes[1] && takes[0] != takes[2] && std::abs (level[0] - level[2]) < 4.0,
                    "Heard: a player plays the note as before, another player plays it another way, and no more than 4 dB apart");
+        }
+
+        // p) A slur is two notes that overlap, however short they are. A short note that begins while the note before
+        //    it in its colour is nearly over is bowed on, and so is one that follows a short stroke; the notes of a
+        //    chord, which begin together, stay the strokes they are; and so do short notes that only touch.
+        {
+            using Stroke = AcousticArticulation;
+            ReadingParams rp; rp.players = 1; rp.alone = true; rp.shortPlays = (int) ShortPlays::staccato;
+            StringReader reader;
+            const auto alone = reader.down (rp, 67, 0.6f, 0, 0.12f), under = reader.down (rp, 69, 0.6f, 0, 0.12f, true);
+            check (alone.stroke == (int) Stroke::staccato && under.stroke == (int) Stroke::sustain,
+                   "the reader: a short note is a short stroke, and the same note under the end of the one before it is bowed");
+
+            EngineParameters p = oneViolin();
+            p.layers.acAutoShort = (int) ShortPlays::staccato;
+            // (what is drawn: at seconds, for seconds, key; the stroke the last note of each must get)
+            struct Drawn { double at, lasts; int key; };
+            const Drawn slurred[]  = { { 0.0, 0.60, 67 }, { 0.55, 0.20, 69 }, { 0.70, 0.20, 71 } };      // long, then two short ones under it
+            const Drawn fromShort[] = { { 0.0, 0.20, 67 }, { 0.15, 0.20, 69 } };                           // a short stroke, and a note under its end
+            const Drawn chord[]    = { { 0.0, 0.15, 67 }, { 0.0, 0.15, 71 }, { 0.0, 0.15, 74 } };          // three that begin together
+            const Drawn touching[] = { { 0.0, 0.15, 67 }, { 0.15, 0.15, 69 } };                            // one ends where the next begins
+            int got[4] = {}, restarts = 0; double step = 0.0;
+            const auto play = [&] (const Drawn* notes, int count, int which)
+            {
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                std::vector<float> L ((size_t) (1.2 * kSampleRate) / 16 * 16), R (L.size());
+                bool last = false;
+                for (size_t at = 0; at < L.size(); at += 16)
+                {
+                    const double now = (double) at / kSampleRate, next = (double) (at + 16) / kSampleRate;
+                    for (int i = 0; i < count; ++i)
+                    {
+                        if (notes[i].at >= now && notes[i].at < next)
+                        {
+                            NoteExpression x; x.colour = 0; x.lasts = (float) notes[i].lasts;
+                            e->noteOn (i + 1, notes[i].key, 0.6f, x);
+                            last = i == count - 1;
+                        }
+                        const double ends = notes[i].at + notes[i].lasts;
+                        if (ends >= now && ends < next) e->noteOff (i + 1);
+                    }
+                    e->render (L.data() + at, R.data() + at, 16);
+                    if (last) { got[which] = e->getStrokeNow (0); last = false; }
+                }
+                restarts += e->getRecoveryCount();
+                for (size_t i = 1; i < L.size(); ++i) step = std::max (step, (double) std::abs (L[i] - L[i - 1]));
+            };
+            play (slurred, 3, 0); play (fromShort, 2, 1); play (chord, 3, 2); play (touching, 2, 3);
+            std::printf ("  short notes drawn under the one before: stroke %d; under a short stroke: %d; a chord: %d; touching: %d (0 is the bow, 1 staccato); largest step %.3f\n",
+                         got[0], got[1], got[2], got[3], step);
+            check (got[0] == (int) Stroke::sustain && got[1] == (int) Stroke::sustain && got[2] == (int) Stroke::staccato && got[3] == (int) Stroke::staccato
+                   && restarts == 0 && step < 0.2,
+                   "Heard: overlapping short notes are bowed on, also after a short stroke; a chord and touching notes are short strokes; no click");
         }
     }
 

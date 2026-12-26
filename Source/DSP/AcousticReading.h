@@ -57,6 +57,7 @@
             a key softer than Stroke sensitivity (64 at 50 %)      PIZZICATO
             a harder one                                           SPICCATO
         under 400 ms (kShort)                                      STACCATO, as long as the note
+        any length, begun under the held note before it (a slur)  BOWED on, on the same bow
         under 1.2 s (kLong)                                        BOWED, a new bow for every note,
                                                                    a slight vibrato after 300 ms
         longer                                                     BOWED with the whole bow: a soft key
@@ -602,9 +603,10 @@ public:
     }
 
     /** A key goes down: how its note is played. colour: 0..15, or -1 where nobody has said. lasts: seconds, 0 where
-        nobody knows. (What only the voices can tell is settled by the engine afterwards: which note it goes on from,
-        and from where its finger slides. See JousimiesEngine::startVoice.) */
-    NoteReading down (const ReadingParams& rp, int midiNote, float velocity01, int colour, float lasts) noexcept
+        nobody knows. under: it begins while the note before it in its colour is still held for a moment, as a slur is
+        drawn: then it is bowed on, however short it is. (What only the voices can tell is settled by the engine
+        afterwards: which note it goes on from, and from where its finger slides. See JousimiesEngine::startVoice.) */
+    NoteReading down (const ReadingParams& rp, int midiNote, float velocity01, int colour, float lasts, bool under = false) noexcept
     {
         using Stroke = AcousticArticulation;
         NoteReading r;
@@ -669,6 +671,7 @@ public:
         if (reading)
         {
             if (shortIs == (int) ShortPlays::bowed) {}
+            else if (under) {}                                // (a slurred note is no stroke of its own)
             else if (known && lasts < r.veryShort)
                 stroke = (int) (shortIs == (int) ShortPlays::staccato ? Stroke::staccato : hard < r.pluckBelow ? Stroke::pizzicato : Stroke::spiccato);
             else if (known && lasts < r.shortBelow)           stroke = (int) Stroke::staccato;

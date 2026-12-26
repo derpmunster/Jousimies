@@ -298,7 +298,7 @@ slides the bow is lighter and the tone duller, and a carried slide begins with t
 (its level dips by up to 45 %). A slide by the pitch wheel lightens the bow too.
 
 No two catches of the string are alike (`kBite`, a generator of its own): for a soloist at Human
-50 % about 45 of 100 bowed starts are clean; in 30 the string slips for a moment under a bow that
+50 % about 45 of 100 bowed starts were clean at first (now 58, see "Every player a person"); in 30 the string slips for a moment under a bow that
 is too light (airy, the note a little later), in 25 it creaks under one that is too heavy, for 35
 to 80 ms. After Guettler and Askenfelt, who found that only 20 to 50 % of a player's bowed attacks
 are clean ones. At Human 0 every catch is the same clean one.
@@ -366,6 +366,54 @@ What is not there: the players of a desk still slide as one (shorter, but togeth
 notes still begin exactly where they are written, and what the owner hears as "not strings" in a
 sound (a tone like a voice, an organ or a filter) is the model's tone, which these changes do not
 touch.
+
+## A slur however short, and pieces played from their scores
+
+A slur is drawn as two notes that overlap. Until here that only held for notes long enough to be
+bowed: in a sound whose short notes are staccato, the fast notes of a slurred run were all separate
+strokes. Now a note that begins while the note before it in its color is nearly over (it stays for
+20 to 300 ms yet, and has been held for longer than that already) is bowed on, however short it is
+(`JousimiesEngine::isSlurredTo`, the `under` of `StringReader::down`). The notes of a chord begin
+together and stay the strokes they are; notes that only touch do too. Where a slur begins on a short
+stroke, which no bow can go on from, the bow takes the next note up within 30 ms without a start of
+its own (`kBowTakesUp`). Render test 35 p.
+
+This reaches two of the sounds the owner had approved, where their phrases have short notes drawn
+overlapping: Folk Uneven Quartet (2 notes) and All-Round Full Section. The other approved sounds
+play their phrases sample for sample as before.
+
+Five sounds now call a note short only under 200 ms, not 400 (`upto=.5`: Pop Verse Quartet, Indie
+Solo Cello and the All-Round soloist, quartet and chamber strings), so that the eighths of a slow
+movement and the sixteenths of a Bach prelude are bowed and a note has to be drawn short to be short.
+
+`Tests/PerformanceScores.h` holds bars of eleven pieces note for note: every part, slurs as
+overlaps, staccato dots as half the note, dynamics as velocities (pp 0.35, p 0.5, mp 0.64, mf 0.78,
+f 0.9, ff 1; an accent 0.12 more). It is written by `tools/bench/scores/gen.py` from the MIDI files
+and LilyPond sources of the Mutopia Project, which are not kept here: the program reads the notes of
+a part in order from the engraving (`ly.py`) and takes them only where they agree, onset by onset,
+with the MIDI file of the same edition. Not in there: hairpins (except in Grieg and Gounod, whose
+MIDI files carry them), trills, figured bass.
+
+| Sound | Piece |
+|---|---|
+| Pop Verse Quartet | Haydn, quartet op. 76 no. 3, second movement, bars 1 to 8 |
+| Trap Dark Staccato | Vivaldi, "Winter", first movement, bars 1 to 7 |
+| R&B Spiccato Riff | Mozart, Eine kleine Nachtmusik, Rondo, bars 1 to 16 |
+| Soul Section Slides | Gounod, "Ave Maria", the violin's first eight bars |
+| Boom Bap Chamber Stabs | Beethoven, symphony no. 7, Allegretto, bars 3 to 18 |
+| Trance Run and Tremolo | Vivaldi, "Summer", third movement, bars 1 to 19 |
+| Film Legato Violins, Film Legato Cellos | Grieg, "Aase's Death", bars 1 to 8 |
+| Indie Solo Cello | Bach, cello suite no. 1, Prelude, bars 1 to 8 |
+| Indie Warm Pizzicato | Bach, Air (BWV 1068), bars 1 to 6: first violin and bass |
+| All-Round Solo Violin | Bach, partita no. 3, Gavotte en rondeau, bars 1 to 8 |
+| All-Round Chamber Strings | Mozart, Eine kleine Nachtmusik, first movement, bars 1 to 10 |
+| Intelligent Strings | Vivaldi, "Spring", first movement, bars 1 to 13, then the Mozart |
+
+Still written from memory: Pachelbel's Canon (All-Round Quartet) and "The Irish Washerwoman" (Folk
+Fiddle Slides), whose leant-on notes now get a cut, a step up for a twentieth of a second. The two
+disco sounds play new parts inside the idiom (circle of fifths, octave stabs on the off-beat
+sixteenths, a pentatonic run that ends on the last sixteenth before the bar, a held octave that
+falls): no record is copied.
 
 ## Performance Strings: sounds made for one job
 

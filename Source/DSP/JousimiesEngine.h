@@ -728,7 +728,7 @@ private:
             const ReadingParams rp = readingParams();
             const float struck = clampf (velocity01, 0.0f, 1.0f);
             velocity01 = ReadingParams::readAs (velocity01, rp.plain);      // (from here on the key is as hard as it is read)
-            rd   = reader.down (rp, midiNote, velocity01, expr.colour, expr.lasts);
+            rd   = reader.down (rp, midiNote, velocity01, expr.colour, expr.lasts, isSlurredTo (midiNote, expr.colour));
             rd.louder = struck - velocity01;                                // (but as loud as it was struck)
             line = joinLine (midiNote, expr, rd);
             partStroke[(size_t) std::clamp (rd.part, 0, StringReader::kParts - 1)].store ((uint8_t) rd.stroke, std::memory_order_relaxed);
@@ -861,8 +861,24 @@ private:
     static constexpr float kOwnNote    = 0.3f;      // a note that is known to stay this long beside the next one is somebody else's
     static constexpr float kTouches    = 0.02f;     // two notes that share less than this do not overlap: they touch
     static constexpr float kBowMakesWay = 0.09f;    // a bowed note under which its own pitch is shaken or plucked lets the bow leave the string over this long
+    static constexpr float kBowTakesUp = 0.03f;     // a slur from a short stroke: the bow has the next note within this
     static constexpr float kMakesWay   = 0.03f;     // a string that another note wants is silent within this
     static constexpr int   kLineReach  = 19;        // semitones: a line does not leap further than a twelfth
+
+    /** A note begins while another one of its colour, within a line's reach, is known to stay for a moment yet and
+        no longer, and has been held for longer than that already: that is how a slur is drawn. (The notes of a chord
+        begin together, and a played key tells nothing of the kind.) */
+    bool isSlurredTo (int midiNote, int colour) const noexcept
+    {
+        const int part = colour < 0 ? 0 : 1 + std::min (colour, StringReader::kColours - 1);
+        for (const auto& v : voices)
+        {
+            if (! v.isRead() || ! v.isHeld() || v.getPart() != part || v.getNote() == midiNote) continue;
+            const float stays = v.staysFor();
+            if (stays > kTouches && stays <= kOwnNote && stays < v.heldFor() && std::abs (v.getNote() - midiNote) <= kLineReach) return true;
+        }
+        return false;
+    }
 
     /** Every colour of notes is a line of its own, played by the same hands (and another colour is somebody else:
         nothing here looks across colours).
@@ -923,7 +939,27 @@ private:
             const int least = line.before != nullptr ? std::abs (line.before->getNote() - midiNote) : 100;
             if (away < least || (away == least && v.getAge() > line.before->getAge())) line.before = &v;
         }
-        if (line.before == nullptr) return line;
+        if (line.before == nullptr)
+        {
+            // A slur that begins on a short stroke: that one cannot be bowed on, so the bow takes the note up
+            // where the stroke was, without a start of its own, and the stroke is over.
+            PerNoteVoice* stroke = nullptr;
+            for (auto& v : voices)
+            {
+                if (! v.isRead() || ! v.isHeld() || v.getPart() != rd.part || v.getNote() == midiNote || ! hasItsString (v.getReading().stroke)) continue;
+                const float stays = v.staysFor();
+                if (stays > kTouches && stays <= kOwnNote && stays < v.heldFor() && std::abs (v.getNote() - midiNote) <= kLineReach
+                    && (stroke == nullptr || v.getAge() > stroke->getAge())) stroke = &v;
+            }
+            if (stroke != nullptr)
+            {
+                reader.slurs (rd, 1.0f);
+                rd.attack = std::min (rd.attack, kBowTakesUp);
+                rd.bite   = 0.0f;
+                stroke->makeWay (kBowTakesUp);
+            }
+            return line;
+        }
 
         const float stays = line.before->staysFor();
         if (line.before->isHeld() && (stays < 0.0f || stays > kTouches))
