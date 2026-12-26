@@ -2,17 +2,18 @@
   ==============================================================================
     Jousimies - tools/render_reel.cpp
 
-    Plays a demo reel script through the engine: one preset after another, each
-    alone while its knobs move, each ringing out under the next. The script is
-    written by tools/make_reel.py.
+    Plays a demo reel script through the engine: one preset after another while
+    its knobs move, each ringing out under the next. Segments that start together
+    sound together. The script is written by tools/make_reel.py.
 
       g++ -std=c++20 -O2 tools/render_reel.cpp -o /tmp/render_reel -lpthread
       /tmp/render_reel Presets/Factory.jbank reel.txt reel.wav
 
     Script lines (times in seconds from the start of the segment):
       seg <start> <length> <ring> <bpm> |<preset name>     a new segment
+      level <dB>                                           louder or softer than the others (0 if not said)
       set <id> <value>                                     a parameter before it starts
-      note <t> <length> <key> <velocity>
+      note <t> <length> <key> <velocity> [<colour>]        the colour from 0 to 15, as in FL Studio's piano roll
       ramp <id> <t0> <t1> <v0> <v1> <ratio>                a knob moves (ratio 1: evenly in ratio, as for Hz)
       wheel <t0> <t1> <v0> <v1>                            the mod wheel
       bend <note> <t0> <t1> <st0> <st1>                    one note's own pitch (the note's number, from 0)
@@ -33,11 +34,11 @@ namespace
 constexpr double kRate = 48000.0;
 constexpr int kBlock = 128;
 
-struct Note  { double t, len; int key; float vel; };
+struct Note  { double t, len; int key; float vel; int colour = -1; };
 struct Ramp  { std::string id; double t0, t1; float v0, v1; bool ratio; int note; };   // id: a parameter, "wheel", "bend" or "press"
 struct Segment
 {
-    double start = 0, length = 8, ring = 4, bpm = 120;
+    double start = 0, length = 8, ring = 4, bpm = 120, level = 0;
     std::string preset;
     std::map<std::string, float> sets;
     std::vector<Note> notes;
@@ -98,6 +99,7 @@ bool renderSegment (Segment& s, const std::vector<presets::BankPreset>& bank)
             if (state[i] == 0 && t >= nt.t)
             {
                 NoteExpression x;
+                if (nt.colour >= 0) { x.colour = nt.colour; x.lasts = (float) nt.len; }     // (FL Studio tells both)
                 for (const auto& rp : s.ramps)      // a bend that is already under way when the note starts
                     if (rp.id == "bend" && rp.note == (int) i && t >= rp.t0) x.pitchBendSemis = rampValue (rp, t);
                 e.noteOn ((NoteKey) (1 + i), nt.key, nt.vel, x);
@@ -119,7 +121,7 @@ bool renderSegment (Segment& s, const std::vector<presets::BankPreset>& bank)
         for (size_t i = from; i < from + win; ++i) sum += 0.5 * ((double) s.l[i] * s.l[i] + (double) s.r[i] * s.r[i]);
         best = std::max (best, std::sqrt (sum / (double) win));
     }
-    const float gain = (float) std::clamp (dbToGain (-19.0f) / std::max (1e-6, best), 0.35, 2.8);
+    const float gain = (float) std::clamp (dbToGain (-19.0f) / std::max (1e-6, best), 0.35, 2.8) * dbToGain ((float) s.level);
 
     // In with a short fade, out with a long one at the end of its ring.
     const size_t fadeIn = (size_t) (0.01 * kRate), fadeOut = (size_t) (std::min (2.5, s.ring * 0.6) * kRate);
@@ -166,8 +168,9 @@ int main (int argc, char** argv)
             segments.push_back (std::move (s));
         }
         else if (segments.empty()) continue;
+        else if (word == "level") in >> segments.back().level;
         else if (word == "set")   { std::string id; float v; in >> id >> v; segments.back().sets[id] = v; }
-        else if (word == "note")  { Note n; in >> n.t >> n.len >> n.key >> n.vel; segments.back().notes.push_back (n); }
+        else if (word == "note")  { Note n; in >> n.t >> n.len >> n.key >> n.vel; if (! (in >> n.colour)) n.colour = -1; segments.back().notes.push_back (n); }
         else if (word == "ramp")  { Ramp r; int ratio; in >> r.id >> r.t0 >> r.t1 >> r.v0 >> r.v1 >> ratio; r.ratio = ratio != 0; r.note = -1; segments.back().ramps.push_back (r); }
         else if (word == "wheel") { Ramp r; r.id = "wheel"; in >> r.t0 >> r.t1 >> r.v0 >> r.v1; r.ratio = false; r.note = -1; segments.back().ramps.push_back (r); }
         else if (word == "bend" || word == "press") { Ramp r; r.id = word; in >> r.note >> r.t0 >> r.t1 >> r.v0 >> r.v1; r.ratio = false; segments.back().ramps.push_back (r); }
