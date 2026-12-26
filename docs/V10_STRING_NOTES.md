@@ -831,3 +831,21 @@ the note (`NoteReading::slideCome`, `kSlideWaits`, `kSlideCreeps`). A slide that
 of its time, one that hurries at its end for two fifths. Measured on a quarter note: 85 cents low for 70 ms at the full
 level of the note, on the note after 160 ms. A fiddle also rolls and cuts half as often as it did (`kRollOf`, `kCutOf`):
 a flick of the finger on every other note is what a piper does.
+
+## A finger flick is a hand at work
+
+A fiddler's cut or roll was a change of pitch and nothing else, switched in 4 ms with the level untouched, which is
+what a roll drawn in a piano roll sounds like. A finger that taps a bowed string does more: while it is down it damps
+the string (`kFlickDipDb`, 5 dB) and the bow rides lighter (`kFlickLight`); when it lifts, the bow has to catch the
+string again, and the rosin grips for a hundredth of a second (`kFlickCatch`); the finger is down in 8 ms, not 4
+(`kFlickEdge`); and the two taps of a roll stray from their thirds of the note (`kFlickStrays`), drawn with the numbers
+the roll already had.
+
+A marked note (Staccato, marked) is marked from velocity 0.62 on (`kMarkedFrom`): the detached quarter of a soft
+movement is bowed, not struck.
+
+Not found by measurement: the owner hears a flute in the soft passages of Intelligent Strings. Held notes of that
+sound, set against a recorded violin section at three velocities, have overtones 4 to 6 at -11 to -9 dB under the
+strongest (recorded -13) and overtones 7 to 12 at -25 dB (recorded -25.5), the same as the approved section sounds. How
+much the upper overtones move within a note is lower than recorded (1.6 to 2 dB against 2.6), and neither vibrato, Body,
+Section, Human nor Movement changes that figure: the first lead for a next round.

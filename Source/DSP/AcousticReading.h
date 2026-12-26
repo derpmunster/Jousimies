@@ -355,9 +355,30 @@ struct NoteReading
         if (fallFor > 0.0f && seconds > fallAt)    off -= std::pow (clampf ((seconds - fallAt) / fallFor, 0.0f, 1.0f), 1.6f);
         for (const auto& f : flicks)
             if (f.lasts > 0.0f && seconds >= f.at && seconds < f.at + f.lasts)
-                off += f.semis * clampf (std::min (seconds - f.at + 0.001f, f.at + f.lasts - seconds) * 250.0f, 0.0f, 1.0f);
+                off += f.semis * clampf (std::min (seconds - f.at + 0.001f, f.at + f.lasts - seconds) * kFlickEdge, 0.0f, 1.0f);
         return off;
     }
+    /** A flick is a hand at work, not a change of pitch alone: how far the tapping finger is down now (0..1). While it
+        is, it damps the string and the bow rides lighter. */
+    float flickIn (float seconds) const noexcept
+    {
+        for (const auto& f : flicks)
+            if (f.lasts > 0.0f && seconds >= f.at && seconds < f.at + f.lasts)
+                return clampf (std::min (seconds - f.at + 0.001f, f.at + f.lasts - seconds) * kFlickEdge, 0.0f, 1.0f);
+        return 0.0f;
+    }
+    /** .. and when the finger is off again the bow has to catch the string anew (1 at that moment, gone in a twentieth of a second). */
+    float flickCatch (float seconds) const noexcept
+    {
+        for (const auto& f : flicks)
+            if (f.lasts > 0.0f && seconds >= f.at + f.lasts && seconds < f.at + f.lasts + 8.0f * kFlickCatches)
+                return std::exp (-(seconds - f.at - f.lasts) / kFlickCatches);
+        return 0.0f;
+    }
+    static constexpr float kFlickEdge    = 125.0f;      // a finger is down within 8 ms and off as fast (1 / seconds)
+    static constexpr float kFlickDipDb   = 5.0f;        // how much quieter the string is under the tapping finger
+    static constexpr float kFlickLight   = 0.15f;       // .. and how much lighter the bow
+    static constexpr float kFlickCatch   = 0.9f, kFlickCatches = 0.012f;      // how much more the rosin grips as the string is caught again, and for how long (seconds)
     float landsAt (float seconds) const noexcept { return lands != 0.0f && seconds < 8.0f * landsFor ? lands * std::exp (-seconds / landsFor) : 0.0f; }
     float biteAt (float seconds) const noexcept { return seconds < 8.0f * biteFor ? std::exp (-seconds / biteFor) : 0.0f; }
 
@@ -540,7 +561,7 @@ public:
     static constexpr float kContourMost   = 1.2f;           // .. up to this much, in dB either way
     static constexpr float kContourStays  = 0.7f;           // (how much of that place a new note leaves)
     struct Moves { float bow, position, levelDb, vibrato, least, most, takes; };
-    static constexpr float kMarkedUpTo    = 1.5f;           // Staccato, marked: a note shorter than this (seconds) that is not slurred is marked
+    static constexpr float kMarkedUpTo    = 1.5f, kMarkedFrom = 0.62f;       // Staccato, marked: a note shorter than this (seconds) that is not slurred is marked, from this velocity on (a soft one is bowed)
     static constexpr float kMovesAlone    = 1.9f;           // a player alone wanders this much further: recorded held notes of one cello and one violin move twice as much in level and brightness as ours did
     static constexpr Moves kMoves         = { 0.06f, 0.035f, 0.6f, 0.3f, 0.25f, 0.7f, 0.18f };    // how far the arm wanders (of Bow, of Position, in dB) and the vibrato with it (of its depth), how many seconds it stays, how long it takes to get somewhere
     // Slides, with Human (nothing of it at Human 0):
@@ -553,6 +574,7 @@ public:
     // A fiddle (Frills from kLiftFrom on) ornaments with the fingers, on the bow that is going: a cut is a flick of the
     // finger above before a note that repeats the one before it, and a roll goes round a long note: the note, a cut,
     // the note, a tap of the finger below, the note. A flick is too short to be heard as a note of its own.
+    static constexpr float kFlickStrays   = 0.04f;          // how far a tap of a roll strays from its third of the note (of the note's length)
     static constexpr float kFlickFor      = 0.028f;         // a cut or a tap lasts so long (seconds; a quarter more or less from one to the next)
     static constexpr float kRollFrom      = 0.3f;           // a note this long can be rolled (seconds) ..
     static constexpr float kRollTo        = 0.9f;           // .. but not a longer one ..
@@ -779,7 +801,7 @@ public:
             // note of an adagio. It is marked, a stroke that goes on into the held note. Bowed plainly, its start is not
             // heard among the strokes: on ten bars of Mozart for four parts 38 of 56 written starts were not heard as
             // starts, and 23 with the longer notes marked.)
-            else if (marks && known && lasts < kMarkedUpTo)
+            else if (marks && known && lasts < kMarkedUpTo && hard >= kMarkedFrom)
                 stroke = (int) Stroke::marcato;
             // (the same pitch again, sooner than a sixth of a second after it was last played, and not a note that is known to be held)
             if (rp.tremolo && again < kTremoloWithin && again >= kChord && (! known || lasts < r.shortBelow))
@@ -929,8 +951,9 @@ public:
                     const float over = up < 0.7f ? 2.0f : 1.0f;
                     if (known && lasts >= kRollFrom && lasts <= kRollTo && (rp.human <= 0.0f || rolls < kRollOf))
                     {
-                        r.flicks[0] = { lasts * (1.0f / 3.0f),  kFlickFor * (1.0f + 0.25f * a), over };
-                        r.flicks[1] = { lasts * (2.0f / 3.0f),  kFlickFor * (1.0f + 0.25f * b), -2.0f };
+                        // (a hand does not divide a note in three by the clock: each tap comes a little early or late)
+                        r.flicks[0] = { lasts * (1.0f / 3.0f + kFlickStrays * b),  kFlickFor * (1.0f + 0.25f * a), over };
+                        r.flicks[1] = { lasts * (2.0f / 3.0f - kFlickStrays * a),  kFlickFor * (1.0f + 0.25f * b), -2.0f };
                     }
                     else if (r.fallFor == 0.0f && (midiNote == part.lastNote || (rp.human > 0.0f && rolls > 1.0f - kCutOf)))
                         r.flicks[0] = { 0.0f, kFlickFor * (1.0f + 0.25f * a), over };

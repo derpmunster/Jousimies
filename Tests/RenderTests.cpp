@@ -7629,7 +7629,7 @@ int main (int argc, char** argv)
             {
                 rp.shortPlays = k;
                 right = right && strokeOf (rp, 0.3f, 0.1f) == wantSoft[k] && strokeOf (rp, 0.7f, 0.1f) == wantHard[k] && strokeOf (rp, 0.5f, 0.3f) == wantShort[k]
-                              && strokeOf (rp, 0.5f, 0.8f) == (k == (int) ShortPlays::marked ? (int) Stroke::marcato : kSustain) && strokeOf (rp, 0.5f, 2.5f) == kSustain;
+                              && strokeOf (rp, 0.5f, 0.8f) == kSustain && strokeOf (rp, 0.7f, 0.8f) == (k == (int) ShortPlays::marked ? (int) Stroke::marcato : kSustain) && strokeOf (rp, 0.5f, 2.5f) == kSustain;
                 // (a key of which nobody knows the length, let go after a tenth of a second: how long the string is heard)
                 StringReader reader;
                 const auto r = reader.down (rp, 67, 0.3f, 0, 0.0f);
@@ -8434,9 +8434,10 @@ int main (int argc, char** argv)
                     auto plainly = desk; plainly.shortPlays = (int) ShortPlays::staccato;
                     StringReader k, l;
                     const auto eighth = k.down (fast, 67, 0.7f, 0, 0.2f), quarter = k.down (fast, 69, 0.7f, 0, 0.6f), whole = k.down (fast, 71, 0.7f, 0, 2.5f);
+                    const auto softly = k.down (fast, 72, 0.45f, 0, 0.6f);
                     const auto before = l.down (plainly, 69, 0.7f, 0, 0.6f);
-                    check (eighth.stroke == (int) Stroke::staccato && quarter.stroke == (int) Stroke::marcato && whole.stroke == (int) Stroke::sustain && before.stroke == (int) Stroke::sustain,
-                           "Staccato, marked: a short note is a staccato, a longer one is marked, a long one is bowed; Staccato alone marks nothing");
+                    check (eighth.stroke == (int) Stroke::staccato && quarter.stroke == (int) Stroke::marcato && whole.stroke == (int) Stroke::sustain && softly.stroke == (int) Stroke::sustain && before.stroke == (int) Stroke::sustain,
+                           "Staccato, marked: a short note is a staccato, a longer one is marked, a long one and a soft one are bowed; Staccato alone marks nothing");
                 }
                 // Tremolo: how hard a tremolo shakes is the player's to set. Body: at nothing a box is as it was built,
                 // turned up its wide dip and hill stand where the recorded instrument has them.

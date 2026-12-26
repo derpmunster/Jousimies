@@ -62,6 +62,13 @@ piece('Prelude','Bach, suite no. 1 for cello alone (BWV 1007), Prelude: bars 1 t
 # Bach, partita 3, gavotte
 piece('Gavotte','Bach, partita no. 3 for violin alone (BWV 1006), Gavotte en rondeau: the upbeat and bars 1 to 8 ('+MUT+'; the trill of bar 1 is left out).',32,
   [part(M+'bwv1006/3.mid',0,None,None,0,32,0,144,default='f',slurAt=(8,9,10,10.5,12,13,14,14.5,15,18.5,19))])
+# Vivaldi, Spring and then the storm of Summer, for the one sound that reads everything
+ks=100.0/150.0
+piece('SpringAndSummer','Vivaldi, "Spring" (op. 8 no. 1), first movement, bars 1 to 13, and after a rest "Summer" (op. 8 no. 2), third movement, bars 1 to 19 (its beats are written at 100 to the minute so that it sounds at 150): the parts of each, in the first colour and three of the colours that are read as it is ('+MUT+').',56+57*ks,
+  spring(cs=(0,10,11,12))+[part(su,ti,sul%f,v,0,57,c,150,default='f',scale=ks,shift=56.0) for ti,f,v,c in [(1,'a','ViolinoPrimoSummerThree',0),(3,'c','AltoViolaSummerThree',11),(4,'d','VioloncelloSummerThree',12)]])
+# Beethoven, symphony 7, second movement, bars 27 to 42: the second violins have the theme, violas and cellos sing against it
+piece('AllegrettoSung','Beethoven, symphony no. 7, second movement (Allegretto): bars 27 to 42, second violins, violas, cellos and basses ('+MUT+').',32,
+  [part(b,ti,bl%f,None,52,84,c,76,default='p',loose=True) for ti,f,c in [(8,'violinotwo',0),(9,'viola',1),(10,'violoncello',2),(11,'basso',3)]])
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','Tests','PerformanceScores.h'),'w').write('''/*
   ==============================================================================
     Bars of well-known pieces for the Performance Strings (PerformancePhrases.h),

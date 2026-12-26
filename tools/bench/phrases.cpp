@@ -46,6 +46,7 @@ int main (int argc, char** argv)
     const float gain = argc > 3 ? (float) std::atof (argv[3]) : 1.0f;
     const bool listed = std::getenv ("NOTES") != nullptr;      // NOTES=1: every note as it is struck (seconds, seconds it lasts, key, velocity, colour)
     const char* onlyColours = std::getenv ("COLOURS");
+    const char* piece = std::getenv ("PIECE");             // PIECE="aase" BPM=50 [PLAIN=1] with a part of a name: that sound plays this piece in place of its own
     int number = 0;
     for (const auto& job : phrases::kJobs)
     {
@@ -56,6 +57,14 @@ int main (int argc, char** argv)
         if (found == nullptr) { std::printf ("%-28s is not in the bank\n", job.preset); continue; }
         const auto sound = presets::parametersFrom (found->text);
         auto phrase = phrases::phraseOf (job);
+        double bpm = job.bpm;
+        if (piece != nullptr && ! only.empty())
+        {
+            phrase = phrases::phrase (piece);
+            if (const char* t = std::getenv ("BPM")) bpm = std::max (20.0, std::atof (t));
+            // (PLAIN=1: every part in a colour that is read as the first, for a sound whose colours choose strokes)
+            if (std::getenv ("PLAIN") != nullptr) for (auto& n : phrase.notes) if (n.colour > 0) n.colour = 10 + (n.colour - 1) % 3;
+        }
         if (onlyColours != nullptr)        // COLOURS=0,2: only the notes of these colours (the first is 0), to hear a part alone
         {
             const std::string keep = std::string (",") + onlyColours + ",";
@@ -76,7 +85,7 @@ int main (int argc, char** argv)
         }
         for (const auto& b : phrase.bends) evs.push_back ({ b.at, 2, b.index, b.semis });
         std::stable_sort (evs.begin(), evs.end(), [] (const Ev& a, const Ev& b) { return a.at < b.at; });
-        const double spb = 60.0 / job.bpm, start = 0.2, tail = 3.5;
+        const double spb = 60.0 / bpm, start = 0.2, tail = 3.5;
         const size_t total = (size_t) ((start + lastUp * spb + tail) * kRate) / 16 * 16;
         std::vector<float> L (total), R (total);
         size_t next = 0;
@@ -85,7 +94,7 @@ int main (int argc, char** argv)
         for (size_t at = 0; at < total; at += 16)
         {
             const double beat = ((double) at / kRate - start) / spb;
-            e->setTransport (job.bpm, std::max (0.0, beat), beat >= 0.0 && beat < lastUp);
+            e->setTransport (bpm, std::max (0.0, beat), beat >= 0.0 && beat < lastUp);
             for (; next < evs.size() && evs[next].at <= beat + 1e-9; ++next)
             {
                 const auto& ev = evs[next]; const auto& n = phrase.notes[(size_t) ev.index];

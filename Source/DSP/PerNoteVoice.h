@@ -525,6 +525,7 @@ public:
                 armIs[1] = moves.position * reading.moves * armAt[1];
                 alive   += moves.levelDb * reading.moves * armAt[2] + StringReader::kLeanDb * (reading.lean / StringReader::kLean) * reading.leanAt (noteSeconds);
             }
+            alive    -= NoteReading::kFlickDipDb * reading.flickIn (noteSeconds);
             readTo    = slide + reading.cents * 0.01f + reading.flicksAt (noteSeconds);
             readLevel = reading.level * reading.evens * dbToGain (alive) * reading.glideLevel (noteSeconds) * (1.0f - 0.3f * clampf ((slides - 2.0f) * (1.0f / 20.0f), 0.0f, 1.0f))
                       * (g.partLevel != nullptr ? g.partLevel[reading.part] : 1.0f);
@@ -658,9 +659,9 @@ public:
                 const float catches = reading.biteAt (noteSeconds);
                 const float light   = 0.5f * (1.0f - reading.glideLevel (noteSeconds)) + 0.1f * clampf ((slides - 2.0f) * (1.0f / 20.0f), 0.0f, 1.0f);
                 own.bow         = clampf (own.bow + reading.bow + reading.arc * reading.arcAt (noteSeconds) + reading.lean * reading.leanAt (noteSeconds) + armIs[0]
-                                          + reading.biteBow * catches - light, 0.0f, 1.0f);
+                                          + reading.biteBow * catches - light - NoteReading::kFlickLight * reading.flickIn (noteSeconds), 0.0f, 1.0f);
                 own.position    = clampf (own.position + reading.position + armIs[1], 0.0f, 1.0f);
-                own.rosin       = clampf (own.rosin * reading.rosin * (1.0f + reading.bite * catches), 0.0f, 1.0f);
+                own.rosin       = clampf (own.rosin * reading.rosin * (1.0f + reading.bite * catches + NoteReading::kFlickCatch * reading.flickCatch (noteSeconds)), 0.0f, 1.0f);
                 own.frillAmount = reading.frillAmount;
                 if (reading.length >= 0.0f) own.length = reading.length;
                 own.vibAfter    = reading.vibDelay;

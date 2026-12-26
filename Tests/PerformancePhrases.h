@@ -92,10 +92,10 @@ inline constexpr Job kJobs[] = {
     // Ensembles by size
     { "All-Round Solo Violin",    "gavotte",              144.0,   0 },
     { "All-Round Quartet",         "canon",        54.0,   0 },
-    { "All-Round Chamber Strings","nachtmusik",           132.0,   0 },
+    { "All-Round Chamber Strings","allegretto sung",       76.0,   0 },
     { "All-Round Full Section",    "all-round",   104.0,   0 },
     // The one for a whole arrangement
-    { "Intelligent Strings",      "spring and nachtmusik",100.0,   0 },
+    { "Intelligent Strings",      "spring and summer",    100.0,   0 },
 };
 
 /** A score as players play it. under: how far under the leading part (the colour that lies highest) the others play;
@@ -166,7 +166,9 @@ inline Phrase phrase (std::string_view name)
         { "allegretto", kAllegretto, std::size (kAllegretto), kAllegrettoBeats }, { "aase", kAase, std::size (kAase), kAaseBeats },
         { "aase violins", kAaseViolins, std::size (kAaseViolins), kAaseViolinsBeats }, { "ave maria", kAveMaria, std::size (kAveMaria), kAveMariaBeats }, { "ave cello", kAveMaria, std::size (kAveMaria), kAveMariaBeats },
         { "air", kAir, std::size (kAir), kAirBeats },                          { "prelude", kPrelude, std::size (kPrelude), kPreludeBeats },
-        { "gavotte", kGavotte, std::size (kGavotte), kGavotteBeats } };
+        { "gavotte", kGavotte, std::size (kGavotte), kGavotteBeats },
+        { "spring and summer", kSpringAndSummer, std::size (kSpringAndSummer), kSpringAndSummerBeats },
+        { "allegretto sung", kAllegrettoSung, std::size (kAllegrettoSung), kAllegrettoSungBeats } };
     for (const auto& score : kScores)
         if (name == score.name)
         {
@@ -175,7 +177,7 @@ inline Phrase phrase (std::string_view name)
             // (The two concertos for four parts are balanced as a conductor balances them: the score gives every part
             // the same dynamic, the first violins lead, the inner parts play a little under them and the bass under
             // those, and a tutti fortissimo is not every part at its loudest.)
-            if (name == "spring and nachtmusik")
+            if (name == "spring and nachtmusik" || name == "spring and summer")
                 for (auto& n : p.notes)
                 {
                     if (n.vel > 0.86f) n.vel = 0.86f + 0.5f * (n.vel - 0.86f);
@@ -191,6 +193,22 @@ inline Phrase phrase (std::string_view name)
             // (the melody of the Ave Maria an octave lower, where a cello sings it: it swells as it rises)
             if (name == "ave cello")             { for (auto& n : p.notes) n.note -= 12; asPlayed (p, 0.0f, 0.0f, 0.2f); }
             if (name == "summer")                asPlayed (p, 0.1f, 0.12f, 0.05f);
+            if (name == "spring and summer")     asPlayed (p, 0.0f, 0.05f, 0.05f, false);
+            // (the theme of the Allegretto is played a degree louder than the page says, so that the tune against it can sing over it)
+            if (name == "allegretto sung")
+            {
+                for (auto& n : p.notes) n.vel += n.colour == 3 ? 0.1f : n.colour == 0 ? 0.12f : 0.2f;
+                // (violas and cellos sing their tune under long slurs: a note goes on into the next one)
+                for (size_t i = 0; i < p.notes.size(); ++i)
+                    if (auto& n = p.notes[i]; n.colour == 1 || n.colour == 2)
+                        for (size_t j = i + 1; j < p.notes.size(); ++j)
+                            if (p.notes[j].colour == n.colour && p.notes[j].at > n.at + 0.01)
+                            {
+                                if (p.notes[j].at - n.at - n.len < 0.3 && p.notes[j].note != n.note) n.len = p.notes[j].at - n.at + 0.06;
+                                break;
+                            }
+                asPlayed (p, 0.0f, 0.0f, 0.12f, false);
+            }
             return p;
         }
 
