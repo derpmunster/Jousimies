@@ -8022,7 +8022,7 @@ int main (int argc, char** argv)
         // l) A note that comes in under sounding notes of its colour begins far below them and grows: a tremolo that
         //    gets another pitch, a long note added to a chord. Not the notes of one chord, not a short note, and
         //    nothing of it at Human 0. A colour that has rested and comes in with a long note while another plays is an
-        //    entry: it grows in too, less far.
+        //    entry: it grows in as far.
         {
             ReadingParams rp; rp.human = 0.5f; rp.players = 6; rp.lanes[1] = (int) StrokeLane::tremolo;
             const auto comes = [] (ReadingParams q, int colour, float lasts, float after, int secondColour)
@@ -8037,9 +8037,9 @@ int main (int argc, char** argv)
                         shortNote = comes (rp, 0, 0.3f, 1.5f, 0), otherColour = comes (rp, 0, 3.0f, 1.5f, 10), plain = comes (still, 1, 3.0f, 1.5f, 1);
             std::printf ("  a note that comes in under its colour takes longer to grow: a tremolo %.0f ms, a long bowed note %.0f ms, a note of its chord %.0f ms, a short one %.0f ms, another colour %.0f ms, at Human 0 %.0f ms\n",
                          1000.0f * tremolo, 1000.0f * longNote, 1000.0f * chord, 1000.0f * shortNote, 1000.0f * otherColour, 1000.0f * plain);
-            check (tremolo > 0.8f && longNote > 0.8f, "A note that comes in under sounding notes of its colour grows in over most of a second more");
+            check (tremolo > 1.4f && longNote > 1.4f, "A note that comes in under sounding notes of its colour grows in over a second and a half more");
             check (std::abs (chord) < 0.05f && shortNote < 0.05f && plain == 0.0f, "not the notes of one chord or a short note, and nothing of it at Human 0");
-            check (otherColour > 0.5f * longNote && otherColour < 0.9f * longNote, "a colour that has rested and comes in while another plays grows in too, less far");
+            check (otherColour > 0.9f * longNote && otherColour < 1.1f * longNote, "a colour that has rested and comes in while another plays grows in as far");
         }
 
         // m) How a short stroke begins. At Human 0 every staccato begins as the stroke is written. With Human no two
@@ -8104,8 +8104,8 @@ int main (int argc, char** argv)
         }
 
         // n) How the bow catches the string of a bowed note. At Human 0 every catch is the same clean one. With Human
-        //    about every second one is clean, in the others the string slips under a light bow or creaks under a heavy
-        //    one, for a few hundredths of a second; a short stroke has a beginning of its own and none of this.
+        //    more than every second one is clean, in a third the string slips under a light bow, in one of nine it creaks
+        //    under a heavy one, for a few hundredths of a second; a short stroke has a beginning of its own and none of this.
         {
             ReadingParams rp; rp.players = 1; rp.alone = true;
             const auto bowed = [] (ReadingParams q, float lasts, std::vector<NoteReading>& out)
@@ -8127,8 +8127,79 @@ int main (int argc, char** argv)
             }
             std::printf ("  two hundred bowed notes of a soloist at Human 50 %%: %d clean catches, %d where the string slips, %d where it creaks\n", clean, slips, creaks);
             check (plain && none, "How the bow catches the string: the same clean catch at Human 0, and a short stroke has none of it");
-            check (same && brief && clean > 70 && clean < 110 && slips > 40 && slips < 80 && creaks > 30 && creaks < 70,
-                   "with Human about every second catch is clean, the others slip or creak for a moment, and the same song is played the same way");
+            check (same && brief && clean > 90 && clean < 130 && slips > 45 && slips < 85 && creaks > 10 && creaks < 40,
+                   "with Human more than every second catch is clean, in a third the string slips, in one of nine it creaks for a moment, and the same song is played the same way");
+        }
+
+        // o) Every player a person. A line by itself stays with one player; four parts written in one colour keep
+        //    their four players through a song; what a person is like is the same every time, differs from the next
+        //    person, and is heard: two players do not play the same note alike, and each plays it like before.
+        {
+            ReadingParams rp; rp.players = 1; rp.alone = true; rp.human = 0.5f;
+            StringReader line;
+            bool one = true; int first = -1;
+            const int tune[] = { 76, 62, 81, 55, 67, 88, 60, 72 };
+            for (int i = 0; i < 8; ++i)
+            {
+                const auto r = line.down (rp, tune[i], 0.6f, 0, 0.45f);
+                if (first < 0) first = r.person;
+                one = one && r.person == first && r.persons == 1.0f;
+                for (int k = 0; k < 50; ++k) line.advance (0.01f, k < 45 ? 2u : 0u);
+            }
+            StringReader four;
+            const int chords[4][4] = { { 48, 55, 64, 72 }, { 53, 57, 65, 72 }, { 43, 59, 62, 74 }, { 48, 60, 64, 76 } };
+            bool kept = true, apart = true; int chairs[4] = { -1, -1, -1, -1 };
+            for (int c = 0; c < 8; ++c)
+            {
+                const int order[4] = { c % 4, (c + 1) % 4, (c + 2) % 4, (c + 3) % 4 };          // (the keys of a chord come in any order)
+                for (int k = 0; k < 4; ++k)
+                {
+                    const int voice = order[k];
+                    const auto r = four.down (rp, chords[c % 4][voice], 0.6f, 0, 0.95f);
+                    if (c == 0) chairs[voice] = r.person;
+                    else kept = kept && r.person == chairs[voice];
+                }
+                for (int k = 0; k < 100; ++k) four.advance (0.01f, k < 95 ? 2u : 0u);
+            }
+            for (int a = 0; a < 4; ++a) for (int b = a + 1; b < 4; ++b) apart = apart && chairs[a] != chairs[b];
+            auto still = rp; still.human = 0.0f;
+            StringReader plain;
+            check (one, "Every player a person: a line by itself stays with one player, whatever it leaps");
+            check (kept && apart, "four parts in one colour keep their four players from chord to chord");
+            check (plain.down (still, 60, 0.6f, 0, 1.0f).persons == 0.0f, "and at Human 0 nobody is anybody");
+
+            bool bounded = true; float furthest = 0.0f; int alike = 0;
+            for (int who = 0; who < 40; ++who)
+                for (int which = 0; which < 13; ++which)
+                {
+                    const float t = personTrait (who, which);
+                    bounded = bounded && t >= -1.0f && t <= 1.0f && t == personTrait (who, which);
+                    furthest = std::max (furthest, std::abs (t));
+                    if (who > 0 && std::abs (t - personTrait (who - 1, which)) < 0.02f) ++alike;
+                }
+            check (bounded && furthest > 0.9f && alike < 20, "what a person is like is the same every time, within bounds, and not what the next person is like");
+
+            EngineParameters p = oneViolin();
+            p.layers.acHuman = 0.5f;
+            std::vector<float> takes[3];
+            double level[3] = {};
+            for (int k = 0; k < 3; ++k)
+            {
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                std::vector<float> L ((size_t) (2.0 * kSampleRate) / 16 * 16), R (L.size());
+                for (size_t at = 0; at < L.size(); at += 16)
+                {
+                    if (at == 0) { NoteExpression x; x.colour = k == 2 ? 5 : 0; x.lasts = 1.5f; e->noteOn (1, 67, 0.7f, x); }
+                    if (at == (size_t) (1.5 * kSampleRate) / 16 * 16) e->noteOff (1);
+                    e->render (L.data() + at, R.data() + at, 16);
+                }
+                level[k] = dbOf (L, (size_t) (0.6 * kSampleRate), (size_t) (1.4 * kSampleRate));
+                takes[k] = L;
+            }
+            std::printf ("  the same G4 by the player of colour 1 twice, and by the player of colour 6: %.2f, %.2f and %.2f dB\n", level[0], level[1], level[2]);
+            check (takes[0] == takes[1] && takes[0] != takes[2] && std::abs (level[0] - level[2]) < 4.0,
+                   "Heard: a player plays the note as before, another player plays it another way, and no more than 4 dB apart");
         }
     }
 

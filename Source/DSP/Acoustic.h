@@ -175,6 +175,15 @@ inline float acousticSwellsIn (float velocity01) noexcept
 }
 
 /** What every note of the Acoustic engine is told, once per control block. */
+/** What a person is like, whatever the note: a number from -1 to 1 for each player and each trait, the same in every
+    song (no generator runs for it: the same person sits on the same chair every time). */
+inline float personTrait (int who, int which) noexcept
+{
+    uint32_t x = (uint32_t) (who * 31 + which) * 0x9E3779B1u + 0x7F4A7C15u;
+    x ^= x >> 16; x *= 0x85EBCA6Bu; x ^= x >> 13; x *= 0xC2B2AE35u; x ^= x >> 16;
+    return (float) (x & 0xFFFFFFu) * (2.0f / 16777215.0f) - 1.0f;
+}
+
 struct AcousticParams
 {
     int   articulation = 0;     // AcousticArticulation: how the note is played (settled when it starts)
@@ -188,10 +197,15 @@ struct AcousticParams
     int   instrument  = 0;      // AcousticInstrument
     float vibratoRate = 1.0f;   // the Vibrato Rate knob against its usual 5 Hz
     /** How this one short stroke or pluck begins, against the way the stroke is written (ShortStroke::Plan): how long
-        the bow takes to bite, how hard it leans in, how much it scratches and rubs, how much the box knocks. All 1:
-        as written. (A note that is read gets its own: AcousticReading.h.) */
-    struct Begins { float rise = 1.0f, accent = 1.0f, scratch = 1.0f, rubs = 1.0f, knock = 1.0f; };
+        the bow takes to bite, how hard it leans in, how much it scratches and rubs, how much the box knocks (all 1:
+        as written), and how much more of the bow's overtones the string gets (0: as written, see ShortStroke::Plan::crisp). (A note that is read gets its own: AcousticReading.h.) */
+    struct Begins { float rise = 1.0f, accent = 1.0f, scratch = 1.0f, rubs = 1.0f, knock = 1.0f, bright = 0.0f; };
     Begins begins;
+    /** The players as persons (for a note that is read: AcousticReading.h). persons: how much of each player's lasting
+        character is in what is drawn for a note, 0 none (every note is drawn anew, as before) .. 1 all of it. person:
+        who plays the first chair of this note; the others of its desk are the next ones. See AcousticNote::readAnew. */
+    float persons = 0.0f;
+    int   person  = 0;
     float spread      = 0.3f;   // the Stereo Spread knob: how far apart the players sit
     float size        = 0.0f;   // the size of the boxes (AcousticBodies), -1 smaller .. +1 larger: the players know their instruments
     float movement    = 0.5f;   // how much of the bow's travel is heard: 0 a bow that only turns .. 0.5 as players bow .. 1 twice that, a restless bow
@@ -1376,6 +1390,7 @@ public:
             const float missedBy = 5.0f + 10.0f * rng.nextUnipolar();
             s.startCents = rng.nextUnipolar() < 0.8f ? missedBy : -missedBy;
             s.pace       = rng.nextBipolar();      // a quick bow or a slow one
+            s.tilt = s.skew = s.hold = s.box = 0.0f;      // (a person only where the note is read: readAnew)
             s.starting   = 1.0f;
             // (what a soloist makes of the note, see render: how long its bloom takes and how deep
             // it is. Drawn from a generator of their own, as the bows are.)
@@ -1440,6 +1455,7 @@ public:
             const auto& o = before.players[(size_t) i];
             s.drift.goOnFrom (o.drift);
             s.tuning = o.tuning; s.levelDb = o.levelDb; s.bowOff = o.bowOff; s.posOff = o.posOff; s.pace = o.pace;
+            s.tilt = o.tilt; s.skew = o.skew; s.hold = o.hold; s.sway = o.sway; s.swayHz = o.swayHz; s.box = o.box;
             s.vibRate = o.vibRate; s.vibDepth = o.vibDepth; s.vibDelay = o.vibDelay; s.vibPhase = o.vibPhase;
             for (int k = 0; k < 2; ++k) { s.vibLife[k] = o.vibLife[k]; s.grain[k] = o.grain[k]; }
             for (int k = 0; k < 3; ++k) { s.wanderPitch[k] = o.wanderPitch[k]; s.wanderLevel[k] = o.wanderLevel[k]; }
@@ -1969,7 +1985,12 @@ public:
 
             // The pressure of the bow rounds the wave's corner: a light bow leaves a soft, airy
             // tone with few overtones, a heavy one a hard, bright one. (A light bow trembles more.)
-            float bowOwn = clampf (bow + s.bowOff * 0.1f * human - 0.046f * lean, 0.0f, 1.0f);
+            // (A bow tilted onto the edge of its hair grips less. And an instrument is not screwed to a bench: it sways
+            // where it rests on its player, a little, two or three times in ten seconds.)
+            s.sway += s.swayHz * dt;
+            if (s.sway >= 1.0f) s.sway -= 1.0f;
+            const float swayed = s.hold * std::sin (kTwoPi * s.sway);
+            float bowOwn = clampf (bow + s.bowOff * 0.1f * human - 0.046f * lean - 0.05f * s.tilt - 0.015f * swayed, 0.0f, 1.0f);
             if (byItself) bowOwn = clampf (bowOwn + strokePress + 0.15f * accent, 0.0f, 1.0f);
             const float light = 1.5f - bowOwn;
             bowOwn = clampf (bowOwn + 0.011f * trem * light, 0.0f, 1.0f);
@@ -2013,7 +2034,8 @@ public:
             // wave, shifted by the bow's place and taken away, does exactly that; near the bridge it
             // also thins the low overtones and lifts the high ones, as a real bow there does.
             // (A twelfth of the string at the natural place, a fifth over the fingerboard, a twenty-fifth at the bridge.)
-            const float posOwn = clampf (posMid + s.posOff * 0.1f * human, 0.0f, 1.0f);
+            // (a bow that is not drawn at a right angle to the string wanders along it as it travels)
+            const float posOwn = clampf (posMid + s.posOff * 0.1f * human + 0.07f * s.skew * (s.bowAt - 0.5f) + 0.012f * swayed, 0.0f, 1.0f);
             const float pos    = clampf (posOwn - 0.06f * lean, 0.0f, 1.0f);
             const float beta = (1.0f / 12.0f) * std::exp2 (pos < 0.5f ? 1.2630344f * (1.0f - 2.0f * pos) : -1.0588936f * (2.0f * pos - 1.0f));
             comb[i] = 0.5f - 0.2f * pos;
@@ -2045,7 +2067,7 @@ public:
             // rise of 1 dB into a turn, the tremble of half a dB after it).
             s.onset += ((since >= 0.0f ? 1.0f : 0.0f) - s.onset) * onsetA;
             float ampTarget = s.onset * s.present * (1.0f - s.changeDip * turn) * combNorm
-                                  * (byItself && count == 1 ? 1.0f : 1.0f + 0.115f * s.levelDb * human)      // (a short note has a level of its own, see startAnew)
+                                  * (byItself && count == 1 ? 1.0f : 1.0f + 0.115f * s.levelDb * human + 0.04f * swayed)      // (a short note has a level of its own, see startAnew)
                                   * (1.0f + 0.029f * s.wanderLevel[2] * rates.wanderUnit)
                                   * (1.0f - 0.08f * drift * apart)
                                   * (1.0f - 0.115f * lean + 0.122f * lead * move * follow * apart * (1.0f - habit) + 0.059f * trem * light)
@@ -2430,6 +2452,10 @@ private:
         float vibPhase = 0.0f, starting = 1.0f, panL = 1.0f, panR = 1.0f;
         float wanderPitch[3] = { 0.0f, 0.0f, 0.0f }, wanderLevel[3] = { 0.0f, 0.0f, 0.0f };
         float tuning = 0.0f, vibRate = 0.0f, vibDepth = 0.0f, vibDelay = 0.0f, entry = 0.0f, levelDb = 0.0f, bowOff = 0.0f, posOff = 0.0f, startCents = 0.0f;
+        // the person (readAnew): how far the bow is tilted onto the edge of its hair (0 flat .. 1), how crooked it is drawn
+        // (-1 .. 1: the bow then wanders along the string as it travels), how much the instrument moves where it rests on
+        // the player (0 .. 1) and where it is in that swaying, and how this player's own box differs (-1 .. 1)
+        float tilt = 0.0f, skew = 0.0f, hold = 0.0f, sway = 0.0f, swayHz = 0.3f, box = 0.0f;
         // the bow: where it stands on the hair (0 frog .. 1 tip), which way it goes (+1 down-bow,
         // toward the tip), where this stroke ends, and how quick this player's bow is (-1 .. 1)
         float bowAt = 0.1f, bowDir = 1.0f, bowEnd = 0.9f, pace = 0.0f;
@@ -3061,6 +3087,7 @@ private:
         plan.scratch  = std::min (1.0f, plan.scratch * p.begins.scratch);
         plan.rubs    *= p.begins.rubs;
         plan.knock   *= p.begins.knock;
+        plan.crisp    = p.begins.bright;
         return plan;
     }
 
@@ -3098,7 +3125,7 @@ private:
         b.comb = 0.5f - 0.2f * pos;
         const float force = (m.velocity01 - 0.7f) * (m.velocity01 < 0.7f ? 1.1f : 0.55f);      // (a soft stroke is a dark one)
         const float open = (6.6f + 4.0f * figures[StrokeBook::lands]) * std::exp2 (clampf (m.bowBase + strokePress + force, -0.2f, 1.0f) * 3.737f + 0.025f * std::max (0.0f, 57.0f - pitchSlow));
-        float corner = open * hz * std::exp2 ((pos - 0.5f) * 1.6f + s.bowOff * 0.3f * m.human) * (1.0f - 0.5f * std::exp (-std::max (0.0f, since) * (1.0f / 0.012f))) * s.tone * m.coreTone;
+        float corner = open * hz * std::exp2 ((pos - 0.5f) * 1.6f + s.bowOff * 0.3f * m.human + 0.12f * s.box - 0.15f * s.tilt) * (1.0f - 0.5f * std::exp (-std::max (0.0f, since) * (1.0f / 0.012f))) * s.tone * m.coreTone;
         corner = corner * m.brightHz / std::sqrt (corner * corner + m.brightHz * m.brightHz);
         b.corner = 1.0f - std::exp (-kTwoPi * std::min ({ corner, 12000.0f, sr * 0.45f }) / sr);
         return b;
@@ -3463,8 +3490,32 @@ private:
         go on from another note keep the tuning they had. Every bowed note begins under the pitch, 10 to 25 cents at the most,
         and comes up to it while the string catches (50 ms on violins .. 90 ms on basses). The bow begins the way it was
         told, and its turns are as long and as deep. */
+    /** The players of a note that is read become persons. What was drawn for this note is brought most of the way to
+        what the player on that chair always does: how heavy the bow is, where on the string it sits, how loud this
+        player is, how fast, wide and late the vibrato, how quick the bow, how late the start. And what only a person
+        has: the tilt of the bow, how straight it is drawn, how the instrument rests and sways, the player's own box. */
+    void asPersons (const AcousticParams& p) noexcept
+    {
+        const float w = clampf (p.persons, 0.0f, 1.0f);
+        for (int i = 0; i < kMaxPlayers; ++i)
+        {
+            auto& s = players[(size_t) i];
+            const int who = p.person * 7 + i;
+            const auto own = [&] (float& x, int which, float scale) { x = x * (1.0f - 0.55f * w) + 0.85f * w * scale * personTrait (who, which); };
+            own (s.bowOff, 0, 1.0f); own (s.posOff, 1, 1.0f); own (s.levelDb, 2, 1.5f); own (s.vibRate, 3, 1.0f);
+            own (s.vibDepth, 4, 1.0f); own (s.vibDelay, 5, 1.0f); own (s.pace, 6, 1.0f);
+            s.entry  = clampf (s.entry * (1.0f - 0.5f * w) + 0.5f * w * (0.5f + 0.5f * personTrait (who, 7)), 0.0f, 1.0f);
+            s.tilt   = w * (0.5f + 0.5f * personTrait (who, 8));
+            s.skew   = w * personTrait (who, 9);
+            s.hold   = w * (0.5f + 0.5f * personTrait (who, 10));
+            s.swayHz = 0.2f + 0.15f * (0.5f + 0.5f * personTrait (who, 12));
+            s.box    = w * personTrait (who, 11);
+        }
+    }
+
     void readAnew (const AcousticParams& p) noexcept
     {
+        if (p.persons > 0.0f && joined == Joined::no) asPersons (p);
         for (auto& s : players)
         {
             if (joined == Joined::no) s.tuning = (s.tuning < 0.0f ? -1.0f : 1.0f) * (0.2f + std::abs (s.tuning)) * p.tuned;

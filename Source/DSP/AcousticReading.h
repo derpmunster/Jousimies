@@ -310,6 +310,9 @@ struct NoteReading
     float bite      = 0.0f;     // so many times more of the bow's noise at the very start ..
     float biteBow   = 0.0f;     // .. with the bow this much heavier (it creaks) or lighter (it slips) ..
     float biteFor   = 0.05f;    // .. and both are gone after about this long (seconds)
+    // who plays it
+    int   person    = 0;        // the player of this note (of a desk: its first chair), see AcousticParams::person
+    float persons   = 0.0f;     // how much of the players' lasting characters is heard (AcousticParams::persons)
     float biteAt (float seconds) const noexcept { return seconds < 8.0f * biteFor ? std::exp (-seconds / biteFor) : 0.0f; }
 
     /** How the bow's weight goes along a long note: it grows into the note, and where the end is known, it eases
@@ -457,11 +460,18 @@ public:
         the string slips (the rest creak), how much more of the bow's noise each kind has at its very start, how much
         lighter or heavier the bow is then, how much later a start that slips is there, and how long the catch takes. */
     struct Bite { float clean, slips, cleanNoise, slipNoise, creakNoise, bow, slipLater, least, most; };
-    static constexpr Bite kBite = { 0.45f, 0.3f, 0.5f, 1.2f, 1.4f, 0.1f, 0.15f, 0.035f, 0.08f };
-    static constexpr float kComesIn       = 1.0f;           // a note that comes in under sounding notes of its colour grows in over this much longer
+    static constexpr Bite kBite = { 0.55f, 0.33f, 0.4f, 1.0f, 0.6f, 0.06f, 0.15f, 0.035f, 0.08f };
+    /** A bowed short stroke of a soloist. The short strokes take the bow's wave into the string slowly, which was fitted
+        to desks: measured on one violin, a staccato G4 had its overtones 15 dB lower than the same G4 held, and sounded
+        like a pipe. A soloist's firm bow gives the string so much more of the wave's top (ShortStroke::Plan::crisp);
+        two or three players half of it. */
+    static constexpr float kStrokeBright = 4.0f;
+    static constexpr int    kChairs  = 4;                   // the players a colour can tell apart
+    static constexpr double kManyFor = 5.0;                 // so long after several notes of a colour sounded at once, its notes are still shared out
+    static constexpr float kComesIn       = 1.6f;           // a note that comes in under sounding notes of its colour grows in over this much longer
     static constexpr float kEntersAfter   = 1.0f;           // a colour that has rested this long and comes in with a held note or a tremolo while others play: an entry ..
-    static constexpr float kEnters        = 0.7f;           // .. which grows in this much as far
-    static constexpr float kComesInLate   = 0.5f;           // and both keep their level back this much longer (of NoteReading::late)
+    static constexpr float kEnters        = 1.0f;           // .. which grows in this much as far (1: as far as a note that joins its own colour)
+    static constexpr float kComesInLate   = 0.8f;           // and both keep their level back this much longer (of NoteReading::late)
     // A held note is not held still (see the top of the file): at Human 50 % and for a soloist, as kNuance.
     static constexpr float kLean          = 0.05f;          // of Bow: a down-bow is this much heavier at its start and lighter at its end ..
     static constexpr float kLeanDb        = 0.8f;           // .. and this much louder and softer
@@ -474,6 +484,9 @@ public:
     static constexpr float kSlideVaries   = 0.3f;           // one takes up to this much longer or shorter than the next
     static constexpr float kCarried       = 0.12f;          // of the slurs from a minor third on, this many are carried over (at Legato glide 50 %; none at 0, twice as many at 100 %)
     static constexpr float kCarriedTimes  = 2.2f;           // .. and take so many times as long
+    static constexpr float kLiftFrom      = 0.9f;           // Frills from here on: a fiddle ..
+    static constexpr float kLiftKey       = 108.0f;         // .. whose notes struck this hard are lifted into from below ..
+    static constexpr float kLiftOf        = 0.7f;           // .. this many of them (all at Human 0)
     static constexpr float kSlideInOf     = 0.25f;          // of the long notes after a rest, this many slide in from below (all of them at Human 0)
     /** The kinds of stroke between which a change is one: a bow that is drawn, a short bow, a plucked or struck string, a shaken bow. */
     static constexpr int kindOf (int stroke) noexcept
@@ -607,6 +620,32 @@ public:
         const float again  = (float) std::min (100.0, clock - part.lastAt (midiNote));   // and since this pitch was last played there
         const bool  chord  = since < kChord;                                        // it begins with the note before it
         r.watched    = ! known;
+
+        // ---- Who plays it ---------------------------------------------------------------------------
+        // A colour has four chairs. A line by itself stays with the player who has it. Where several notes of a
+        // colour sound at once (a quartet written in one colour, a section in parts), a note goes to the free chair
+        // whose last note was nearest: so the second violin of the first bar is the second violin of the last.
+        {
+            constexpr double kBusy = 0.25;          // a player with this long still to play cannot take another note
+            bool busy = false;
+            for (const double ends : part.chairEnds) busy = busy || ends - clock > kBusy;
+            if (busy || chord) part.lastMany = clock;
+            int chair = part.lastChair;
+            if (chair < 0 || clock - part.lastMany < kManyFor)
+            {
+                float best = 1.0e9f;
+                for (int v = 0; v < kChairs; ++v)
+                {
+                    const float cost = std::abs ((float) midiNote - part.chairAt[v]) + (part.chairEnds[v] - clock > kBusy ? 100.0f : 0.0f);
+                    if (cost < best) { best = cost; chair = v; }
+                }
+            }
+            part.lastChair = chair;
+            part.chairAt[chair]   = (float) midiNote;
+            part.chairEnds[chair] = clock + (double) (known ? lasts : 0.15f);
+            r.person  = r.part * kChairs + chair;
+            r.persons = clampf (rp.human * 2.0f, 0.0f, 1.0f);
+        }
         const int   shortIs = reading ? std::clamp (rp.shortPlays, 0, (int) ShortPlays::count - 1) : (int) ShortPlays::bothByKey;
         const float times   = reading ? ReadingParams::lengthsTimes (rp.lengths) : 1.0f;
         r.rings      = reading && shortIs <= (int) ShortPlays::bounced;
@@ -733,6 +772,15 @@ public:
                 r.frillAmount = 0.1f + 0.4f * frills;
                 r.settles    *= 0.3f;                       // (it does not miss the note on top of that)
             }
+            // A fiddler's lift: with Frills all the way up, a bowed note that is leant on is slid into with the finger
+            // that plays it, from a quarter tone to a semitone below, in a tenth of a second or less. (Not a glide from
+            // the note before: that is what folk players do not do.)
+            else if (frills >= kLiftFrom && vel >= kLiftKey && known && (rp.human <= 0.0f || slideIn < kLiftOf))
+            {
+                r.frill       = (int) AcousticFrill::scoop;
+                r.frillAmount = 0.35f + 0.4f * slideIn / kLiftOf;
+                r.settles    *= 0.3f;
+            }
         }
 
         // ---- A change of stroke is prepared ---------------------------------------------------------
@@ -813,6 +861,8 @@ public:
                 float lands[5];
                 for (auto& d : lands) d = strokeDice.nextBipolar();
                 const float own = std::min (by, 1.5f);
+                // (a bowed short stroke of one to three players is played with the firm, bright bow of a soloist)
+                if (isShortStroke (stroke) && ! isPlucked (stroke) && rp.players <= 3) r.begins.bright = kStrokeBright * (rp.players <= 1 ? 1.0f : 0.5f);
                 if (own > 0.0f && (isShortStroke (stroke) || isPlucked (stroke) || stroke == (int) Stroke::marcato))
                 {
                     const float gentle = std::min (own, 1.0f);
@@ -866,6 +916,11 @@ private:
         static constexpr int kRemembered = 16;
         double lastOnset = -100.0, lastSound = -100.0, lastBow = -100.0, lastPluck = -100.0;
         int    lastNote = -1, next = 0;
+        // the four chairs of the colour: who played last, when several last played at once, where each one's hand is
+        // and until when each is busy
+        int    lastChair = -1;
+        double lastMany = -100.0, chairEnds[kChairs] = { -100.0, -100.0, -100.0, -100.0 };
+        float  chairAt[kChairs] = { 76.0f, 67.0f, 60.0f, 48.0f };
         float  lastLasts = 0.0f, pace = 0.0f, gap = 100.0f, lastStray = 0.0f, poise = 0.0f, comesIn = 0.0f, mood[2] = {}, centre = 60.0f;
         int    lastKind = -1;
         bool   up = false, wasUp = false;

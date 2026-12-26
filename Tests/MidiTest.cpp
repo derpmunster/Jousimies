@@ -392,7 +392,8 @@ int main()
         const double gone = p.level (62.0);
         p.play (0.9, { on (1, 60) });
         std::printf ("      after \"reset all controllers\" on channel 1: D4 %.1f dB; a new C4 there %.1f dB (the first one %.1f), D4 %.1f dB\n", gone, p.level (60.0), loud1, p.level (62.0));
-        check (gone < -60.0 && p.level (60.0) > p.level (62.0) + 12.0 && std::abs (p.level (60.0) - loud1) < 4.0,
+        // (two notes of one player are not equally loud: 6 dB are allowed, where an expression left at half would cost 12)
+        check (gone < -60.0 && p.level (60.0) > p.level (62.0) + 12.0 && std::abs (p.level (60.0) - loud1) < 6.0,
                "\"reset all controllers\" puts the wheel of its channel down and makes its expression whole");
         p.play (0.3, { off (1, 60), off (2, 64) });
 

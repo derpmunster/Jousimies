@@ -749,6 +749,7 @@ public:
         float fade    = 0.3f, fadeFrom = 0.5f;       // how much of its speed it loses, and from which part of the stroke on
         float scratch = 0.7f, settle = 0.025f;       // how unevenly the string slips at first, and how long until it settles
         float edge    = 0.0f;       // how much of the bow's wave goes straight into the box: the growl of a bass, which its big resonances would bury
+        float crisp   = 0.0f;       // how much more of the wave's overtones the string gets, from its third overtone up (0: as the stroke is written; 4: some 10 dB more from the second overtone on)
         bool  up      = false;                       // an up-bow pulls the other way
         bool  stays   = false;                       // the bow stays on the string when the stroke is over (a held note goes on from there)
     };
@@ -773,7 +774,7 @@ public:
     void reset() noexcept
     {
         busy = bowing = starts = false;
-        soft[0] = soft[1] = push[0] = push[1] = rub[0] = rub[1] = lp[0] = lp[1] = 0.0f;
+        soft[0] = soft[1] = push[0] = push[1] = rub[0] = rub[1] = lp[0] = lp[1] = lag = lag2 = 0.0f;
         held = slap = speed = 0.0f;
         slapIn = againIn = -1;
     }
@@ -897,6 +898,7 @@ private:
         auto saw = [d] (float at) noexcept { return 2.0f * at - 1.0f - polyBlep (at, d); };
         float direct[kControlBlock] = {};
         const float growl = plan.edge * (1.0f - 0.7f * fades[2]);
+        const float lagA = 1.0f - std::exp (-kTwoPi * 3.0f * d);      // (from the third overtone up, less below it)
         for (int j = 0; j < n; ++j) air[j] = 0.0f;
         for (int j = from; j < to; ++j)
         {
@@ -928,7 +930,10 @@ private:
             rub[1] += rubA * (rub[0] - rub[1]);
             air[j]  = hiss * (rub[0] - rub[1]);
             speed  += driveStep;
-            const float pull = speed * lp[1];
+            // (the string takes the bow's wave slowly, which costs it overtones. A soloist's firm bow gives them back: see Plan::crisp)
+            lag  += lagA * (lp[1] - lag);
+            lag2 += lagA * (lp[1] - lag - lag2);
+            const float pull = speed * (lp[1] + plan.crisp * (lp[1] - lag - lag2));
             across[j] += hold * (pull - across[j]) + 0.5f * air[j];
             along[j]  += hold * (kAlong * pull - along[j]);
             if (plan.edge > 0.0f)                                  // (the more of it the calmer the string: broken waves would only rattle)
@@ -1045,7 +1050,7 @@ private:
     int   age = 0, contact = 0, slapIn = -1, againIn = -1;
     bool  busy = false, bowing = false, starts = false;
     float sr = 48000.0f, trim = 1.0f, period = 100.0f, phase = 0.0f, loudest = 0.0f;
-    float softA[2] = { 1.0f, 1.0f }, soft[2] = { 0.0f, 0.0f }, push[2] = { 0.0f, 0.0f }, rub[2] = { 0.0f, 0.0f }, lp[2] = { 0.0f, 0.0f };
+    float softA[2] = { 1.0f, 1.0f }, soft[2] = { 0.0f, 0.0f }, push[2] = { 0.0f, 0.0f }, rub[2] = { 0.0f, 0.0f }, lp[2] = { 0.0f, 0.0f }, lag = 0.0f, lag2 = 0.0f;
     float top = 1.0f, rubA = 1.0f, knockA = 1.0f, away = 1.0f, rubbing = 1.0f, letGo = 1.0f, width = 10.0f;
     float held = 0.0f, slap = 0.0f, speed = 0.0f, againLevel = 0.0f, hits = 1.0f;
     float edge[3] = { 0.0f, 0.0f, 0.0f }, edgeFrom = 0.1f, edgeTo = 0.2f;

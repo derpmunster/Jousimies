@@ -83,7 +83,7 @@ inline constexpr Job kJobs[] = {
     { "Modern Classical Sul Tasto", "bed",         66.0,   5 },
     // Ensembles by size
     { "All-Round Solo Violin",     "nachtmusik solo", 132.0, 0 },
-    { "All-Round Quartet",         "canon",        72.0,   0 },
+    { "All-Round Quartet",         "canon",        54.0,   0 },
     { "All-Round Chamber Strings", "spring",      100.0,   0 },
     { "All-Round Full Section",    "all-round",   104.0,   0 },
     // The one for a whole arrangement
@@ -179,22 +179,12 @@ inline Phrase phrase (std::string_view name)
         add (15.0, 1.0, 64, kAccent, 2);
     }
     else if (name == "trap melody")
-    {   // a plucked tune in A minor that steps down bar by bar (a sequence, as tunes of this kind are made), and comes home
-        // on a hard high note
-        const int    key[4][7] = { { 69, 72, 76, 74, 72, 71, 0 }, { 68, 71, 74, 72, 71, 69, 0 }, { 65, 69, 72, 71, 69, 68, 71 }, { 69, 76, 0, 0, 0, 0, 0 } };
-        const double len[7]    = { 0.5, 0.5, 1, 0.5, 0.5, 1, 0 };
-        for (int bar = 0; bar < 4; ++bar)
-        {
-            double at = 4.0 * bar;
-            for (int i = 0; i < 7; ++i)
-            {
-                if (key[bar][i] == 0) break;
-                const double l = bar == 2 && i >= 5 ? 0.5 : len[i];
-                add (at, l >= 1.0 ? 0.9 : 0.35, key[bar][i], i == 2 ? kPlain + 0.08f : i % 2 == 1 ? kPlain - 0.12f : kPlain);
-                at += l;
-            }
-        }
-        add (14.0, 1.0, 81, kHard);
+    {   // a loop of two bars for a trap beat, played twice: it ends where it begins, has no build, and every note is the
+        // same kind of pluck, so that it can be cut, moved and repeated
+        const double at[]  = { 0, 0.75, 1.5, 2, 2.75, 3.5, 4, 4.75, 5.5, 6, 6.5, 7, 7.5 };
+        const int    key[] = { 69, 72, 76, 72, 69, 72, 68, 71, 76, 71, 68, 71, 64 };
+        for (int rep = 0; rep < 2; ++rep)
+            for (int i = 0; i < 13; ++i) add (8.0 * rep + at[i], 0.35, key[i], i == 0 || i == 6 ? kPlain + 0.06f : kPlain - 0.04f);
     }
     else if (name == "riff")
     {   // a riff of sixteenths in D minor with holes in it, as a guitar would pick it, a tone lower every second bar; a
@@ -449,7 +439,7 @@ inline Phrase phrase (std::string_view name)
     }
     else if (name == "washerwoman")
     {   // "The Irish Washerwoman" (a traditional jig), in G: a beat is three eighths. The first of every three is
-        // leant on, the first two are often slurred, and the last note is slid into from a semitone below over the open strings.
+        // leant on (which a fiddle lifts into from below), the first two are often slurred, and the last note stands over the open strings.
         const int jig[] = { 74,
                             71, 67, 67, 62, 67, 67,   71, 67, 71, 74, 72, 71,   72, 69, 69, 64, 69, 69,   72, 69, 72, 76, 74, 72,
                             71, 67, 67, 62, 67, 67,   71, 67, 71, 74, 72, 71,   72, 71, 72, 69, 74, 72,   71, 67, 67 };
@@ -463,8 +453,7 @@ inline Phrase phrase (std::string_view name)
         }
         const double last = (count - 1 + 3) * third;
         // (the open strings below ring, and only the note on top is slid into)
-        add (last, 2.0, 55, kPlain - 0.1f); add (last, 2.0, 62, kPlain - 0.1f); add (last, 2.0, 67, kPlain);
-        for (int i = 0; i <= 20; ++i) p.bends.push_back ({ last + 0.2 * i / 20.0, (int) n.size() - 1, -1.0f + (float) (i * (40 - i)) / 400.0f });
+        add (last, 2.0, 55, kPlain - 0.1f); add (last, 2.0, 62, kPlain - 0.1f); add (last, 2.0, 67, kAccent);
         p.beats = last + 2.5;
     }
     else if (name == "canon")

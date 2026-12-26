@@ -670,6 +670,8 @@ public:
                 own.begins      = reading.begins;
                 own.vibUnder    = reading.vibUnder;
                 own.tuned       = reading.tuned;
+                own.persons     = reading.persons;
+                own.person      = reading.person;
                 own.settles     = reading.settles;
                 own.turnTime    = reading.turnTime;
                 own.turnDeep    = reading.turnDeep;

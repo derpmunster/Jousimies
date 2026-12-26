@@ -312,6 +312,42 @@ down from memory: the theme of Haydn's quartet op. 76 no. 3 (Pop Verse Quartet),
 Vivaldi's "Spring" (All-Round Chamber Strings, Intelligent Strings), of Bach's Air (Indie Warm
 Pizzicato: the bass plucked, the tune bowed) and of Saint-Saens' "The Swan" (Indie Solo Cello).
 
+## Every player a person
+
+Until here every note was drawn anew: a desk's third player was heavy-handed on one note and
+light on the next. Now a note that is read is played by persons (`AcousticParams::persons`,
+`AcousticNote::asPersons`, `personTrait`). What is drawn for a note is brought most of the way to
+what the player on that chair always does: how heavy the bow is, where on the string it sits, how
+loud the player is, how fast, wide and late the vibrato, how quick the bow, how late the start.
+And a person has what a note has not: the tilt of the bow (less hair, less grip, a softer tone),
+how straight the bow is drawn (a crooked bow wanders along the string as it travels, so the tone
+changes within the stroke), how the instrument rests on the player (it sways, two or three times
+in ten seconds, and level, bow weight and contact point sway with it), and a box of the player's
+own. A person is a row of fixed numbers, not a generator: the same player sits on the same chair
+in every song. Measured cellists do keep a contact point, a bow speed and a bow force of their own
+whatever they play (Chudy, Dixon and Perez 2013: means of 4.5 to 7.4 cm from the bridge between
+six players in one scale).
+
+Who plays a note is settled by the reader (`StringReader::down`): a colour has four chairs, a line
+by itself stays with its player whatever it leaps, and where several notes of a colour sound at
+once each goes to the free chair whose last note was nearest, so that four parts written in one
+colour keep their four players. At Human 0 nobody is anybody.
+
+The bowed short strokes of one to three players get more of the bow's overtones
+(`kStrokeBright`, `ShortStroke::Plan::crisp`): measured on one violin, a staccato G4 had its second
+to fifth overtone 12 to 16 dB lower than the same G4 held, which made short notes of a soloist
+sound like a pipe. With it they lie within a few dB of the held note's.
+
+Also: fewer and softer creaks (11 of 100 starts, never with more than 0.6 times more bow noise), a
+note that comes in grows over 1.6 s more and an entry as far, and with Frills at 90 % or more a
+note that is leant on is lifted into from below as a fiddler does (a scoop by the playing finger,
+not a glide from the note before).
+
+What is not there: the families do not yet differ in more than they did (vibrato rate, catch time,
+string and box are their own; bow weight, hold and shifting habits are still one rule for all),
+and bow speed and pressure are not yet separate quantities in the held-note model: both act
+through the bow's weight and the level.
+
 ## How a short stroke begins
 
 A staccato, a bounced bow, a marcato and a pluck of a note that is read get a beginning of their
@@ -494,7 +530,7 @@ by hand:
   bank (e), every one of them with its phrase (f), notes that are never alike (g, i) and a change
   of stroke that is prepared (h), slides (j), a held note that is not held still (k), a note that
   comes in under its colour (l), how a short stroke begins (m), how the bow
-  catches the string (n).
+  catches the string (n), every player a person (o).
 - MIDI test 7: channels as colours, with bend, mod wheel and expression of one channel.
 - The stand-in FL host: 334 parameters with the first 309 where 0.8.0 has them, the names of the
   colours, a length from the piano roll, the seventeen bars.
