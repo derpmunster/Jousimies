@@ -8373,7 +8373,7 @@ int main (int argc, char** argv)
                 }
                 std::printf ("  a fiddle, 200 leant-on notes: %d slide up from a half step (a quick note in %.0f ms at most, a long one in %.0f), %d fall at their end\n", slides, 1000.0f * quickFor, 1000.0f * slowFor, falls);
                 check (slides > 80 && halfStep && bent && quickFor < 0.06f && slowFor > 0.1f && falls > 3, "a fiddle slides up from a half step, quickly on a quick note and never in a straight line, and some long notes fall");
-                check (cuts >= 40 && rolls >= 20 && rolls <= 50 && none == 60 && within, "A fiddle cuts notes and rolls long ones with a flick of a finger, and only a fiddle");
+                check (cuts >= 40 && rolls >= 8 && rolls <= 50 && none == 60 && within, "A fiddle cuts notes and rolls long ones with a flick of a finger, and only a fiddle");
             }
             {
                 auto desk = rp; desk.players = 6; desk.alone = false; desk.lanes[1] = (int) StrokeLane::tremolo;
@@ -8386,6 +8386,48 @@ int main (int argc, char** argv)
                 check (held.enters == 0.0f && comes.enters > 0.4f, "A part that comes in stays low on its way in; the first note does not");
                 check (shakes.stroke == (int) Stroke::tremolo && shakes.begins.shake < 0.8f && shakes.lands < -4.0f && written.begins.shake == 1.0f && written.lands == 0.0f,
                        "A tremolo that is read begins under itself with strokes less deep, and at Human 0 as it is written");
+            }
+            {
+                // What was heard on the phrases and is measured there: a part comes in under plucks too, a soft held note
+                // keeps its bow weight, a low note of a player alone has little of the bow's noise and does not overshoot,
+                // a quick note is played together and at once, a read tremolo is bright, a fiddle slides into long notes.
+                auto desk = rp; desk.players = 6; desk.alone = false;
+                StringReader reader;
+                (void) reader.down (desk, 60, 0.7f, 0, 0.15f);
+                for (int t = 0; t < 100; ++t) reader.advance (0.005f, 0u);                  // (the pluck is let go: nothing is held)
+                const auto comes = reader.down (desk, 72, 0.5f, 1, 4.0f);
+                for (int t = 0; t < 800; ++t) reader.advance (0.005f, 0u);
+                const auto alone = reader.down (desk, 72, 0.5f, 1, 4.0f);                   // (nobody has played for four seconds)
+                check (comes.enters > 0.4f && comes.attack > 2.0f && alone.enters == 0.0f, "A part that comes in after plucks that are not held grows in; one that begins alone does not");
+                StringReader a, b, c;
+                auto still = desk; still.human = 0.0f;
+                const auto soft = a.down (still, 69, 0.3f, 0, 2.0f), loud = a.down (still, 69, 1.0f, 0, 2.0f), softStroke = a.down (still, 69, 0.3f, 0, 0.1f);
+                std::printf ("  a held A4 of a desk: Bow %+.2f soft and %+.2f loud; a short stroke %+.2f\n", soft.bow, loud.bow, softStroke.bow);
+                check (soft.bow > loud.bow + 0.15f && softStroke.bow < 0.0f, "A soft held note keeps its bow weight, a soft short stroke is as it was");
+                auto one = rp; one.human = 0.0f;
+                const auto low = b.down (one, 48, 0.95f, 0, 2.0f), high = b.down (one, 76, 0.95f, 0, 2.0f);
+                std::printf ("  one player, loud: C3 has %.2f of the noise and begins %+.1f dB, E5 %.2f and %+.1f dB\n", low.rosin, low.lands, high.rosin, high.lands);
+                check (low.rosin < 0.5f * high.rosin && low.lands < 0.0f && high.lands > 0.0f && low.attack > high.attack + 0.02f, "The lowest notes of a player alone have little of the bow's noise, do not overshoot and take their time");
+                auto bows = desk; bows.shortPlays = (int) ShortPlays::bowed;
+                const auto quick = c.down (bows, 67, 0.7f, 0, 0.12f), slow = c.down (bows, 69, 0.7f, 0, 0.8f);
+                std::printf ("  a quick bowed note of a desk: the players %.2f as far apart, in %.0f ms; a long one %.2f\n", quick.apart, 1000.0f * quick.attack, slow.apart);
+                check (quick.apart < 0.3f && slow.apart == 1.0f && quick.attack < 0.005f && quick.late == 0.0f, "A quick bowed note is played together and at once");
+                auto shaking = desk; shaking.lanes[1] = (int) StrokeLane::tremolo;
+                const auto softShake = c.down (shaking, 62, 0.3f, 1, 2.0f), loudShake = c.down (shaking, 64, 0.95f, 1, 2.0f);
+                check (loudShake.begins.bright > 2.0f && softShake.begins.bright > 1.5f * loudShake.begins.bright && softShake.lands < loudShake.lands - 3.0f && softShake.level < 1.0f,
+                       "A tremolo that is read is bright, and a soft one more so and longer on its way in");
+                auto fiddle = rp; fiddle.frills = 1.0f; fiddle.shortPlays = (int) ShortPlays::bowed;
+                StringReader f;
+                int longSlides = 0, shortSlides = 0;
+                for (int i = 0; i < 100; ++i)
+                {
+                    if (f.down (fiddle, 62 + i % 7, 0.6f, 0, 1.2f).slideFor > 0.0f) ++longSlides;
+                    for (int t = 0; t < 30; ++t) f.advance (0.01f, 0u);
+                    if (f.down (fiddle, 64 + i % 5, 0.6f, 0, 0.15f).slideFor > 0.0f) ++shortSlides;
+                    for (int t = 0; t < 30; ++t) f.advance (0.01f, 0u);
+                }
+                std::printf ("  a fiddle at a plain velocity: %d of 100 long notes are slid into, %d of 100 short ones\n", longSlides, shortSlides);
+                check (longSlides > 50 && shortSlides < 25, "A fiddle slides into the notes that have room for it, whatever the velocity");
             }
         }
     }

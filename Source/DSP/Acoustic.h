@@ -239,6 +239,7 @@ struct AcousticParams
     float turnTime    = 1.0f;   // a turn of the bow: how long it takes, against 40 to 70 ms ..
     float turnDeep    = 1.0f;   // .. and how deep its dip is, against 3 to 5 dB
     float bowLasts    = 1.0f;   // how long a full bow is made to last, against 2 to 3 s
+    float apart       = 1.0f;   // how far apart the players come in, against what Human says (a quick note is played together: AcousticReading.h)
     int   bowGoes     = 0;      // the bow a held note begins with: 1 down, -1 up, 0 as it comes
     AcousticBowing* bowing = nullptr;        // what one short stroke hands on to the next
     AcousticBowing* bowings = nullptr;       // the same for every part of the notes that are read (StringReader::kParts of them): each colour turns its own bows
@@ -1831,7 +1832,7 @@ public:
             // Nobody comes in together: one player is on time, the others up to 30 ms late (at
             // Human 50 %). Too short to hear as an echo, long enough that the start is a group's.
             // (On a marcato 12 ms are enough to blur the start, and the whole desk is never twice equally early.)
-            const float entryAt = byItself ? strokeLate + (i == 0 ? 0.0f : kStrokeApart * s.entry * human) : i == 0 ? 0.0f : 0.03f * s.entry * human;
+            const float entryAt = byItself ? strokeLate + (i == 0 ? 0.0f : kStrokeApart * s.entry * human) : i == 0 ? 0.0f : 0.03f * s.entry * human * p.apart;
             const float since   = seconds - entryAt;
             if (since >= 0.0f) { s.starting *= startDecay; if (s.starting < 1.0e-4f) s.starting = 0.0f; }
 
@@ -2349,7 +2350,7 @@ public:
             m.beta     = beta;
             m.count    = behind;           m.first   = first && ! isAgain;
             m.seconds  = seconds;          m.dt      = dt;
-            m.human    = human;            m.wanders = wanders;
+            m.human    = human;            m.wanders = wanders;            m.apart = p.apart;
             m.hz       = fingers;          m.level   = leaves;          m.leaders = std::max (1, run);
             m.vibHz    = vibHz;            m.vibWidth = vibWidth;       m.vibSpeed = p.vibratoRate;
             m.vibCents = vibCents * (1.0f - 0.6667f * s.open);

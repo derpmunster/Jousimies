@@ -8,6 +8,7 @@
 // Under each line: how often each stroke was played in the first three colours.
 // Columns: seconds, peak, loudness of the loudest second (dB), of the whole (dB), restarts of the engine, what is left
 // three seconds after the last key (dB under the loudest second), and the largest step from one sample to the next.
+#include <cstdlib>
 #include "Source/DSP/JousimiesEngine.h"
 #include "Tests/PresetLoader.h"
 #include "Tests/PerformancePhrases.h"
@@ -43,6 +44,8 @@ int main (int argc, char** argv)
     const auto bank = presets::readBank (argv[1]);
     const std::string out = argv[2], only = argc > 4 ? argv[4] : "";
     const float gain = argc > 3 ? (float) std::atof (argv[3]) : 1.0f;
+    const bool listed = std::getenv ("NOTES") != nullptr;      // NOTES=1: every note as it is struck (seconds, seconds it lasts, key, velocity, colour)
+    const char* onlyColours = std::getenv ("COLOURS");
     int number = 0;
     for (const auto& job : phrases::kJobs)
     {
@@ -52,7 +55,14 @@ int main (int argc, char** argv)
         for (const auto& p : bank) if (p.name == job.preset) found = &p;
         if (found == nullptr) { std::printf ("%-28s is not in the bank\n", job.preset); continue; }
         const auto sound = presets::parametersFrom (found->text);
-        const auto phrase = phrases::phraseOf (job);
+        auto phrase = phrases::phraseOf (job);
+        if (onlyColours != nullptr)        // COLOURS=0,2: only the notes of these colours (the first is 0), to hear a part alone
+        {
+            const std::string keep = std::string (",") + onlyColours + ",";
+            std::vector<phrases::Note> kept;
+            for (const auto& n : phrase.notes) if (keep.find ("," + std::to_string (n.colour) + ",") != std::string::npos) kept.push_back (n);
+            phrase.notes = kept; phrase.bends.clear();
+        }
 
         auto e = std::make_unique<JousimiesEngine>();
         e->prepare (kRate); e->setParameters (sound, true);
@@ -79,7 +89,8 @@ int main (int argc, char** argv)
             for (; next < evs.size() && evs[next].at <= beat + 1e-9; ++next)
             {
                 const auto& ev = evs[next]; const auto& n = phrase.notes[(size_t) ev.index];
-                if (ev.type == 0) { NoteExpression x; x.colour = n.colour; x.lasts = (float) (n.len * spb); e->noteOn ((NoteKey) (ev.index + 1), n.note, n.vel, x); asked.push_back (n.colour); }
+                if (ev.type == 0) { NoteExpression x; x.colour = n.colour; x.lasts = (float) (n.len * spb); e->noteOn ((NoteKey) (ev.index + 1), n.note, n.vel, x); asked.push_back (n.colour);
+                                    if (listed) std::printf ("note %.4f %.4f %d %.2f %d\n", (double) at / kRate, n.len * spb, n.note, (double) n.vel, n.colour); }
                 else if (ev.type == 1) e->noteOff ((NoteKey) (ev.index + 1));
                 else e->setNotePitchBend ((NoteKey) (ev.index + 1), ev.v);
             }

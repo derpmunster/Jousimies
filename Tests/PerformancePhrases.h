@@ -60,7 +60,7 @@ inline constexpr Job kJobs[] = {
     { "R&B Spiccato Riff",        "rondo",                208.0,   0 },
     { "Soul Section Slides",      "ave maria",             66.0,   0 },
     { "Trap Tremolo Tension",      "tension",     130.0,   0 },
-    { "Boom Bap Chamber Stabs",   "allegretto",            76.0,   0 },
+    { "Boom Bap Chamber Stabs",   "boom bap",              90.0,   0 },
     // House, disco and trance
     { "Disco Stabs",              "disco",                124.0,   0 },
     { "House Off-Beat Staccato",   "off-beat",    124.0,   0 },
@@ -81,7 +81,7 @@ inline constexpr Job kJobs[] = {
     { "Indie Close Violin",        "greensleeves", 84.0,   0 },
     { "Indie Solo Cello",         "prelude",               70.0,   0 },
     { "Folk Uneven Quartet",       "quartet",      92.0,   2 },
-    { "Folk Fiddle Slides",        "washerwoman", 112.0,   0 },
+    { "Folk Fiddle Slides",        "grace",        84.0,   0 },
     { "Indie Warm Pizzicato",     "air",                   50.0,   0 },
     // Ambient and modern classical
     { "Ambient Harmonics",         "glass",        60.0,   0 },
@@ -97,6 +97,33 @@ inline constexpr Job kJobs[] = {
     // The one for a whole arrangement
     { "Intelligent Strings",      "spring and nachtmusik",100.0,   0 },
 };
+
+/** A score as players play it. under: how far under the leading part (the colour that lies highest) the others play;
+    pulse: how much lighter a note is that repeats the pitch before it within a beat, which is also made a third shorter;
+    rises: how much louder a part is an octave over its own middle. (Velocities of 1.) */
+inline void asPlayed (Phrase& p, float under, float pulse, float rises)
+{
+    double sum[17] = {}; int count[17] = {};
+    for (const auto& n : p.notes) { sum[n.colour % 17] += n.note; ++count[n.colour % 17]; }
+    int lead = 0;
+    for (int c = 0; c < 17; ++c) if (count[c] > 0 && (count[lead] == 0 || sum[c] / count[c] > sum[lead] / count[lead])) lead = c;
+    struct Last { double at = -100.0, before = -100.0; int now[4] = { -1, -1, -1, -1 }, was[4] = { -1, -1, -1, -1 }, held = 0; };
+    Last last[17];
+    for (auto& n : p.notes)
+    {
+        auto& l = last[n.colour % 17];
+        if (n.at > l.at + 1.0e-6) { for (int i = 0; i < 4; ++i) { l.was[i] = l.now[i]; l.now[i] = -1; } l.before = l.at; l.at = n.at; l.held = 0; }
+        if (l.held < 4) l.now[l.held++] = n.note;
+        bool again = false;
+        for (int k : l.was) again = again || (k == n.note && n.at - l.before <= 1.0 && n.len <= 0.55);
+        const double beat = n.at - std::floor (n.at), middle = sum[n.colour % 17] / std::max (1, count[n.colour % 17]);
+        float vel = n.vel - (n.colour % 17 == lead ? 0.0f : under);
+        if (again) { vel -= pulse; if (n.len <= 0.55) n.len *= 0.68; }
+        vel += beat < 0.01 ? 0.04f : std::abs (beat - 0.5) < 0.01 ? 0.0f : -0.04f;
+        vel += rises * (float) std::clamp ((n.note - middle) / 12.0, -1.0, 1.0);
+        n.vel = std::clamp (vel, 0.15f, 1.0f);
+    }
+}
 
 /** The phrase of that name, in A minor or C major around the middle of the keyboard. */
 inline Phrase phrase (std::string_view name)
@@ -134,6 +161,13 @@ inline Phrase phrase (std::string_view name)
                     if (n.vel > 0.86f) n.vel = 0.86f + 0.5f * (n.vel - 0.86f);
                     n.vel -= n.colour == 0 ? 0.0f : n.colour == 12 ? 0.16f : 0.08f;
                 }
+            // (A score says what is played, not how. Players who read these parts do more than strike every note at the
+            // dynamic that stands over the bar: the part that has the tune leads and the others stay under it; a note
+            // that is repeated as a pulse is the accompaniment, played lightly, off the string and a little apart, with
+            // the weight on the beat; and a line rises a little in level as it rises in pitch.)
+            if (name == "nachtmusik")            asPlayed (p, 0.14f, 0.06f, 0.06f);
+            if (name == "spring and nachtmusik") asPlayed (p, 0.0f, 0.05f, 0.05f);
+            if (name == "summer")                asPlayed (p, 0.1f, 0.12f, 0.05f);
             return p;
         }
 
@@ -178,15 +212,15 @@ inline Phrase phrase (std::string_view name)
         p.beats = 16.5;
     }
     else if (name == "bounce")
-    {   // a plucked figure that bounces along, two bars of it twice, and a held third in colour 2 over the second time
-        for (int bar = 0; bar < 4; ++bar)
+    {   // a plucked figure that bounces along, six bars of it, and a held third in colour 2 that comes in under it in the
+        // third bar: it has two whole bars to grow, and moves down a step in the fifth without a new bow
+        for (int bar = 0; bar < 6; ++bar)
         {
-            const int* c = kChords[bar];
+            const int* c = kChords[bar % 4];
             const int figure[8] = { c[0] - 12, c[1], c[2], c[1], c[0], c[2], c[1] + 12, c[2] };
             for (int i = 0; i < 8; ++i) add (4.0 * bar + 0.5 * i, 0.3, figure[i], i % 4 == 0 ? kAccent : kPlain - 0.1f);
         }
-        // (the held third comes in under the plucks and has two bars to grow; its second note is slurred from the first)
-        add (8.0, 4.1, 72, kSoft + 0.1f, 1); add (12.0, 3.9, 71, kSoft + 0.1f, 1);
+        add (8.0, 8.1, 72, kSoft + 0.1f, 1); add (16.0, 7.9, 71, kSoft + 0.1f, 1);
     }
     else if (name == "trap melody")
     {   // a loop of two bars for a trap beat, played twice: it ends where it begins, has no build, and every note is the
@@ -242,6 +276,24 @@ inline Phrase phrase (std::string_view name)
             chord (27.0 + 0.25 * i, 0.2, { run[i] + 4, run[i] + 16 }, kPlain - 0.08f + 0.05f * (float) i);
         }
         chord (24.0, 7.0, { 88, 100 }, kPlain - 0.1f, 1);
+        // (Where a section sits: on those records the violins play their stabs in octaves around the A over middle C, where
+        // they have body, not an octave higher where they are thin; violas and cellos double the stab on the chord's
+        // root an octave and two below; and the held line on top is the violins' E, not the one over it.)
+        static constexpr int kRoot[9] = { 57, 50, 55, 48, 53, 59, 52, 52, 52 };
+        const size_t written = n.size();
+        for (size_t i = 0; i < written; ++i) n[i].note -= 12;
+        double lastAt = -1.0;
+        for (size_t i = 0; i < written; ++i)
+        {
+            if (n[i].colour != 0 || n[i].len > 0.5 || n[i].at == lastAt) continue;
+            lastAt = n[i].at;
+            const double inBar = n[i].at - 4.0 * std::floor (n[i].at / 4.0);
+            const bool stab = inBar == 0.0 || inBar == 1.5 || inBar == 2.5 || inBar == 3.75 || inBar == 0.75;
+            if (! stab) continue;
+            const int root = kRoot[(int) std::floor (n[i].at / 4.0) + (inBar > 3.5 ? 1 : 0)];
+            add (n[i].at, n[i].len, root, n[i].vel - 0.08f);
+            add (n[i].at, n[i].len, root - 12, n[i].vel - 0.12f);
+        }
         p.beats = 32.5;
     }
     else if (name == "off-beat")
@@ -370,6 +422,48 @@ inline Phrase phrase (std::string_view name)
         // (the open strings below ring, and only the note on top is slid into)
         add (last, 2.0, 55, kPlain - 0.1f); add (last, 2.0, 62, kPlain - 0.1f); add (last, 2.0, 67, kAccent);
         p.beats = last + 2.5;
+    }
+    else if (name == "grace")
+    {   // "Amazing Grace" (the tune "New Britain", traditional, 1829), in G, as a fiddler plays a slow air: the long notes
+        // have room to be slid into, the two eighths of a bar are slurred, and the phrase breathes before it goes on.
+        // After it the first bars of "The Irish Washerwoman" (a traditional jig), where there is room only for cuts.
+        // The slides, cuts and rolls are the player's (StringReader, Frills all the way up): none is written here.
+        struct Sung { double at, len; int note; float vel; };
+        const Sung air[] = { { 0, 0.95, 62, kPlain - 0.12f },
+                             { 1, 2.0, 67, kPlain + 0.04f }, { 3, 0.56, 71, kPlain - 0.06f }, { 3.5, 0.45, 67, kPlain - 0.14f },
+                             { 4, 1.95, 71, kPlain + 0.08f }, { 6, 0.9, 69, kPlain - 0.08f },
+                             { 7, 1.95, 67, kPlain + 0.02f }, { 9, 0.9, 64, kPlain - 0.12f },
+                             { 10, 1.7, 62, kPlain - 0.04f }, { 12, 0.95, 62, kPlain - 0.1f },
+                             { 13, 2.0, 67, kPlain + 0.06f }, { 15, 0.56, 71, kPlain - 0.04f }, { 15.5, 0.45, 67, kPlain - 0.12f },
+                             { 16, 1.95, 71, kPlain + 0.1f }, { 18, 0.95, 69, kPlain },
+                             { 19, 4.4, 74, kAccent - 0.04f } };
+        for (const auto& a : air) add (a.at, a.len, a.note, a.vel);
+        const int jig[] = { 74, 71, 67, 67, 62, 67, 67, 71, 67, 71, 74, 72, 71 };
+        const double third = 1.0 / 4.0, from = 24.5;         // (the jig goes at 112 dotted beats to the minute: three notes in three quarters of a beat here)
+        for (int i = 0; i < 13; ++i)
+        {
+            const int inBeat = (i + 2) % 3;
+            const bool slurs = inBeat == 0 && (i / 3) % 2 == 0;
+            add (from + i * third, third * (slurs ? 1.15 : 0.8), jig[i], inBeat == 0 ? kPlain + 0.06f : kPlain - 0.1f);
+        }
+        add (from + 13 * third, 2.0, 72, kPlain + 0.04f);
+        p.beats = from + 13 * third + 2.5;
+    }
+    else if (name == "boom bap")
+    {   // Eight bars as a chamber group is cut into a boom bap beat, at 90: Am9, Fmaj7, Dm7, E7, twice. Every chord is
+        // voiced as five players sit (cello on the root, viola a fifth or so over it, the violins on top in the octave
+        // over middle C), every stab of a figure is the same length, the weight is on the one, and at the end of every
+        // second bar the group holds the chord and lets it go before the next one.
+        static constexpr int kVoiced[4][5] = { { 45, 52, 60, 67, 71 }, { 41, 48, 57, 64, 69 }, { 50, 57, 60, 65, 69 }, { 40, 47, 56, 62, 64 } };
+        for (int bar = 0; bar < 8; ++bar)
+        {
+            const int* c = kVoiced[bar % 4];
+            const auto all = [&] (double at, double len, float vel) { for (int i = 0; i < 5; ++i) add (4.0 * bar + at, len, c[i], vel - (i == 4 ? 0.0f : i == 0 ? 0.04f : 0.1f)); };
+            all (0.0, 0.42, kAccent - 0.04f);
+            if (bar % 2 == 0) { all (1.5, 0.42, kPlain - 0.04f); all (2.5, 0.42, kPlain - 0.1f); all (3.5, 0.42, kPlain - 0.02f); }
+            else              { all (1.5, 2.2, kPlain - 0.02f); }
+        }
+        p.beats = 32.5;
     }
     else if (name == "canon")
     {   // Pachelbel's Canon in D (about 1680), as a quartet plays its beginning: the bass that never changes in the

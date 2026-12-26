@@ -681,3 +681,83 @@ ends with a downslide of a half step that is done when the bow is (`fallAt`, `fa
 On the disco records themselves (Bee Gees, ABBA, Boney M) nothing was found that describes their string writing
 bar by bar: the two disco parts follow the habits the general sources name (stabs, pushed sixteenths, answers in
 the gaps, runs into the bar, a held top note).
+
+## What is measured on the clip itself, and where a section sits
+
+Several changes of the rounds before were made in the reader and proved in tests, and were not in the demo the
+owner listened to: the bowed entry of "Pop Pizzicato Bounce" counted as an entry only while a key of another
+color was down, and plucks are not held, so it rose in half a second in three versions running; and "Folk Fiddle
+Slides" had one slide in twelve seconds, because only hard keys were slid into. So a fault that is heard is now
+measured on the rendered phrase, at the place it was heard, before and after. `tools/bench/phrases.cpp` lists a
+phrase's notes (`NOTES=1`) and plays chosen colors alone (`COLOURS=1`) for that.
+
+Recorded players measured this time (never heard in the plugin): the bowed cello of the University of Iowa
+Musical Instrument Samples (pp, mf, ff on three strings), and the section tremolos of violins and cellos of the
+VSCO 2 Community Edition.
+
+| What was heard | Measured | Recorded | Before | Now |
+|---|---|---|---|---|
+| The bowed entry under plucks does not grow | time to reach its level, inside the mix | (a hairpin over bars) | 0.4 s | 3.4 s, from more than 30 dB under |
+| Woodwind hiss in a soft section | overtones from 2.5 kHz up of a soft A4, against the whole note | -14 dB | -27 dB | -18 dB |
+| .. | the noise between them, against those overtones | 18 dB under | 12 dB under | 24 dB under |
+| A tremolo that drones | the band from 1.5 to 4 kHz against the band below it, soft / medium / loud | -4 to -6 dB | -20 / -14 / -10 | -8 / -5 / -3 |
+| Bow noise of the solo cello | noise between overtones 6 to 12, against the note | -32 to -40 dB | -27 / -23 / -25 | -35 / -31 / -32 |
+| The loud cello's start | time to half its level, and how far over its level it goes | 54 to 92 ms, never over | 24 ms, 2 dB over | 50 ms, 1.7 dB over |
+| Fast notes that are not together | how clear a written start is, against the level between starts ("All-Round Chamber Strings") | 17 to 43 in the fast sounds that were approved | 1.2 | 2.5: better, not solved |
+| A fiddle without slides | slides heard in the demo | | 1 in 12 s | 8 into the long notes |
+
+What was done for each:
+
+- An entry (`kEntersAmong`): others play when one of them struck a note within 1.5 s, held or not.
+- The hiss was not too much noise but too little string. A soft note is not bowed with a weak arm: a soft held
+  note keeps so much of Bow (`kFirm`: 0.25 for one player, 0.45 for more), a loud one gets none of it. Bow weight
+  raises the overtones by 8 dB and lowers the noise by 3; Position, the lever of the round before, raises both.
+  A heavier bow is also a louder one: `NoteReading::evens` takes that back, so that the note is as loud as its key.
+  Two players are still 5 to 7 dB short of the recorded section on those overtones.
+- A read tremolo is brighter (`kShakeBright`, through `ShortStroke::Plan::crisp`, twice that at its softest) and is
+  turned down as much as that makes it louder (`kShakeLess`); a soft one begins 7 dB further under itself and
+  takes a third of a second longer to be there (`kShakeSoftDb`, `kShakeSoftFor`), as the recorded soft tremolos
+  do (half their level after 0.2 to 0.7 s). Still open: above 4 kHz a soft tremolo is 15 dB under the recording.
+- The lowest held notes of one to three players have 70 % less of the bow's noise (`kLowHush`: all of it from G4
+  up), nothing of the landing's overshoot and begin 3 dB under their level (`kLowUnder`), and a loud one takes
+  40 ms longer (`kLowTakes`). Half of the cello's roughness came from Human, not from Rosin: the sound "Indie Solo
+  Cello" has Human at 42 %.
+- A quick bowed note (`kQuickNone` 0.12 s to `kQuickAll` 0.5 s): the shorter, the less of the slow start, of the
+  slide and of the bow that lets up on the way; nobody carries a slide into a note under a quarter of a second;
+  and the players of a desk are together on it (`NoteReading::apart`, `AcousticParams::apart`: a fifth of the 30
+  to 55 ms they are apart on a long note). "All-Round Chamber Strings" plays notes under 0.4 s as short strokes
+  again.
+- A fiddle slides into the notes that have room for it (`kLiftLong` 0.5 s: seven in ten; from 0.28 s on one in
+  three), whatever the velocity, in up to 0.2 s.
+- A score says what is played, not how: `asPlayed` (Tests/PerformancePhrases.h) lets the part with the tune lead,
+  plays a repeated note as a light pulse off the string, puts the weight on the beat and lets a line rise in
+  level as it rises in pitch.
+
+### Where a section sits (used for every phrase written here)
+
+- Ranges that sound: violins G3 to about E6, at their best from D4 to A5; violas C3 to A5, best G3 to D5; cellos
+  C2 to A4, best C2 to G4; basses E1 to G3. Above E6 a section is thin and exposed: a held top line belongs
+  around E5 to A5.
+- A stab is a chord of the whole group: cellos on the root, violas a fifth to an octave over it, violins on top in
+  the octave over middle C, often in octaves. All its notes are the same length. In disco and soul the stab sits
+  around A4, not an octave over it.
+- Pop and soul pads: close voicing in the violas and second violins (thirds and sixths around middle C), the tune
+  in the first violins an octave over it, cellos on roots and fifths, no doubled thirds below C3.
+- Octave lines (disco, film): first violins on top, seconds an octave below, violas doubling the seconds.
+- An accompaniment that repeats a note is played off the string and under the tune by a dynamic or two; the weight
+  is on the beat.
+- A part that comes in under others begins a dynamic or two under them and takes a bar or more to be there.
+- Lengths: a stab at 90 to 125 beats a minute is 0.2 to 0.3 s; a detached eighth sounds 70 to 85 % of its place; a
+  held note ends a little before the next bow, never into it.
+
+The demos that changed: "Folk Fiddle Slides" plays a slow air ("Amazing Grace", the tune New Britain of 1829)
+and then a few bars of the jig; "Boom Bap Chamber Stabs" a part of its own, eight bars of chamber stabs at 90;
+"Disco Stabs" its part an octave lower with violas and cellos under it; "Pop Pizzicato Bounce" six bars, the held
+note two bars long.
+
+Load was measured old against new in turn: no difference beyond the scatter of the machine on that day (a sound
+read between 5 and 8 % from one go to the next). It is to be measured again on a quiet machine before a build.
+
+Not built and not faked: a recorded fiddler was not at hand (the search of Wikimedia Commons did not answer), so
+the fiddle's slides follow the written sources only; the solo cello has no vibrato in the recordings, so its
+vibrato is not measured; a soft tremolo's top band.

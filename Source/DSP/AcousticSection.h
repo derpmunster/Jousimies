@@ -125,6 +125,7 @@ public:
         bool  first = false;               // the note begins
         float seconds = 0.0f, dt = 0.0f;   // since it began, and since the last time
         float human = 1.0f;                // 1 at the usual 50 %
+        float apart = 1.0f;                // how far apart they come in, against that (AcousticParams::apart)
         const float* hz = nullptr;         // where the fingers of the players in front are, and how much of the note's level an ornament
         const float* level = nullptr;      // leaves them: everybody behind goes with one of them
         int   leaders = 1;
@@ -245,7 +246,7 @@ public:
 
         const float onsetA   = 1.0f - std::exp (-m.dt / std::max (0.004f, m.catches)), stays = m.first ? 0.0f : 1.0f - presentA;
         const float w        = kTwoPi * std::min (m.corner, 0.4f * sr) / sr, still = std::exp (-w), a0 = 1.0f - still, aBy = w * still;
-        const float perRound = m.dt * m.vibSpeed, over = 1.0f / sr, step = 1.0f / (float) n, late = 0.055f * m.human;
+        const float perRound = m.dt * m.vibSpeed, over = 1.0f / sr, step = 1.0f / (float) n, late = 0.055f * m.human * m.apart;
         const float apart    = std::min (1.0f, m.human), comb = m.comb;
         int last = 0, lead = 0;                          // (who is still to be heard; which player in front the next one goes with)
 

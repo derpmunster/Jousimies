@@ -326,6 +326,8 @@ struct NoteReading
     Flick flicks[2];            // a fiddler's cuts and taps in this note (lasts 0: none)
     float enters    = 0.0f;     // a part that comes in: how far its start is kept low and let grow late (0..1; halfway in, 18 dB under at 1)
     float lands     = 0.0f;     // a bow that lands on the string: the note is this many dB over its level at first ..
+    float evens     = 1.0f;     // what makes up for a bow that was given more weight (StringReader::kFirm): the note is as loud as before
+    float apart     = 1.0f;     // how far apart the players of a desk come in, against what Human says (a quick note: together)
     float landsFor  = 0.15f;    // .. and settles in about this long (seconds)
     // who plays it
     int   person    = 0;        // the player of this note (of a desk: its first chair), see AcousticParams::person
@@ -495,12 +497,25 @@ public:
         like a pipe. A soloist's firm bow gives the string so much more of the wave's top (ShortStroke::Plan::crisp);
         two or three players half of it. */
     static constexpr float kStrokeBright = 4.0f;
+    static constexpr float kQuickNone = 0.12f, kQuickAll = 0.5f;     // a bowed note this short comes in at once, one this long as a long note does; between them more and more of it
+    static constexpr float kQuickApart = 0.2f;          // and the players of a desk are this close together on it, against a long note (30 to 55 ms at Human 50 %)
+    static constexpr float kQuickSlide = 0.02f;         // and the finger of the shortest takes no longer than this to be there (seconds)
+    static constexpr float kLowHush   = 0.7f;            // the lowest held notes of one to three players (C3 and under) have this much less of the bow's noise, G4 and higher all of it
+    static constexpr float kLowLands  = 0.6f;            // .. and this much less of the landing's noise, and nothing of its overshoot
+    static constexpr float kLowUnder  = 3.0f;            // .. it begins this many dB under its level instead
+    static constexpr float kLowTakes  = 0.04f;           // .. and a loud one takes this much longer to be there (seconds)
+    static constexpr float kFirm[3]   = { 0.25f, 0.45f, 0.45f };     // a soft held note of one player, of two or three, of a desk: so much more of Bow (nothing of it at the loudest)
     static constexpr float kForward[3]   = { 0.38f, 0.25f, 0.1f };   // a held note of one player, of two or three, of a desk: so much nearer the bridge
     static constexpr float kLandsFull    = 0.4f;            // a note this long has all of a landing (seconds)
     static constexpr int    kChairs  = 4;                   // the players a colour can tell apart
     static constexpr double kManyFor = 5.0;                 // so long after several notes of a colour sounded at once, its notes are still shared out
     static constexpr float kComesIn       = 3.2f;           // a note that comes in under sounding notes of its colour grows in over this much longer
     static constexpr float kEntersAfter   = 1.0f;           // a colour that has rested this long and comes in with a held note or a tremolo while others play: an entry ..
+    static constexpr float kShakeBright   = 3.0f;           // a read tremolo gets this much more of the wave's top (ShortStroke::Plan::crisp), twice that at its softest ..
+    static constexpr float kShakeLess     = 0.06f;          // .. and is turned down by this much for each of it, to be as loud as before
+    static constexpr float kShakeSoftDb   = 7.0f;           // a soft tremolo begins this much further under itself ..
+    static constexpr float kShakeSoftFor  = 0.35f;          // .. and takes this much longer to be there
+    static constexpr float kEntersAmong   = 1.5f;           // .. others play when one of them struck a note within this many seconds, held or not
     static constexpr float kEnters        = 1.0f;           // .. which grows in this much as far (1: as far as a note that joins its own colour)
     static constexpr float kComesInLate   = 0.8f;           // and both keep their level back this much longer (of NoteReading::late)
     // A held note is not held still (see the top of the file): at Human 50 % and for a soloist, as kNuance.
@@ -528,8 +543,10 @@ public:
     static constexpr float kCutOf         = 0.35f;          // of the other bowed notes of a fiddle, this many begin with a cut (repeated notes: all)
     static constexpr float kLiftFrom      = 0.9f;           // Frills from here on: a fiddle ..
     static constexpr float kLiftKey       = 108.0f;         // .. whose notes struck this hard are lifted into from below ..
+    static constexpr float kLiftLong      = 0.5f;           // .. and those that last this long (seconds): a fiddler slides into the notes that have room for it ..
+    static constexpr float kLiftRoom      = 0.28f, kLiftOfRoomy = 0.35f;   // .. this many of those that last at least so long ..
     static constexpr float kLiftOfOthers  = 0.12f;          // .. and this many of its other notes ..
-    static constexpr float kSlideShare    = 0.22f, kSlideLeast = 0.035f, kSlideMost = 0.14f;      // .. in this much of the note, seconds at least and at most
+    static constexpr float kSlideShare    = 0.22f, kSlideLeast = 0.035f, kSlideMost = 0.2f;      // .. in this much of the note, seconds at least and at most
     static constexpr float kFallOf        = 0.2f;           // of a fiddle's longer notes, this many end with a downslide
     static constexpr float kLiftOf        = 0.7f;           // .. this many of them (all at Human 0)
     static constexpr float kSlideInOf     = 0.25f;          // of the long notes after a rest, this many slide in from below (all of them at Human 0)
@@ -641,9 +658,14 @@ public:
             r.glideSeconds = std::min (r.glideSeconds, kFingerTakes * 2.0f * clampf (rp.glide, 0.0f, 1.0f));
             r.glideDip     = 0.0f;
         }
+        // (a quick note is slurred with the fingers alone: the bow does not let up, nobody carries a slide into it, and the
+        // way takes no longer than the note has room for)
+        const float room = r.lasts > 0.0f ? clampf ((r.lasts - kQuickNone) * (1.0f / (kQuickAll - kQuickNone)), 0.0f, 1.0f) : 1.0f;
+        r.glideDip    *= room;
+        r.glideSeconds = std::min (r.glideSeconds, kQuickSlide + 0.3f * room);
         if (human <= 0.0f || r.glideSeconds <= 0.0f) return;
         r.glideSeconds *= 1.0f + kSlideVaries * std::min (human, 1.5f) * vary;
-        if (std::abs (semitones) >= 3.0f && (rp.players > 1 || ((r.lasts <= 0.0f || r.lasts >= kCarriedOnto) && std::abs (semitones) <= 9.0f)) && which < kCarried * meant * 2.0f * clampf (rp.glide, 0.0f, 1.0f) * std::min (human, 1.5f))
+        if (std::abs (semitones) >= 3.0f && (r.lasts <= 0.0f || r.lasts >= kCarriedOnto) && (rp.players > 1 || std::abs (semitones) <= 9.0f) && which < kCarried * meant * 2.0f * clampf (rp.glide, 0.0f, 1.0f) * std::min (human, 1.5f))
         {
             if (rp.players <= 1) r.glideSeconds = glideSeconds (semitones, rp.glide) * (1.0f + kSlideVaries * std::min (human, 1.5f) * vary);
             r.glideSeconds *= rp.players <= 1 ? 0.7f * kCarriedTimes : kCarriedTimes;
@@ -759,7 +781,21 @@ public:
         if (! startsItself (stroke))
             r.position += kForward[rp.players <= 1 ? 0 : rp.players <= 3 ? 1 : 2] * (1.0f - 0.5f * clampf ((vel - 79.0f) * (1.0f / 48.0f), 0.0f, 1.0f));
         r.bow      = Dynamics::at (Dynamics::kBow, vel);
+        // (Measured on a recorded violin section: the overtones from 2.5 kHz up of a soft held A lie 14 dB under the whole
+        // note and the noise between them 18 dB under those. Here they lay 27 dB under it and the noise 12 dB under them:
+        // air with little string in it, which is a flute. A soft note is not bowed with a weak arm: the bow keeps its
+        // weight and moves slowly. So a soft held note gets so much of Bow back, a loud one none.)
+        if (! startsItself (stroke) && stroke != (int) Stroke::tremolo)
+        {
+            const float firm = kFirm[rp.players <= 1 ? 0 : rp.players <= 3 ? 1 : 2] * clampf ((108.0f - vel) * (1.0f / 64.0f), 0.0f, 1.0f);
+            r.bow += firm;
+            r.evens = 1.025f / (1.025f + 0.5f * firm);          // (a heavier bow is a louder one: the note stays as loud as its key)
+        }
         r.rosin    = Dynamics::at (startsItself (stroke) || stroke == (int) Stroke::tremolo ? Dynamics::kRosinStroke : Dynamics::kRosin, vel);
+        // (The noise between the overtones of a recorded cello lies 32 to 40 dB under the note, at every dynamic. Here it
+        // lay 23 to 27 dB under it: the hair of a player alone on a low string is heard so much less.)
+        if (! startsItself (stroke) && stroke != (int) Stroke::tremolo && rp.players <= 3)
+            r.rosin *= 1.0f - kLowHush * clampf ((67.0f - (float) midiNote) * (1.0f / 19.0f), 0.0f, 1.0f);
         if (! startsItself (stroke))
         {
             r.attack = 0.001f * Dynamics::at (Dynamics::kAttackMs, vel);
@@ -841,7 +877,7 @@ public:
             // A fiddler's lift: with Frills all the way up, a bowed note that is leant on is slid into with the finger
             // that plays it, from a quarter tone to a semitone below, in a tenth of a second or less. (Not a glide from
             // the note before: that is what folk players do not do.)
-            else if (frills >= kLiftFrom && known && (rp.human <= 0.0f || slideIn < (vel >= kLiftKey ? kLiftOf : kLiftOfOthers)))
+            else if (frills >= kLiftFrom && known && (rp.human <= 0.0f || slideIn < (vel >= kLiftKey || lasts >= kLiftLong ? kLiftOf : lasts >= kLiftRoom ? kLiftOfRoomy : kLiftOfOthers)))
             {
                 // (the same finger a half step below, and up while the bow is going; quick on a quick note, slower on a
                 // long one, and never in a straight line: it hurries at its start or at its end)
@@ -889,7 +925,10 @@ public:
             // (keys of its colour are down, and it is not one of their chord: it comes in under them)
             const bool under = ((heldNow >> r.part) & 1u) != 0 && since >= kChord && ! r.again
                             && (kind == 3 || (kind == 0 && known && lasts >= r.longFrom));
-            const bool enters = ! under && (heldNow & ~(1u << r.part)) != 0 && rest >= kEntersAfter && ! r.again
+            // (others play: a key of another colour is down, or one was struck a moment ago, as plucked and short notes are)
+            bool others = (heldNow & ~(1u << r.part)) != 0;
+            for (int i = 0; i < kParts; ++i) if (i != r.part && clock - parts[i].lastOnset < kEntersAmong) others = true;
+            const bool enters = ! under && others && rest >= kEntersAfter && ! r.again
                              && (kind == 3 || (kind == 0 && known && lasts >= r.longFrom));
             part.comesIn = under ? std::min (human, 1.5f) : enters ? kEnters * std::min (human, 1.5f) : 0.0f;
         }
@@ -951,6 +990,13 @@ public:
                     r.begins.hiss = 1.0f + (Dynamics::at (Dynamics::kStartHiss, vel) - 1.0f) * room * (1.0f + 0.8f * own * (much - 0.5f));
                     r.lands       = Dynamics::at (Dynamics::kLandsDb, vel) * room * (1.0f + 1.2f * own * (over - 0.5f));
                     r.landsFor    = 0.12f + 0.08f * much;
+                    // (A recorded cello played loud is at half its level after 54 to 92 ms, never over its level, and its
+                    // start has the tone no further under the noise than a violin's. A long thick string takes the bow
+                    // slowly: the lower the note, the less of the landing, and a loud one is given its time.)
+                    const float low = clampf ((67.0f - (float) midiNote) * (1.0f / 19.0f), 0.0f, 1.0f);
+                    r.lands        = r.lands * (1.0f - low) - kLowUnder * low;
+                    r.begins.hiss  = 1.0f + (r.begins.hiss - 1.0f) * (1.0f - kLowLands * low);
+                    r.attack      += kLowTakes * low * clampf ((vel - 72.0f) * (1.0f / 40.0f), 0.0f, 1.0f);
                 }
             }
             // How the bow catches the string. Of the bowed starts of a good player about every second one is clean; in
@@ -978,8 +1024,13 @@ public:
                     r.begins.shake  = 1.0f - own * (0.4f + 0.2f * deep);
                     r.begins.accent = 1.0f - 0.5f * own;
                     r.begins.knock  = 1.0f - 0.6f * own;
-                    r.lands         = -own * (5.0f + 3.0f * grows);
-                    r.landsFor      = 0.12f + 0.08f * deep;
+                    // (the softer the longer it takes to be there: a section's soft tremolo grows for half a second)
+                    const float softly = clampf ((102.0f - vel) * (1.0f / 58.0f), 0.0f, 1.0f);
+                    r.lands         = -own * (5.0f + 3.0f * grows + kShakeSoftDb * softly);
+                    r.landsFor      = 0.12f + 0.08f * deep + kShakeSoftFor * softly;
+                    // (the hair moves fast and turns often: a tremolo is brighter and rougher than the held note beside it)
+                    r.begins.bright = kShakeBright * own * (1.0f + softly);
+                    r.level        *= 1.0f / (1.0f + kShakeLess * r.begins.bright);
                 }
             }
             // How a short stroke or a pluck begins: never twice alike (five draws for every note, whatever is set).
@@ -1019,11 +1070,17 @@ public:
         part.lastLasts = known ? lasts : 0.0f;
         if (! bowed) part.lastPluck = clock;
         // A quick bowed note does not wait: what a long note takes to come in, it has no time for.
-        if (known && lasts < kLandsFull && ! startsItself (stroke) && part.comesIn <= 0.0f)
+        if (known && lasts < kQuickAll && ! startsItself (stroke) && part.comesIn <= 0.0f)
         {
-            const float room = clampf (lasts * (1.0f / kLandsFull), 0.3f, 1.0f);
-            r.attack *= room;
+            // (Eighths at 132 to the minute were heard 15 to 130 ms after their place, no two alike: a part that drags.
+            // The shorter the note, the less of all that: under an eighth of a second nothing of it is left, and a finger
+            // has no time to slide.)
+            const float room = clampf ((lasts - kQuickNone) * (1.0f / (kQuickAll - kQuickNone)), 0.0f, 1.0f);
+            r.attack *= room * room;
             r.late   *= room;
+            r.glideSeconds = std::min (r.glideSeconds, kQuickSlide + 0.15f * room);
+            if (r.biteBow < 0.0f) r.biteBow *= room;
+            r.apart = kQuickApart + (1.0f - kQuickApart) * room;
         }
         return r;
     }

@@ -526,7 +526,7 @@ public:
                 alive   += moves.levelDb * reading.moves * armAt[2] + StringReader::kLeanDb * (reading.lean / StringReader::kLean) * reading.leanAt (noteSeconds);
             }
             readTo    = slide + reading.cents * 0.01f + reading.flicksAt (noteSeconds);
-            readLevel = reading.level * dbToGain (alive) * reading.glideLevel (noteSeconds) * (1.0f - 0.3f * clampf ((slides - 2.0f) * (1.0f / 20.0f), 0.0f, 1.0f))
+            readLevel = reading.level * reading.evens * dbToGain (alive) * reading.glideLevel (noteSeconds) * (1.0f - 0.3f * clampf ((slides - 2.0f) * (1.0f / 20.0f), 0.0f, 1.0f))
                       * (g.partLevel != nullptr ? g.partLevel[reading.part] : 1.0f);
             m.pitchNote += readTo;
             exactPitch  += readTo;
@@ -678,6 +678,7 @@ public:
                 own.turnTime    = reading.turnTime;
                 own.turnDeep    = reading.turnDeep;
                 own.bowLasts    = reading.bowLasts;
+                own.apart       = reading.apart;
                 own.bowGoes     = reading.bowGoes;
                 if (ap->bowings != nullptr) own.bowing = ap->bowings + reading.part;      // (every colour turns its own bows)
             }
