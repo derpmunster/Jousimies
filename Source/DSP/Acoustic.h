@@ -2228,6 +2228,7 @@ public:
             float hiss = s.onset * s.present * (1.0f + 2.2f * startNoise * s.starting + 1.5f * (1.0f + tipSide) * turn) * (1.0f + s.surfNow) * fast * std::exp2 (colour);
             // (the hair lands before the string sounds: that much of the noise does not wait for the tone, and it
             // is the string's own rattle, lower than the hiss of the rosin)
+            if (alive > 0.0f && joined != Joined::slurred) hiss *= 1.0f + kAliveRubs * alive * std::exp (-std::max (0.0f, since) * (1.0f / kAliveRubsLast));
             if (p.begins.hiss > 1.0f)
             {
                 const float lands = s.present * (p.begins.hiss - 1.0f) * startNoise * 4.0f * s.starting * (1.0f - s.starting) * fast * std::exp2 (colour) / std::max (level, 0.06f);
@@ -3198,7 +3199,7 @@ private:
         plan.accentTime = 0.0084f * (1.0f + 0.5f * low);
         plan.hair       = 0.049f * rosin;
         plan.edge       = 10.0f * bass;
-        plan.rubs       = (0.14f + 0.19f * hard) * (1.0f - 0.5f * bass) * rosin * m.startNoise * light;
+        plan.rubs       = (0.14f + 0.19f * hard) * (1.0f - 0.5f * bass) * rosin * m.startNoise * light * (1.0f + kAliveShortRubs * p.alive);
         plan.rubTime    = 0.018f + 0.02f * low;
         plan.hairHz     = f[StrokeBook::hairFromHz];
         plan.knock      = (0.35f + 0.35f * hard) * knocks * light;
@@ -3821,12 +3822,16 @@ private:
     // that eases off or leaves the string takes the top of the note first: for every dB the note has fallen from where it
     // was (forgotten within kAliveFallKept seconds) the top closes by kAliveFallHalves octaves. The short strokes have all
     // of it too, with figures of their own (kAliveShortTone, kAliveShortEdge). kAliveDark: dB less top on cellos and basses.
+    // And hair on a string that has not caught yet is heard: the hiss of the bow is stronger by kAliveRubs times itself where a
+    // stroke begins and fades over kAliveRubsLast seconds (kAliveShortRubs for the short ones). A bow that hisses as much all
+    // along the note is further from the players, not nearer.
     static constexpr float kAliveCopy = 1.0f, kAliveDrift = 0.1f, kAliveHz = 0.1f, kAliveTwo = 0.7f, kAliveHand = 0.03f, kAliveLow = 3.0f, kAliveUnder = 0.8f;
     static constexpr float kAliveFine = 1.75f, kAliveWay = 2.8f, kAliveRate = 0.14f, kAliveUneven = 0.35f;
-    static constexpr float kAliveEdge = 2.0f, kAliveEdgeHz = 1500.0f, kAliveEdgeStays = 0.03f, kAliveEdgeLasts = 0.1f;
+    static constexpr float kAliveEdge = 2.0f, kAliveEdgeHz = 4000.0f, kAliveEdgeStays = 0.03f, kAliveEdgeLasts = 0.1f;
     static constexpr float kAliveTurn = 0.9f, kAliveTurnLasts = 0.03f, kAliveCatch = 0.1f, kAliveTone = 7.0f;
     static constexpr float kAliveBites = 9.0f, kAliveLower = 3.0f, kAliveShortEdge = 2.0f, kAliveShortTone = 6.0f, kAliveDark = 5.0f;
     static constexpr float kAliveFallHalves = 1.0f, kAliveFallKept = 0.8f, kAliveFallFrom = 1.0f, kAliveTurnApart = 0.8f, kAliveFineApart = 1.0f;
+    static constexpr float kAliveRubs = 5.0f, kAliveRubsLast = 0.1f, kAliveShortRubs = 2.0f;
     Rates rates;
     std::array<Player, kMaxPlayers> players;
     SvfBandpass noiseBand[2];

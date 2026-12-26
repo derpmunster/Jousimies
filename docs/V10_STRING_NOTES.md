@@ -964,14 +964,14 @@ is a guess.
 
 | | All-Round Solo Violin as it is | set for it, with Alive |
 |---|---|---|
-| held notes (0.6 s and longer, 265) | 96 % | 57 % |
-| joins between notes (1160) | 86 % | 73 % |
-| short notes (52, with the Minuet's) | 83 % | 74 % |
+| held notes (0.6 s and longer, 265) | 96 % | 53 % |
+| joins between notes (1160) | 86 % | 63 % |
+| short notes (52, with the Minuet's) | 83 % | 70 % |
 
 Alive (`acAlive`, `kAlive...` in `Acoustic.h`) is what was lacking: overtones that come and go one by one, a pitch that is never
 quite still, an uneven vibrato that is heard in the low overtones too, a bow that all but stops where it turns and brings the
 treble back first, and a tone of its own for every stroke. No parameter of the plugin and no preset has it yet; at nothing no
-sample is different. Set for it means: Texture 0, Position .5, Vibrato .45, Body .6, Soft starts .1, Rosin .2, Bow .5, Note
+sample is different. Set for it means: Texture 0, Position .5, Vibrato .45, Body .6, Soft starts 0, Attack 4 ms, Rosin .2, Bow .5, Note
 lengths 0 (with the usual limits three notes in four of a quick part go to the short strokes, where a player stays on the string).
 
 Found on the way: at one pitch a player's notes differ in brightness (overtones 6 to 20) by 6 to 10 dB, the plugin's by 3 to 5.
@@ -984,12 +984,16 @@ under 4). A bow that eases off or leaves the string takes the top of the note fi
 dB and more over the rest of the note) are notes that fall 7 to 12 dB in 100 ms, and it is their end that is dark. And a third
 of the violin's notes are short strokes, which have all of it now as well.
 
-What is not solved: at joins the sound between the overtones is 5 to 9 dB lower than a player's (more bow noise does not mend
-it), and the viola and the cello are too full between 0.9 and 2.5 kHz; without the color that stays, the cello's joins are told
-apart at 63 %, the violins' and the viola's at 71 to 74 %.
+Last came the hair on the string: where a stroke begins a player's bow is heard between the overtones, 5 to 9 dB more than
+ours was, and then it runs clean. More rosin all along the note brought the joins nearer and the held notes further away; the
+same noise only at the start (`kAliveRubs`) did the first without the second. A short note's treble was there after 25 ms, a
+player's after 11; with the shortest attack it takes 15.
+
+What is not solved: how much the treble of a start differs from stroke to stroke; and the viola and the cello are too full between 0.9 and 2.5 kHz; without the color that stays, the cello's joins are told
+apart at 58 %, the violins' at 64 to 67 % and the viola's at 71 %.
 The figures of a note are ours, chosen by hand: 50 % would mean that nothing is left in them, not that an ear cannot tell. The
 values were chosen on all four movements. The fair judge is therefore the Minuet of the same recording, fetched only when they
-were settled: its joins (146) are told apart at 89 % as the sound is and at 72 % now, its notes of 0.35 s and longer (64) at
-98 % and 70 %. The
+were settled: its joins (146) are told apart at 89 % as the sound is and at 69 % now, its notes of 0.35 s and longer (64) at
+98 % and 73 %. A percentage from fewer than some hundred notes (the short ones here) moves by twenty for nothing. The
 Mozart (K. 465) was recorded with the four in one room, so each microphone hears the others: it serves for tone, vibrato and
 note starts, not for what the overtones do.
