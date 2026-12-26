@@ -611,7 +611,7 @@ public:
                 // (and it begins low and grows into itself, as a string does that the bow has only just caught)
                 a.ampCurveA += (AdsrEnvelope::kStraightAttack - 0.3f - a.ampCurveA) * reading.late;
                 // (a part that comes in under others stays low for most of its way in)
-                a.ampCurveA += (AdsrEnvelope::kStraightAttack - 0.65f - a.ampCurveA) * reading.enters;
+                a.ampCurveA += (AdsrEnvelope::kStraightAttack - 0.75f - a.ampCurveA) * reading.enters;
                 a.ampAttack  = whole;
             }
             const bool machinePlays = classicGain > 1.0e-4f || (choirL != nullptr && ! sung);

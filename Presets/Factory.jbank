@@ -126934,7 +126934,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="2.65"/>
+    <Param id="fxCOut" value="2.98"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -128234,7 +128234,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="3.96"/>
+    <Param id="fxCOut" value="4.27"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -128551,7 +128551,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="6.36"/>
+    <Param id="fxCOut" value="6.04"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -129815,7 +129815,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="2.87"/>
+    <Param id="fxCOut" value="3.18"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -130231,7 +130231,7 @@
     <Param id="acHuman" value="0.7"/>
     <Param id="acSize" value="0.0"/>
     <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.6"/>
+    <Param id="acRosin" value="0.42"/>
     <Param id="acMachine" value="0"/>
     <Param id="acArticulation" value="0"/>
     <Param id="acFrill" value="0"/>
@@ -130239,7 +130239,7 @@
     <Param id="acInstrument" value="3"/>
     <Param id="acQuality" value="1"/>
     <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.65"/>
+    <Param id="acTexture" value="0.5"/>
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="1"/>
@@ -130438,7 +130438,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.53"/>
+    <Param id="fxCOut" value="7.18"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -131241,7 +131241,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="2.02"/>
+    <Param id="fxCOut" value="2.49"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>

@@ -243,8 +243,8 @@ struct Dynamics
     // second a recorded loud note is as much noise as tone (2 dB between them, 7 dB in a soft one), and it is 2.5 dB
     // over its held level 60 ms in, before the bow settles. So many times the start's noise (AcousticParams::Begins::
     // hiss), and so many dB over (NoteReading::lands).
-    static constexpr float kStartHiss[kPlaces]  = { 1.0f,   1.3f,   1.7f,  2.2f,  2.6f,  3.6f,   5.5f,   6.0f };
-    static constexpr float kLandsDb[kPlaces]    = { 0.0f,   0.0f,   0.0f,  0.5f,  1.5f,  2.5f,   3.5f,   4.5f };
+    static constexpr float kStartHiss[kPlaces]  = { 1.0f,   1.3f,   1.7f,  2.2f,  2.6f,  3.2f,   4.0f,   4.4f };
+    static constexpr float kLandsDb[kPlaces]    = { 0.0f,   0.0f,   0.0f,  0.5f,  1.2f,  1.8f,   2.5f,   3.0f };
     // how deep the vibrato gets, against Vibrato (at 50 %: 15 cents either way)
     static constexpr float kVibDeep[kPlaces]    = { 0.1f,   0.3f,   0.65f, 0.78f, 0.86f, 1.0f,   1.1f,   1.2f };
     // and when it begins, against Vibrato delay
@@ -321,6 +321,8 @@ struct NoteReading
     float biteBow   = 0.0f;     // .. with the bow this much heavier (it creaks) or lighter (it slips) ..
     float biteFor   = 0.05f;    // .. and both are gone after about this long (seconds)
     struct Flick { float at = 0.0f, lasts = 0.0f, semis = 0.0f; };
+    float slideFrom = 0.0f, slideFor = 0.0f, slideCurve = 1.0f;     // a fiddler's upslide: semitones under the note, seconds, and how it hurries (under 1 at its start, over 1 at its end)
+    float fallAt = 0.0f, fallFor = 0.0f;                             // and a downslide: when it begins, how long it takes (a half step down)
     Flick flicks[2];            // a fiddler's cuts and taps in this note (lasts 0: none)
     float enters    = 0.0f;     // a part that comes in: how far its start is kept low and let grow late (0..1; halfway in, 18 dB under at 1)
     float lands     = 0.0f;     // a bow that lands on the string: the note is this many dB over its level at first ..
@@ -332,6 +334,8 @@ struct NoteReading
     float flicksAt (float seconds) const noexcept
     {
         float off = 0.0f;
+        if (slideFor > 0.0f && seconds < slideFor) off += slideFrom * (1.0f - std::pow (clampf (seconds / slideFor, 0.0f, 1.0f), slideCurve));
+        if (fallFor > 0.0f && seconds > fallAt)    off -= std::pow (clampf ((seconds - fallAt) / fallFor, 0.0f, 1.0f), 1.6f);
         for (const auto& f : flicks)
             if (f.lasts > 0.0f && seconds >= f.at && seconds < f.at + f.lasts)
                 off += f.semis * clampf (std::min (seconds - f.at + 0.001f, f.at + f.lasts - seconds) * 250.0f, 0.0f, 1.0f);
@@ -491,10 +495,11 @@ public:
         like a pipe. A soloist's firm bow gives the string so much more of the wave's top (ShortStroke::Plan::crisp);
         two or three players half of it. */
     static constexpr float kStrokeBright = 4.0f;
+    static constexpr float kForward[3]   = { 0.38f, 0.25f, 0.1f };   // a held note of one player, of two or three, of a desk: so much nearer the bridge
     static constexpr float kLandsFull    = 0.4f;            // a note this long has all of a landing (seconds)
     static constexpr int    kChairs  = 4;                   // the players a colour can tell apart
     static constexpr double kManyFor = 5.0;                 // so long after several notes of a colour sounded at once, its notes are still shared out
-    static constexpr float kComesIn       = 2.2f;           // a note that comes in under sounding notes of its colour grows in over this much longer
+    static constexpr float kComesIn       = 3.2f;           // a note that comes in under sounding notes of its colour grows in over this much longer
     static constexpr float kEntersAfter   = 1.0f;           // a colour that has rested this long and comes in with a held note or a tremolo while others play: an entry ..
     static constexpr float kEnters        = 1.0f;           // .. which grows in this much as far (1: as far as a note that joins its own colour)
     static constexpr float kComesInLate   = 0.8f;           // and both keep their level back this much longer (of NoteReading::late)
@@ -510,7 +515,7 @@ public:
     static constexpr float kSlideVaries   = 0.3f;           // one takes up to this much longer or shorter than the next
     static constexpr float kCarried       = 0.12f;          // of the slurs from a minor third on, this many are carried over (at Legato glide 50 %; none at 0, twice as many at 100 %)
     static constexpr float kCarriedTimes  = 2.2f;           // .. and take so many times as long
-    static constexpr float kFingerFalls   = 0.33f;          // a player alone: this much of a slur's way is heard (semitones) ..
+    static constexpr float kFingerFalls   = 0.15f;          // a player alone: this much of a slur's way is heard (semitones) ..
     static constexpr float kFingerTakes   = 0.025f;         // .. in so long (seconds, at Legato glide 50 %; twice that at 100 %), unless the slide is carried ..
     static constexpr float kCarriedOnto   = 0.25f;          // .. which a player alone does only onto a note that lasts (seconds), a sixth away at most
     // A fiddle (Frills from kLiftFrom on) ornaments with the fingers, on the bow that is going: a cut is a flick of the
@@ -523,6 +528,9 @@ public:
     static constexpr float kCutOf         = 0.35f;          // of the other bowed notes of a fiddle, this many begin with a cut (repeated notes: all)
     static constexpr float kLiftFrom      = 0.9f;           // Frills from here on: a fiddle ..
     static constexpr float kLiftKey       = 108.0f;         // .. whose notes struck this hard are lifted into from below ..
+    static constexpr float kLiftOfOthers  = 0.12f;          // .. and this many of its other notes ..
+    static constexpr float kSlideShare    = 0.22f, kSlideLeast = 0.035f, kSlideMost = 0.14f;      // .. in this much of the note, seconds at least and at most
+    static constexpr float kFallOf        = 0.2f;           // of a fiddle's longer notes, this many end with a downslide
     static constexpr float kLiftOf        = 0.7f;           // .. this many of them (all at Human 0)
     static constexpr float kSlideInOf     = 0.25f;          // of the long notes after a rest, this many slide in from below (all of them at Human 0)
     /** The kinds of stroke between which a change is one: a bow that is drawn, a short bow, a plucked or struck string, a shaken bow. */
@@ -625,7 +633,7 @@ public:
         r.glideDip     = glideDip (semitones);
         r.glideLate    = 0.0f;
         // One player alone: a slur is a finger put down or another string taken, and a shift is made with a finger as
-        // light as for a harmonic, so that nothing of the way is heard. What is left is the finger arriving: a third
+        // light as for a harmonic, so that nothing of the way is heard. What is left is the finger arriving: a seventh
         // of a semitone at most, in a fortieth of a second. Only a slide that is meant (carried, below) is heard.
         if (rp.players <= 1 && r.glideSeconds > 0.0f)
         {
@@ -638,7 +646,7 @@ public:
         if (std::abs (semitones) >= 3.0f && (rp.players > 1 || ((r.lasts <= 0.0f || r.lasts >= kCarriedOnto) && std::abs (semitones) <= 9.0f)) && which < kCarried * meant * 2.0f * clampf (rp.glide, 0.0f, 1.0f) * std::min (human, 1.5f))
         {
             if (rp.players <= 1) r.glideSeconds = glideSeconds (semitones, rp.glide) * (1.0f + kSlideVaries * std::min (human, 1.5f) * vary);
-            r.glideSeconds *= kCarriedTimes;
+            r.glideSeconds *= rp.players <= 1 ? 0.7f * kCarriedTimes : kCarriedTimes;
             r.glideLate     = 0.5f + 0.5f * how;
             r.glideFrom     = glideHeard (semitones, true);
             r.glideDip      = std::min (0.45f, 0.15f + 1.5f * r.glideDip);
@@ -745,6 +753,11 @@ public:
 
         // ---- The bow: the four dynamics ----------------------------------------------------------
         r.position = Dynamics::at (Dynamics::kPosition, vel);
+        // (Measured on a recorded solo violin, soft: the overtones from the sixth on lie 17 to 22 dB under the strongest,
+        // and here they lay 24 to 33 dB under it, which is a flute. A player alone bows nearer the bridge than the
+        // middle of a section does: so much of Position further, and half of that at the loudest, where it was right.)
+        if (! startsItself (stroke))
+            r.position += kForward[rp.players <= 1 ? 0 : rp.players <= 3 ? 1 : 2] * (1.0f - 0.5f * clampf ((vel - 79.0f) * (1.0f / 48.0f), 0.0f, 1.0f));
         r.bow      = Dynamics::at (Dynamics::kBow, vel);
         r.rosin    = Dynamics::at (startsItself (stroke) || stroke == (int) Stroke::tremolo ? Dynamics::kRosinStroke : Dynamics::kRosin, vel);
         if (! startsItself (stroke))
@@ -828,16 +841,26 @@ public:
             // A fiddler's lift: with Frills all the way up, a bowed note that is leant on is slid into with the finger
             // that plays it, from a quarter tone to a semitone below, in a tenth of a second or less. (Not a glide from
             // the note before: that is what folk players do not do.)
-            else if (frills >= kLiftFrom && vel >= kLiftKey && known && (rp.human <= 0.0f || slideIn < kLiftOf))
+            else if (frills >= kLiftFrom && known && (rp.human <= 0.0f || slideIn < (vel >= kLiftKey ? kLiftOf : kLiftOfOthers)))
             {
-                r.frill       = (int) AcousticFrill::scoop;
-                r.frillAmount = 0.35f + 0.4f * slideIn / kLiftOf;
-                r.settles    *= 0.3f;
+                // (the same finger a half step below, and up while the bow is going; quick on a quick note, slower on a
+                // long one, and never in a straight line: it hurries at its start or at its end)
+                const float shape = slideIn / kLiftOf;
+                r.slideFrom  = -(0.8f + 0.2f * std::min (1.0f, shape));
+                r.slideFor   = clampf (kSlideShare * lasts, kSlideLeast, kSlideMost) * (0.85f + 0.3f * std::min (1.0f, shape));
+                r.slideCurve = shape < 0.5f ? 0.55f : 1.8f;
+                r.settles   *= 0.3f;
             }
             // A fiddler's cuts and rolls (their own generator).
             {
                 const float rolls = rollDice.nextUnipolar(), a = rollDice.nextBipolar(), b = rollDice.nextBipolar(), up = rollDice.nextUnipolar();
-                if (frills >= kLiftFrom && r.frill == 0 && part.lastNote >= 0)
+                // (a downslide: the finger glides a half step down as the bow runs out, on some longer notes)
+                if (frills >= kLiftFrom && r.frill == 0 && r.slideFor == 0.0f && known && lasts >= kRollFrom && lasts <= kRollTo && rp.human > 0.0f && rolls > kRollOf && rolls < kRollOf + kFallOf)
+                {
+                    r.fallFor = clampf (0.3f * lasts, 0.08f, 0.2f);
+                    r.fallAt  = lasts - r.fallFor;
+                }
+                if (frills >= kLiftFrom && r.frill == 0 && r.slideFor == 0.0f && part.lastNote >= 0)
                 {
                     const float over = up < 0.7f ? 2.0f : 1.0f;
                     if (known && lasts >= kRollFrom && lasts <= kRollTo && (rp.human <= 0.0f || rolls < kRollOf))
@@ -845,7 +868,7 @@ public:
                         r.flicks[0] = { lasts * (1.0f / 3.0f),  kFlickFor * (1.0f + 0.25f * a), over };
                         r.flicks[1] = { lasts * (2.0f / 3.0f),  kFlickFor * (1.0f + 0.25f * b), -2.0f };
                     }
-                    else if (midiNote == part.lastNote || (rp.human > 0.0f && rolls > 1.0f - kCutOf))
+                    else if (r.fallFor == 0.0f && (midiNote == part.lastNote || (rp.human > 0.0f && rolls > 1.0f - kCutOf)))
                         r.flicks[0] = { 0.0f, kFlickFor * (1.0f + 0.25f * a), over };
                 }
             }
@@ -872,10 +895,10 @@ public:
         }
         if (part.comesIn > 0.0f && ! startsItself (stroke))
         {
-            // (it takes its time, but not more than six tenths of a note whose length is known; and it stays low for most
+            // (it takes its time, but not more than three quarters of a note whose length is known; and it stays low for most
             // of that time, see NoteReading::enters)
             const float takes = kComesIn * part.comesIn;
-            r.attack += known ? std::min (takes, std::max (0.4f, 0.6f * lasts)) : takes;
+            r.attack += known ? std::min (takes, std::max (0.4f, 0.75f * lasts)) : takes;
             r.enters  = std::min (1.0f, part.comesIn);
         }
         if (r.poise > 0.0f)
@@ -945,14 +968,14 @@ public:
                 }
             }
             // How a tremolo begins: the arm does not shake at full depth from the first stroke. It comes in 5 to 8 dB
-            // under itself and is there after a quarter of a second, its strokes die away two thirds as far as written
+            // under itself and is there after a quarter of a second, its strokes die away half as far as written
             // (more or less from note to note), and the first is not knocked. (Two draws for every note.)
             {
                 const float deep = shakeDice.nextUnipolar(), grows = shakeDice.nextUnipolar();
                 if (rp.human > 0.0f && stroke == (int) Stroke::tremolo)
                 {
                     const float own = std::min (rp.human * 2.0f, 1.0f);
-                    r.begins.shake  = 1.0f - own * (0.25f + 0.2f * deep);
+                    r.begins.shake  = 1.0f - own * (0.4f + 0.2f * deep);
                     r.begins.accent = 1.0f - 0.5f * own;
                     r.begins.knock  = 1.0f - 0.6f * own;
                     r.lands         = -own * (5.0f + 3.0f * grows);
@@ -995,6 +1018,13 @@ public:
         part.lastNote  = midiNote;
         part.lastLasts = known ? lasts : 0.0f;
         if (! bowed) part.lastPluck = clock;
+        // A quick bowed note does not wait: what a long note takes to come in, it has no time for.
+        if (known && lasts < kLandsFull && ! startsItself (stroke) && part.comesIn <= 0.0f)
+        {
+            const float room = clampf (lasts * (1.0f / kLandsFull), 0.3f, 1.0f);
+            r.attack *= room;
+            r.late   *= room;
+        }
         return r;
     }
 

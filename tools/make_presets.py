@@ -2634,7 +2634,7 @@ PERFORMANCE = [
      reads(short=S_STACCATO, upto=.5, acInstrument=VIOLINS, acSolo=1.0, acStage=.2, acHuman=.7, acVibrato=.38, acIntonation=.8, acFrillAmount=.7, acGlide=.6, acRosin=.65, acTexture=.65),
      bowed(.03, .35), hall(.12, 1.2, .5), low(180, 1)),
     ("Indie Solo Cello", "Indie", "Classic", "cellos", "One cello, close and woody. Made for a line under a voice.",
-     reads(short=S_STACCATO, upto=.5, acPlayers=1, acSolo=1.0, acStage=.2, acHuman=.7, acVibrato=.38, acIntonation=.8, acFrillAmount=.7, acGlide=.6, acRosin=.6, acTexture=.65),
+     reads(short=S_STACCATO, upto=.5, acPlayers=1, acSolo=1.0, acStage=.2, acHuman=.7, acVibrato=.38, acIntonation=.8, acFrillAmount=.7, acGlide=.6, acRosin=.42, acTexture=.5),
      bowed(.04, .4), hall(.12, 1.3, .5), low(55)),
     ("Folk Uneven Quartet", "Indie", "Classic", "solo violin", "Four players who do not quite agree, on gut strings. Short soft notes are plucked.",
      reads(acInstrument=ORCHESTRA, acPlayers=1, acStage=.4, acHuman=.9, acIntonation=.9, acVibrato=.35, acStrings=GUT, acSolo=.4),

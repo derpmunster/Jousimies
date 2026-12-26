@@ -617,13 +617,13 @@ What that says, and what was done:
   Frills 50 %). On the G5 of "Soul Section Slides" the noise between the overtones fell by 19 dB.
 - **A slur of a player alone** is a finger put down or another string taken. A shift is made with a finger as
   light as for a harmonic, so nothing of the way is heard (Dounis, quoted by The Strad). What is left is the finger
-  arriving: a third of a semitone at most, in 25 ms (`kFingerFalls`, `kFingerTakes`). Only a slide that is meant is
+  arriving: a seventh of a semitone at most, in 25 ms (`kFingerFalls`, `kFingerTakes`). Only a slide that is meant is
   heard: carried, onto a note of a quarter of a second or more, a sixth away at most. Desks slide as they did.
 - **A fiddle** (Frills from 90 % on) ornaments with the fingers on the bow that is going: a cut, the finger above
   flicked for about 28 ms, before a repeated note and about a third of the others; and a roll round a note of 0.3 to
   0.9 s: the note, a cut, the note, a tap of the finger below, the note (`NoteReading::flicks`, `rollDice`).
-- **A part that comes in** takes up to 2.2 s longer, never more than six tenths of a note whose length is known,
-  and stays low for most of that: halfway in it is 18 dB under its level (`NoteReading::enters`).
+- **A part that comes in** takes up to 3.2 s longer, never more than three quarters of a note whose length is
+  known, and stays low for most of that (`NoteReading::enters`).
 - **A tremolo that is read** comes in 5 to 8 dB under itself and is there after a quarter of a second; its strokes
   die away about two thirds as far, the first is not knocked, and no stroke is as deep as the last
   (`Begins::shake`, `shakeDice`, the engine's `rng8`).
@@ -645,3 +645,39 @@ riffs in the spirit of Mozart's Rondo are bounced eighths with slurred pairs; an
 Missing, and not faked: a recorded solo cello to fit the cello's start to; the bow's speed and its weight as two
 things in a held note; a string crossing that is heard as one; a fiddler's bowed triplet; double stops with a drone
 string under a tune.
+
+## The flute in the held tone, and a fiddle's slides
+
+Held notes of one player were heard as a flute or an organ. Measured on the recorded solo violin against one violin
+of ours (seven notes each, the level of every overtone against the strongest of the first three, medians):
+
+| Overtone | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|
+| Recorded, soft | -17 | -17 | -22 | -22 |
+| Ours before, soft | -29 | -24 | -29 | -30 |
+| Ours now, soft | -17 | -19 | -25 | -26 |
+| Ours before, medium | -25 | -28 | -33 | -30 |
+| Ours now, medium | -18 | -17 | -24 | -24 |
+
+The low overtones were as strong as the fundamental and the row above them fell away: the shape of a flute. What
+decides it in the model is where the bow sits. A player alone bows nearer the bridge than the middle of a section
+does: `StringReader::kForward` puts a held note of one player 0.38 of Position further, of two or three 0.25, of a
+desk 0.1, and half of that at the loudest, where the tone was right (a recorded section lay only 2 to 6 dB over
+ours). Still open: from the tenth overtone on ours is 3 to 5 dB under the recording at every dynamic, and the
+overtones of the recording move by 2.5 to 3.4 dB within a note where ours move by 1 to 2.5: that is the vibrato in
+the body, and more vibrato was heard as too much.
+
+Also: a loud landing has a quarter less noise and level; a quick bowed note comes in in as little as three tenths
+of the time a long one takes, so that it does not trail a section; a tremolo's strokes die away half as far and
+differ more in depth, weight and length (`rng8`); a carried slide of a soloist is three tenths quicker.
+
+A fiddle's slides (Frills from 90 % on), after violinspiration.com, meadowlarkviolin.com ("Trills, turns,
+mordents, slides and grace notes") and dummies.com ("How to slide on the fiddle"): the same finger starts a half
+step below and slides up while the bow is going (`NoteReading::slideFrom`); quick on a quick note and slower on a
+long one (`kSlideShare`: 22 % of the note, 35 to 140 ms); never in a straight line, it hurries at its start or at
+its end (`slideCurve`); on most leaned-on notes and one in eight of the others; and one in five of the longer notes
+ends with a downslide of a half step that is done when the bow is (`fallAt`, `fallFor`).
+
+On the disco records themselves (Bee Gees, ABBA, Boney M) nothing was found that describes their string writing
+bar by bar: the two disco parts follow the habits the general sources name (stabs, pushed sixteenths, answers in
+the gaps, runs into the bar, a held top note).

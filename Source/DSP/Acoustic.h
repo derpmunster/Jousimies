@@ -3240,12 +3240,13 @@ private:
                     s.strokeSeconds = 1.0f / s.shakeHz;
                     s.bowDir  = -s.bowDir;
                     s.phase   = rng6.nextUnipolar();
+                    if (p.begins.shake != 1.0f) s.strokeSeconds *= 1.0f + 0.14f * rng8.nextBipolar();       // (an arm that is read is no motor: no stroke as long as the last)
                     auto plan = planFor (p, m, s, 0.0f, true);
                     if (p.begins.shake != 1.0f)
                     {
                         // (an arm that is read: no stroke dies away as far as the last, or is leant on as much)
-                        plan.fade    = std::min (0.9f, plan.fade * (1.0f + 0.4f * rng8.nextBipolar()));
-                        plan.accent *= 1.0f + 0.3f * rng8.nextBipolar();
+                        plan.fade    = std::min (0.9f, plan.fade * (1.0f + 0.6f * rng8.nextBipolar()));
+                        plan.accent *= 1.0f + 0.45f * rng8.nextBipolar();
                     }
                     s.hand.begin (plan, hz, s.phase);
                 }

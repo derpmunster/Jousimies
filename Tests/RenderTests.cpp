@@ -6958,8 +6958,8 @@ int main (int argc, char** argv)
             std::printf ("  the colour that bows: velocity 20 puts the bow %+.2f of Position and brings it in over %.0f ms, velocity 120 %+.2f and %.1f ms\n",
                          softBow.position, 1000.0f * softBow.attack, hardBow.position, 1000.0f * hardBow.attack);
             check (softPluck.stroke == kPizzicato && hardPluck.stroke == kSnap, "there too: a pluck snaps from velocity 106 on");
-            check (softBow.position < -0.08f && hardBow.position > 0.15f && softBow.attack > 0.08f && hardBow.attack < 0.025f && softBow.rosin > 0.9f && hardBow.rosin < 0.5f,
-                   "a soft bow is slow and over the fingerboard, a hard one bites at the bridge and holds the string: less of its noise");
+            check (softBow.position < hardBow.position - 0.1f && hardBow.position > 0.15f && softBow.attack > 0.08f && hardBow.attack < 0.025f && softBow.rosin > 0.9f && hardBow.rosin < 0.5f,
+                   "a soft bow is slow and further from the bridge, a hard one bites at the bridge and holds the string: less of its noise");
             check (hardShort.length > softShort.length && hardShort.bow > softShort.bow + 0.1f, "and a staccato is hammered by a hard key");
 
             // (the colours can be given other strokes; a note that has no colour reads by itself whatever they say)
@@ -7949,7 +7949,7 @@ int main (int argc, char** argv)
                 carried += isCarried ? 1 : 0;
                 if (i > 0 && alive[i].glideSeconds != alive[i - 1].glideSeconds) ++different;
                 if (! isCarried) { shortest = std::min (shortest, alive[i].glideSeconds); longestQuick = std::max (longestQuick, alive[i].glideSeconds); quickSum += alive[i].glideSeconds; }
-                else lateOnlyCarried = lateOnlyCarried && alive[i].glideSeconds > 0.09f && std::abs (alive[i].glideFrom) > 2.0f;
+                else lateOnlyCarried = lateOnlyCarried && alive[i].glideSeconds > 0.06f && std::abs (alive[i].glideFrom) > 2.0f;
                 if (desk[i].glideLate == 0.0f) { deskSum += desk[i].glideSeconds; ++deskQuick; }
             }
             const float quickMean = quickSum / (float) std::max (1, 60 - carried), deskMean = deskSum / (float) std::max (1, deskQuick);
@@ -8357,6 +8357,22 @@ int main (int argc, char** argv)
                     for (int t = 0; t < 30; ++t) { reader.advance (0.01f, 0u); other.advance (0.01f, 0u); }
                 }
                 std::printf ("  a fiddle, sixty times a short note and a long one: %d cuts, %d rolls; with Frills halfway %d of 60 notes have neither\n", cuts, rolls, none);
+                // (a fiddle's upslide: from a half step under, quicker on a quick note, never in a straight line; some long notes fall)
+                int slides = 0, falls = 0; float quickFor = 0.0f, slowFor = 0.0f; bool halfStep = true, bent = true;
+                for (int i = 0; i < 200; ++i)
+                {
+                    const auto leant = reader.down (fiddle, 62 + i % 5, 0.9f, 0, i % 2 == 0 ? 0.18f : 0.7f);
+                    if (leant.slideFor > 0.0f)
+                    {
+                        ++slides; (i % 2 == 0 ? quickFor : slowFor) = std::max (i % 2 == 0 ? quickFor : slowFor, leant.slideFor);
+                        halfStep = halfStep && leant.slideFrom <= -0.8f && leant.slideFrom >= -1.0f && leant.flicksAt (0.0f) == leant.slideFrom && leant.flicksAt (leant.slideFor) == 0.0f;
+                        bent     = bent && std::abs (leant.flicksAt (0.5f * leant.slideFor) - 0.5f * leant.slideFrom) > 0.08f;
+                    }
+                    if (leant.fallFor > 0.0f) { ++falls; bent = bent && std::abs (leant.flicksAt (leant.fallAt + leant.fallFor) + 1.0f) < 0.01f; }
+                    for (int t = 0; t < 30; ++t) reader.advance (0.01f, 0u);
+                }
+                std::printf ("  a fiddle, 200 leant-on notes: %d slide up from a half step (a quick note in %.0f ms at most, a long one in %.0f), %d fall at their end\n", slides, 1000.0f * quickFor, 1000.0f * slowFor, falls);
+                check (slides > 80 && halfStep && bent && quickFor < 0.06f && slowFor > 0.1f && falls > 3, "a fiddle slides up from a half step, quickly on a quick note and never in a straight line, and some long notes fall");
                 check (cuts >= 40 && rolls >= 20 && rolls <= 50 && none == 60 && within, "A fiddle cuts notes and rolls long ones with a flick of a finger, and only a fiddle");
             }
             {

@@ -185,7 +185,8 @@ inline Phrase phrase (std::string_view name)
             const int figure[8] = { c[0] - 12, c[1], c[2], c[1], c[0], c[2], c[1] + 12, c[2] };
             for (int i = 0; i < 8; ++i) add (4.0 * bar + 0.5 * i, 0.3, figure[i], i % 4 == 0 ? kAccent : kPlain - 0.1f);
         }
-        add (8.0, 3.9, 72, kSoft + 0.1f, 1); add (12.0, 3.9, 71, kSoft + 0.1f, 1);
+        // (the held third comes in under the plucks and has two bars to grow; its second note is slurred from the first)
+        add (8.0, 4.1, 72, kSoft + 0.1f, 1); add (12.0, 3.9, 71, kSoft + 0.1f, 1);
     }
     else if (name == "trap melody")
     {   // a loop of two bars for a trap beat, played twice: it ends where it begins, has no build, and every note is the
@@ -202,26 +203,45 @@ inline Phrase phrase (std::string_view name)
         chord (14.5, 0.25, { 45, 57, 64, 69 }, kHard, 2); chord (15.25, 0.25, { 45, 57, 64, 69 }, kHard, 2);
     }
     else if (name == "disco")
-    {   // Eight bars as a disco or house record of the nineties has them, at 124: the chords walk round the circle of
-        // fifths (Am7, Dm7, G7, Cmaj7, Fmaj7, Bm7b5, E7, E7); the strings stab in octaves on the off-beat sixteenths, the
-        // same rhythm in every bar; a run of sixteenths up the minor pentatonic scale ends on the last sixteenth before
-        // bars 5 and 8; and in colour 2 a high octave is held over the last two bars and let fall.
+    {   // Eight bars as the strings of a disco record play them, at 124, in A minor (Am7, Dm7, G7, Cmaj7, Fmaj7, Bm7b5,
+        // E7, E7): a new part made of the habits of those records. The strings are a rhythm instrument here: octave
+        // stabs in a pattern of two bars that pushes (the last stab of the first bar comes a sixteenth before the
+        // second, whose downbeat is left to the drum), short ones light and the pushed one leant on; in the gap of
+        // every second bar the violins answer with a turn of sixteenths in unison; a run up the five-note scale ends
+        // on the last sixteenth before bars 5 and 8; and in colour 2 a high octave grows in over the last two bars.
         static constexpr int kTop[8][2] = { { 76, 79 }, { 77, 81 }, { 74, 77 }, { 76, 79 }, { 76, 81 }, { 74, 77 }, { 76, 80 }, { 76, 80 } };
-        static constexpr double kHits[] = { 0.0, 0.75, 1.5, 2.5, 3.25 };
+        static constexpr double kFirst[]  = { 0.0, 1.5, 2.5, 3.75 }, kSecond[] = { 0.75, 1.5 };
         for (int bar = 0; bar < 8; ++bar)
-            for (double hit : kHits)
+        {
+            const bool second = bar % 2 == 1;
+            for (double hit : kFirst)
             {
-                if ((bar == 3 || bar == 6) && hit > 2.9) continue;      // (the run has this beat)
-                const int key = kTop[bar][hit == 0.0 || hit == 2.5 ? 0 : 1];
-                chord (4.0 * bar + hit, 0.2, { key, key + 12 }, hit == 0.0 ? kAccent : kPlain);
+                if (second) break;
+                if (bar == 6 && hit > 2.9) continue;                    // (the run has this beat)
+                const bool pushed = hit > 3.5;
+                const int key = kTop[pushed ? bar + 1 : bar][hit == 0.0 || hit == 2.5 ? 0 : 1];
+                chord (4.0 * bar + hit, pushed ? 0.45 : 0.2, { key, key + 12 }, pushed || hit == 0.0 ? kAccent : kPlain - 0.06f);
             }
+            for (double hit : kSecond)
+            {
+                if (! second) break;
+                chord (4.0 * bar + hit, 0.2, { kTop[bar][1], kTop[bar][1] + 12 }, kPlain - 0.06f);
+            }
+            // (the answer: a turn round the chord's top note, detached, and its last note held a little)
+            if (second && bar != 3 && bar != 7)
+            {
+                const int t = kTop[bar][0];
+                const int turn[5] = { t, t + 2, t, t - 2, t };
+                for (int i = 0; i < 5; ++i) add (4.0 * bar + 2.5 + 0.25 * i, i == 4 ? 0.45 : 0.2, turn[i] + 12, i == 4 ? kPlain + 0.04f : kPlain - 0.1f);
+            }
+        }
         const int run[4] = { 76, 79, 81, 84 };
         for (int i = 0; i < 4; ++i)
         {
             chord (15.0 + 0.25 * i, 0.2, { run[i], run[i] + 12 }, kPlain - 0.08f + 0.05f * (float) i);
             chord (27.0 + 0.25 * i, 0.2, { run[i] + 4, run[i] + 16 }, kPlain - 0.08f + 0.05f * (float) i);
         }
-        chord (24.0, 7.0, { 88, 100 }, kPlain, 1);
+        chord (24.0, 7.0, { 88, 100 }, kPlain - 0.1f, 1);
         p.beats = 32.5;
     }
     else if (name == "off-beat")
