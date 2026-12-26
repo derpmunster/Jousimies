@@ -2586,7 +2586,7 @@ PERFORMANCE = [
 
     # ---- House, disco and trance
     ("Disco Stabs", "House", "Classic", "violins", "Disco stabs: every note short and bright. Colour 2 holds a chord and lets it fall.",
-     reads(L_STACCATO, (L_BOWED,), acInstrument=VIOLINS, acPlayers=6, acSection=10, acStage=.7, acBow=.8, acPosition=.62, acStrings=STEEL, acLength=.5, acFrill=FALL, acFrillAmount=.35),
+     reads(L_STACCATO, (L_BOWED,), acInstrument=VIOLINS, acPlayers=6, acSection=10, acStage=.7, acBow=.8, acPosition=.62, acStrings=STEEL, acLength=.8, acFrill=FALL, acFrillAmount=.35),
      struck(.3), more(spread=.95), hall(.24, 2.0, .75), low(220, 2.5)),
     ("House Off-Beat Staccato", "House", "Classic", "violins", "Tight chords for the off-beat. Colour 2 bounces lighter, for a run.",
      reads(L_STACCATO, (L_SPICCATO,), acInstrument=ORCHESTRA, acPlayers=5, acSection=6, acStage=.6, acBow=.7, acLength=.35, acKnock=.5),

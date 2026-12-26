@@ -128347,7 +128347,7 @@
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
-    <Param id="acLength" value="0.5"/>
+    <Param id="acLength" value="0.8"/>
     <Param id="acKnock" value="0.5"/>
     <Param id="acSection" value="10"/>
     <Param id="acStage" value="0.7"/>

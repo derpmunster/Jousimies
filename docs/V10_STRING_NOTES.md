@@ -880,3 +880,8 @@ What the checker found at once:
 
 Pieces that sounds approved by the owner play keep their old playing rules (`asPlayed`), so that they render as they
 were approved.
+
+What the owner's ear corrected in the performer: time taken at the end of every phrase and caught up afterwards put the
+timing of a steady piece off, so a piece with a pulse takes none (`Playing::breath`), and the desks are 4 ms apart in
+the middle, not 12. And a slide is made before the beat: in the soul line a note that is slid into begins early by the
+time its slide takes and is on pitch at the beat, and only a long note is slid into.

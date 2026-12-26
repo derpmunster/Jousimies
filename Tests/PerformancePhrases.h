@@ -134,8 +134,8 @@ inline void asPlayed (Phrase& p, float under, float pulse, float rises, bool sho
       - A phrase has a shape: it grows toward a place past its middle and falls away, and its last note is the lightest.
       - The bar has weight: its first beat most, its middle some, what lies between less.
       - A line is a little louder where it is higher.
-      - Time is taken at the end of a phrase and given back: every part is moved by the same amount, so that the
-        players stay together as they slow.
+      - A little time is taken at the end of a phrase, by every part alike, where the music breathes. A piece with a
+        steady pulse takes none: slowed and caught up again, a pulse stumbles.
       - The parts are not on one grid. Each is a few thousandths of a second before or after the others, and wanders;
         notes of one part that are struck together stay together.
       - A bow has to turn: a note that is not slurred into the next ends a little before it. Notes that overlap
@@ -153,8 +153,8 @@ struct Playing
     double bar      = 4.0;       // beats in a bar
     float  weight   = 0.04f;     // the first beat of the bar is so much heavier, what lies between the beats lighter
     float  rises    = 0.05f;     // louder by this an octave over the middle of its part
-    double breath   = 0.12;      // beats taken at the end of a phrase (all parts alike)
-    double apart    = 0.02;      // how far the parts are from each other, beats (about 20 ms at 60 to the minute)
+    double breath   = 0.03;      // beats taken at the end of a phrase (all parts alike; more only where the music breathes)
+    double apart    = 0.01;      // how far the parts are from each other, beats (about 10 ms at 60 to the minute)
     double turn     = 0.07;      // beats a bow needs to turn between two notes that are not slurred
     unsigned seed   = 1;
 };
@@ -210,11 +210,10 @@ inline void perform (Phrase& p, const Playing& how)
     {
         const int c = n.colour % 17;
         const double at = n.at + how.upbeat, inPhrase = std::fmod (at + 64.0 * how.phrase, how.phrase) / how.phrase;
-        const int    which = (int) std::floor (at / how.phrase + 64.0);
-        // (the last fifth of a phrase slows down; the next one begins late by what was taken and has caught up after a beat or two)
+        // (the last fifth of a phrase slows down a little, and the next one begins in time: a pulse that is kept must
+        // not stumble, so a piece with a steady beat takes next to nothing)
         const double slows = inPhrase > 0.8 ? (inPhrase - 0.8) / 0.2 : 0.0;
-        const double caught = inPhrase < 0.2 && which > 64 - (int) std::floor (how.upbeat / how.phrase) ? 1.0 - inPhrase / 0.2 : 0.0;
-        const double taken = how.breath * (slows * slows + 0.6 * caught * caught);
+        const double taken = how.breath * slows * slows;
         // (a part is early or late by its nature and wanders slowly about that; the part that leads sits in the middle)
         const double slowly = drawn ((unsigned) c, (unsigned) std::floor (n.at / 3.0)), nature = drawn ((unsigned) c, 9999u);
         const double off = c == lead && parts > 1 ? 0.0 : how.apart * (0.8 * nature + 0.6 * slowly);
@@ -304,7 +303,7 @@ inline Phrase phrase (std::string_view name)
                                 if (p.notes[j].at - n.at - n.len < 0.3 && p.notes[j].note != n.note) n.len = p.notes[j].at - n.at + 0.06;
                                 break;
                             }
-                Playing how; how.lead = 1; how.under = 0.0f; how.bass = 0.0f; how.bar = 2.0; how.phrase = 8.0; how.arc = 0.14f; how.seed = 39;
+                Playing how; how.lead = 1; how.under = 0.0f; how.bass = 0.0f; how.bar = 2.0; how.phrase = 8.0; how.arc = 0.14f; how.breath = 0.0; how.seed = 39;
                 perform (p, how);
             }
             return p;
@@ -392,14 +391,22 @@ inline Phrase phrase (std::string_view name)
             { 16.0, 1.5, 77, true }, { 17.5, 1.5, 74, true }, { 19.0, 2.9, 70, false },
             { 22.0, 1.0, 67, true }, { 23.0, 1.0, 70, true }, { 24.0, 2.0, 72, true }, { 26.0, 1.0, 75, true }, { 27.0, 1.0, 79, true },
             { 28.0, 1.0, 77, true }, { 29.0, 3.0, 75, false } };
-        for (const auto& s : kLine)
+        // (A slide is made before the beat and arrives on it: the note that is slid into begins a little early, by the
+        // time its slide takes, and only a long note is worth one. A short note after a slur is a finger put down.)
+        const double early = 0.16;
+        for (size_t i = 0; i < std::size (kLine); ++i)
+        {
+            const auto& s = kLine[i];
+            const bool slidInto = i > 0 && kLine[i - 1].into && s.len >= 1.5, slidFrom = s.into && i + 1 < std::size (kLine) && kLine[i + 1].len >= 1.5;
             for (int octave = 0; octave < 2; ++octave)
-                add (s.at, s.len + (s.into ? 0.07 : 0.0), s.key + 12 * octave, s.len >= 1.5 ? kPlain : kPlain - 0.12f, octave);
+                add (s.at - (slidInto ? early : 0.0), s.len + (slidInto ? early : 0.0) + (s.into ? (slidFrom ? -early + 0.07 : -0.05) : 0.0), s.key + 12 * octave,
+                     s.len >= 1.5 ? kPlain : kPlain - 0.12f, octave);
+        }
         static constexpr int kHeld[8][2] = { { 63, 55 }, { 63, 56 }, { 63, 55 }, { 63, 56 }, { 60, 56 }, { 62, 58 }, { 63, 55 }, { 63, 56 } };
         for (int bar = 0; bar < 8; ++bar)
             for (int voice = 0; voice < 2; ++voice)
                 add (4.0 * bar, bar < 7 && kHeld[bar + 1][voice] != kHeld[bar][voice] ? 4.07 : 3.9, kHeld[bar][voice], kSoft - 0.08f, 2 + voice);
-        Playing how; how.under = 0.02f; how.bass = 0.0f; how.phrase = 16.0; how.arc = 0.14f; how.breath = 0.2; how.seed = 10;
+        Playing how; how.under = 0.02f; how.bass = 0.0f; how.phrase = 16.0; how.arc = 0.14f; how.breath = 0.06; how.seed = 10;
         perform (p, how);
         p.beats = 33.0;
     }
@@ -464,7 +471,7 @@ inline Phrase phrase (std::string_view name)
         }
         // (a rhythm section of strings is tight, but it is people: the desks are a few thousandths of a second apart)
         Playing how; how.lead = 0; how.under = 0.0f; how.bass = 0.0f; how.phrase = 8.0; how.arc = 0.08f; how.weight = 0.03f; how.rises = 0.03f;
-        how.breath = 0.0; how.apart = 0.018; how.turn = 0.0; how.seed = 13;
+        how.breath = 0.0; how.apart = 0.012; how.turn = 0.0; how.seed = 13;
         perform (p, how);
         p.beats = 32.5;
     }
