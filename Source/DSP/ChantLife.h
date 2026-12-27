@@ -50,6 +50,8 @@ public:
         for (int r = 0; r < kRows; ++r) for (int i = 0; i < Four::kSize; ++i) s1[r][i] = s2[r][i] = gain[r][i] = goal[r][i] = 0.0f;
         for (int b = 0; b < kBands; ++b) { slow[b] = normal(); quick[b] = soft1[b] = soft2[b] = 0.0f; tint[b] = tintTo[b] = 0.0f; along[b] = normal(); }
         pitchQuick = pitchQuick2 = 0.0f;
+        went = came = wentIn = cameOut = evensBy = 0.0f;
+        evens = 1.0f;
         rests = 0;
         released = -1.0f;
     }
@@ -108,6 +110,12 @@ public:
         const Four share = 1.0f / (float) std::max (rests, samples);
         for (int r = 0; r < kRows; ++r) ((Four::from (goal[r]) - Four::from (gain[r])) * share).to (step[r]);
         rests -= samples;
+        // (a high voice stands on one or two overtones: where the bands take one of them along, the color may change but not, for long, how loud the voice is)
+        const float byLevel = 1.0f - std::exp (-dt / kEvensFor);
+        wentIn  += (went - wentIn) * byLevel;
+        cameOut += (came - cameOut) * byLevel;
+        went = came = 0.0f;
+        evensBy = ((cameOut > 1.0e-12f ? clampf (std::sqrt (wentIn / cameOut), 0.35f, 2.0f) : 1.0f) - evens) / (float) samples;
         const float byPitch = 1.0f - std::exp (-dt * 90.0f);
         pitchQuick  += (3.2f * normal() * std::sqrt (std::min (1.0f, dt * 180.0f)) - pitchQuick) * byPitch;
         pitchQuick2 += (pitchQuick - pitchQuick2) * byPitch;
@@ -153,7 +161,11 @@ public:
             by.to (gain[r]);
             sum = sum + by * (k * band);
         }
-        return in + sum.sum();
+        const float out = in + sum.sum();
+        went += in * in;
+        came += out * out;
+        evens += evensBy;
+        return out * evens;
     }
 
 private:
@@ -223,6 +235,8 @@ private:
     alignas (16) float g1[kRows][4] {}, a1[kRows][4] {}, k1[kRows][4] {}, s1[kRows][4] {}, s2[kRows][4] {}, gain[kRows][4] {}, step[kRows][4] {}, goal[kRows][4] {};
     float slow[kBands] {}, soft1[kBands] {}, soft2[kBands] {}, quick[kBands] {}, buzz[kBands] {}, buzzes[kBands] {}, tint[kBands] {}, tintTo[kBands] {}, along[kBands] {};
     static constexpr int kRests = 128;
+    static constexpr float kEvensFor = 0.12f;             // seconds
+    float went = 0.0f, came = 0.0f, wentIn = 0.0f, cameOut = 0.0f, evens = 1.0f, evensBy = 0.0f;
     int rests = 0;
     float aside = -1.0f;                                  // the seconds since it stepped back (see stepBack)
     float restless = 1.0f, hurried = 1.0f, buzzing = 1.0f, climbs = 0.0f, swing = 1.0f;
@@ -254,7 +268,7 @@ public:
             {
                 at[s][i]  += -far * at[s][i] + wide * kShades[s] * normal();
                 at2[s][i] += soft * (at[s][i] - at2[s][i]);
-                to[s][i] = (std::exp2 (amount * clampf (at2[s][i], -18.0f, 9.0f) * (1.0f / 6.0206f)) - 1.0f - now[s][i]) / (float) samples;
+                to[s][i] = (std::exp2 (amount * clampf (at2[s][i] - kEvens, -18.0f, 9.0f) * (1.0f / 6.0206f)) - 1.0f - now[s][i]) / (float) samples;
             }
     }
     inline Four process (Four x) noexcept
@@ -277,6 +291,7 @@ private:
     static constexpr int kSplits = 2;
     static constexpr float kSplitHz[2] = { 600.0f, 2400.0f };               // Hz: a voice gets brighter and duller above these
     static constexpr float kShades[2] = { 6.0f, 6.0f };                     // dB: by so much
+    static constexpr float kEvens = 3.0f;                                    // dB: what comes and goes by so much is louder on the whole; without it a choir would be 2 to 3 dB louder with this than before
     static constexpr float kShadesFor = 0.35f;                              // seconds
     static constexpr float kApartBy = 0.4f, kDriftsBy = 0.8f, kTremblesBy = 0.6f;      // of the usual (recorded sections of four: 9 cents apart, where ours stood 21)
     float normal() noexcept { return dice.nextBipolar() + dice.nextBipolar() + dice.nextBipolar(); }

@@ -8510,6 +8510,88 @@ int main (int argc, char** argv)
         }
     }
 
+    if (section ("36", "A singer who sings no note twice, and a choir that is alive (voiceAlive)"))
+    {
+        auto withAlive = [] (const std::string& name, float alive)
+        {
+            for (const auto& p : factoryBank())
+                if (p.name == name) { auto e = presets::parametersFrom (p.text); e.layers.voiceAlive = alive; return e; }
+            std::printf ("  !! no factory preset called %s\n", name.c_str());
+            ++failures;
+            return EngineParameters {};
+        };
+        // A line, legato and struck, with overlapping keys, at any sample rate: rendered in blocks of 64.
+        struct Heard { bool finite = true; float peak = 0.0f, jump = 0.0f; double level = 0.0; };
+        auto sings = [] (const EngineParameters& p, double rate, int middle, double overlap, int chord)
+        {
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (rate);
+            e->setParameters (p, true);
+            const int steps[] = { 0, 2, 4, 7, 4, -3, 0 }, count = 7;
+            std::vector<float> L (64), R (64);
+            Heard h;
+            double sum = 0.0;
+            long   counted = 0;
+            float  was = 0.0f;
+            int    on = 0, off = 0;
+            const int blocks = (int) (count * 0.7 * rate / 64) + (int) (rate / 64);
+            for (int b = 0; b < blocks; ++b)
+            {
+                const double now = b * 64 / rate;
+                while (on < count && now >= 0.7 * on)               { for (int c = 0; c < chord; ++c) e->noteOn ((NoteKey) (10 * on + c + 1), middle + steps[on] + 5 * c, 0.75f); ++on; }
+                while (off < count && now >= 0.7 * (off + 1) + overlap) { for (int c = 0; c < chord; ++c) e->noteOff ((NoteKey) (10 * off + c + 1)); ++off; }
+                e->render (L.data(), R.data(), 64);
+                for (int i = 0; i < 64; ++i)
+                {
+                    const float x = 0.5f * (L[(size_t) i] + R[(size_t) i]);
+                    h.finite = h.finite && std::isfinite (L[(size_t) i]) && std::isfinite (R[(size_t) i]);
+                    h.peak = std::max (h.peak, std::abs (x));
+                    h.jump = std::max (h.jump, std::abs (x - was));
+                    was = x;
+                    if (now > 0.3 && now < 0.7 * count) { sum += (double) x * x; ++counted; }
+                }
+            }
+            h.level = 10.0 * std::log10 (sum / (double) std::max (1L, counted) + 1.0e-12);
+            return h;
+        };
+        const struct { const char* name; int middle; } singers[] = { { "Tenor Lament", 57 }, { "Alto Lead", 64 }, { "Soprano over the Break", 72 }, { "Dona Solo", 69 }, { "Baritone Mise", 52 },
+                                                                      { "Latin Duet", 67 }, { "Studio Ahs", 60 }, { "Sopranos of the Sunrise", 69 }, { "Cathedral of Voices", 57 }, { "Lone Soprano", 69 } };
+        bool   finite = true;
+        double furthest = 0.0, sharpest = 0.0;
+        for (const auto& s : singers)
+        {
+            const auto before = withAlive (s.name, 0.0f), after = withAlive (s.name, 1.0f);
+            for (const double overlap : { -0.1, 0.0, 0.09 })
+            {
+                const auto a = sings (before, 48000.0, s.middle, overlap, 1), b = sings (after, 48000.0, s.middle, overlap, 1);
+                finite = finite && a.finite && b.finite;
+                furthest = std::max (furthest, std::abs (b.level - a.level));
+                // (a click is a step between two samples that is large for how loud it is)
+                sharpest = std::max (sharpest, 20.0 * std::log10 ((b.jump / std::pow (10.0, b.level / 20.0)) / (a.jump / std::pow (10.0, a.level / 20.0))));
+                if (std::abs (b.level - a.level) > 4.5) std::printf ("  %s, overlap %.2f s: %.1f dB, was %.1f\n", s.name, overlap, b.level, a.level);
+            }
+        }
+        std::printf ("  ten singers and choirs on a line of seven notes, detached, joined and overlapped: at most %.1f dB from the level without it, the sharpest step %+.1f dB against without it\n", furthest, sharpest);
+        check (finite, "Alive: no sample that is not a number");
+        // (somebody alone gets louder where a line goes up, as recorded singers do: kClimbs, and this line goes up most of the time)
+        check (furthest < 4.5, "Alive: as loud as without it, give or take what a line does");
+        check (sharpest < 9.0, "Alive: nothing clicks, however the keys are joined");
+        double apart = 0.0;
+        for (const char* name : { "Tenor Lament", "Studio Ahs", "Cathedral of Voices" })
+        {
+            const auto p = withAlive (name, 1.0f);
+            const double at48 = sings (p, 48000.0, 57, 0.0, 3).level;
+            for (const double rate : { 44100.0, 88200.0, 96000.0, 192000.0 })
+            {
+                const auto h = sings (p, rate, 57, 0.0, 3);
+                finite = finite && h.finite && h.peak <= 1.0f;
+                apart = std::max (apart, std::abs (h.level - at48));
+            }
+        }
+        std::printf ("  chords of three from 44.1 to 192 kHz: at most %.1f dB from the level at 48 kHz\n", apart);
+        check (finite && apart < 3.0, "Alive: the same at every sample rate, chords too");
+    }
+
     std::printf ("\n%s (%d failure%s)\n", failures > 0 ? "TESTS FAILED" : chosen.empty() ? "ALL TESTS PASSED" : "THE CHOSEN SECTIONS PASSED", failures, failures == 1 ? "" : "s");
     return failures == 0 ? 0 : 1;
 }

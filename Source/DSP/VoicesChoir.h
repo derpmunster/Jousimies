@@ -866,7 +866,7 @@ private:
             thereNow.to (q.there);
             // (what is alive in the color of a voice: of one alone band by band, of a choir in three broad ones for everybody)
             if (shaded) for (int j = 0; j < n; ++j) x[j] = shades[(size_t) r].process (x[j]);
-            if (alive) for (int j = 0; j < n; ++j) x[j] = life.process (first1 (x[j]));
+            if (alive) for (int j = 0; j < n; ++j) x[j] = Four::of (life.process (first1 (x[j])), 0.0f, 0.0f, 0.0f);      // (the voice is one of the four, and nobody stands in the other places)
 
             if (hereNow.sum() > 1.0e-5f)
             {
