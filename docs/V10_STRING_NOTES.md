@@ -1071,3 +1071,9 @@ Three things found on the test phrases, by measurement.
 Short bowed notes of the quartet movement, played with the bowed string, are brighter than the players' (the middle
 overtones by 6 dB, the high ones by 10) and die sooner (88 ms to 10 dB down, theirs 126). That is measured on 32
 notes and not mended.
+
+A player alone strayed too far as well. In a piece for five soloists two violins on the same note stood 10 to 19 cents
+apart, and single notes lay up to 34 cents off: the three draws behind `kAliveSets` reach three spreads. A soloist now
+gets 0.4 of it (`kAliveSetsAlone`) and never more than 1.2 spreads (`kAliveSetsMost`), about 4 cents at most. Over the
+piece the half seconds lay 10 cents apart (one spread) before and lie 7 apart now; the drawn wave without Alive: 6.
+The bowed string itself plays 1 to 5 cents flat under the heaviest bow, which is left as it is.

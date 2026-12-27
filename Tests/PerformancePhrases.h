@@ -514,9 +514,28 @@ inline Phrase phrase (std::string_view name)
         for (int bar = 0; bar < 8; ++bar)
         {
             if (bar % 2 == 0)
+            {
                 for (int i = 0; i < 6; ++i) stab (4.0 * bar + kAt[i], kLast[i], kCall[bar / 2][i], kHow[i] + kPair[bar / 2], kRoot[i == 5 ? bar + 1 : bar]);
+                // (the sixteenth before the off-beat of three: the bow bounces once more on its way, hardly heard)
+                stab (4.0 * bar + 2.25, 0.12, kCall[bar / 2][3], kHow[3] - 0.16f + kPair[bar / 2], kRoot[bar]);
+            }
             else if (bar < 7)
-                for (const auto& a : kAnswer[bar / 2]) chord (4.0 * bar + a.at, a.len, { a.key - 12, a.key }, a.vel - 0.1f + kPair[bar / 2] + (a.at == 1.5 ? -0.12f : 0.0f), a.at == 3.0 ? 1 : 0);      // (its last note is held, in the colour that is bowed and falls)
+            {
+                // An answer does not walk to its long note in eighths: the violins run at it in sixteenths, four notes of
+                // the scale from the far side, each a little louder, and the long note is where the run lands.
+                const auto& ans = kAnswer[bar / 2];
+                const int   dir = ans[1].key > ans[0].key || (ans[1].key == ans[0].key && ans[2].key > ans[1].key) ? 1 : -1;
+                int         key = ans[2].key;
+                int         run[4];
+                for (int i = 3; i >= 0; --i)
+                {
+                    do key -= dir; while (key % 12 == 1 || key % 12 == 3 || key % 12 == 6 || key % 12 == 8 || key % 12 == 10);
+                    run[i] = key;
+                }
+                for (int i = 0; i < 4; ++i)
+                    chord (4.0 * bar + 1.0 + 0.25 * i, 0.2, { run[i] - 12, run[i] }, kPlain - 0.3f + 0.05f * (float) i + kPair[bar / 2]);
+                for (const auto& a : ans) if (a.at >= 2.0) chord (4.0 * bar + a.at, a.len, { a.key - 12, a.key }, a.vel - 0.1f + kPair[bar / 2] + (a.at == 1.5 ? -0.12f : 0.0f), a.at == 3.0 ? 1 : 0);      // (its last note is held, in the colour that is bowed and falls)
+            }
         }
         // (the last answer: two notes, the run up the scale of five notes, and all desks on the downbeat)
         chord (29.0, 0.42, { 71, 83 }, 0.62f); chord (29.5, 0.42, { 74, 86 }, 0.5f);
