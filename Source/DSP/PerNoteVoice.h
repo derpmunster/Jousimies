@@ -345,8 +345,9 @@ public:
         sungFrom = nullptr;
     }
     /** The word before goes over into this one, but its people sing another note, or are still busy with theirs: others come in, without a new start. */
-    void joinIn (const PerNoteVoice& before, int place) noexcept
+    void joinIn (PerNoteVoice& before, int place) noexcept
     {
+        before.choir.stepsBack();
         chantCall.joins = true;
         chantCall.place = place;
         sungFrom = &before;

@@ -1051,7 +1051,7 @@ private:
 
         // The way they all have to go, as short as it can be: cost[i][j] for the first i notes and the first j parts.
         bool used[kNumVoices] = {}, settled[kNumVoices] = {};
-        const PerNoteVoice* const* parts = from;
+        PerNoteVoice* const* parts = from;
         const bool free = call->free;
         const auto sameColour = [] (const PerNoteVoice& a, const PerNoteVoice& b) { return a.getChantCall().colour == b.getChantCall().colour; };
         if (had > 0)
@@ -1091,7 +1091,7 @@ private:
         for (int i = 0; i < many; ++i)
         {
             if (settled[i]) continue;
-            const PerNoteVoice* near = nullptr;
+            PerNoteVoice* near = nullptr;
             const auto nearer = [&] (const PerNoteVoice& v) { return (! free || sameColour (v, *to[i])) && (near == nullptr || std::abs (v.getNote() - to[i]->getNote()) < std::abs (near->getNote() - to[i]->getNote())); };
             for (int j = 0; j < had; ++j) if (nearer (*parts[j])) near = parts[j];
             if (near == nullptr)

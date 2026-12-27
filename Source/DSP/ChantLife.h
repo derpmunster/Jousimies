@@ -61,6 +61,7 @@ public:
     void begin (bool goesOn, bool woman, float soundsAfter, float semitones) noexcept
     {
         at = -std::max (0.0f, soundsAfter);
+        aside = -1.0f;
         onset = clampf ((woman ? kOnset[1] : kOnset[0]) + (woman ? kOnsetBy[1] : kOnsetBy[0]) * normal(), -4.0f, 1.0f);
         climbs = goesOn ? clampf (0.9f * climbs + (woman ? kClimbs[1] : kClimbs[0]) * semitones, -5.0f, 5.0f) : 0.0f;
         swing = std::exp2 ((woman ? kSwing[1] : kSwing[0]) + kSwingBy * normal());
@@ -91,6 +92,7 @@ public:
         passes   = std::max (0.0f, 1.0f + 0.8f * normal());
         lets     = clampf ((woman ? kLets[1] : kLets[0]) * std::exp2 (1.2f * normal()), 0.012f, 0.2f);
     }
+    void stepBack() noexcept { aside = 0.0f; }
     void letGo() noexcept { if (released < 0.0f) released = 0.0f; }
 
     /** One block further. wave: where the vibrato is, 1 = half a semitone. */
@@ -123,6 +125,13 @@ public:
         pitchQuick  += (3.2f * normal() * std::sqrt (std::min (1.0f, dt * 180.0f)) - pitchQuick) * byPitch;
         pitchQuick2 += (pitchQuick - pitchQuick2) * byPitch;
         cents = amount * (kQuickCents * hurried * pitchQuick2 + begins * std::exp (-since / 0.22f) + scoops * std::exp (-since / kScoopFor) + leansTo * std::min (2.0f, since));
+        if (aside >= 0.0f)
+        {
+            aside += dt;
+            const float comesBack = clampf ((aside - kAsideFor) * (1.0f / kAsideFor), 0.0f, 1.0f), goes = clampf (aside * (1.0f / 0.03f), 0.0f, 1.0f);
+            lifts -= kAside * goes * goes * (3.0f - 2.0f * goes) * (1.0f - comesBack * comesBack * (3.0f - 2.0f * comesBack));
+            if (comesBack >= 1.0f) aside = -1.0f;
+        }
         gainNow = std::exp2 (amount * (level + lifts) * (1.0f / 6.0206f)) * (released < 0.0f ? 1.0f : std::exp (-amount * released / lets));
     }
     float levelNow() const noexcept { return gainNow; }
@@ -167,6 +176,7 @@ private:
     static float mix (const float (&v)[2], float t) noexcept { return v[0] + (v[1] - v[0]) * t; }
     float normal() noexcept { return (dice.nextBipolar() + dice.nextBipolar() + dice.nextBipolar()); }      // (standard deviation 1)
 
+    static constexpr float kAside = 30.0f, kAsideFor = 0.15f;                                   // dB: how far one steps back who is overtaken, and for how many seconds
    #ifdef JOUSIMIES_TUNE
     static inline const float kFirstHz = tune ("kFirstHz", 560.0f), kApart = tune ("kApart", 0.25f), kSharp = tune ("kSharp", 8.0f);
     static inline const float kSlow[2] = { tune ("kSlow1", 2.4f), tune ("kSlow2", 5.5f) };
@@ -240,6 +250,7 @@ private:
     float hz[kBands] {}, high[kBands] {}, treble[kBands] {};
     alignas (16) float g1[kRows][4] {}, a1[kRows][4] {}, k1[kRows][4] {}, s1[kRows][4] {}, s2[kRows][4] {}, gain[kRows][4] {}, step[kRows][4] {};
     float slow[kBands] {}, soft1[kBands] {}, soft2[kBands] {}, quick[kBands] {}, buzz[kBands] {}, buzzes[kBands] {}, tint[kBands] {}, tintTo[kBands] {}, along[kBands] {};
+    float aside = -1.0f;                                  // the seconds since it stepped back (see stepBack)
     float restless = 1.0f, hurried = 1.0f, buzzing = 1.0f, climbs = 0.0f, swing = 1.0f;
     float at = 0.0f, released = -1.0f, level = 0.0f, cents = 0.0f, gainNow = 1.0f, levelWas = 0.0f, lifts = 0.0f, bridges = 0.0f, onset = 1.0f, pitchQuick = 0.0f, pitchQuick2 = 0.0f;
     float swells = 0.0f, swellsBy = 0.4f, givesWay = 0.0f, givesFrom = 0.5f, late = 0.0f, lateFor = 0.1f, begins = 0.0f, scoops = 0.0f, leansTo = 0.0f, wayTakes = 0.12f, passes = 1.0f, lets = 0.05f;

@@ -421,6 +421,9 @@ public:
         life = before.life;
         lives = before.lives;
     }
+    /** Somebody comes in who goes on from this note while its key is still down (keys that overlap): one who sings alone gives way for a
+        moment, so that it is one voice that goes there and not two. If the key stays down it was a second singer after all. */
+    void stepsBack() noexcept { life.stepBack(); }
     /** It is singing a word that is not out yet. (A single syllable is never waited for.) */
     bool isInAWord() const noexcept { return chanting && ! spent && ! plan.isAlone() && clock < plan.wordOver(); }
     /** How far this note goes to meet the others of its chord, in cents (see ChantChord). */
