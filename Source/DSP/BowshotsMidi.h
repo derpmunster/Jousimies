@@ -39,7 +39,7 @@ struct BowMidiEvent
     float pan = 0.0f, modX = 0.0f, modY = 0.0f;             // Automation, as one value for the note: -1..1, -1..1 (nothing in the middle), 0..1
 };
 /** Automation as controllers of a channel: brightness (74, from 0 to 1 with 0.5 in the middle) and channel pressure (0..1). */
-struct BowMidiMove { double at; int channel; bool pressure; float value; };
+struct BowMidiMove { double at; int channel; bool pressure; float value; bool expression = false; };   // (expression: controller 11, the swells of a phrase in parts)
 
 /** What the lanes make of brightness and pressure at `beat`. Cutoff becomes brightness where the sound lets brightness move
     its cutoff (modXOctaves, "Slide to cutoff"): the same movement on the same notes, without Bowshots. */
@@ -74,8 +74,9 @@ inline std::vector<BowMidiEvent> bowNotes (const BowSettings& s, int rootPc, int
             const double at = p * len + buf[(size_t) i].at;
             out.push_back ({ at, std::max (1 / 96., std::min (bowHeld (buf[(size_t) i], s.length), end - at)),
                              std::clamp (root + bowSemis (buf[(size_t) i].deg, scale, buf[(size_t) i].alt), 0, 127), buf[(size_t) i].vel, std::max (0, bowColour (buf[(size_t) i])) });
-            if (! s.anyLane()) continue;
             auto& e = out.back();
+            if (s.isPlayed()) e.pan = 0.01f * (float) buf[(size_t) i].touch.pan;
+            if (! s.anyLane()) continue;
             const BowSpan span { at, at + e.len, buf[(size_t) i].turn, p };
             for (int k = 0; k < 8; ++k)
             {
@@ -94,10 +95,11 @@ inline std::vector<BowMidiMove> bowCurves (const BowSettings& s, int passes, flo
     std::vector<BowMidiMove> out;
     bool x = false, y = false;
     for (int i = 0; i < kBowLanes; ++i) if (const auto& l = s.lanes()[i]; l.moves()) { x |= l.target == (int) BowMove::modX || (l.target == (int) BowMove::cutoff && modXOctaves > 0.05f); y |= l.target == (int) BowMove::modY; }
-    if (! x && ! y) return out;
+    const bool played = s.isPlayed();
+    if (! x && ! y && ! played) return out;
     std::vector<BowNote> buf ((size_t) kBowMost);
     const double len = bowPassBeats (s);
-    int lastX[16], lastY[16]; std::fill (lastX, lastX + 16, -1); std::fill (lastY, lastY + 16, -1);
+    int lastX[16], lastY[16], lastE[16]; std::fill (lastE, lastE + 16, -1); std::fill (lastX, lastX + 16, -1); std::fill (lastY, lastY + 16, -1);
     for (int p = 0; p < passes; ++p)
     {
         const int n = buildBowPass (s, p, buf.data(), kBowMost);
@@ -112,6 +114,9 @@ inline std::vector<BowMidiMove> bowCurves (const BowSettings& s, int passes, flo
                 float pan, vx, vy; bowNoteLevels (s, p * len + in, { p * len + note.at, p * len + note.at + bowHeld (note, s.length), note.turn, p }, modXOctaves, pan, vx, vy);
                 const int ix = std::clamp ((int) std::lround (64.0f + 63.0f * vx), 0, 127), iy = std::clamp ((int) std::lround (127.0f * vy), 0, 127);
                 if (x && ix != lastX[c]) { out.push_back ({ p * len + in, c, false, ix / 127.0f }); lastX[c] = ix; }
+                // (the level follows the square of expression)
+                const int ie = (int) std::lround (127.0f * std::pow (10.0f, bowArmAt (note.touch.arm, (float) std::clamp ((in - note.at) / std::max (1e-3, bowHeld (note, s.length)), 0.0, 1.0)) / 40.0f));
+                if (played && ie != lastE[c]) { out.push_back ({ p * len + in, c, false, ie / 127.0f, true }); lastE[c] = ie; }
                 if (y && iy != lastY[c]) { out.push_back ({ p * len + in, c, true,  iy / 127.0f }); lastY[c] = iy; }
             }
         }
@@ -120,6 +125,7 @@ inline std::vector<BowMidiMove> bowCurves (const BowSettings& s, int passes, flo
     {
         if (lastX[c] >= 0) out.push_back ({ passes * len, c, false, 64.0f / 127.0f });
         if (lastY[c] >= 0) out.push_back ({ passes * len, c, true, 0.0f });
+        if (lastE[c] >= 0) out.push_back ({ passes * len, c, false, 1.0f, true });
     }
     return out;
 }
@@ -150,7 +156,7 @@ inline std::vector<uint8_t> bowMidiFile (const std::vector<BowMidiEvent>& ev, do
     for (const auto& m : moves)      // (with the notes that end there, before those that start)
     {
         const uint8_t v = (uint8_t) std::clamp ((int) std::lround (m.value * 127.0f), 0, 127), c = (uint8_t) std::clamp (m.channel, 0, 15);
-        if (m.pressure) es.push_back ({ std::lround (m.at * q), 0, (uint8_t) (0xD0 | c), v, 0 }); else es.push_back ({ std::lround (m.at * q), 0, (uint8_t) (0xB0 | c), 74, v });
+        if (m.pressure) es.push_back ({ std::lround (m.at * q), 0, (uint8_t) (0xD0 | c), v, 0 }); else es.push_back ({ std::lround (m.at * q), 0, (uint8_t) (0xB0 | c), (uint8_t) (m.expression ? 11 : 74), v });
     }
     std::stable_sort (es.begin(), es.end(), [] (const E& x, const E& y) { return x.t != y.t ? x.t < y.t : x.order < y.order; });   // a note ends before the same note starts again
     std::vector<uint8_t> trk;

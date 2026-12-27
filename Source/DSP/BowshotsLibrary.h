@@ -51,6 +51,23 @@ namespace jousimies::dsp
 struct BowWritten { int16_t at, len; int8_t deg, alt; uint8_t vel; uint8_t colour = 0; };     // (the byte was free: the older phrases leave it out)
 constexpr uint8_t kBowColour = 31, kBowLeads = 32, kBowDoubled = 64;     // what is in that byte: 1 + the note's colour (0: none), it belongs to the part that leads, it is doubled an octave below
 
+/** How a note of a phrase in parts is played (kBowTouches; made by tools/bowshots_parts.py). Its start and its end are off the
+    grid by so many hundredths of half a beat; `pan` is where its part sits, -100..100. `arm` is the course of its loudness:
+    it begins as many dB under itself as the high four bits say and ends as many under as the low four. */
+struct BowTouch { int8_t late = 0, tail = 0; uint8_t arm = 0; int8_t pan = 0; };
+constexpr float kBowTouchBeat = 200.0f;          // of these make a beat
+
+/** Where the arm of a note stands `t` (0..1) of the way through it, in dB: nothing or below. It gives quickly at first, comes
+    to rest at its peak and falls away from there. */
+inline float bowArmAt (uint8_t arm, float t) noexcept
+{
+    const float from = (float) (arm >> 4), to = (float) (arm & 15);
+    if (arm == 0) return 0.0f;
+    const float peak = to <= 0.0f ? 1.0f : from <= 0.0f ? 0.0f : 0.15f + 0.6f * from / (from + to);
+    const float x = t < peak ? 1.0f - t / peak : peak < 1.0f ? (t - peak) / (1.0f - peak) : 0.0f;
+    return -(t < peak ? from : to) * x * x;
+}
+
 struct BowInfo
 {
     const char* name;
@@ -120,6 +137,9 @@ namespace jousimies::dsp
 
 constexpr int kNumBowPhrases = (int) (sizeof (kBowPhrases) / sizeof (kBowPhrases[0]));
 static_assert (kNumBowPhrases <= kBowPhraseSlots);
+
+/** How note `index` of bowdata::kNotes is played (the older phrases: as it is written). */
+inline BowTouch bowTouchOf (int index) noexcept { return index >= bowdata::kTouchFrom ? bowdata::kTouches[index - bowdata::kTouchFrom] : BowTouch {}; }
 
 /** The lanes written into a phrase, or nullptr where there are none. */
 inline const BowLane* bowAutomationOf (int phrase) noexcept

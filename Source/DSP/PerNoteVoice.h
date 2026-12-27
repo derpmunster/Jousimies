@@ -390,7 +390,7 @@ public:
 
     /** Automation of a Bowshots phrase: what it adds to this note, beside anything the player, the host or the mod matrix does.
         All of it is handed over anew in every control block; a note that never gets any is worked out as if there were none. */
-    struct Moves { ModDestValues mod {}; float timbre = 0.0f, pressure = 0.0f; };
+    struct Moves { ModDestValues mod {}; float timbre = 0.0f, pressure = 0.0f, levelDb = 0.0f, vibrato = 1.0f; };
     void setMoves (const Moves& to) noexcept { moveTo = to; if (! moved) { moveNow = to; moved = true; } }
 
     //==============================================================================
@@ -467,6 +467,8 @@ public:
             for (size_t i = 0; i < moveNow.mod.size(); ++i) moveNow.mod[i] += go * (moveTo.mod[i] - moveNow.mod[i]);
             moveNow.timbre   += go * (moveTo.timbre - moveNow.timbre);
             moveNow.pressure += go * (moveTo.pressure - moveNow.pressure);
+            moveNow.levelDb  += go * (moveTo.levelDb - moveNow.levelDb);
+            moveNow.vibrato  += go * (moveTo.vibrato - moveNow.vibrato);
             pressure = clampf (pressure + moveNow.pressure, 0.0f, 1.0f);
             timbre   = clampf (timbre + moveNow.timbre, 0.0f, 1.0f);
         }
@@ -568,7 +570,7 @@ public:
         addedOctaves = m.cutoffOctaves;
 
         const float velGain = dbToGain (-24.0f * p.velocitySens * (1.0f - velocity - (reading.reads ? reading.louder : 0.0f)));
-        const float modVol  = clampf (1.0f + mod[(size_t) ModDest::volume], 0.0f, 2.0f);
+        const float modVol  = clampf (1.0f + mod[(size_t) ModDest::volume], 0.0f, 2.0f) * (moved && moveNow.levelDb != 0.0f ? dbToGain (moveNow.levelDb) : 1.0f);
         float gl, gr;
         // (Every voice has a place of its own between left and right. When the Acoustic engine holds a note, its desks on
         // the stage are that, and a soloist stands in one place, whichever note they play.)
@@ -694,6 +696,7 @@ public:
                 // (and a finger that slides does not shake: the vibrato is back when it has arrived)
                 own.vibDeep     = reading.vibDeep * (1.0f + 0.5f * leans) * clampf (1.25f - slides * 0.25f, 0.0f, 1.0f) * (1.0f - 0.7f * clampf (std::abs (reading.glideAt (noteSeconds)) * 2.0f, 0.0f, 1.0f));
                 own.vibDeep    *= 1.0f + StringReader::kMoves.vibrato * reading.moves * armAt[3];
+                if (moved) own.vibDeep *= moveNow.vibrato;
                 own.vibratoRate *= reading.vibRate * (1.0f + 0.04f * reading.moves * armAt[3]);
                 own.slideFrom   = reading.glideOwn ? reading.glideFrom : 0.0f;
                 own.slideTakes  = reading.glideSeconds;

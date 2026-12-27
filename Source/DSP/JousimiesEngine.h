@@ -1306,7 +1306,7 @@ public:
                     bowWasOn = bowOn;
                 }
                 performBowEvents (bowshots.advance (targets.bowshots, playing, gateBeatPos, blockBeats, bowEvents));
-                if (const bool moves = targets.bowshots.anyLane(); moves || bowMoves) { moveBowNotes(); bowMoves = moves; }
+                if (const bool moves = targets.bowshots.anyLane() || targets.bowshots.isPlayed(); moves || bowMoves) { moveBowNotes(); bowMoves = moves; }
             }
 
             ModDestValues globalMod {};
@@ -1807,6 +1807,23 @@ private:
                 }
             }
         });
+        // How a note of a phrase in parts is played: a swell is more than loudness. Where it is quiet the bow is lighter and nearer
+        // the fingerboard and the sound duller, and the vibrato grows through the note.
+        if (targets.bowshots.isPlayed())
+            bowshots.forEachTouch ([&] (int32_t k, const BowTouch& touch, float t, float)
+            {
+                for (size_t i = 0; i < count; ++i)
+                {
+                    if (all[i].first != (NoteKey) k) continue;
+                    auto& to = all[i].second; const float under = bowArmAt (touch.arm, t);
+                    to.levelDb = under;
+                    to.mod[(size_t) ModDest::pan]         += 0.01f * (float) touch.pan;
+                    to.mod[(size_t) ModDest::cutoff]      += 0.04f * under;
+                    to.mod[(size_t) ModDest::bowPressure] += 0.012f * under;
+                    to.mod[(size_t) ModDest::bowPosition] += 0.012f * under;
+                    if (touch.arm != 0) to.vibrato = 0.45f + 0.85f * std::min (1.0f, 1.25f * t);
+                }
+            });
         for (size_t i = 0; i < count; ++i) if (auto* v = findVoice (all[i].first)) v->setMoves (all[i].second);
     }
 

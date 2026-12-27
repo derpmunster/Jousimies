@@ -351,7 +351,7 @@ int main (int argc, char** argv)
             if (i >= 0) plug->GetName (FPN_ParamValue, i, plug->ProcessParam (i, 0, REC_GetValue), text);
             if (i != 309 + k || std::strcmp (text, reading[k][1]) != 0) { right = false; std::printf ("      %s is number %d and reads \"%s\"\n", reading[k][0], i, text); }
         }
-        check (right && plug->Info->NumParams == 309 + (int) std::size (reading), "the last thirty, of the strings that read their notes, start where they should");
+        check (right && plug->Info->NumParams == 309 + (int) std::size (reading) + 17, "the thirty of the strings that read their notes, start where they should");
         // FL shows these texts in its hint bar: a value names its unit once, whatever else it says.
         int twice = 0;
         for (int i = 0; i < plug->Info->NumParams; ++i)

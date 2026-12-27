@@ -1039,18 +1039,19 @@ def in_parts():
     phrases = []
     for p in bowshots_parts.PHRASES:
         scale = SC[p["scale"]]
-        written = []
-        for (at, length, semi, vel, colour) in p["notes"]:
+        written, touches = [], []
+        for (at, length, semi, vel, colour, touch) in p["notes"]:
             deg, alt = spell(semi, scale)
             assert -24 <= deg <= 39 and -1 <= alt <= 2 and semis_of(deg, scale, alt) == semi, (p["name"], semi, deg, alt)
             assert 0 <= at and length >= 1 and at + length <= p["bars"] * BAR, (p["name"], at, length)
             written.append((at, length, deg, alt, vel, colour))
-        phrases.append(dict(p, genre=ALL_GENRES.index(p["genre"]), mood=MOODS.index(p["mood"]), role=ALL_ROLES.index(p["role"]), scale=scale, written=written))
+            touches.append(touch)
+        phrases.append(dict(p, genre=ALL_GENRES.index(p["genre"]), mood=MOODS.index(p["mood"]), role=ALL_ROLES.index(p["role"]), scale=scale, written=written, touches=touches))
     return phrases
 
 
 def write_header(phrases, path):
-    rows, infos, moves, first = [], [], [], 0
+    rows, infos, moves, touches, touch_from, first = [], [], [], [], None, 0
     for number, p in enumerate(FIRST + phrases):
         if p.get("auto"):
             assert len(p["auto"]) <= 4 and all(-1 <= amount <= 1 for *_, amount in p["auto"]), p["name"]
@@ -1065,6 +1066,9 @@ def write_header(phrases, path):
                 assert -24 <= deg <= 39 and -1 <= alt <= 2 and semis_of(deg, p["scale"], alt) == semi, (p["name"], semi, deg, alt)
                 assert 0 <= at < p["bars"] * BAR and length >= 1 and at + length <= p["bars"] * BAR, (p["name"], at, length)
                 written.append((at, length, deg, alt, vel))
+        if "touches" in p:
+            touch_from = first if touch_from is None else touch_from
+            touches.append("    " + " ".join("{%d,%d,%d,%d}," % t for t in p["touches"]))
         rows.append("    " + " ".join("{" + ",".join("%d" % v for v in w) + "}," for w in written))
         infos.append('    { "%s", "%s", %d, %d, %d, %d, %d, %d, %d, %d },' % (
             p["name"], p["chords"], p["genre"], p["mood"], p["role"], p["bars"], p["scale"], p["swing"], first, len(written)))
@@ -1091,6 +1095,12 @@ namespace bowdata
 // note colour and what part it is: see BowWritten)
 inline const BowWritten kNotes[] = {{
 {chr(10).join(rows)}
+}};
+
+// How the notes of the phrases for players and singers are played (see BowTouch), from the first of them on
+constexpr int kTouchFrom = {touch_from};
+inline const BowTouch kTouches[] = {{
+{chr(10).join(touches)}
 }};
 }} // namespace bowdata
 

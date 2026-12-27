@@ -106,6 +106,7 @@ struct BowNote                  // in ticks while written, in beats once a pass 
     float at, len; int8_t deg, alt; float vel;
     uint8_t colour = 0;         // as it is written (see BowWritten)
     bool    slurs  = false;     // it lasts into the next note of its part
+    BowTouch touch {};          // how it is played (phrases in parts)
     int16_t turn   = 0;         // whose turn it is in the pass: notes that start together share one (Automation: Step and Random)
 };
 /** How long a note is held, with Length at `scale`: a slur stays one. */
@@ -125,6 +126,7 @@ inline int decodeBow (int index, BowNote* out, int most)
         const BowWritten& w = bowdata::kNotes[info.first + i];
         out[n++] = { (float) w.at, (float) std::max<int16_t> (1, w.len), (int8_t) std::clamp<int> (w.deg, -24, 39),
                      (int8_t) std::clamp<int> (w.alt, -1, 2), bowInParts (info.role) ? std::clamp (w.vel, (uint8_t) 1, (uint8_t) 127) / 127.0f : std::clamp (w.vel, (uint8_t) 1, (uint8_t) 16) / 16.0f, w.colour };
+        out[n - 1].touch = bowTouchOf (info.first + i);
     }
     return n;
 }
@@ -156,6 +158,8 @@ struct BowSettings
         const auto* written = automation == 0 ? bowAutomationOf (phrase) : nullptr;
         return written != nullptr ? written : kNone;
     }
+    /** The notes of this phrase swell and fade as they are played, and its parts have their places. */
+    bool isPlayed() const noexcept { return automation != 1 && bowInParts (kBowPhrases[std::clamp ((int) phrase, 0, kNumBowPhrases - 1)].role); }
     bool anyLane() const noexcept { const auto* l = lanes(); for (int i = 0; i < kBowLanes; ++i) if (l[i].moves()) return true; return false; }
 
     /** True if anything that changes the notes differs. */
@@ -305,10 +309,18 @@ inline int buildBowPass(const BowSettings& s, long pass, BowNote* out, int most)
         for (int i = 0; i < n; ++i) { const float a = shift(out[i].at), e = out[i].slurs ? shift(out[i].at + out[i].len - 1) + 1 : shift(out[i].at + out[i].len); out[i].at = a; out[i].len = std::max(.5f, e - a); }
     }
     if (s.loose) { BowDice d{bowHash((uint32_t)s.seed, (uint32_t)index, (uint32_t)pass, 99)}; for (int i = 0; i < n; ++i) { const float j = (d.next() - .5f) * .5f, v = (d.next() - .5f) * .16f; if (out[i].at > .5f) out[i].at += j; out[i].vel = std::clamp(out[i].vel + v, 1 / 16.f, 1.f); } }
+    if (parts) { // as it is played: every start and end a little off the grid (a new note of Flair's is on it)
+        std::stable_sort(out, out + n, [](const BowNote& a, const BowNote& b) { return a.at < b.at; });
+        for (int i = 1; i < n; ++i) out[i].turn = (int16_t)(out[i - 1].turn + (out[i].at - out[i - 1].at > .5f ? 1 : 0));
+        for (int i = 0; i < n; ++i) {
+            const float by = kBowTicks / kBowTouchBeat, a = std::max(0.f, out[i].at + out[i].touch.late * by), e = std::min((float)end, out[i].at + out[i].len + out[i].touch.tail * by);
+            out[i].at = a; out[i].len = std::max(.5f, e - a);
+        }
+    }
     const float beat = (s.speed == 0 ? 2.f : s.speed == 2 ? .5f : 1.f) / kBowTicks; // ticks to beats
     for (int i = 0; i < n; ++i) { out[i].at = std::max(0.f, out[i].at) * beat; out[i].len *= beat; }
     std::sort(out, out + n, [](const BowNote& a, const BowNote& b) { return a.at < b.at; });
-    for (int i = 1; i < n; ++i) out[i].turn = (int16_t)(out[i - 1].turn + (out[i].at - out[i - 1].at > .04f ? 1 : 0));
+    if (! parts) for (int i = 1; i < n; ++i) out[i].turn = (int16_t)(out[i - 1].turn + (out[i].at - out[i - 1].at > .04f ? 1 : 0));
     return n;
 }
 inline double bowPassBeats (const BowSettings& s) { const int i = std::clamp ((int) s.phrase, 0, kNumBowPhrases - 1); return kBowPhrases[i].bars * 4.0 * (s.speed == 0 ? 2 : s.speed == 2 ? .5 : 1); }
@@ -482,6 +494,15 @@ public:
             if (live.lanes()[i].moves() && ! live.lanes()[i].isForAll())
                 for (int j = 0; j < sounding; ++j) fn (notes[(size_t) j].key, i, bowLaneAt (live, i, lanesAt, spanOf (notes[(size_t) j])));
     }
+    /** fn (key, touch, how far through it 0..1, how many beats it lasts) for every note that sounds of a phrase that is played. */
+    template <typename Fn> void forEachTouch (Fn&& fn) const
+    {
+        for (int j = 0; j < sounding; ++j)
+        {
+            const auto& x = notes[(size_t) j]; const double lasts = std::max (1e-3, x.end - x.start);
+            fn (x.key, x.touch, (float) std::clamp ((lanesAt - x.start) / lasts, 0.0, 1.0), (float) lasts);
+        }
+    }
     /** What the lanes add to something that is one for the whole sound (over each note: as the note that began last says). */
     float getMoveOfAll (BowMove target) const noexcept
     {
@@ -506,7 +527,7 @@ public:
 
 private:
     struct Held  { int32_t key = 0; int note = 60; float velocity = 0.8f; bool down = false; };
-    struct Sound { int32_t key = 0; double start = 0, end = 0; int turn = 0; long pass = 0; };
+    struct Sound { int32_t key = 0; double start = 0, end = 0; int turn = 0; long pass = 0; BowTouch touch {}; };
     static BowSpan spanOf (const Sound& x) noexcept { return { x.start, x.end, x.turn, x.pass }; }
     struct Run
     {
@@ -638,7 +659,7 @@ private:
         const float plain = bowInParts (info.role) ? 0.55f + 0.45f * 0.78f : 1.0f;
         const float vel = std::clamp (x.vel * (0.55f + 0.45f * run.keyVelocity) / plain, 0.05f, 1.0f);
         const double start = std::max (run.beat, passStart + x.at), end = passStart + x.at + std::max (0.05, bowHeld (x, live.length));
-        starts[(size_t) startCount++] = { note, vel, start, end, bowLine (info.role), bowColour (x), x.turn, run.loop };
+        starts[(size_t) startCount++] = { note, vel, start, end, bowLine (info.role), bowColour (x), x.turn, run.loop, x.touch };
     }
 
     void flushStarts (Events& ev, int& count) noexcept
@@ -654,7 +675,7 @@ private:
                 endNote (oldest, ev, count);
             }
             const int32_t key = kKeyBase + (int32_t) (nextKey++ & 0x0FFFFFFF);
-            notes[(size_t) sounding] = { key, s.start, s.end, s.turn, s.pass };
+            notes[(size_t) sounding] = { key, s.start, s.end, s.turn, s.pass, s.touch };
             emit (ev, count, { BowEvent::Type::noteOn, key, s.note, s.velocity, s.colour, (float) (s.end - s.start) });
             emit (ev, count, { BowEvent::Type::volume, key, 0, swellGain (notes[(size_t) sounding]) });
             if (s.line) line = sounding;
@@ -666,7 +687,7 @@ private:
 
     static void emit (Events& ev, int& count, BowEvent e) noexcept { if (count < kMaxEvents) ev[(size_t) count++] = e; }
 
-    struct Start { int note; float velocity; double start, end; bool line; int colour, turn; long pass; };
+    struct Start { int note; float velocity; double start, end; bool line; int colour, turn; long pass; BowTouch touch; };
 
     BowSettings live;
     double lanesAt = 0;

@@ -8593,7 +8593,7 @@ int main (int argc, char** argv)
                 { "Film Ostinato Low", "Engine Below" }, { "Pop Vocal Pad Strings", "Under the Vocal" }, { "Mass in Colour", "Sanctus at the Gate" }, { "Sisters in Colour", "One Microphone" }, { "Hunt in Colour", "Horns in the Valley" } };
             for (const auto& [sound, name] : tried)
             {
-                auto p = soundNamed (sound); p.bowshots.phrase = phraseNamed (name);
+                auto p = soundNamed (sound); p.bowshots.phrase = phraseNamed (name); p.bowshots.automation = 1;     // (the notes alone: a swell inside a note is not in a piano roll)
                 const double bpm = 110.0, seconds = std::min (9.0, bowPassBeats (p.bowshots) * 60.0 / bpm);
                 std::vector<float> level[2]; std::vector<std::vector<int>> told[2];
                 for (const int drawn : { 0, 1 })
@@ -8709,14 +8709,53 @@ int main (int argc, char** argv)
             BowSettings s; s.phrase = phraseNamed ("Glass Staircase"); s.on = 1;
             const auto notes = bowNotes (s, 9); bool left = false, right = false;
             for (auto& n : notes) { left = left || n.pan < -0.3f; right = right || n.pan > 0.3f; }
-            check (left && right && bowCurves (s, 1, 1.5f).empty(), "the notes of a phrase that goes from side to side have their pan with them in the piano roll");
+            const auto moves = [] (const std::vector<BowMidiMove>& all) { size_t n = 0; for (auto& m : all) n += m.expression ? 0 : 1; return n; };      // (not the swells of the notes)
+            check (left && right && moves (bowCurves (s, 1, 1.5f)) == 0, "the notes of a phrase that goes from side to side have their pan with them in the piano roll");
             s.phrase = phraseNamed ("Lights Down");
             const auto with = bowNotes (s, 9, -1, 1, 2.1f), without = bowNotes (s, 9, -1, 1, 0.0f);
             const auto curve = bowCurves (s, 1, 2.1f);
             const auto file = bowMidiFile (with, 120.0, "x", curve); int controllers = 0;
             for (size_t i = 0; i + 1 < file.size(); ++i) controllers += (file[i] & 0xF0) == 0xB0 && file[i + 1] == 74 ? 1 : 0;
-            check (with.front().modX < -0.7f && with.back().modX > with.front().modX + 0.5f && without.front().modX == 0.0f && bowCurves (s, 1, 0.0f).empty() && curve.size() > 100 && controllers > 100,
+            check (with.front().modX < -0.7f && with.back().modX > with.front().modX + 0.5f && without.front().modX == 0.0f && moves (bowCurves (s, 1, 0.0f)) == 0 && moves (curve) > 100 && controllers > 100,
                    "a cutoff goes along as Mod X, note by note in the piano roll and as a curve in the MIDI file");
+        }
+        // e) How a phrase in parts is played: a held note begins under its level and gives way at its end, a note on the same bow goes
+        //    on from where the one before it was, and nothing is so far off the grid that it changes places. The older phrases have none.
+        {
+            bool joined = true, near = true, plain = true; int swells = 0, slurs = 0;
+            std::vector<BowNote> pass ((size_t) kBowMost), written ((size_t) kBowMost);
+            for (int i = 0; i < kNumBowPhrases; ++i)
+            {
+                BowSettings s; s.phrase = i; s.swing = 0;
+                const int n = decodeBow (i, written.data(), kBowMost);
+                for (int k = 0; k < n; ++k)
+                {
+                    const auto& t = written[(size_t) k].touch;
+                    if (! bowInParts (kBowPhrases[i].role)) { plain = plain && t.late == 0 && t.tail == 0 && t.arm == 0 && t.pan == 0 && ! s.isPlayed(); continue; }
+                    near = near && std::abs (t.late) <= 60 && std::abs (t.tail) <= 60; swells += t.arm != 0 ? 1 : 0;
+                }
+                if (! bowInParts (kBowPhrases[i].role)) continue;
+                const int m = buildBowPass (s, 0, pass.data(), kBowMost);
+                for (int k = 0; k < m; ++k)
+                {
+                    if (! pass[(size_t) k].slurs || pass[(size_t) k].touch.arm == 0) continue;
+                    bool one = false;
+                    for (int j = 0; j < m; ++j)
+                        if (j != k && ((pass[(size_t) j].colour ^ pass[(size_t) k].colour) & kBowColour) == 0 && std::abs (pass[(size_t) j].at - (pass[(size_t) k].at + pass[(size_t) k].len - 1.0f / 12.0f)) < 0.05f)
+                            one = one || pass[(size_t) j].touch.arm == 0 || (pass[(size_t) j].touch.arm >> 4) == (pass[(size_t) k].touch.arm & 15);
+                    joined = joined && one; ++slurs;
+                }
+            }
+            std::printf ("  %d notes swell, %d of them go on into the next under one bow\n", swells, slurs);
+            check (plain && near && joined && swells > 1500 && slurs > 300, "held notes swell and give way, slurred ones without a step between them, and no older phrase is touched");
+            check (bowArmAt (0x93, 0.0f) == -9.0f && bowArmAt (0x93, 1.0f) == -3.0f && bowArmAt (0x93, 0.6f) == 0.0f && bowArmAt (0, 0.3f) == 0.0f, "an arm begins and ends where it says, and comes to its full level between");
+            auto p = soundNamed ("Pop Vocal Pad Strings"); p.bowshots.phrase = phraseNamed ("Under the Vocal"); p.bowshots.swell = 0.0f;
+            play (p, 2.0, L, R); p.bowshots.automation = 1; play (p, 2.0, L2, R2);
+            const double begins = 10.0 * std::log10 (power (L, 0.1, 0.4) / power (L2, 0.1, 0.4)), full = 10.0 * std::log10 (power (L, 1.2, 1.7) / power (L2, 1.2, 1.7));
+            std::printf ("  a held chord as it is played, against its notes alone: %+.1f dB at its beginning, %+.1f dB in the middle\n", begins, full);
+            check (begins < -2.5 && std::abs (full) < 1.5, "and it is heard: a soft beginning, and the level of the note in the middle");
+            BowSettings s; s.phrase = p.bowshots.phrase; bool drawn = false; for (const auto& m : bowCurves (s, 1, 0.0f)) drawn = drawn || (m.expression && m.value < 0.8f);
+            check (drawn, "a MIDI file has the swells as expression");
         }
     }
 

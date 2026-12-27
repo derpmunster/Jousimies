@@ -439,7 +439,8 @@ void BowshotsPage::timerCallback()
     const bool flairOn = raw (state, ParamIDs::bowFlair) > 0.5f;
     flair->setDimmed (! flairOn);
     const int automated = juce::roundToInt (raw (state, ParamIDs::bowAuto));
-    automation->setText (automated == 0 ? movesOf (phraseIn (state), "This phrase has no automation: only its notes play") : juce::String(), juce::dontSendNotification);
+    automation->setText (automated == 0 ? movesOf (phraseIn (state), dsp::bowInParts (dsp::kBowPhrases[phraseIn (state)].role) ? "This phrase has no automation: its held notes swell and give way as they are played"
+                                                                                                   : "This phrase has no automation: only its notes play") : juce::String(), juce::dontSendNotification);
     lanes->setDimmed (automated != 2);
     for (int i = 0; i < dsp::kBowLanes; ++i) laneRests[(size_t) i]->setDimmed (automated != 2 || raw (state, ParamIDs::bowLaneTo (i)) < 0.5f);
     for (int i = 0; i < 4; ++i) flairParts[(size_t) i]->setDimmed (! flairOn || raw (state, ParamIDs::bowFlairEvery (i)) < 0.5f);
