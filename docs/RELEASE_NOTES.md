@@ -42,6 +42,13 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **A change of stroke is prepared.** The first tremolo after bowed notes grows out of a lighter bow, and the first short stroke or pluck after the bow begins softer. A note that comes in under notes of its colour that are already sounding begins far below them and grows to match.
 - **A held note is not held still.** A down-bow leans from the heavy end of the bow to its tip, an up-bow the other way, the arm never keeps its weight and its place for long, and a line is played toward its high notes. All of it small, and with **Human**.
 
+**A string under a bow**
+- **Bowed string**, a new slider on the picture Instrument of the Acoustic panel, beside Body and Tremolo. Above zero the wave of every player on a held note is no longer drawn: it comes from a string under a bow that sticks and slips, with a bow of some weight at some place on the string. A turn of the bow, a slide and the start of a note are then things that happen to a string, the overtones of a held note drift each by itself, and a finger that changes position slides in one of the three ways players do.
+- It was set against recorded players, each alone in a room without echo. A program that is asked to tell our note joins from theirs is right 60 % of the time; it tells two recorded violinists from each other 59 % of the time.
+- Three of the Performance Strings are on it: **All-Round Chamber Strings** (now five soloists who play in tune with each other), **Soul Section Slides** and **Disco Stabs** (its long notes).
+- It takes more of the computer: as these three sounds are played, about 10 to 13 % of one processor core instead of 6 to 8, and more under a chord of many keys. At zero, where every other sound has it, nothing has changed and nothing costs more.
+- **Vibrato delay** goes down to 150 ms now (it ended at 250).
+
 **Envelopes**
 - A slider for the curve of the attack, the decay and the release of every envelope, beside its time. Right of the middle that part moves early, left of it late. The picture shows the curve as you move it.
 

@@ -125,6 +125,15 @@ WHAT IS NEW IN 1.0.0
       repeated pitch shakes).
     - "Intelligent Strings" is now set for a whole arrangement: very short
       notes are staccato, and nothing plucks or shakes by accident.
+
+  A string under a bow (Acoustic, the picture "Instrument")
+    - Bowed string, a new slider beside Body and Tremolo. Above zero the
+      wave of a held note comes from a string under a bow that sticks and
+      slips: turns of the bow, slides and note starts happen to a string.
+    - All-Round Chamber Strings, Soul Section Slides and Disco Stabs use
+      it. It takes more of the computer. At zero nothing has changed.
+    - Vibrato delay goes down to 150 ms.
+
   Envelopes
     - A slider for the curve of the attack, the decay and the release of
       every envelope, beside its time.
