@@ -289,7 +289,7 @@ int main (int argc, char** argv)
     // go at the end. The number stands for the names of the first 309, in their order, as they are in
     // 0.8.0 (FNV-1a over the names, one per line).
     {
-        const int kCount = 336, kSettled = 309;
+        const int kCount = 337, kSettled = 309;
         const uint64_t kNames = 0xb285e0f3f5c59fedull;
         uint64_t h = 14695981039346656037ull;
         for (int i = 0; i < std::min (kSettled, plug->Info->NumParams); ++i)
@@ -300,7 +300,7 @@ int main (int argc, char** argv)
             h = (h ^ (uint8_t) '\n') * 1099511628211ull;
         }
         std::printf ("      the first %d parameters stand for %016llx\n", kSettled, (unsigned long long) h);
-        check (plug->Info->NumParams == kCount && h == kNames, "all 336 parameters are there, and the first 309 are where they were");
+        check (plug->Info->NumParams == kCount && h == kNames, "all 337 parameters are there, and the first 309 are where they were");
     }
     // The Acoustic engine is off when the plugin opens, and its controls start at the sound it was tuned at. The choir's
     // start at nothing: a song that knows nothing of them keeps its singers.
@@ -336,7 +336,9 @@ int main (int argc, char** argv)
             { "Acoustic Stroke Sensitivity", "Velocity 64" }, { "Acoustic Legato Glide", "50 %" }, { "Acoustic Vibrato Delay", "400 ms" }, { "Acoustic Intonation", "50 %  Natural" },
             { "Acoustic Auto Short Notes", "Pluck or bounce" }, { "Acoustic Auto Note Lengths", "400 ms" }, { "Acoustic Auto Tremolo", "On" }, { "Acoustic Plain Velocity", "Velocity 56" },
             // (how much of the wooden box is heard: nothing more, as the boxes always were; how hard a tremolo shakes: as it did)
-            { "Acoustic Body", "0 %" }, { "Acoustic Tremolo Depth", "50 %" } };
+            { "Acoustic Body", "0 %" }, { "Acoustic Tremolo Depth", "50 %" },
+            // (the string under a bow: at nothing, so the wave of a player is drawn as it always was)
+            { "Acoustic Bowed String", "0 %" } };
         right = true;
         for (int k = 0; k < (int) std::size (reading); ++k)
         {
@@ -345,7 +347,7 @@ int main (int argc, char** argv)
             if (i >= 0) plug->GetName (FPN_ParamValue, i, plug->ProcessParam (i, 0, REC_GetValue), text);
             if (i != 309 + k || std::strcmp (text, reading[k][1]) != 0) { right = false; std::printf ("      %s is number %d and reads \"%s\"\n", reading[k][0], i, text); }
         }
-        check (right && plug->Info->NumParams == 309 + (int) std::size (reading), "the last twenty-seven, of the strings that read their notes, start where they should");
+        check (right && plug->Info->NumParams == 309 + (int) std::size (reading), "the last twenty-eight, of the strings that read their notes, start where they should");
         // FL shows these texts in its hint bar: a value names its unit once, whatever else it says.
         int twice = 0;
         for (int i = 0; i < plug->Info->NumParams; ++i)

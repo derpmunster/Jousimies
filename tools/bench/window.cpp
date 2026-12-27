@@ -208,6 +208,6 @@ int main (int argc, char** argv)
             set ((void*) +[] (void*, void*) { return 0; });
     StringArray a;
     for (int i = 1; i < argc; ++i) a.add (String::fromUTF8 (argv[i]));
-    { Runner r (a); MessageManager::getInstance()->runDispatchLoop(); }
+    { const auto r = std::make_unique<Runner> (a); MessageManager::getInstance()->runDispatchLoop(); }      // (not on the stack: the engine in it is large)
     return 0;
 }

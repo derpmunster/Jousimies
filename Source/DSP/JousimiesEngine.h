@@ -152,7 +152,7 @@ struct LayerParams
                                                kLaneOfColour[12], kLaneOfColour[13], kLaneOfColour[14], kLaneOfColour[15] };
     float acStrokeSense    = 0.5f;    // 0..1: the velocity under which a very short note is plucked and over which the bow is bounced (0.5: velocity 64)
     float acGlide          = 0.5f;    // 0..1: how long the finger takes from note to note under a slur (0 it falls, 0.5: 40 to 180 ms, 1 twice that)
-    float acVibratoDelay   = 0.4f;    // seconds before the vibrato of a held note begins at mp (0.25 to 0.6)
+    float acVibratoDelay   = 0.4f;    // seconds before the vibrato of a held note begins at mp (0.15 to 0.6)
     float acIntonation     = 0.5f;    // 0 as the keyboard is tuned .. 0.5 as players tune .. 1 expressive
     int   acAutoShort      = 0;       // ShortPlays: what Auto plays for a very short note
     float acAutoLengths    = 0.5f;    // 0..1: the limits between very short, short and long notes (0 half, 0.5 as written, 1 three times)

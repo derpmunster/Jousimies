@@ -126550,14 +126550,14 @@
     <Param id="voiceVibVar" value="0.5"/>
     <Param id="voiceQuality" value="1"/>
     <Param id="stringEngine" value="1"/>
-    <Param id="acPlayers" value="3"/>
+    <Param id="acPlayers" value="1"/>
     <Param id="acBow" value="0.55"/>
     <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
-    <Param id="acHuman" value="0.62"/>
+    <Param id="acVibrato" value="0.6"/>
+    <Param id="acHuman" value="0.3"/>
     <Param id="acSize" value="0.0"/>
     <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
+    <Param id="acRosin" value="0.2"/>
     <Param id="acMachine" value="0"/>
     <Param id="acArticulation" value="0"/>
     <Param id="acFrill" value="0"/>
@@ -126565,14 +126565,14 @@
     <Param id="acInstrument" value="0"/>
     <Param id="acQuality" value="1"/>
     <Param id="acMovement" value="0.6"/>
-    <Param id="acTexture" value="0.5"/>
+    <Param id="acTexture" value="0"/>
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
     <Param id="acLength" value="0.5"/>
     <Param id="acKnock" value="0.5"/>
-    <Param id="acSection" value="3"/>
-    <Param id="acStage" value="0.6"/>
+    <Param id="acSection" value="0"/>
+    <Param id="acStage" value="0.3"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="acIntelligent" value="1"/>
     <Param id="acAutoShort" value="5"/>
@@ -126581,8 +126581,8 @@
     <Param id="acPlainAt" value="0.78"/>
     <Param id="acStrokeSense" value="0.5"/>
     <Param id="acGlide" value="0.5"/>
-    <Param id="acVibratoDelay" value="0.4"/>
-    <Param id="acIntonation" value="0.5"/>
+    <Param id="acVibratoDelay" value="0.15"/>
+    <Param id="acIntonation" value="0"/>
     <Param id="acLowStrings" value="1"/>
     <Param id="acSoftStarts" value="0"/>
     <Param id="acLane1" value="0"/>
@@ -126601,12 +126601,13 @@
     <Param id="acLane14" value="0"/>
     <Param id="acLane15" value="0"/>
     <Param id="acLane16" value="0"/>
+    <Param id="acAlive" value="1"/>
     <Param id="ampCurveR" value="-0.3"/>
     <Param id="fxRvOn" value="1"/>
-    <Param id="fxRvMix" value="0.24"/>
+    <Param id="fxRvMix" value="0.38"/>
     <Param id="fxRvDecay" value="2.2"/>
     <Param id="fxRvSize" value="0.75"/>
-    <Param id="fxRvDamp" value="0.5"/>
+    <Param id="fxRvDamp" value="0.1"/>
     <Param id="fxRvAir" value="0.0"/>
     <Param id="fxELoCut" value="60"/>
     <Param id="fxELoF" value="220"/>
@@ -128335,7 +128336,7 @@
     <Param id="acHuman" value="0.5"/>
     <Param id="acSize" value="0.0"/>
     <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
+    <Param id="acRosin" value="0.2"/>
     <Param id="acMachine" value="0"/>
     <Param id="acArticulation" value="0"/>
     <Param id="acFrill" value="3"/>
@@ -128343,7 +128344,7 @@
     <Param id="acInstrument" value="1"/>
     <Param id="acQuality" value="2"/>
     <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
+    <Param id="acTexture" value="0"/>
     <Param id="acStrings" value="3"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
@@ -128379,6 +128380,7 @@
     <Param id="acLane14" value="2"/>
     <Param id="acLane15" value="2"/>
     <Param id="acLane16" value="2"/>
+    <Param id="acAlive" value="1"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
     <Param id="fxCMix" value="1.0"/>
@@ -131663,7 +131665,7 @@
     <Param id="acHuman" value="0.5"/>
     <Param id="acSize" value="0.0"/>
     <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
+    <Param id="acRosin" value="0.2"/>
     <Param id="acMachine" value="0"/>
     <Param id="acArticulation" value="0"/>
     <Param id="acFrill" value="0"/>
@@ -131671,7 +131673,7 @@
     <Param id="acInstrument" value="0"/>
     <Param id="acQuality" value="1"/>
     <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
+    <Param id="acTexture" value="0"/>
     <Param id="acStrings" value="1"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
@@ -131707,6 +131709,7 @@
     <Param id="acLane14" value="0"/>
     <Param id="acLane15" value="0"/>
     <Param id="acLane16" value="0"/>
+    <Param id="acAlive" value="1"/>
     <Param id="ampCurveR" value="-0.3"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.24"/>

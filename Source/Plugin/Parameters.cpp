@@ -476,7 +476,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
               Attr().withStringFromValueFunction ([] (float v, int) { return "Velocity " + juce::String (juce::roundToInt (v * 127.0f)); })
                     .withValueFromStringFunction ([] (const juce::String& t) { return typedNumber (t.retainCharacters ("0123456789.,-")) * (1.0f / 127.0f); }));
     addFloat (acGlide,        "Acoustic Legato Glide",  Range (0.0f, 1.0f),   0.5f, percent());
-    addFloat (acVibratoDelay, "Acoustic Vibrato Delay", Range (0.25f, 0.6f),  0.4f,
+    addFloat (acVibratoDelay, "Acoustic Vibrato Delay", Range (0.15f, 0.6f),  0.4f,
               Attr().withLabel ("ms").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v * 1000.0f)) + " ms"; })
                     .withValueFromStringFunction ([] (const juce::String& t) { const float v = typedNumber (t); return v < 5.0f ? v : v * 0.001f; }));      // (seconds, or milliseconds)
     addFloat (acIntonation,   "Acoustic Intonation",    Range (0.0f, 1.0f),   0.5f, named ({ { 0.02f, "Perfect" }, { 0.35f, "Close" }, { 0.65f, "Natural" }, { 1.0f, "Expressive" } }));
@@ -506,6 +506,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 
     addFloat (acBody,         "Acoustic Body",          Range (0.0f, 1.0f), 0.0f, percent());
     addFloat (acTremoloDepth, "Acoustic Tremolo Depth", Range (0.0f, 1.0f), 0.5f, percent());
+
+    // The string under the bow (BowedString.h): at nothing the wave of a player is drawn as it always was.
+    addFloat (acAlive, "Acoustic Bowed String", Range (0.0f, 1.0f), 0.0f, percent());
 
     return { p.begin(), p.end() };
 }
@@ -562,6 +565,7 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acAutoShort = get (s, ParamIDs::acAutoShort);       acAutoLengths = get (s, ParamIDs::acAutoLengths);
     acAutoTremolo = get (s, ParamIDs::acAutoTremolo);   acPlainAt = get (s, ParamIDs::acPlainAt);
     acBody = get (s, ParamIDs::acBody);                 acTremoloDepth = get (s, ParamIDs::acTremoloDepth);
+    acAlive = get (s, ParamIDs::acAlive);
     for (size_t i = 0; i < acLane.size(); ++i) acLane[i] = get (s, ParamIDs::acLaneAt ((int) i));
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
@@ -758,6 +762,7 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.acPlainAt       = acPlainAt->load();
     L.acBody          = acBody->load();
     L.acTremoloDepth  = acTremoloDepth->load();
+    L.acAlive         = acAlive->load();
     L.acLength        = acLength->load();
     L.acKnock         = acKnock->load();
     L.acSection       = juce::jlimit (0, dsp::SectionPlayers::kMost, choice (acSection));

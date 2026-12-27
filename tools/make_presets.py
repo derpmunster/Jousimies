@@ -93,9 +93,9 @@ RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cu
     acMovement=(0, 1), acTexture=(0, 1), acStrings=(0, 3), acViolin=(0, 2), acSolo=(0, 1),
     acLength=(0, 1), acKnock=(0, 1), acSection=(0, 16), acStage=(0, 1),
     acLowStrings=(0, 1), acLegato=(0, 1), acSoftStarts=(0, 1),
-    acIntelligent=(0, 1), acStrokeSense=(0, 1), acGlide=(0, 1), acVibratoDelay=(.25, .6), acIntonation=(0, 1),
+    acIntelligent=(0, 1), acStrokeSense=(0, 1), acGlide=(0, 1), acVibratoDelay=(.15, .6), acIntonation=(0, 1),
     acAutoShort=(0, 15), acAutoLengths=(0, 1), acAutoTremolo=(0, 1), acPlainAt=(.2, .95),
-    acBody=(0, 1), acTremoloDepth=(0, 1))
+    acBody=(0, 1), acTremoloDepth=(0, 1), acAlive=(0, 1))
 for _i in range(1, 17): RANGES[f"acLane{_i}"] = (0, 31)
 for _e in ("amp", "f", "mod"):
     for _s in "ADR": RANGES[f"{_e}Curve{_s}"] = (-1, 1)
@@ -2575,7 +2575,8 @@ PERFORMANCE = [
      reads(L_SPICCATO, (L_BOWED,), acInstrument=ORCHESTRA, acPlayers=4, acSection=4, acStage=.5, acBow=.68, acLength=.4, acKnock=.5),
      struck(.3), hall(.2, 1.6, .65), low(170, 2)),
     ("Soul Section Slides", "Hip-hop", "Classic", "violins", "A seventies soul section. Overlapping notes slide into each other, long ones slide in from below.",
-     reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=4, acSection=6, acStage=.6, acStrings=GUT, acGlide=.85, acFrillAmount=.75, acIntonation=.7, acVibrato=.6),
+     reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=4, acSection=6, acStage=.6, acStrings=GUT, acGlide=.85, acFrillAmount=.75, acIntonation=.7, acVibrato=.6,
+           acAlive=1, acTexture=0, acRosin=.2),       # (on the bowed string)
      bowed(.04, .5), more(saturation=2.0), hall(.24, 2.2, .75), low(140, 2, top=9000)),
     ("Trap Tremolo Tension", "Hip-hop", "Classic", "violins", "Shaking bows for tension. Soft keys shiver, hard keys bite. Colour 2 holds, colour 3 stabs.",
      reads(L_TREMOLO, (L_BOWED, L_STACCATO), acInstrument=ORCHESTRA, acPlayers=4, acSection=8, acStage=.7, acPosition=.62, acBow=.5),
@@ -2586,7 +2587,8 @@ PERFORMANCE = [
 
     # ---- House, disco and trance
     ("Disco Stabs", "House", "Classic", "violins", "Disco stabs: every note short and bright. Colour 2 holds a chord and lets it fall.",
-     reads(L_STACCATO, (L_BOWED,), acInstrument=VIOLINS, acPlayers=6, acSection=10, acStage=.7, acBow=.8, acPosition=.62, acStrings=STEEL, acLength=.8, acFrill=FALL, acFrillAmount=.35),
+     reads(L_STACCATO, (L_BOWED,), acInstrument=VIOLINS, acPlayers=6, acSection=10, acStage=.7, acBow=.8, acPosition=.62, acStrings=STEEL, acLength=.8, acFrill=FALL, acFrillAmount=.35,
+           acAlive=1, acTexture=0, acRosin=.2),       # (its long notes are on the bowed string)
      struck(.3), more(spread=.95), hall(.24, 2.0, .75), low(220, 2.5)),
     ("House Off-Beat Staccato", "House", "Classic", "violins", "Tight chords for the off-beat. Colour 2 bounces lighter, for a run.",
      reads(L_STACCATO, (L_SPICCATO,), acInstrument=ORCHESTRA, acPlayers=5, acSection=6, acStage=.6, acBow=.7, acLength=.35, acKnock=.5),
@@ -2674,8 +2676,10 @@ PERFORMANCE = [
      reads(short=S_STACCATO, upto=.5, acInstrument=ORCHESTRA, acPlayers=1, acSolo=.5, acStage=.45, acHuman=.68, acMovement=.65),
      bowed(.03, .4), hall(.2, 1.8, .65), low(70, 1)),
     ("All-Round Chamber Strings", "Cinematic", "Classic", "violins", "A chamber section for anything: short notes short, long notes sung.",
-     reads(short=S_MARKED, upto=.75, acInstrument=ORCHESTRA, acPlayers=3, acSection=3, acStage=.6, acHuman=.62, acMovement=.6),
-     bowed(.03, .45), hall(.24, 2.2, .75), low(60, 1)),
+     # (five soloists and no desks behind them, on the bowed string, close by and in tune with each other)
+     reads(short=S_MARKED, upto=.75, acInstrument=ORCHESTRA, acPlayers=1, acSection=0, acStage=.3, acHuman=.3, acMovement=.6,
+           acIntonation=0, acVibrato=.6, acVibratoDelay=.15, acAlive=1, acTexture=0, acRosin=.2),
+     bowed(.03, .45), hall(.24, 2.2, .75), more(fxRvDamp=.1, fxRvMix=.38), low(60, 1)),
     ("All-Round Full Section", "Cinematic", "Classic", "violins", "A full section for anything: short notes short, long notes sung.",
      reads(short=S_STACCATO, acInstrument=ORCHESTRA, acPlayers=6, acSection=14, acStage=.85),
      bowed(.04, .6), more(spread=.9), hall(.3, 2.8, .85), low(50, 1)),

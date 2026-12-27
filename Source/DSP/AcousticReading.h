@@ -181,7 +181,7 @@ struct ReadingParams
     float sense      = 0.5f;    // Stroke sensitivity: a very short note softer than this is plucked (0.5: velocity 64)
     float glide      = 0.5f;    // Legato glide: 0 the finger falls .. 0.5 as players slide .. 1 twice as slowly
     float vibrato    = 0.5f;    // the Vibrato knob (so that no vibrato gets wider than kVibratoMost)
-    float vibDelay   = 0.4f;    // Vibrato delay: seconds until it begins at mp, 0.25 .. 0.6
+    float vibDelay   = 0.4f;    // Vibrato delay: seconds until it begins at mp, 0.15 .. 0.6
     float frills     = 0.5f;    // Frills: 0 none .. 1 all of them, as far as they go
     float intonation = 0.5f;    // Intonation: 0 perfect .. 0.5 natural .. 1 expressive
     int   frill      = 0;       // the Frill of the panel: what a note gets where nothing else is chosen for it

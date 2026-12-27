@@ -1092,3 +1092,12 @@ middle C up, and at some bow places on every key, overtones then lie 5 to 60 dB 
 (`ss.cpp` in the work folder of the bench): it is another sound. What was gained without changing a sample: the
 sixteen bands of a player in one pass, four fours at a time (4 % of the whole). The string's own step is spread evenly
 over its reads, the friction and its writes, with no single costly place.
+
+## The bowed string in the window and in the bank
+
+`acAlive` is the last parameter ("Acoustic Bowed String", 0 to 100 %, nothing by default) and has a slider of its own,
+"Bowed string", on the Instrument page of the Acoustic panel, beside Body and Tremolo. At nothing the wave of a player
+is drawn as before and not a sample of an older sound or song is different. Three of the Performance Strings are on
+the string, with the settings the owner approved by ear: All-Round Chamber Strings (five soloists, no desks behind
+them, Human 30 %, intervals as written, the vibrato from 150 ms on), Soul Section Slides and Disco Stabs (Texture at
+nothing, Rosin 20 %). For the first of them Vibrato delay goes down to 150 ms now (it ended at 250).
