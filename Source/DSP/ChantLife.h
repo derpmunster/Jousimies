@@ -28,7 +28,7 @@ namespace jousimies::dsp
 class ChantLife
 {
 public:
-    static constexpr int kRows = 3, kBands = kRows * Four::kSize;
+    static constexpr int kRows = 4, kBands = kRows * Four::kSize;
 
     void prepare (float sampleRate, uint32_t seed) noexcept
     {
@@ -44,6 +44,7 @@ public:
             const float g = std::tan (kPi * std::min (0.45f, hz[b] / sr)), k = 1.0f / kSharp, a = 1.0f / (1.0f + g * (g + k));
             g1[b / 4][b % 4] = g;   a1[b / 4][b % 4] = a;   k1[b / 4][b % 4] = k;
             high[b] = clampf (std::log2 (hz[b] / 800.0f) * 0.5f, 0.0f, 1.0f);                  // 0 at 800 Hz .. 1 from 3200 Hz up
+            buzzes[b] = clampf (std::log2 (hz[b] / 2200.0f), 0.0f, 1.0f);                             // (none at 2200 Hz .. all of it from 4400 Hz up)
             treble[b] = clampf (std::log2 (hz[b] / 800.0f), 0.0f, 1.0f);                       // 0 at 800 Hz .. 1 from 1600 Hz up
         }
         clear();
@@ -71,6 +72,9 @@ public:
             along[b] = 0.6f * along[b] + 0.8f * normal();
             if (! goesOn) tint[b] = tintTo[b];
         }
+        restless = std::exp2 (clampf (kRestless * normal(), -2.0f, 1.3f));
+        hurried  = std::exp2 (clampf (kHurried * normal(), -4.0f, 1.3f));
+        buzzing  = std::exp2 (clampf (kBuzzBy * normal(), -4.0f, 1.3f));
         levelWas = goesOn ? level : 0.0f;
         const float often = normal();
         swells   = goesOn ? kSwellsJoined * std::abs (often) : std::min (12.0f, kSwells * often * often);      // (most notes are there at once, a few grow for long)
@@ -94,8 +98,8 @@ public:
     {
         at += dt;
         if (released >= 0.0f) released += dt;
-        const float toSlow = 1.0f - std::exp (-dt / kSlowFor), toQuick = 1.0f - std::exp (-dt / kQuickFor), toTint = 1.0f - std::exp (-dt / 0.09f), softly = 1.0f - std::exp (-dt / 0.008f);
-        const float bySlow = std::sqrt (toSlow * (2.0f - toSlow)), byQuick = std::sqrt (toQuick * (2.0f - toQuick));
+        const float toSlow = 1.0f - std::exp (-dt / kSlowFor), toQuick = 1.0f - std::exp (-dt / kQuickFor), toTint = 1.0f - std::exp (-dt / 0.09f), softly = 1.0f - std::exp (-dt / 0.008f), toBuzz = 1.0f - std::exp (-dt / kBuzzFor);
+        const float bySlow = std::sqrt (toSlow * (2.0f - toSlow)), byQuick = std::sqrt (toQuick * (2.0f - toQuick)), byBuzz = std::sqrt (toBuzz * (2.0f - toBuzz));
         const float x = clampf (at / swellsBy, 0.0f, 1.0f);
         const float over = (at - 0.55f * wayTakes) / (0.7f * wayTakes), was = clampf (at * (1.0f / 0.16f), 0.0f, 1.0f);
         const float course = climbs - swells * (1.0f - x) * (1.0f - x) - givesWay * std::max (0.0f, at - givesFrom);
@@ -107,17 +111,18 @@ public:
             slow[b]  += -toSlow * slow[b] + bySlow * normal();
             quick[b] += -toQuick * quick[b] + byQuick * normal();
             tint[b]  += (tintTo[b] - tint[b]) * toTint;
-            const float d = mix (kSlow, high[b]) * slow[b] + mix (kQuick, high[b]) * quick[b] + tint[b] + mix (kAlong, high[b]) * along[b] * clampf (wave, -1.5f, 1.5f)
+            const float d = restless * mix (kSlow, high[b]) * slow[b] + hurried * mix (kQuick, high[b]) * quick[b] + tint[b] + mix (kAlong, high[b]) * along[b] * clampf (wave, -1.5f, 1.5f)
                           + high[b] * (kBrightens * (level - climbs) + rings) - treble[b] * comes;
             soft1[b] += (d - soft1[b]) * softly;
             soft2[b] += (soft1[b] - soft2[b]) * softly;                                        // (what moves is a mouth: it has no corners, and none of it is heard as a noise)
-            const float to = std::exp2 (amount * clampf (soft2[b], -24.0f, 9.0f + rings) * (1.0f / 6.0206f)) - 1.0f;
+            buzz[b] += -toBuzz * buzz[b] + byBuzz * normal();
+            const float to = std::exp2 (amount * clampf (soft2[b] + kBuzz * buzzing * buzzes[b] * buzz[b], -24.0f, 9.0f + rings) * (1.0f / 6.0206f)) - 1.0f;
             step[b / 4][b % 4] = (to - gain[b / 4][b % 4]) / (float) samples;
         }
         const float byPitch = 1.0f - std::exp (-dt * 90.0f);
         pitchQuick  += (3.2f * normal() * std::sqrt (std::min (1.0f, dt * 180.0f)) - pitchQuick) * byPitch;
         pitchQuick2 += (pitchQuick - pitchQuick2) * byPitch;
-        cents = amount * (kQuickCents * pitchQuick2 + begins * std::exp (-since / 0.22f) + scoops * std::exp (-since / kScoopFor) + leansTo * std::min (2.0f, since));
+        cents = amount * (kQuickCents * hurried * pitchQuick2 + begins * std::exp (-since / 0.22f) + scoops * std::exp (-since / kScoopFor) + leansTo * std::min (2.0f, since));
         gainNow = std::exp2 (amount * (level + lifts) * (1.0f / 6.0206f)) * (released < 0.0f ? 1.0f : std::exp (-amount * released / lets));
     }
     float levelNow() const noexcept { return gainNow; }
@@ -162,11 +167,11 @@ private:
     static float mix (const float (&v)[2], float t) noexcept { return v[0] + (v[1] - v[0]) * t; }
     float normal() noexcept { return (dice.nextBipolar() + dice.nextBipolar() + dice.nextBipolar()); }      // (standard deviation 1)
 
-    static constexpr float kFirstHz = 500.0f, kApart = 0.38f, kSharp = 3.2f;                    // where the bands are: 500 Hz to 9 kHz
    #ifdef JOUSIMIES_TUNE
-    static inline const float kSlow[2] = { tune ("kSlow1", 2.0f), tune ("kSlow2", 4.5f) };
+    static inline const float kFirstHz = tune ("kFirstHz", 560.0f), kApart = tune ("kApart", 0.25f), kSharp = tune ("kSharp", 8.0f);
+    static inline const float kSlow[2] = { tune ("kSlow1", 2.4f), tune ("kSlow2", 5.5f) };
     static inline const float kSlowFor = tune ("kSlowFor", 0.45f);
-    static inline const float kQuick[2] = { tune ("kQuick1", 0.8f), tune ("kQuick2", 1.8f) };
+    static inline const float kQuick[2] = { tune ("kQuick1", 1.0f), tune ("kQuick2", 2.6f) };
     static inline const float kQuickFor = tune ("kQuickFor", 0.04f);
     static inline const float kAlong[2] = { tune ("kAlong1", 1.5f), tune ("kAlong2", 4.0f) };
     static inline const float kTints[2] = { tune ("kTints1", 2.0f), tune ("kTints2", 3.0f) };
@@ -194,8 +199,14 @@ private:
     static inline const float kClimbs[2] = { tune ("kClimbs1", 0.35f), tune ("kClimbs2", 0.6f) };
     static inline const float kSwing[2] = { tune ("kSwing1", 0.0f), tune ("kSwing2", 0.2f) };
     static inline const float kSwingBy = tune ("kSwingBy", 0.4f);
+    static inline const float kBuzz = tune ("kBuzz", 3.2f);
+    static inline const float kBuzzBy = tune ("kBuzzBy", 1.5f);
+    static inline const float kHurried = tune ("kHurried", 1.3f);
+    static inline const float kRestless = tune ("kRestless", 0.7f);
+    static inline const float kBuzzFor = tune ("kBuzzFor", 0.006f);
     static inline const float kRings = tune ("kRings", 0.5f);
    #else
+    static constexpr float kFirstHz = 500.0f, kApart = 0.28f, kSharp = 4.4f;                    // where the bands are: 500 Hz to 9 kHz
     static constexpr float kSlow[2] = { 2.0f, 4.5f };                       // dB: how far a band drifts, at 800 Hz and from 3200 up
     static constexpr float kSlowFor = 0.45f;                                // and the seconds it takes
     static constexpr float kQuick[2] = { 0.8f, 1.8f };                      // dB: the same, quicker
@@ -228,8 +239,8 @@ private:
     Random dice;
     float hz[kBands] {}, high[kBands] {}, treble[kBands] {};
     alignas (16) float g1[kRows][4] {}, a1[kRows][4] {}, k1[kRows][4] {}, s1[kRows][4] {}, s2[kRows][4] {}, gain[kRows][4] {}, step[kRows][4] {};
-    float slow[kBands] {}, soft1[kBands] {}, soft2[kBands] {}, quick[kBands] {}, tint[kBands] {}, tintTo[kBands] {}, along[kBands] {};
-    float climbs = 0.0f, swing = 1.0f;
+    float slow[kBands] {}, soft1[kBands] {}, soft2[kBands] {}, quick[kBands] {}, buzz[kBands] {}, buzzes[kBands] {}, tint[kBands] {}, tintTo[kBands] {}, along[kBands] {};
+    float restless = 1.0f, hurried = 1.0f, buzzing = 1.0f, climbs = 0.0f, swing = 1.0f;
     float at = 0.0f, released = -1.0f, level = 0.0f, cents = 0.0f, gainNow = 1.0f, levelWas = 0.0f, lifts = 0.0f, bridges = 0.0f, onset = 1.0f, pitchQuick = 0.0f, pitchQuick2 = 0.0f;
     float swells = 0.0f, swellsBy = 0.4f, givesWay = 0.0f, givesFrom = 0.5f, late = 0.0f, lateFor = 0.1f, begins = 0.0f, scoops = 0.0f, leansTo = 0.0f, wayTakes = 0.12f, passes = 1.0f, lets = 0.05f;
 };
