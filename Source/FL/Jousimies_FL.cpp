@@ -108,6 +108,13 @@ public:
 
         proc->sendToPianoRoll = [this] (const std::vector<jousimies::dsp::BowMidiEvent>& ev) { return toPianoRoll (ev); };
 
+        // The keyboard in the window plays through FL, as a key of FL's own would: FL wakes the plugin should it sleep, records what
+        // is played, and the note comes back to us as a voice (TriggerVoice). Its velocity is that of MIDI.
+        proc->playThroughHost = [this] (int note, float velocity)
+        {
+            fl->Dispatcher (HostTag, FHD_NoteOnOff, note, velocity > 0.0f ? juce::jlimit (1, 127, juce::roundToInt (velocity * 127.0f)) : 0);
+        };
+
         // Right-click on a control: FL's own entries for that parameter (as TapparSAW does).
         proc->hostParameterMenu = [this] (int index)
         {
@@ -138,6 +145,7 @@ public:
         proc->getState().state.removeListener (this);
         processor->removeListener (this);
         proc->sendToPianoRoll = nullptr;
+        proc->playThroughHost = nullptr;
         proc->hostParameterMenu = nullptr;
         proc->hostParameterMenuChosen = nullptr;
     }
@@ -312,7 +320,7 @@ public:
                     s.dyingFor += n;
                     if ((double) s.dyingFor > kReclaimSeconds * proc->getSampleRate())
                     {
-                        if (! s.released) engine.noteOff (s.key, 0.5f);
+                        if (! s.released) { engine.noteOff (s.key, 0.5f); proc->showKey (s.note, false); }
                         s = {};
                         slotsReclaimed.fetch_add (1);
                     }
@@ -379,6 +387,7 @@ public:
                     e.lasts  = lasts < kLongest ? lasts : 0.0f;
                     s.bend = e.pitchBendSemis; s.pan = e.pan; s.gain = e.volume; s.timbre = e.timbre; s.pressure = e.pressure;
                     proc->getEngine().noteOn (s.key, s.note, velocity, e);
+                    proc->showKey (s.note, true);
                     return (TVoiceHandle) (((intptr_t) s.serial << 8) | (intptr_t) (i + 1));   // a handle from an earlier note in this slot no longer fits
                 }
 
@@ -415,6 +424,7 @@ public:
         {
             s.released = true;
             proc->getEngine().noteOff (s.key, rel);
+            proc->showKey (s.note, false);
         }
     }
 
@@ -424,7 +434,10 @@ public:
         if (! valid (h)) return;
         auto& s = slotOf (h);
         if (! s.released)
+        {
             proc->getEngine().noteOff (s.key, 0.5f);   // FL let go of a note that still sounded: let it ring out
+            proc->showKey (s.note, false);
+        }
         s = {};
     }
 
@@ -451,6 +464,10 @@ public:
     bool writeFourBars()                                                     { return toPianoRoll (proc->getChantScore()); }
     /** And on the Notes part of the Acoustic panel: seventeen bars that show what Intelligent strings read. */
     bool writeStrokeBars()                                                   { return toPianoRoll (proc->getStrokeScore()); }
+
+    /** A key of the keyboard in the window (a velocity of 0 lets it go), and whether one is shown as sounding. */
+    void pressKey (int note, float velocity)                                 { if (velocity > 0.0f) proc->pressKey (note, velocity); else proc->releaseKey (note); }
+    bool isKeySounding (int note) const                                      { return proc->isKeySounding (note); }
 
 private:
     using Lock = std::lock_guard<std::recursive_mutex>;
@@ -645,6 +662,18 @@ extern "C" __attribute__ ((visibility ("default"))) bool JousimiesWriteStrokeBar
 #endif
 {
     return static_cast<FLPlugin*> (plugin)->writeStrokeBars();
+}
+
+// The keyboard in the window: a key goes down (or up, at a velocity of 0). Gives back whether it sounds.
+#if JUCE_WINDOWS
+extern "C" __declspec (dllexport) bool JousimiesWindowKey (TFruityPlug* plugin, int note, float velocity, bool onlyAsk)
+#else
+extern "C" __attribute__ ((visibility ("default"))) bool JousimiesWindowKey (TFruityPlug* plugin, int note, float velocity, bool onlyAsk)
+#endif
+{
+    auto* p = static_cast<FLPlugin*> (plugin);
+    if (! onlyAsk) p->pressKey (note, velocity);
+    return p->isKeySounding (note);
 }
 
 #if JUCE_WINDOWS

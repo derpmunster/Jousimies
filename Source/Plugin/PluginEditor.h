@@ -7,7 +7,8 @@
     screen (all drawing is vector).
 
     The header is on every page: the name, the preset, the four pages (Synth, FX,
-    Bowshots, Presets), the level that leaves the synth, and Panic.
+    Bowshots, Presets), the level that leaves the synth, and Panic. Under the pages
+    there is room for a keyboard, for which the window grows.
   ==============================================================================
 */
 #pragma once
@@ -19,6 +20,7 @@ namespace jousimies
 {
 
 class PresetsPage;
+class KeyboardView;
 
 class JousimiesEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -49,11 +51,16 @@ private:
     };
     class PresetTitle;
     class OutputMeter;
+    class Controllers;
     class About;
 
     void buildHeader();
     void showPage (int page);
     void showAbout (bool shouldBeShown);
+    /** Makes room for the keyboard, or takes it away. The scale stays, unless the screen is too low for it. */
+    void showKeyboard (bool shouldBeShown);
+    int  designHeight() const noexcept;
+    float scaleThatFits (float wanted) const;
     void timerCallback() override;
 
     JousimiesProcessor& processor;
@@ -68,6 +75,10 @@ private:
     OutputMeter* meter = nullptr;
     std::array<WordButton*, numPages> tabs {};
     juce::Label* keysLabel = nullptr;            // standalone: where the computer keyboard starts
+    Lamp* keyboardLamp = nullptr;
+    Controllers* controllers = nullptr;          // standalone: the MIDI controllers
+    std::unique_ptr<KeyboardView> keyboard;
+    float scaleBefore = 0.0f, scaleSince = 0.0f; // where the keyboard has made the window smaller: from what, to what
     std::unique_ptr<About> about;
 
     // Computer keyboard (standalone only): which note each key holds now (-1 = up).

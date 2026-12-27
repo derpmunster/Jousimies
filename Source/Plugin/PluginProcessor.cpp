@@ -17,6 +17,9 @@ JousimiesProcessor::JousimiesProcessor()
 {
     apvts.state.setProperty (kFxOrderProperty, (int) dsp::fx::packOrder (dsp::fx::kFxDefault), nullptr);
     apvts.state.addListener (this);
+    if (isStandalone())
+        controllers = std::make_unique<ControllerMap> (apvts, PresetManager::getUserFolder().getChildFile ("Controllers.txt"));
+
     presetManager.onLoaded = [this] { verseBegins.store (true); };
 
     // Sound great out of the box: start on the first factory preset.
@@ -67,6 +70,8 @@ void JousimiesProcessor::prepareToPlay (double sampleRate, int /*samplesPerBlock
     engine.reset();
     setLatencySamples (engine.getLatencySamples());
     snapParameters = true;
+    for (auto& k : keysDown) k = 0;                             // (nothing sounds any more)
+    windowPlays.fill (false);
 }
 
 bool JousimiesProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -93,7 +98,10 @@ void JousimiesProcessor::startBlock (double bpm, double ppq, bool isPlaying) noe
     router.configure (params.mpeEnabled() && ! byChannel, params.perNoteBendRange(), params.masterBendRange());
 
     if (panicRequested.exchange (false))
+    {
         router.panic();
+        for (auto& k : keysDown) k = 0;
+    }
     if (verseBegins.exchange (false))
         engine.beginVerse();
     if (hears >= 0)
@@ -163,6 +171,57 @@ int JousimiesProcessor::getWordsStamp() const noexcept
     return stamp * 31 + lanes;
 }
 
+void JousimiesProcessor::pressKey (int note, float velocity) noexcept
+{
+    if (note < 0 || note > 127) return;
+    if (playThroughHost) { playThroughHost (note, velocity); return; }
+    const auto hard = (uint32_t) juce::jlimit (1, 127, juce::roundToInt (velocity * 127.0f));
+    auto& key = windowKeys[(size_t) note];
+    key.store ((((key.load() >> 8) + 1u) << 8) | 0x80u | hard);
+}
+
+void JousimiesProcessor::releaseKey (int note) noexcept
+{
+    if (note < 0 || note > 127) return;
+    if (playThroughHost) { playThroughHost (note, 0.0f); return; }
+    windowKeys[(size_t) note].fetch_and (~0x80u);
+}
+
+void JousimiesProcessor::playWindowKeys() noexcept
+{
+    for (int note = 0; note < 128; ++note)
+    {
+        const auto i = (size_t) note;
+        const uint32_t key = windowKeys[i].load();
+        const bool pressed = (key >> 8) != windowPresses[i], down = (key & 0x80u) != 0;
+        if (windowPlays[i] && (pressed || ! down))
+        {
+            handleMidi (juce::MidiMessage::noteOff (1, note, 0.5f));
+            windowPlays[i] = false;
+        }
+        if (pressed)                                            // (one that is already up again is let go in the next block)
+        {
+            handleMidi (juce::MidiMessage::noteOn (1, note, (juce::uint8) (key & 0x7Fu)));
+            windowPresses[i] = key >> 8;
+            windowPlays[i] = true;
+        }
+    }
+}
+
+void JousimiesProcessor::showKey (int note, bool isDown) noexcept
+{
+    if (note < 0 || note > 127) return;
+    const uint32_t bit = 1u << (note & 31);
+    if (isDown) keysDown[(size_t) note >> 5].fetch_or (bit); else keysDown[(size_t) note >> 5].fetch_and (~bit);
+}
+
+void JousimiesProcessor::handleMidi (const juce::MidiMessage& m) noexcept
+{
+    if (m.isNoteOnOrOff()) showKey (m.getNoteNumber(), m.isNoteOn());
+    else if (m.isAllNotesOff() || m.isAllSoundOff()) for (auto& k : keysDown) k = 0;
+    router.handle (m);
+}
+
 void JousimiesProcessor::finishBlock (const float* left, const float* right, int numSamples) noexcept
 {
     activeVoices.store (engine.getNumActiveVoices());
@@ -173,6 +232,12 @@ void JousimiesProcessor::finishBlock (const float* left, const float* right, int
     bowRootPc.store (engine.getBowshotsRootPc());
     bowMinor.store (engine.getBowshotsChordMinor());
     bowPass.store ((int) std::min (2000000000L, engine.getBowshotsPass()));
+
+    std::array<uint32_t, 4> heard {};                           // for the keyboard in the window
+    for (const auto& v : engine.getVoices())
+        if (v.isActive() && ! v.isReleasing())
+            if (const int note = v.getNote(); note >= 0 && note < 128) heard[(size_t) note >> 5] |= 1u << (note & 31);
+    for (size_t i = 0; i < heard.size(); ++i) keysHeard[i].store (heard[i]);
 
     // Feed the EQ's live spectrum (mono sum of the output).
     int w = scopeWrite.load (std::memory_order_relaxed);
@@ -235,8 +300,7 @@ void JousimiesProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         }
     };
 
-    if (isStandalone())   // the computer keyboard plays notes too
-        keyboardState.processNextMidiBuffer (midi, 0, numSamples, true);
+    playWindowKeys();
 
     int cursor = 0;
     for (const auto meta : midi)
@@ -244,7 +308,9 @@ void JousimiesProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         const int pos = juce::jlimit (0, numSamples, meta.samplePosition);
         renderRange (cursor, pos);
         cursor = pos;
-        router.handle (meta.getMessage());
+        const auto message = meta.getMessage();
+        midiCount.fetch_add (1);
+        if (controllers == nullptr || ! controllers->takes (message)) handleMidi (message);
     }
     renderRange (cursor, numSamples);
 
@@ -287,6 +353,7 @@ void JousimiesProcessor::getStateInformation (juce::MemoryBlock& destData)
     auto state = apvts.copyState();
     state.setProperty ("presetName", presetManager.getCurrentName(), nullptr);
     state.setProperty ("version", kVersionString, nullptr);
+    state.setProperty ("keyboard", isKeyboardShown() ? 1 : 0, nullptr);
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
@@ -302,6 +369,8 @@ void JousimiesProcessor::setStateInformation (const void* data, int sizeInBytes)
             for (auto child : stored)
                 if (child.hasProperty ("value") && ! std::isfinite ((float) child.getProperty ("value")))
                     child.removeProperty ("value", nullptr);
+
+            if (stored.hasProperty ("keyboard")) setKeyboardShown ((int) stored.getProperty ("keyboard") != 0);     // (older projects say nothing of it)
 
             apvts.replaceState (stored);
             syncFxOrderFromState();

@@ -40,6 +40,7 @@
 #include "fp_plugclass.h"
 
 static TFruityPlug* plug = nullptr;
+static int keyNote = -1, keyVelocity = -1, keysAsked = 0;   // the last note that the plugin's own keyboard has asked FL to play
 static int kills = 0, changes = 0, hints = 0, dirtyCalls = 0, resized = 0, menuAsked = 0, menuParam = -1;
 static bool deafHost = false;   // a host that is told a note is over and never answers
 static std::vector<intptr_t> killedTags;
@@ -54,6 +55,7 @@ struct Host final : TFruityPlugHost
         if (id == FHD_GetMixingTime && index == 0) { ((TFPTime*) value)->t = 0; ((TFPTime*) value)->t2 = 0; }
         if (id == FHD_SetDirty) ++dirtyCalls;
         if (id == FHD_EditorResized) ++resized;
+        if (id == FHD_NoteOnOff) { keyNote = (int) (index & 0xFFFF); keyVelocity = (int) value; ++keysAsked; }
         if (id == FHD_NamesChanged) namesAsked |= 1 << (int) value;
         if (id == FHD_AddNotesToPR) { const auto* n = (const TNotesParams*) value; written.assign (n->NoteParams, n->NoteParams + n->Count); emptiesFirst = (n->Flags & NPF_EmptyFirst) != 0; }
         if (id == FHD_GetParamMenuEntry)   // FL's own entries for a parameter (as in TapparSAW's FakeHost)
@@ -267,15 +269,17 @@ int main (int argc, char** argv)
     auto make = (Create) dlsym (lib, "CreatePlugInstance");
 #endif
     if (! make) { std::printf ("CreatePlugInstance is not exported\n"); return 2; }
-    using Count = int (*) (int); using Write = bool (*) (TFruityPlug*);
+    using Count = int (*) (int); using Write = bool (*) (TFruityPlug*); using WindowKey = bool (*) (TFruityPlug*, int, float, bool);
 #ifdef _WIN32
     auto safetyNets = (Count) GetProcAddress (lib, "JousimiesSafetyNetCount");
     auto writeFourBars = (Write) GetProcAddress (lib, "JousimiesWriteFourBars");
     auto writeStrokeBars = (Write) GetProcAddress (lib, "JousimiesWriteStrokeBars");
+    auto windowKey = (WindowKey) GetProcAddress (lib, "JousimiesWindowKey");
 #else
     auto safetyNets = (Count) dlsym (lib, "JousimiesSafetyNetCount");
     auto writeFourBars = (Write) dlsym (lib, "JousimiesWriteFourBars");
     auto writeStrokeBars = (Write) dlsym (lib, "JousimiesWriteStrokeBars");
+    auto windowKey = (WindowKey) dlsym (lib, "JousimiesWindowKey");
 #endif
 
     Host host {};
@@ -740,6 +744,19 @@ int main (int argc, char** argv)
     // 7) hints
     plug->ProcessParam (param ("Cutoff"), 0, REC_GetValue | REC_ShowHint);
     check (hints > 0, "FL shows a hint for a parameter");
+
+    // 7b) the keyboard in the window: FL is asked to play the note, and what FL plays is shown on it
+    {
+        windowKey (plug, 64, 0.5f, false);
+        check (keysAsked == 1 && keyNote == 64 && keyVelocity == 64, "a key in the window asks FL to play its note, as hard as it was clicked");
+        on (9, 6400.0f); render (20);                            // (FL plays it: a voice)
+        const bool shown = windowKey (plug, 64, 0.0f, true) && ! windowKey (plug, 65, 0.0f, true);
+        windowKey (plug, 64, 0.0f, false);
+        check (keysAsked == 2 && keyNote == 64 && keyVelocity == 0, "and to let it go");
+        off (9); render (20);
+        check (shown && ! windowKey (plug, 64, 0.0f, true), "the key is shown while FL holds the note, and no longer");
+        render (400);
+    }
 
 #ifdef _WIN32
     // 8) the window inside a parent, as FL's plugin frame holds it

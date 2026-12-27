@@ -51,8 +51,13 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
 
 3) STANDALONE APP
 -----------------
-  "Standalone\Jousimies.exe" runs on its own. Choose the MIDI input and audio
-  output under Options. No installation needed: it can live on a USB stick.
+  "Standalone\Jousimies.exe" runs on its own. Choose the audio output under
+  Options. No installation needed: it can live on a USB stick.
+
+  MIDI controllers are found by themselves, also when you plug one in later.
+  The line under "Keyboard" at the top shows them, and a click on it switches
+  each on or off. To move a control with a knob of yours, right-click the
+  control, choose "Link to controller" and move the knob.
 
   You can play it from the computer keyboard, laid out like FL Studio's
   typing keyboard:

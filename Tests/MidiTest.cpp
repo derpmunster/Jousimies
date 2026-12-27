@@ -423,6 +423,106 @@ int main()
         check (r.level (71.0) > r.level (64.0) + 15.0 && r.get().getColourName (4).isEmpty(), "switched off, MPE is as it was and the channels have no names");
     }
 
+    // 8) The keyboard in the window: heard and shown like any other key, and nothing hangs
+    {
+        Player p;
+        p.plain();
+        auto& synth = p.get();
+        p.play (0.2);
+        synth.pressKey (60, 0.8f);
+        p.play (0.5, { on (1, 67) });
+        const double held = p.level (60.0);
+        check (held > -60.0 && synth.isKeySounding (60) && synth.isKeySounding (67) && ! synth.isKeySounding (64), "a key of the window sounds, and the window knows it and the keys of the host");
+        synth.releaseKey (60);
+        p.play (1.0, { off (1, 67) });
+        std::printf ("      C4 %.1f dB while the key is down, %.1f dB after it\n", held, p.level (60.0));
+        check (p.level (60.0) < held - 40.0 && ! synth.isKeySounding (60) && ! synth.isKeySounding (67) && synth.getNumActiveVoices() == 0, "and stops when it is let go");
+
+        synth.pressKey (72, 0.8f); synth.releaseKey (72);            // a click that is over before the next block
+        p.play (0.02);
+        const bool started = synth.getNumActiveVoices() == 1;
+        p.play (1.0);
+        check (started && synth.getNumActiveVoices() == 0, "a click shorter than a block is played, and ends");
+
+        for (int i = 0; i < 20; ++i) { synth.pressKey (48 + i, 0.5f); synth.releaseKey (48 + i); synth.pressKey (50, 0.5f); }
+        p.play (0.1);
+        synth.releaseKey (50);
+        p.play (1.0);
+        check (synth.getNumActiveVoices() == 0, "many of them while the host asks for no sound leave nothing hanging");
+
+        synth.pressKey (60, 0.8f);
+        p.play (0.2);
+        synth.requestPanic();
+        p.play (0.2);
+        check (! synth.isKeySounding (60) && synth.getNumActiveVoices() == 0, "Panic silences it");
+        synth.releaseKey (60);
+        p.play (0.1);
+
+        // a phrase of Bowshots shows the keys it plays, besides the one that is held
+        p.set (ids::bowOn, 1.0f);
+        synth.pressKey (57, 0.8f);
+        int most = 0;
+        for (int i = 0; i < 40; ++i)
+        {
+            p.play (0.05);
+            int now = 0;
+            for (int n = 0; n < 128; ++n) now += synth.isKeySounding (n) ? 1 : 0;
+            most = juce::jmax (most, now);
+        }
+        check (synth.isKeySounding (57) && most > 1, "a phrase shows its notes beside the key that plays it");
+        synth.releaseKey (57);
+
+        // whether it is shown is kept with the project; one that says nothing of it changes nothing
+        juce::MemoryBlock without, with;
+        synth.getStateInformation (without);
+        synth.setKeyboardShown (true);
+        synth.getStateInformation (with);
+        synth.setStateInformation (without.getData(), (int) without.getSize());
+        const bool hidden = ! synth.isKeyboardShown();
+        synth.setStateInformation (with.getData(), (int) with.getSize());
+        check (hidden && synth.isKeyboardShown(), "a project remembers whether the keyboard is shown");
+        synth.getPresetManager().loadPreset (3);
+        check (synth.isKeyboardShown(), "and a preset does not change it");
+    }
+
+    // 9) The knobs of a MIDI controller, as the standalone app links them to controls
+    {
+        Player p;
+        auto& state = p.get().getState();
+        const juce::TemporaryFile place (".txt");
+        const auto file = place.getFile();
+        const auto valueOf = [&state] (const char* id) { return state.getParameter (id)->getValue(); };
+        {
+            jousimies::ControllerMap map (state, file);
+            check (! map.takes (controller (1, 21, 64)) && ! map.takes (on (1, 60)), "a controller that is linked to nothing goes on to the synth, and so does a note");
+
+            map.waitFor (ids::cutoff);
+            check (! map.takes (on (1, 60)) && ! map.takes (controller (1, 123, 0)) && ! map.takes (controller (1, 101, 0)) && map.getWaiting() == ids::cutoff,
+                   "a control that waits takes no note, no \"all notes off\" and no half of another message for a knob");
+            check (map.takes (controller (1, 21, 127)), "the first knob that is moved is the one");
+            map.deliver();
+            check (map.getWaiting().isEmpty() && map.sourceOf (ids::cutoff) == "Controller 21, channel 1" && valueOf (ids::cutoff) > 0.999f, "it is linked, and moves the control");
+            map.takes (controller (1, 21, 0)); map.deliver();
+            const float low = valueOf (ids::cutoff);
+            const bool other = map.takes (controller (2, 21, 127));
+            map.deliver();
+            check (low < 0.001f && ! other && valueOf (ids::cutoff) < 0.001f, "over its whole way, and the same number on another channel does not");
+
+            map.waitFor (ids::choirOn); map.takes (controller (1, 21, 100)); map.deliver();       // the same knob for a switch, too
+            check (valueOf (ids::choirOn) == 1.0f && std::abs (valueOf (ids::cutoff) - 100.0f / 127.0f) < 0.01f, "one knob can move several controls, and a switch is on or off");
+            map.takes (controller (1, 21, 30)); map.deliver();
+            check (valueOf (ids::choirOn) == 0.0f, "and off again");
+
+            map.waitFor (ids::cutoff); map.takes (controller (3, 74, 10)); map.deliver();
+            check (map.getLinks().size() == 2 && map.sourceOf (ids::cutoff) == "Controller 74, channel 3", "another knob takes the place of the one before");
+        }
+        file.appendText ("\n1 200 cutoff\n0 5 cutoff\n1 22 noSuchThing\nrubbish\n");
+        jousimies::ControllerMap again (state, file);
+        check (again.getLinks().size() == 2 && again.sourceOf (ids::cutoff) == "Controller 74, channel 3" && again.takes (controller (1, 21, 5)), "the links are there again next time, and a damaged line is left out");
+        again.unlink (ids::cutoff);
+        check (! again.takes (controller (3, 74, 5)) && again.sourceOf (ids::cutoff).isEmpty(), "a link that is removed is gone");
+    }
+
     std::printf ("\n%s\n", bad == 0 ? "ALL MIDI CHECKS PASSED" : "SOME MIDI CHECKS FAILED");
     return bad == 0 ? 0 : 1;
 }
