@@ -270,15 +270,18 @@ players("First Rehearsal", "Cinematic", "Beautiful", IS, 100, "a", "minor", "i V
 
 
 players("Chase in Color", "Cinematic", "Dark", IS, 126, "a", "minor", "i i VI VI iv iv V V",
-    part("a2/.5> a2/.5 c3/.5 a2/.5 e3/.5> a2/.5 c3/.5 a2/.5 | a2/.5> a2/.5 c3/.5 a2/.5 e3/.5> a2/.5 c3/.5 e3/.5 |"
-         "f2/.5> f2/.5 a2/.5 f2/.5 c3/.5> f2/.5 a2/.5 f2/.5 | f2/.5> f2/.5 a2/.5 f2/.5 c3/.5> f2/.5 a2/.5 c3/.5 |"
-         "d3/.5> d3/.5 f3/.5 d3/.5 a3/.5> d3/.5 f3/.5 d3/.5 | d3/.5> d3/.5 f3/.5 d3/.5 a3/.5> d3/.5 f3/.5 a3/.5 |"
-         "e3/.5> e3/.5 g#3/.5 e3/.5 b3/.5> e3/.5 g#3/.5 e3/.5 | e3/.5> e3/.5 g#3/.5 b3/.5 e4/.5> b3/.5 g#3/.5 e3/.5", 4, .74),
-    lead("r/8 | a4/3 c5/1 | a4/4' | d5/3 f5/1 | e5/2 d5/2' | e5/4~ | g#5/4'", 2, .82, octaves=True),
-    part("[a3 e4 a4]/1.5 [a3 e4 a4]/2.5 | r/4 | [a3 c4 f4]/1.5 [a3 c4 f4]/2.5 | r/4 | [a3 d4 f4]/1.5 [a3 d4 f4]/2.5 | r/4 | r/8", 7, .84),
-    part("r/24 | [e4 g#4 b4]/8", 6, .66),
-        struck=(4,), life=.6, build=.06, apart=.007, lengths=.06, soft={2: (3, 3), 7: (0, 3), 6: (8, 1)}, groove=(.03, -.05, .0, -.06, .02, -.05, .0, -.03))
-
+    part("a2/.5> a2/.5< a2/.5< e3/.5> a2/.5< a2/.5< e3/.5> a2/.5< | a2/.5> a2/.5< a2/.5< c3/.5> a2/.5< a2/.5< c3/.5> a2/.5< |"
+         "f2/.5> f2/.5< f2/.5< c3/.5> f2/.5< f2/.5< c3/.5> f2/.5< | f2/.5> f2/.5< f2/.5< a2/.5> f2/.5< f2/.5< a2/.5> f2/.5< |"
+         "d3/.5> d3/.5< d3/.5< a3/.5> d3/.5< d3/.5< a3/.5> d3/.5< | d3/.5> d3/.5< d3/.5< f3/.5> d3/.5< d3/.5< f3/.5> d3/.5< |"
+         "e3/.5> e3/.5< e3/.5< b3/.5> e3/.5< e3/.5< b3/.5> e3/.5< | e3/.5> e3/.5< g#3/.5< b3/.5> g#3/.5 b3/.5 e4/.5> b3/.5", 4, .86),
+    part("r/16 | a3/.5< d4/.5< f4/.5 d4/.5< a3/.5< d4/.5< f4/.5 d4/.5< | a3/.5< d4/.5< f4/.5 d4/.5< a3/.5< d4/.5< f4/.5 d4/.5< |"
+         "b3/.5< e4/.5< g#4/.5 e4/.5< b3/.5< e4/.5< g#4/.5 e4/.5< | b3/.5< e4/.5< g#4/.5 e4/.5< b3/.5 e4/.5 g#4/.5> b4/.5", 4, .76),
+    lead("r/8 | a4/3~ c5/1~ | a4/4' | d5/3~ f5/1~ | e5/2~ d5/2' | e5/4~ | g#5/4'", 2, .74),
+    part("r/16 | d4/3~ f4/1~ | e4/2~ d4/2' | e4/4~ | e4/4'", 12, .62),
+    part("[a2 e3]/1.5 r/2.5 | r/4 | [f2 c3]/1.5 r/2.5 | r/4 | [d3 a3]/1.5 r/2.5 | r/4 | [e2 b2]/1.5 r/2.5 | r/4", 7, .8),
+    part("r/24 | [g#3 b3 e4]/8", 6, .6),
+        struck=(4,), apart=.016, lengths=.12, life=1.3, build=.16, soft={2: (8, 4), 12: (9, 4), 7: (0, 5), 6: (13, 0)}, seats=(35, 10, -35, -20, 45, 0),
+        groove=(.02, -.05, -.02, -.04, .02, -.05, .0, -.03), ramps=((4, 30, 32, .66, .94),))
 
 players("Pluck and Answer", "Classical", "Groovy", IS, 112, "c", "major", "I vi ii V I vi ii-V I",
     lead("e5/.5. g5/.5. e5/.5. c5/.5. e5/1. r/1 | c5/.5. e5/.5. c5/.5. a4/.5. c5/1. r/1 | d5/.5. f5/.5. d5/.5. a4/.5. d5/1. r/1 | b4/.5. d5/.5. g5/.5. f5/.5. d5/1. r/1 |"
@@ -408,7 +411,7 @@ players("Velvet Room", "Soul", "Melancholic", "Soul Section Slides", 70, "c", "m
     lead("r/2 g4/1~ c5/1~ | c5/2' eb5/1 d5/1 | c5/2.5 r/.5 g4/1~ | eb5/3 r/1 | f5/1.5 d5/1.5 bb4/1 | bb4/2' g4/1 bb4/1 | c5/2 eb5/1~ g5/1~ | g5/1 eb5/3'", 1, .74, octaves=True),
     part("eb4/4 | c4/4 | eb4/4 | c4/4 | c4/4 | d4/4 | eb4/4 | c4/4", 11, .5),
     part("g3/4 | ab3/4 | g3/4 | eb3/4 | f3/4 | bb3/4 | g3/4 | ab3/4", 12, .5),
-        apart=.02, breath=.14, soft={1: (9, 11), 11: (8, 9), 12: (8, 9)})
+        apart=.02, breath=.14, soft={1: (9, 11), 11: (8, 9), 12: (8, 9)}, double=True)
 
 players("Locked Door", "Hip-hop", "Dark", "Trap Tremolo Tension", 130, "a", "harmonic", "i VI V V",
     part("[a3 c4 e4]/4 | [a3 c4 f4]/4 | [g#3 b3 e4]/4 | [g#3 b3 e4]/2 r/2", 1, .56),
@@ -500,8 +503,7 @@ players("Letter Home", "Cinematic", "Beautiful", "Film Legato Violins", 72, "d",
 players("River Road", "Cinematic", "Melancholic", "Film Legato Cellos", 66, "a", "minor", "i VI III VII i VI iv V",
     lead("e3/4~ | f3/4 | g3/4~ | d3/4' | a3/4~ | c4/4 | d4/4~ | b3/4'", 1, .72),
     part("a2/4 | f2/4 | c3/4 | g2/4 | a2/4 | f2/4 | d2/4 | e2/4", 11, .7),
-        apart=.022, breath=.16, build=.3, soft={1: (9, 5), 11: (8, 5)})
-
+        apart=.022, breath=.16, build=.3, soft={1: (9, 5), 11: (8, 5)}, double=True)
 
 players("Barely There", "Cinematic", "Melancholic", "Film Sul Tasto Bed", 60, "a", "minor", "i VI",
     lead("c5/6~ b4/2~ | a4/6~ g4/2'", 1, .66),
@@ -556,8 +558,8 @@ players("Soldier's Joy", "Folk", "Groovy", "Folk Fiddle Slides", 96, "d", "major
 players("Garden Gate", "Folk", "Beautiful", "Indie Warm Pizzicato", 88, "c", "major", "I V/3 vi iii IV I IV V",
     part("c3/1 g3/.5 e4/.5 c4/1 g3/1 | b2/1 g3/.5 d4/.5 b3/1 g3/1 | a2/1 e3/.5 c4/.5 a3/1 e3/1 | e3/1 g3/.5 e4/.5 b3/1 g3/1 |"
          "f3/1 a3/.5 f4/.5 c4/1 a3/1 | c3/1 g3/.5 e4/.5 c4/1 g3/1 | f3/1 a3/.5 f4/.5 c4/1 a3/1 | g3/1 b3/.5 f4/.5 d4/1 b3/1", 1, .74),
-    lead("r/16 | a4/2~ c5/2~ | g4/3~ e4/1~ | f4/1~ a4/1~ c5/1~ a4/1~ | g4/4'", 2, .62),
-        plucks=(1,), struck=(1,), breath=.06, level={2: -.24}, soft=(14, 6), life=1.3, groove=(.09, -.1, .0, -.06, .04, -.12, -.03, -.08))
+    lead("r/16 | a4/4~ | g4/4' | c5/4~< | b4/4'", 2, .3),
+        plucks=(1,), struck=(1,), breath=.06, soft=(15, 10), life=1.3, groove=(.09, -.1, .0, -.06, .04, -.12, -.03, -.08))
 
 # ---- Ambient and modern classical
 players("Frost on Glass", "Ambient", "Transcendent", "Ambient Harmonics", 60, "a", "minor", "i (open fifth)",
@@ -673,8 +675,8 @@ singers("Candles Out", "Ambient", "Melancholic", "Requiem in Colour", 132, "a", 
 singers("Star of the Morning", "Ambient", "Transcendent", "Convent in Colour", 63, "d", "dorian", "i (one line, then two)",
     lead("d5/2:1 f5/2:2 | e5/1:14 d5/1:14 c5/2:3' | d5/2:4 a4/2:5 | b4/4:6' | d5/2:1 f5/2:2 | g5/1:14 f5/1:14 e5/2:3' | f5/2:7 e5/2:7 | d5/4:8'", 1, .66, sung=True),
     sing("r/16 | d4/4:16 | c4/4 | d4/2 c4/2 | d4/4:8'", 16, .56), as_written=True)
-singers("Mist Lifting", "Ambient", "Beautiful", "Dawn in Colour", 60, "c", "major", "I vi IV V I vi V I",
-    choir("4@1 g4 e4 c4 c3; 4@2 a4 e4 c4 a2; 4@3 a4 f4 c4 f2; 4@4' b4 g4 d4 g2; 4@5 c5 g4 e4 c3; 4@6 c5 a4 e4 a2; 4@7 d5 b4 g4 g3; 4@8' c5 g4 e4 c3", .62),
+singers("Mist Lifting", "Ambient", "Beautiful", "Dawn in Colour", 60, "c", "major", "I vi IV I IV I V I",
+    choir("4@1 g4 e4 c4 c3; 4@2 a4 e4 c4 a2; 4@3 a4 f4 c4 f2; 4@4' g4 e4 c4 c3; 4@5 a4 f4 c4 f3; 4@6 c5 g4 e4 c3; 4@7 b4 g4 d4 g2; 4@8' c5 g4 e4 c3", .62),
         breath=.16, build=.12, soft=(5, 5), life=1.3, double=True)
 
 singers("First Snow", "Ambient", "Melancholic", "Snow in Colour", 60, "a", "minor", "i VII VI VII",
@@ -698,9 +700,12 @@ singers("Compline", "Cinematic", "Melancholic", "Monks in Colour", 66, "d", "dor
     sing("d2/8:16 | d2/4 | c2/2 d2/2' | d2/8 | a2/4 | d2/4'", 16, .62),
         breath=.18, build=.14, soft={0: (3, 6), 16: (8, 5)}, life=1.8, double=True)
 singers("Black Sails", "Cinematic", "Dark", "Storm in Colour", 104, "a", "minor", "i i VI VI iv iv V i",
-    choir("1.5@1' e5 c5 a4 a2; 1.5@2' e5 c5 a4 a2; 1@3' e5 c5 a4 a2; 4@4' e5 c5 a4 a2; 1.5@1' f5 c5 a4 f2; 1.5@2' f5 c5 a4 f2; 1@3' f5 c5 a4 f2; 4@4' f5 c5 a4 f2;"
-          "1.5@5' f5 d5 a4 d3; 1.5@6' f5 d5 a4 d3; 1@7' f5 d5 a4 d3; 4@4' f5 d5 a4 d3; 2@1 e5 b4 g#4 e3; 2@5 e5 b4 g#4 e3; 4@8' e5 c5 a4 a2", .84),
-        build=.2, soft=(1, 6), life=1.8, groove=(.06, -.04, .02, -.06, .04, -.04, .02, -.02))
+    sing("a2/1.5:1' a2/1.5:2' a2/1:3' | a2/4:4' | f2/1.5:1' f2/1.5:2' f2/1:3' | f2/4:4' | d3/1.5:5' d3/1.5:6' d3/1:7' | d3/4:4' | e2/2:1 e2/2:5 | a2/4:8'", 1, .86),
+    sing("e3/1.5:1' e3/1.5:2' e3/1:3' | e3/4:4' | a3/1.5:1' a3/1.5:2' a3/1:3' | a3/4:4' | a3/1.5:5' a3/1.5:6' a3/1:7' | a3/4:4' | g#3/2:1 g#3/2:5 | a3/4:8'", 1, .84),
+    sing("e4/8:13 | f4/8:16 | f4/8:13 | e4/4:16 e4/4:16'", 13, .6),
+    lead("c5/8:16 | c5/8:13 | d5/8:16 | b4/4:13 a4/4:13'", 16, .58, sung=True),
+        build=.2, soft={0: (1, 6), 13: (9, 4), 16: (9, 4)}, life=1.8, groove=(.06, -.04, .02, -.06, .04, -.04, .02, -.02))
+
 singers("Under the Mountain", "Cinematic", "Dark", "Deep Vowels in Colour", 70, "a", "minor", "i VI iv V",
     lead("a3/4:5 | c4/4:4 | a3/4:1 | b3/4:4'", 5, .7, sung=True), sing("e3/4:5 | a3/4:4 | f3/4:1 | g#3/4:4'", 5, .66), sing("a2/4:5 | f2/4:4 | d3/4:1 | e2/4:4'", 5, .72))
 

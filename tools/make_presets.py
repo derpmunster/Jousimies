@@ -2651,11 +2651,11 @@ PERFORMANCE = [
     # ---- Indie, folk and singer-songwriter
     ("Indie Close Violin", "Indie", "Classic", "solo violin", "One violin, close to the microphone. It sings: only a tap is short, and it slurs and slides by itself.",
      reads(short=S_STACCATO, upto=.5, acInstrument=VIOLINS, acSolo=1.0, acStage=.2, acHuman=.7, acVibrato=.38, acIntonation=.8, acFrillAmount=.7, acGlide=.6, acRosin=.65, acTexture=.65),
-     bowed(.03, .35), hall(.12, 1.2, .5), low(180, 1)),
+     bowed(.03, .35), hall(.2, 1.8, .6), low(180, 1)),
     ("Indie Solo Cello", "Indie", "Classic", "cellos", "One cello, close and woody. Made for a line under a voice.",
      reads(short=S_STACCATO, upto=.5, acPlayers=1, acSolo=1.0, acStage=.2, acHuman=.42, acVibrato=.38, acIntonation=.8, acFrillAmount=.7, acGlide=.6, acRosin=.42, acTexture=.5,
            acBody=1.0, acStrings=STEEL),
-     bowed(.04, .4), hall(.12, 1.3, .5), low(55)),
+     bowed(.04, .4), hall(.21, 2.0, .65), low(55)),
     ("Folk Uneven Quartet", "Indie", "Classic", "solo violin", "Four players who do not quite agree, on gut strings. Short soft notes are plucked.",
      reads(acInstrument=ORCHESTRA, acPlayers=1, acStage=.4, acHuman=.9, acIntonation=.9, acVibrato=.35, acStrings=GUT, acSolo=.4),
      bowed(.03, .35), hall(.14, 1.4, .55), low(90, 1)),
@@ -2687,7 +2687,7 @@ PERFORMANCE = [
     # ---- Ensembles by size: short notes short, long notes sung, nothing else
     ("All-Round Solo Violin", "Cinematic", "Classic", "solo violin", "One violin for anything: short notes short, long notes sung.",
      reads(short=S_STACCATO, upto=.5, acInstrument=VIOLINS, acSolo=.8, acStage=.35, acVibrato=.4, acBow=.58, acPosition=.54, acRosin=.65, acTexture=.65, acHuman=.7, acMovement=.75),
-     bowed(.03, .35), hall(.18, 1.8, .65), low(180, 1)),
+     bowed(.03, .35), hall(.25, 2.2, .7), low(180, 1)),
     ("All-Round Quartet", "Cinematic", "Classic", "solo violin", "A string quartet for anything: short notes short, long notes sung.",
      reads(short=S_STACCATO, upto=.5, acInstrument=ORCHESTRA, acPlayers=1, acSolo=.5, acStage=.45, acHuman=.68, acMovement=.65),
      bowed(.03, .4), hall(.2, 1.8, .65), low(70, 1)),

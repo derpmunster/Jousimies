@@ -41,6 +41,12 @@ liked is not rewritten when the note asks for people playing it. Snow, Backing, 
 `STEADY` singers since then (voiceAlive, a vibrato that builds, less Human): too far off the pitch and too much vibrato before.
 Twenty singers on a word that begins with a K make one burst at a change of chord: Sanctus at the Gate has softer words.
 
+The third round found a fault that was older than the phrases: where a word went on from one that ended with an L, N, M or R and
+began with an S, T, K or P, its first vowel was sung up to 80 cents flat (`ChantPlan`, `bent`; render test 31). The chord at 0:12 of
+Mist Lifting and the last one of Black Sails were such words. A low voice on A2 also has a loud C sharp among its overtones, so
+Black Sails ends without a third. Kitchen Window, Low Lamp and Studio Gavotte got more reverb in their sounds (Indie Close Violin,
+Indie Solo Cello, All-Round Solo Violin).
+
 ## Automation
 - Up to four lanes move something of the sound while a phrase plays: cutoff, resonance, pan, volume, the bow, the vowel, the
   two mixes, Mod X and Mod Y. A lane has a shape, a time (each note to the whole phrase) and an amount either way.
