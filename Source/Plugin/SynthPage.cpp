@@ -214,9 +214,13 @@ SynthPage::SynthPage (JousimiesProcessor& p) : processor (p), state (p.getState(
     chosenVowels->knob (state, 320, 564, vowelLfoRate, "LFO speed", "The speed of a slow drift between the two vowels");
     chosenVowels->knob (state, 400, 564, vowelLfoDepth, "LFO depth", "How far that drift goes");
     chantWords = &add<WordsView> (kWindow, processor);
-    vowels->knob (state, 480, 564, choirVibrato, "Vibrato", "How deep the vibrato of the voices is");
-    vowels->knob (state, 560, 564, choirAir, "Air", "Breathy air above the voices");
-    vowels->knob (state, 640, 564, choirTone, "Tone", "How bright the voices are");
+    vowels->fine (state, { 456, 532, 68, Grid::named }, choirVibrato, "Vibrato", "How deep the vibrato of the voices is");
+    vowels->fine (state, { 456, 584, 68, Grid::named }, choirAir, "Air", "Breathy air above the voices");
+    vowels->fine (state, { 534, 584, 68, Grid::named }, choirTone, "Tone", "How bright the voices are");
+    singing = &add<Page> (kWindow);
+    singing->fine (state, { 534, 532, 68, Grid::named }, voiceVibSpeed, "Speed", "How fast the vibrato of the singers is, against what each of them does by nature: from half as fast to twice as fast");
+    singing->fine (state, { 612, 532, 68, Grid::named }, voiceVibBuild, "Build-up", "How long the vibrato of a note takes to grow to its full depth. At the left end every singer does it in a way of their own");
+    singing->fine (state, { 612, 584, 68, Grid::named }, voiceAlive, "Alive", "How much every note is one of its own: the way it begins, swells, colors and goes on to the next. It is heard most in a singer alone");
     auto& choir = lamp (state, 0, 500, choirOn, "Classic choir", "The choir of the string machine, sung over the strings. While Voices is on, its singers take the choir's place");
     choir.setTopLeftPosition (680 - choir.getWidth(), 500);
 
@@ -267,7 +271,7 @@ SynthPage::SynthPage (JousimiesProcessor& p) : processor (p), state (p.getState(
         { atCutoff,     "Pressure to cutoff",  "How many octaves the filter opens as a key is pressed deeper" },
         { atVibrato,    "Pressure to vibrato", "How much vibrato a note gets as its key is pressed deeper" },
         { timbreCutoff, "Slide to cutoff",     "How many octaves the filter moves as a finger slides along its key (Mod X in FL Studio)" },
-        { vibratoRate,  "Vibrato speed",       "The speed of the vibrato: from pressure, and of the players and singers" } };
+        { vibratoRate,  "Vibrato speed",       "The speed of the vibrato that pressure adds, and of the players. The singers have their own Speed, under Vowels" } };
     for (int i = 0; i < 5; ++i)
         fine (state, { 880, 680 + 36 * i, 240, FineSetting::rowHeight }, std::get<0> (touch[i]), std::get<1> (touch[i]), std::get<2> (touch[i]), FineSetting::Style::row);
     auto& mpe = lamp (state, 0, 644, mpeEnabled, "MPE", "Every note has a pitch bend, a pressure and a slide of its own, on the channels 2 to 16");
@@ -335,6 +339,7 @@ void SynthPage::timerCallback()
     const bool voices = on (ParamIDs::choirOn) || on (ParamIDs::choirEngine);
     const bool chant = on (ParamIDs::choirEngine) && on (ParamIDs::voiceChant);       // (it brings its own vowels)
     vowels->setDimmed (! voices);
+    singing->setDimmed (! on (ParamIDs::choirEngine));      // (the classic choir has none of it)
     chosenVowels->setDimmed (! voices);
     chosenVowels->setVisible (! chant);
     grey (*vowelMorph, ! voices || chant);

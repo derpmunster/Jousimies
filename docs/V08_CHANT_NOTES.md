@@ -457,3 +457,23 @@ one colour, and takes the four bars into its piano roll. The real FL Studio has 
 multiplications and additions, as the one for Apple's processors does, sections 31 and 32 print the same figures.
 
 A song made with 0.7.1 or before plays the same samples: `tools/bench/hash_presets.cpp` on the old bank says so.
+
+## Singers whose notes are their own (after 1.0)
+
+Three parameters at the end of the list, all of them at nothing for every sound of 1.0 (proven: 1,275 presets sample-equal):
+
+- `voiceAlive` ("Alive"): `ChantLife.h`. For somebody alone every note has its own beginning, swell, color and way to the next one; for a choir
+  (`ChantShades`) each voice gets brighter and duller by itself. The figures come from recorded singers (`tools/bench/singers`).
+- `voiceVibSpeed` ("Speed") and `voiceVibBuild` ("Build-up"): how fast the vibrato is against the usual, and how long it takes to grow.
+
+What Alive also does for a singer alone:
+
+- **A D, a B or a G shuts the mouth** (`ChantCall::firm`). Before, the voice sang on through a narrow gap, and "Dona" was heard as "luna". Now the
+  mouth closes, the voice hums behind it through the nose (12 dB under the vowel) and the tongue peels off before it opens.
+- **A quick run stays on one vowel** (`ChantTurns::runsOn`): joined notes shorter than .48 s go on with the last vowel, as the recorded singer
+  sang them. Played live nobody knows how long a key will be held, so the first quick key still gets its syllable and the run begins after it.
+- **A quick note is reached in time** (`kWayOfNote`): the way to it takes at most .4 of its length, at least 50 ms.
+- **The lowest overtone of a woman** (`ChantLife::standsOn`): on an open vowel around A4 ours was 17 to 22 dB under the second, a recorded
+  soprano's was the strongest of all. That was the nasal sound. Now it is 6 to 10 dB under it (one note still 17), and the treble falls with the voice.
+
+Not solved: words are not compared with recorded singers sound by sound, and the older vowel choirs (`voiceChant` 0) gain little.

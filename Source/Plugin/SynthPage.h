@@ -95,6 +95,7 @@ private:
     std::array<Choice*, 2> lfoDivision {};
     std::array<FineSetting*, dsp::kNumModSlots> modAmount {};
     Page *vowels = nullptr, *gate = nullptr, *bowshots = nullptr;      // greyed while they are not heard
+    Page *singing = nullptr;                                            // what only the singers of the Voices engine have
     Page *chosenVowels = nullptr;                                       // what chooses the vowel. A chant brings its own: then the words stand in its place
     WordsView *chantWords = nullptr;
     int vowelSection = 0;
