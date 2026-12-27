@@ -748,7 +748,7 @@ private:
             // ---- Pitch ----------------------------------------------------------------------------
             const Four restless = chanting ? kQuickChant * (manner.quick[0] + (manner.quick[1] - manner.quick[0]) * woman) : Four (kQuickCents);
             Four cents = (count > 1 ? of (q.tune) * ((chanting ? kApartInChant : kApart) * loose) : Four (0.0f)) + loose * (unrest * ((chanting ? kSlowChant : kSlowCents) * slow + restless * quick))
-                       + leaving + (alive ? (wave * p.vibratoCents * deep + wave * swing) * life.swingNow (p.alive) : wave * p.vibratoCents * deep + wave * swing) - (joined || chanting ? Four (0.0f) : of (q.scoop) * settle * (kScoop * loose));
+                       + leaving + wave * p.vibratoCents * deep + wave * swing - (joined || chanting ? Four (0.0f) : of (q.scoop) * settle * (kScoop * loose));
             if (chanting)
             {
                 cents = cents + word.cents + std::min (1.0f, loose) * tuned;
@@ -766,7 +766,7 @@ private:
                     if (alive) mostAway = life.isThere() ? 0.0f : 1.0f, cents = cents + 100.0f * setsOut * life.wayLeft (setsOut);
                     else cents = cents + 100.0f * now;
                 }
-                if (alive) cents = cents + life.centsNow();
+                if (alive) cents = cents + life.centsNow() + (wave * p.vibratoCents * deep + wave * swing) * (life.swingNow (p.alive) - 1.0f);
             }
             const Four inc = lesser (0.45f, f0Now / sr * exp2Of (cents * (1.0f / 1200.0f)));
 
