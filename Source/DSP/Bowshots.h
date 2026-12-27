@@ -370,6 +370,7 @@ struct BowEvent
     float value;   // velocity for noteOn, gain for volume, release velocity for noteOff
     int   colour = -1;     // of a note that starts: its colour, where the phrase is in parts ..
     float beats  = 0.0f;   // .. and how long it will be held
+    bool  straight = false;    // .. and that no finger slides into it (BowTouch)
 };
 
 /**
@@ -676,7 +677,7 @@ private:
             }
             const int32_t key = kKeyBase + (int32_t) (nextKey++ & 0x0FFFFFFF);
             notes[(size_t) sounding] = { key, s.start, s.end, s.turn, s.pass, s.touch };
-            emit (ev, count, { BowEvent::Type::noteOn, key, s.note, s.velocity, s.colour, (float) (s.end - s.start) });
+            emit (ev, count, { BowEvent::Type::noteOn, key, s.note, s.velocity, s.colour, (float) (s.end - s.start), s.touch.straight() });
             emit (ev, count, { BowEvent::Type::volume, key, 0, swellGain (notes[(size_t) sounding]) });
             if (s.line) line = sounding;
             lastSpan = spanOf (notes[(size_t) sounding]);

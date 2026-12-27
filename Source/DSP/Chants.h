@@ -285,6 +285,8 @@ struct ChantCall
     bool  goesOn = false;      // whoever plays holds every key until the next one: so does this word, if it can
     bool  joins = false;       // the word before this one is still being sung: it goes over into this one, without a new start
     bool  carries = false;     // and it is the same mouths that go on: what they still have to say of the syllable before comes first
+    bool  runs = false;        // it is the vowel of the syllable before that goes on, on another note
+    float firm = 0.0f;         // 0..1: how firmly a D, a B or a G shuts the mouth. (In a choir they are only leaned on, and somebody alone who does that says an L)
     static constexpr int kMostLeft = 4;
     Sound left[kMostLeft] = {};
     int   lefts = 0;
@@ -525,6 +527,7 @@ public:
     /** How quickly the jaw opens for a vowel (a time constant it passes twice): it has less time to do so in a short one. */
     float jawOpensBy() const noexcept                 { return jawBy; }
     /** The word begins with a rolled R: breath and voice are there for it at once. */
+    bool  stopsFirmly() const noexcept                { return firm > 0.0f; }
     bool  rollsIn() const noexcept                    { return rollsFirst; }
     /** Which syllable is being spoken: 0 or 1 (or the one that is sung alone), -1 when it is over. */
     int   syllableAt (float at) const noexcept        { return at >= wordOver() - kFades ? -1 : alone >= 0 ? alone : at >= secondFrom ? 1 : 0; }
@@ -554,6 +557,7 @@ public:
         const auto& how = call.how;
         softly = clampf (1.0f + kHardens * (1.0f - how.bites), 0.2f, 1.3f);
         dry = isElvish (call.chant);
+        firm = call.firm;
         rollsFirst = ! call.carries && opens > from && rolled (w.sound[from]);
         const float lighter = dry ? kSecondElvish : kSecond;
         flows = call.joins || call.carries;
@@ -800,10 +804,12 @@ private:
     float puff (Sound s) const noexcept { return shapeOf (s).air * (dry ? kDry : 1.0f); }
     float seconds (Sound before, Sound s, Sound after) const noexcept
     {
-        return rolled (s) ? rollWaits (before) + rollSeconds (taps (before, s, after), after, kFlutter) : shapeOf (s).between + (swallowed (s, after) ? 0.0f : puff (s));
+        return rolled (s) ? rollWaits (before) + rollSeconds (taps (before, s, after), after, kFlutter) : shapeOf (s).between + (swallowed (s, after) ? 0.0f : puff (s)) + (isVoicedStop (s) ? kFirmBetween * firm : 0.0f);
     }
     /** ... and when it is the first or the last sound of a word. */
-    float firstSeconds (Sound s, Sound after) const noexcept { return rolled (s) ? kVoiceUp + kFirstFlutter + (after != Sound::count && isVowel (after) ? kFirstStays + kTapClears : kFirstFlutter) : shapeOf (s).first + puff (s); }
+    float firstSeconds (Sound s, Sound after) const noexcept { return rolled (s) ? kVoiceUp + kFirstFlutter + (after != Sound::count && isVowel (after) ? kFirstStays + kTapClears : kFirstFlutter) : shapeOf (s).first + puff (s) + (isVoicedStop (s) ? kFirmFirst * firm : 0.0f); }
+    static constexpr bool isNasal (Sound s) noexcept { return s != Sound::count && ! isVowel (s) && shapeOf (s).nose > 0.0f; }
+    static constexpr bool isVoicedStop (Sound s) noexcept { return s == Sound::D || s == Sound::B || s == Sound::G; }
     float lastSeconds (Sound before, Sound s) const noexcept { return rolled (s) ? seconds (before, s, Sound::count) : shapeOf (s).last; }
 
     /** How much quicker than usual some consonants are spoken for which there is only so much time: an R, and the others beside it. */
@@ -867,7 +873,8 @@ private:
         for (int i = 0; i < call.lefts; ++i) row1[n++] = call.left[i];
         for (int i = 0; i < many; ++i) row1[n++] = begins[i];
         const auto next = [&] (int i) { return i + 1 < n ? row1[i + 1] : vowel; };
-        if (n == 0) breathe (0.0f, kNewVowel, opening);
+        if (n == 0 && call.runs) {}                                                              // (one syllable on several notes: the voice just goes there)
+        else if (n == 0) breathe (0.0f, kNewVowel, opening);
         else if (std::any_of (row1, row1 + n, rolled)) breathe (0.0f, kSingsOn, opening);         // (a tongue flutters only as long as there is breath)
         else if (isVoiced (row1[0])) rest (0.0f, kBlinks, opening);
         pitch (0.0f, 0.0f, onNote, opening);
@@ -951,9 +958,10 @@ private:
         const bool  goesOn = spot.after != Sound::count && s.limb >= 0 && sameLimb (sound, spot.after);
         const bool  sings = spot.place == Place::between && isVoiced (sound);                             // (a voice goes on through it)
         const bool  humsIn = first && toVowel && isVoiced (sound) && s.least > 0.0f && s.bite <= 0.0f;    // (an L at the start of a word: the voice hums in through it, and a high voice gets through no less room than that)
-        const float leaves = std::max (s.least, sings || humsIn ? s.sings * softly : 0.0f), gently = spot.place == Place::between ? eased (1.0f, kShutsGently) : 1.0f, letsGo = spot.place == Place::between ? eased (1.0f, kOpensGently) : 1.0f;
+        const bool  stops = firm > 0.0f && isVoicedStop (sound);
+        const float leaves = std::max (s.least, sings || humsIn ? s.sings * softly * (stops ? 1.0f - firm : 1.0f) : 0.0f), gently = spot.place == Place::between ? eased (1.0f, kShutsGently) : 1.0f, letsGo = spot.place == Place::between ? eased (1.0f, kOpensGently) : 1.0f;
         const Sound from = spot.before == Sound::Y ? Sound::I : spot.before == Sound::W ? Sound::U : spot.before != Sound::count && isVowel (spot.before) ? spot.before : spot.leadsTo;      // (the vowel before an H)
-        const auto  breath = [&] (Gesture& g, float loud) { g.least = std::max (0.0f, leaves); g.where = touches (sound, sound == Sound::Kh ? from : spot.leadsTo) * (dry && s.limb == kTip && s.air > 0.0f ? kAtTheTeeth : 1.0f); g.bite = s.bite * loud * ((spot.place == Place::between || flows) && s.air > 0.0f ? eased (1.0f, kLetsGoSoftly) : 1.0f); g.hz = sound == Sound::Kh ? kRoughHz[(size_t) from] : s.hissHz * darker (spot.leadsTo); g.q = s.hissQ; };
+        const auto  breath = [&] (Gesture& g, float loud) { g.least = std::max (0.0f, leaves); g.where = touches (sound, sound == Sound::Kh ? from : spot.leadsTo) * (dry && s.limb == kTip && s.air > 0.0f ? kAtTheTeeth : 1.0f); g.bite = s.bite * loud * (stops ? 1.0f + kFirmBite * firm : 1.0f) * ((spot.place == Place::between || flows) && s.air > 0.0f ? eased (1.0f, kLetsGoSoftly) : 1.0f); g.hz = sound == Sound::Kh ? kRoughHz[(size_t) from] : s.hissHz * darker (spot.leadsTo); g.q = s.hissQ; };
 
         // ---- Lips and tongue --------------------------------------------------------------------
         if (sound == Sound::R || sound == Sound::Rr)
@@ -1020,6 +1028,13 @@ private:
                 room[s.limb] = kSlit;
                 open (s.limb, opensAt + 0.45f * puff (sound) * std::min (1.0f, spot.pace), s.opens * letsGo, late, kAway, soonest);
             }
+            else if (stops && ! gone && ! last)
+            {
+                // (firmly: the tongue peels off here too, and what was held back is heard as a D and not as a click)
+                breath (add ((Part) s.limb, std::max (soonest, opensAt - kFirmPeels * after (room[s.limb], kFirmSlit, 0.0f)), kFirmSlit, kFirmPeels, late), 1.0f);
+                room[s.limb] = kFirmSlit;
+                open (s.limb, opensAt + kFirmHisses, s.opens * letsGo * (1.0f - kFirmOpens * firm), late, kAway, soonest);
+            }
             else open (s.limb, opensAt + (gone ? 0.012f : last && s.air <= 0.0f && isVoiced (sound) ? kStaysShut : 0.0f), s.opens * letsGo, late, kAway, soonest);
         }
 
@@ -1030,6 +1045,14 @@ private:
             if (! wasNasal) add (Part::nose, first ? 0.0f : t - kNoseOpens, s.nose, first ? 0.001f : 0.013f, spot.clock);
             if (spot.after == Sound::count) {}                                       // (nothing follows: it stays open)
             else add (Part::nose, toVowel ? opensAt - kNoseShuts : t + d - 0.020f, kNoseShut, toVowel ? 0.012f : 0.007f, late);
+        }
+
+        else if (stops && toVowel && ! gone && ! isNasal (spot.before))
+        {
+            // (A singer lets the voice sound behind the shut mouth, and what is heard of it comes through a nose that is not quite closed: that
+            // tells a D from a T, and because the way is shut before the tongue lets go, from an N.)
+            add (Part::nose, first ? 0.0f : t - 0.5f * kNoseOpens, first ? kFirmNose[0] : kFirmNose[1], first ? 0.001f : 0.008f, spot.clock);
+            add (Part::nose, opensAt - kFirmNoseShuts, kNoseShut, 0.005f, late);
         }
 
         // ---- The folds ---------------------------------------------------------------------------
@@ -1058,6 +1081,8 @@ private:
     Sound tail[ChantCall::kMostLeft] = {};                  // what stands behind the last vowel
     int   tails = 0;
     float flutters[kMostTaps] = {};                         // no roll is as even as another
+    float firm = 0.0f;                                      // how firmly a D, a B or a G shuts the mouth (ChantCall::firm)
+    static constexpr float kFirmBite = 2.0f, kFirmFirst = 0.055f, kFirmBetween = 0.014f, kFirmOpens = 0.45f, kFirmSlit = 0.12f, kFirmPeels = 0.004f, kFirmHisses = 0.008f, kFirmNose[2] = { 0.6f, 0.12f }, kFirmNoseShuts = 0.020f;      // and so many times more it is heard letting go, so much longer it is shut (seconds; at the start of a word, between two sounds), and so much quicker it opens
     float softly = 1.0f;                                    // how much one syllable goes over into the next: less in a hard word
     bool  rollsFirst = false;                               // the word begins with a rolled R
     bool  dry = false;                                      // T, K and P without a puff: it is an Elvish word

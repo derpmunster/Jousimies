@@ -520,6 +520,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
               Attr().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (100.0f * std::exp2 (2.0f * v - 1.0f))) + " %"; })
                     .withValueFromStringFunction ([] (const juce::String& t) { return 0.5f + 0.5f * std::log2 (juce::jlimit (50.0f, 200.0f, typedNumber (t)) * 0.01f); }));
 
+    // The singers (VoicesChoir.h, ChantLife.h): how much no two of their notes are alike, how fast their vibrato is against the usual, and how
+    // long it takes to grow. As they stand here nothing is changed about any sound.
+    addFloat (voiceAlive, "Voices Alive", Range (0.0f, 1.0f), 0.0f, percent());
+    addFloat (voiceVibSpeed, "Voices Vibrato Speed", skewed (0.5f, 2.0f, 1.0f), 1.0f,
+              Attr().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (100.0f * v)) + " %"; })
+                    .withValueFromStringFunction ([] (const juce::String& t) { return typedNumber (t) * 0.01f; }));
+    addFloat (voiceVibBuild, "Voices Vibrato Build", Range (0.0f, 2.0f), 0.0f,
+              Attr().withLabel ("s").withStringFromValueFunction ([] (float v, int) { return v < 0.005f ? juce::String ("Natural") : juce::String (v, 2) + " s"; })
+                    .withValueFromStringFunction ([] (const juce::String& t) { return typedNumber (t); }));
+
     // Bowshots Automation: as the phrase was written (most have none), off, or four lanes of the player's own that move something
     // of the sound along with the phrase. A lane that moves nothing leaves no trace.
     p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { bowAuto, 1 }, "Bowshots Automation", juce::StringArray { "As written", "Off", "Your own" }, 0));
@@ -594,7 +604,8 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acAutoTremolo = get (s, ParamIDs::acAutoTremolo);   acPlainAt = get (s, ParamIDs::acPlainAt);
     acBody = get (s, ParamIDs::acBody);                 acTremoloDepth = get (s, ParamIDs::acTremoloDepth);
     acAlive = get (s, ParamIDs::acAlive);               acFallAfter = get (s, ParamIDs::acFallAfter);
-    acFrillSpeed = get (s, ParamIDs::acFrillSpeed);
+    acFrillSpeed = get (s, ParamIDs::acFrillSpeed);     voiceAlive = get (s, ParamIDs::voiceAlive);
+    voiceVibSpeed = get (s, ParamIDs::voiceVibSpeed);   voiceVibBuild = get (s, ParamIDs::voiceVibBuild);
     for (size_t i = 0; i < acLane.size(); ++i) acLane[i] = get (s, ParamIDs::acLaneAt ((int) i));
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
@@ -799,6 +810,9 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.acAlive         = acAlive->load();
     L.acFallAfter     = acFallAfter->load();
     L.acFrillSpeed    = acFrillSpeed->load();
+    L.voiceAlive      = voiceAlive->load();
+    L.voiceVibSpeed   = std::abs (voiceVibSpeed->load() - 1.0f) < 1.0e-3f ? 1.0f : voiceVibSpeed->load();      // (the way through the host rounds it)
+    L.voiceVibBuild   = voiceVibBuild->load();
     L.acLength        = acLength->load();
     L.acKnock         = acKnock->load();
     L.acSection       = juce::jlimit (0, dsp::SectionPlayers::kMost, choice (acSection));

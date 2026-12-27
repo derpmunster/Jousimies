@@ -54,7 +54,13 @@ constexpr uint8_t kBowColour = 31, kBowLeads = 32, kBowDoubled = 64;     // what
 /** How a note of a phrase in parts is played (kBowTouches; made by tools/bowshots_parts.py). Its start and its end are off the
     grid by so many hundredths of half a beat; `pan` is where its part sits, -100..100. `arm` is the course of its loudness:
     it begins as many dB under itself as the high four bits say and ends as many under as the low four. */
-struct BowTouch { int8_t late = 0, tail = 0; uint8_t arm = 0; int8_t pan = 0; };
+struct BowTouch
+{
+    int8_t late = 0, tail = 0; uint8_t arm = 0; int8_t pan = 0;                 // (pan: -100..100, or kStraight)
+    static constexpr int8_t kStraight = 127;    // in the middle, and the finger goes straight to the note: a fiddle does not slide into it or fall off it
+    bool  straight() const noexcept { return pan == kStraight; }
+    float seat() const noexcept     { return straight() ? 0.0f : 0.01f * (float) pan; }
+};
 constexpr float kBowTouchBeat = 200.0f;          // of these make a beat
 
 /** Where the arm of a note stands `t` (0..1) of the way through it, in dB: nothing or below. It gives quickly at first, comes

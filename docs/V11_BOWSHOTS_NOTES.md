@@ -34,13 +34,21 @@ out for every phrase from the tempo, the phrase and who leads, the same every ti
 MIDI file the swells are expression (controller 11); FL Studio's piano roll has no curve for them inside a note.
 Phrases that were approved in the first round have `as_written=True` and none of it. `twice` writes a phrase at double tempo.
 
+The notes on the second round (32 phrases) added what a phrase can ask for by itself: `level`, `lengths` (free notes end sooner or
+later), `ramps` (a run that grows), `double` (the same music, as it was heard, at twice the tempo with notes twice as long) and
+`slides=False` (`BowTouch::kStraight`: a fiddle that ornaments by itself does not slide into these notes). A melody that was
+liked is not rewritten when the note asks for people playing it. Snow, Backing, Elven Quartet and Solo Vowels in Colour have
+`STEADY` singers since then (voiceAlive, a vibrato that builds, less Human): too far off the pitch and too much vibrato before.
+Twenty singers on a word that begins with a K make one burst at a change of chord: Sanctus at the Gate has softer words.
+
 ## Automation
 - Up to four lanes move something of the sound while a phrase plays: cutoff, resonance, pan, volume, the bow, the vowel, the
   two mixes, Mod X and Mod Y. A lane has a shape, a time (each note to the whole phrase) and an amount either way.
 - It runs in the engine, so it is the same in FL Studio, the VST3, the Audio Unit and the app, and needs nothing from the host.
 - **As written** (the default) plays what is written into the phrase, **Off** only the notes, **Your own** the four lanes on the page.
-- The owner's rule: sounds are to be great without automation, so only phrases that gain from it have any. Six do: Lights
-  Down, Into the Drop, Procession of Lights and Horns in the Valley open the cutoff, Glass Staircase and Northern Lights move from side to side. Tried and dropped
+- The owner's rule: sounds are to be great without automation, so only phrases that gain from it have any. Eight do: Lights
+  Down, Into the Drop, Procession of Lights and Horns in the Valley open the cutoff, Glass Staircase and Northern Lights move from side to side,
+  Tremolo Sunrise breathes with the bow and Room of One with its color. Tried and dropped
   because it was hardly heard: the bow place in Someone Upstairs, the cutoff in Copper Tongue.
 - The list says "Automation" behind such a phrase, a filter shows only those, and the page says in words what it moves.
 - "To piano roll" gives every note its pan, Mod X and Mod Y (one value a note: FL Studio's interface has no curves for it).

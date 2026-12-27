@@ -96,7 +96,8 @@ RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cu
     acLowStrings=(0, 1), acLegato=(0, 1), acSoftStarts=(0, 1),
     acIntelligent=(0, 1), acStrokeSense=(0, 1), acGlide=(0, 1), acVibratoDelay=(.15, .6), acIntonation=(0, 1),
     acAutoShort=(0, 15), acAutoLengths=(0, 1), acAutoTremolo=(0, 1), acPlainAt=(.2, .95),
-    acBody=(0, 1), acTremoloDepth=(0, 1), acAlive=(0, 1), acFallAfter=(0, .8), acFrillSpeed=(0, 1), bowAuto=(0, 2),
+    acBody=(0, 1), acTremoloDepth=(0, 1), acAlive=(0, 1), acFallAfter=(0, .8), acFrillSpeed=(0, 1),
+    voiceAlive=(0, 1), voiceVibSpeed=(.5, 2), voiceVibBuild=(0, 2), bowAuto=(0, 2),
     **{f"bowL{n}{k}": r for n in range(1, 5) for k, r in dict(To=(0, 11), Shape=(0, 5), Over=(0, 5), Amt=(-1, 1)).items()})
 for _i in range(1, 17): RANGES[f"acLane{_i}"] = (0, 31)
 for _e in ("amp", "f", "mod"):
@@ -2294,6 +2295,9 @@ CHANTS = [
 CHANT_SETS = dict(re.findall(r'\{ "([\w ]+)", +"((?:\w+ ){15}\w+)" \}', open(os.path.join(ROOT, "Source/DSP/Chants.h"), encoding="utf-8").read()))
 COLOURED = dict(voiceWordsBy=1, voiceChantLength=AS_LONG_AS_THE_KEY)
 QUARTET  = dict(SOLOIST, voiceStage=.6, choirVibrato=6.0)          # (one singer for every note: whoever is at home on it)
+# Singers one can tell apart, near the ear: a vibrato that comes after the note has begun, and singers who keep to the pitch
+# (the owner on their first phrases: "too off pitch", "less vibrato pitchiness", "less vibrato on higher notes").
+STEADY   = dict(voiceAlive=1.0, voiceVibBuild=.7, choirVibrato=4.0)
 
 IN_COLOUR = [
     # ---- Trance ----
@@ -2334,7 +2338,7 @@ IN_COLOUR = [
      dict(voiceSection=12, voiceStage=1.0, voiceEffort=.47, voiceHuman=.46), hall(.34, 4.8, 1.0, .75), low(65)),
     ("Snow in Colour", "Ambient", "Unique", "A few women, near and quiet: Elvish for the winter, a word for every note colour.",
      "Nievra Näirö Rahk Vierno Sielva Körryn Yllen Čahk Kaivre Öirin Meiru Nesk Ah Eh Oh Oo",
-     dict(FEW, voiceGender=FEMALE, voiceEffort=.44, voiceHuman=.58), hall(.32, 4.2, .95, .8), low(110)),
+     dict(FEW, voiceGender=FEMALE, voiceEffort=.44, voiceHuman=.25, **STEADY), hall(.32, 4.2, .95, .8), low(110)),
     ("High Vowels in Colour", "Ambient", "Unique", "Women in head voice hold Ah, Eh, Ee, Oh and Oo, the first five note colours.", "Vowels and Amen",
      dict(voiceGender=FEMALE, voiceRegister=HEAD_VOICE, voiceSection=8, voiceStage=.95, voiceEffort=.44, choirVibrato=5.0, ampRelease=.5), hall(.36, 5.4, 1.0, .8), low(110)),
 
@@ -2355,18 +2359,18 @@ IN_COLOUR = [
     # ---- Pop ----
     ("Backing in Colour", "Pop", "Classic", "Backing singers for your song, a word for every note colour.",
      "Alle Dona Stella Salve Pace Lumi Bene Amen Ave Mise Cor Sol Ah Eh Oh Oo",
-     dict(FEW, voiceStage=.65, voiceGender=MIXED, voiceRegister=MIXED_VOICE, voiceEffort=.52), hall(.16, 2.0, .65), low(80, 1)),
+     dict(FEW, voiceStage=.65, voiceGender=MIXED, voiceRegister=MIXED_VOICE, voiceEffort=.52, voiceHuman=.3, **STEADY), hall(.16, 2.0, .65), low(80, 1)),
     ("Stadium in Colour", "Pop", "Classic", "A stadium that knows sixteen words, one for every note colour.",
      "Victo Regna Omni Glori Fortu Exul Magni Rex Alle Hosa Sol Vox Ah Eh Oh Oo",
      dict(CROWD, voiceStage=.9, voiceGender=MIXED, voiceEffort=.62, voiceMouth=.6, voiceHuman=.55), hall(.18, 2.4, .85), low(75, 1)),
     ("Elven Quartet in Colour", "Pop", "Unique", "Four travellers sing in Elvish: a word for every note colour, a syllable for every key.",
      "Vierno Kaivre Väirel Meiru Aurrin Söinä Tuivor Öirin Yllen Sielva Näirö Nievra Ah Eh Oh Oo",
-     dict(QUARTET, voiceStage=.45, voiceEffort=.5, voiceChantKeys=1), hall(.18, 2.4, .7, .75), low(60)),
+     dict(QUARTET | STEADY, voiceStage=.45, voiceEffort=.5, voiceHuman=.3, voiceChantKeys=1), hall(.18, 2.4, .7, .75), low(60)),
     ("Elven Children in Colour", "Pop", "Unique", "Children at play in Elvish, a word for every note colour.",
      "Tsarrik Aurrin Yllen Väirel Kaivre Tuivor Meiru Veihk Söinä Näirö Tsirr Hyrr Ah Eh Oh Oo",
      dict(CHILDREN, voiceSection=4, voiceStage=.75, voiceEffort=.56), hall(.16, 2.0, .65, .7), low(140)),
     ("Solo Vowels in Colour", "Pop", "Unique", "One singer for every note. Ah, Eh, Ee, Oh and Oo are the first five note colours.", "Vowels and Amen",
-     dict(QUARTET, voiceStage=.4, voiceEffort=.5, ampRelease=.2), hall(.17, 2.2, .6, .75), low(60)),
+     dict(QUARTET | STEADY, voiceStage=.4, voiceEffort=.5, voiceHuman=.35, ampRelease=.2), hall(.17, 2.2, .6, .75), low(60)),
 ]
 
 def build_chants(taken):

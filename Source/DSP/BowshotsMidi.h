@@ -75,7 +75,7 @@ inline std::vector<BowMidiEvent> bowNotes (const BowSettings& s, int rootPc, int
             out.push_back ({ at, std::max (1 / 96., std::min (bowHeld (buf[(size_t) i], s.length), end - at)),
                              std::clamp (root + bowSemis (buf[(size_t) i].deg, scale, buf[(size_t) i].alt), 0, 127), buf[(size_t) i].vel, std::max (0, bowColour (buf[(size_t) i])) });
             auto& e = out.back();
-            if (s.isPlayed()) e.pan = 0.01f * (float) buf[(size_t) i].touch.pan;
+            if (s.isPlayed()) e.pan = buf[(size_t) i].touch.seat();
             if (! s.anyLane()) continue;
             const BowSpan span { at, at + e.len, buf[(size_t) i].turn, p };
             for (int k = 0; k < 8; ++k)

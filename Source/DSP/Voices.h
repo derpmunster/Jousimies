@@ -61,6 +61,9 @@ struct VoicesParams
     int   section      = 0;       // 0..16 more singers behind those of every note
     float stage        = 0.0f;    // 0 close by .. 1 at their places on the stage
     float nose         = 0.0f;    // 0..1: how much of the voice goes through the nose
+    float vibSpeed     = 1.0f;    // times as quick as the vibrato of these singers usually is
+    float vibBuilds    = 0.0f;    // seconds until the vibrato of a note is all there, a third of them without any (0: as these singers do it by themselves)
+    float alive        = 0.0f;    // 0..1: how much every note of somebody who chants alone is one of its own (ChantLife.h)
     int   notes        = 1;       // how many notes sound now: a choir has only so many people to share out
 
     // Short chants (Chants.h) in place of a vowel. The choir sings them; which of them a note sings it is told as it starts.

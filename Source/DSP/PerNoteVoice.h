@@ -40,6 +40,7 @@ struct NoteExpression
     float volume         = 1.0f;   // linear gain, 1 = unity (FL per-note volume, VST3 NE volume)
     int   colour         = -1;     // 0..15: the note's colour in FL Studio, or its MIDI channel (-1: nobody has said). It chooses the word where the words go by colour
     float lasts          = 0.0f;   // seconds the note will be held, where the host knows it when the note starts (0: it does not)
+    bool  straight       = false;  // a fiddle that reads its notes does not slide into this one or fall off it (a phrase of Bowshots says so)
 };
 
 /** Global parameters that shape how per-note expression is applied. */
@@ -347,8 +348,9 @@ public:
         sungFrom = nullptr;
     }
     /** The word before goes over into this one, but its people sing another note, or are still busy with theirs: others come in, without a new start. */
-    void joinIn (const PerNoteVoice& before, int place) noexcept
+    void joinIn (PerNoteVoice& before, int place) noexcept
     {
+        before.choir.stepsBack();
         chantCall.joins = true;
         chantCall.place = place;
         sungFrom = &before;

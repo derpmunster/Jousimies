@@ -120895,7 +120895,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="0"/>
+    <Param id="choirVibrato" value="4.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -120910,7 +120910,7 @@
     <Param id="voiceSingers" value="4"/>
     <Param id="voiceEffort" value="0.52"/>
     <Param id="voiceBreath" value="0.2"/>
-    <Param id="voiceHuman" value="0.5"/>
+    <Param id="voiceHuman" value="0.3"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>
@@ -120944,6 +120944,8 @@
     <Param id="voiceChant14" value="98"/>
     <Param id="voiceChant15" value="100"/>
     <Param id="voiceChant16" value="101"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
     <Param id="voiceWordsBy" value="1"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.16"/>
@@ -121671,7 +121673,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="6.0"/>
+    <Param id="choirVibrato" value="4.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -121686,7 +121688,7 @@
     <Param id="voiceSingers" value="1"/>
     <Param id="voiceEffort" value="0.5"/>
     <Param id="voiceBreath" value="0.2"/>
-    <Param id="voiceHuman" value="0.5"/>
+    <Param id="voiceHuman" value="0.3"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>
@@ -121720,6 +121722,8 @@
     <Param id="voiceChant14" value="98"/>
     <Param id="voiceChant15" value="100"/>
     <Param id="voiceChant16" value="101"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
     <Param id="voiceWordsBy" value="1"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.18"/>
@@ -122891,7 +122895,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="0"/>
+    <Param id="choirVibrato" value="4.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -122906,7 +122910,7 @@
     <Param id="voiceSingers" value="4"/>
     <Param id="voiceEffort" value="0.44"/>
     <Param id="voiceBreath" value="0.2"/>
-    <Param id="voiceHuman" value="0.58"/>
+    <Param id="voiceHuman" value="0.25"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>
@@ -122940,6 +122944,8 @@
     <Param id="voiceChant14" value="98"/>
     <Param id="voiceChant15" value="100"/>
     <Param id="voiceChant16" value="101"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
     <Param id="voiceWordsBy" value="1"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.32"/>
@@ -123001,7 +123007,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="6.0"/>
+    <Param id="choirVibrato" value="4.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -123016,7 +123022,7 @@
     <Param id="voiceSingers" value="1"/>
     <Param id="voiceEffort" value="0.5"/>
     <Param id="voiceBreath" value="0.2"/>
-    <Param id="voiceHuman" value="0.5"/>
+    <Param id="voiceHuman" value="0.35"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.6"/>
@@ -123050,6 +123056,8 @@
     <Param id="voiceChant14" value="38"/>
     <Param id="voiceChant15" value="45"/>
     <Param id="voiceChant16" value="39"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
     <Param id="voiceWordsBy" value="1"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.17"/>
