@@ -476,4 +476,25 @@ What Alive also does for a singer alone:
 - **The lowest overtone of a woman** (`ChantLife::standsOn`): on an open vowel around A4 ours was 17 to 22 dB under the second, a recorded
   soprano's was the strongest of all. That was the nasal sound. Now it is 6 to 10 dB under it (one note still 17), and the treble falls with the voice.
 
-Not solved: words are not compared with recorded singers sound by sound, and the older vowel choirs (`voiceChant` 0) gain little.
+### Words and choirs set against recordings again (28 December, engine only)
+
+Two amounts without a parameter, both at nothing, waiting for the owner's ear. With them at nothing the five approved sounds and all 1,275 presets are
+sample-equal. They do nothing without Alive.
+
+- `voiceDiction` (`ChantCall::diction`, somebody alone). `tools/bench/singers/words.py` sets every cluster between two vowels of "Locus iste" against
+  sixteen recorded singers. Hisses, the colors of the vowels and vowel to vowel were near already. Two things were not: a T, a K, a P and an F were over
+  too soon, and an M, an N and an L sank too far. Silent or nearly so (10 dB under the vowel), recorded / before / now: F 155 / 80 / 115 ms, K 122 / 80 / 110,
+  PR 132 / 70 / 88, NS 155 / 95 / 112, KR 158 / 58 / 80. At an N ours is 10 dB or more under the vowel for 55 ms, not 72 (recorded: never, but their
+  neighbors are in the microphone); inside a word it sinks by 5 dB, not 11.
+- `voiceShades` (`ChantShades`, choirs). Why the older vowel choirs hardly gained: Alive moved the whole treble of a voice like a tone knob. Bands next to
+  each other at 4 kHz went together (correlation .8), in recorded sections they hardly do (.3). Now seven bands of each of the four in front move by
+  themselves. Told apart from recorded sections, without Alive / Alive / now: vowel choirs, men 88 / 88 / 83 %, women 88 / 85 / 81; held vowels of the
+  chants, men 92 / 80 / 79, women 85 / 84 / 85 (one recorded section against the others: 75 and 71). The figures swing by two or three from run to run,
+  and nothing was kept back here: the constants were chosen on the same recordings. Load of eight keys struck twice a second, Choir of Dawn: 9.8 % of a
+  core without Alive, 13.3 with everything.
+- Corrected: `choir.py` had the voice types of the parts the wrong way round (altos sung by tenors). The figures above are with the right ones.
+
+Where every key sings a syllable, only joined notes under .19 s run on one vowel (before, .48 s, and "bi" of "bile" was lost).
+
+Not solved: from key to key a cluster of two is still shorter than recorded (KT 80 of 175 ms), because nobody can begin it before the key; the N and the L
+of ours have 10 to 20 dB less between 1.6 and 6 kHz; and a vowel after a consonant comes 40 to 100 ms later than recorded singers bring it.

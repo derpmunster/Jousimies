@@ -102,6 +102,8 @@ struct LayerParams
     int   voiceRegister    = 0;       // .. and in which ChantRegister
     float voiceVibSpeed    = 1.0f;    // the vibrato of the singers: times as quick as it usually is
     float voiceVibBuild    = 0.0f;    // and the seconds until it is all there (0: as they do it by themselves)
+    float voiceDiction     = 0.0f;    // 0..1: how plainly somebody who sings alone says a word (ChantCall::diction). No parameter yet
+    float voiceShades      = 0.0f;    // 0..1: how much every band of a choir's voices moves by itself (ChantShades). No parameter yet
     float voiceAlive       = 0.0f;    // 0..1: how much every note of somebody who sings alone is one of its own (ChantLife.h)
     bool  chants() const noexcept       { return choirEngine == 1 && voiceChant > 0; }
     ChantVerse verse() const noexcept
@@ -190,6 +192,7 @@ public:
     static constexpr float kVerseBeats = 9.0f;                      // (in a song that runs a rest of two bars does not end it, however slow that is)
     static constexpr float kNobodyKnows = 6.0f;                     // two chords so far apart say nothing about the next one
     static constexpr float kRuns = 0.48f;                           // joined notes shorter than this run on one vowel
+    static constexpr float kRunsSpelled = 0.19f;                    // the same where every key is to sing its syllable: recorded singers still sing one in a fifth of a second
     static constexpr int   kFirstHeld = 97;                         // the first of the five held vowels in the list of chants: A, E, I, O, U
     static constexpr float kWordTakes = 0.62f;                      // a word needs so many seconds to be sung
     static constexpr float kNoGap = 0.03f;                          // a key that goes down no later than this after the last one went up belongs to the same line
@@ -288,7 +291,7 @@ public:
         if (sinceKey <= kChord && sinceChord <= kChordMost) return runVowel;                      // (a chord says what its first key does)
         runVowel = 0;
         const float held = lasts > 0.0f ? lasts : std::min (due > 0.0f ? due - apart : 1.0f, chord > 0 ? sinceChord : 1.0f);      // (played live: one quick key is followed by another)
-        if (word < 0 || rest > kNoGap || held >= kRuns) return 0;
+        if (word < 0 || rest > kNoGap || held >= (oneSyllable ? kRunsSpelled : kRuns)) return 0;
         const auto& w   = kChantWords[(size_t) verse.word[word % std::max (1, verse.count)] - 1];
         const int   s   = oneSyllable || halfWord ? std::clamp (syllable, 0, w.syllables - 1) : w.syllables - 1, to = w.begins[s + 1];
         const Sound end = w.sound[to - 1];                                                        // (behind an N or an X nobody goes on with a vowel; and there are five that can be held)
@@ -827,7 +830,7 @@ private:
                 if (begins) for (auto& v : voices) v.nextWordComes (call);
             }
             if (runs > 0) { call.chant = runs; call.syllable = -1; call.runs = true; call.closes = false; }
-            if (oneMouth) call.firm = L.voiceAlive;
+            if (oneMouth) { call.firm = L.voiceAlive; call.diction = L.voiceDiction; }
             call.lasts = expr.lasts;
             linesOpen = true;                                                                           // (who goes on to it is settled when the whole chord is there)
             if (auto* v = findVoice (key); v != nullptr && (v->isInAWord() || v->isBefore (call))) v->leaveKey();      // (it sings its word to the end; the key has another voice now)
@@ -1451,7 +1454,7 @@ public:
             vp.vowelA  = L.vowelA;                vp.vowelB = L.vowelB;             vp.morph  = morphNow;
             vp.section = L.voiceSection;          vp.stage = sVoiceStage.next();    vp.nose   = sVoiceNose.next();
             vp.asChoir = sung && L.singsAsChoir();
-            if (vp.asChoir) { vp.notes = getNumActiveVoices(); vp.alive = L.voiceAlive; vp.vibSpeed = L.voiceVibSpeed; vp.vibBuilds = L.voiceVibBuild; }
+            if (vp.asChoir) { vp.notes = getNumActiveVoices(); vp.alive = L.voiceAlive; vp.shades = L.voiceShades; vp.vibSpeed = L.voiceVibSpeed; vp.vibBuilds = L.voiceVibBuild; }
             if (L.chants())
             {
                 vp.chants = true;                 vp.chantLength = L.voiceChantLength;

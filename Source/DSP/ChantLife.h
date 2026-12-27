@@ -291,6 +291,8 @@ private:
     THE SAME FOR FOUR OF A CHOIR. Set against the sections of a recorded one (tools/bench/singers/choir.py) our treble hardly moved: in a real
     choir everybody's voice gets a little brighter and duller all the time, each at their own moment. And ours were too far from one another in
     pitch and too restless, so that they beat against each other quicker than people do.
+    But a voice that gets brighter as a whole does it like a tone knob: in the recorded sections the bands of the treble hardly go together (.3), ours did
+    (.8). ownBands, 0..1: how much of that every band does by itself. Only the four in front do it: it costs, and many more together even it out.
 */
 class ChantShades
 {
@@ -300,11 +302,21 @@ public:
         dice.setSeed (seed);
         for (int i = 0; i < 8; ++i) (void) dice.nextU32();
         for (int s = 0; s < kSplits; ++s) by[s] = 1.0f - std::exp (-kTwoPi * kSplitHz[s] / sampleRate);
+        own.setSeed (seed ^ 0x5BE0CD19u);
+        for (int i = 0; i < 8; ++i) (void) own.nextU32();
+        for (int b = 0; b < kBands; ++b)
+        {
+            // (a band pass with a gain of 1 at its middle)
+            const float w = kTwoPi * std::min (0.45f, kLowest * std::pow (kStep, (float) b) / sampleRate), alpha = std::sin (w) / (2.0f * kSharp), a0 = 1.0f / (1.0f + alpha);
+            b0[b] = alpha * a0;   a1[b] = 2.0f * std::cos (w) * a0;   a2[b] = (alpha - 1.0f) * a0;
+        }
         clear();
     }
-    void clear() noexcept { for (int s = 0; s < kSplits; ++s) for (int i = 0; i < Four::kSize; ++i) { low[s][i] = 0.0f; now[s][i] = to[s][i] = 0.0f; at[s][i] = at2[s][i] = kShades[s] * normal(); } }
-    void go (float dt, float amount, int samples) noexcept
+    void clear() noexcept { for (int s = 0; s < kSplits; ++s) for (int i = 0; i < Four::kSize; ++i) { low[s][i] = 0.0f; now[s][i] = to[s][i] = 0.0f; at[s][i] = at2[s][i] = kShades[s] * normal(); }   moves = false; }
+    void go (float dt, float amount, int samples, float ownBands = 0.0f, bool front = true) noexcept
     {
+        if (front && ownBands > 0.0f) goBands (dt / (float) samples, amount * ownBands, samples); else moves = false;
+        amount *= 1.0f - kLessTogether * ownBands;
         const float far = 1.0f - std::exp (-dt / kShadesFor), wide = std::sqrt (far * (2.0f - far)), soft = 1.0f - std::exp (-dt / 0.05f);
         for (int s = 0; s < kSplits; ++s)
             for (int i = 0; i < Four::kSize; ++i)
@@ -323,6 +335,15 @@ public:
             l.to (low[s]);   g.to (now[s]);
             out = out + g * (x - l);
         }
+        if (! moves) return out;
+        const Four in = out, over = in - Four::from (in2);
+        Four::from (in1).to (in2);   in.to (in1);
+        for (int b = 0; b < kBands; ++b)
+        {
+            const Four y1 = Four::from (was1[b]), band = b0[b] * over + a1[b] * y1 + a2[b] * Four::from (was2[b]), g = Four::from (is[b]) + Four::from (goes[b]);
+            y1.to (was2[b]);   band.to (was1[b]);   g.to (is[b]);
+            out = out + g * band;
+        }
         return out;
     }
     /** How far apart they are in pitch, how much it drifts and how much it trembles, against the usual. */
@@ -339,8 +360,32 @@ private:
     static constexpr float kEvens = 3.0f;                                    // dB: what comes and goes by so much is louder on the whole; without it a choir would be 2 to 3 dB louder with this than before
     static constexpr float kShadesFor = 0.35f;                              // seconds
     static constexpr float kApartBy = 0.4f, kDriftsBy = 0.5f, kTremblesBy = 0.6f, kScoopsBy = 0.25f;      // of the usual (recorded sections of four: 9 cents apart, where ours stood 21)
+    static constexpr int   kBands = 7;                                       // from kLowest up, each so many times higher than the one before
+    static constexpr float kLowest = 1000.0f, kStep = 1.36f, kSharp = 5.0f;
+    static constexpr float kLessTogether = 0.6f, kMoves = 4.5f, kMovesFor = 0.16f;      // so much less of the shades that are common to all; dB: so far a band goes by itself; seconds
+    void goBands (float perSample, float amount, int samples) noexcept
+    {
+        if (! moves) for (int b = 0; b < kBands; ++b) for (int i = 0; i < Four::kSize; ++i) { was1[b][i] = was2[b][i] = is[b][i] = in1[i] = in2[i] = 0.0f; wants[b][i] = kMoves * bell(); }
+        else if ((left -= samples) > 0) return;                  // (they are slow: a new goal every kNewGoal samples is enough)
+        moves = true;
+        left = kNewGoal;
+        const float far = 1.0f - std::exp (-perSample * kNewGoal / kMovesFor), wide = std::sqrt (far * (2.0f - far));
+        for (int b = 0; b < kBands; ++b)
+            for (int i = 0; i < Four::kSize; ++i)
+            {
+                wants[b][i] += -far * wants[b][i] + wide * kMoves * bell();
+                goes[b][i] = ((std::exp2 (amount * clampf (wants[b][i] - kEvensBand, -18.0f, 9.0f) * (1.0f / 6.0206f)) - 1.0f) - is[b][i]) / (float) kNewGoal;
+            }
+    }
+    float bell() noexcept { return own.nextBipolar() + own.nextBipolar() + own.nextBipolar(); }
+    static constexpr float kEvensBand = 1.5f;
     float normal() noexcept { return dice.nextBipolar() + dice.nextBipolar() + dice.nextBipolar(); }
-    Random dice;
+    Random dice, own;
+    bool  moves = false;
+    int   left = 0;
+    static constexpr int kNewGoal = 128;
+    float b0[kBands] {}, a1[kBands] {}, a2[kBands] {};
+    alignas (16) float was1[kBands][4] {}, was2[kBands][4] {}, in1[4] {}, in2[4] {}, is[kBands][4] {}, goes[kBands][4] {}, wants[kBands][4] {};
     float by[kSplits] {};
     alignas (16) float low[kSplits][4] {}, now[kSplits][4] {}, to[kSplits][4] {}, at[kSplits][4] {}, at2[kSplits][4] {};
 };

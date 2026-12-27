@@ -759,7 +759,7 @@ private:
             }
             if (r == 0) lives = alive;
             const bool shaded = count > 1 && p.alive > 0.0f;
-            if (shaded) shades[(size_t) r].go (dt, p.alive, n);
+            if (shaded) shades[(size_t) r].go (dt, p.alive, n, p.shades, r == 0);
 
             // ---- Pitch ----------------------------------------------------------------------------
             const Four restless = chanting ? kQuickChant * (manner.quick[0] + (manner.quick[1] - manner.quick[0]) * woman) : Four (kQuickCents);

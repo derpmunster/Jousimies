@@ -8710,6 +8710,34 @@ int main (int argc, char** argv)
             check (least > -14.0, "Alive: a quick run is not cut into pieces");
         }
 
+        // Said plainly (voiceDiction, which nothing turns on yet): an N between two vowels sinks less, and a K before a T is silent for longer. And a choir whose
+        // bands move by themselves (voiceShades) is as loud as before. Without Alive neither does anything.
+        {
+            const auto lowest = [&] (int chant, float diction, double& quietFor)
+            {
+                auto p = dry ("Mezzo Lauda", 1.0f);
+                std::fill (std::begin (p.layers.voiceVerse), std::end (p.layers.voiceVerse), 0); p.layers.voiceChant = chant; p.layers.voiceChantLength = 1.0f; p.layers.voiceDiction = diction;
+                const auto x = oneLine (p, { { 0.2, 1.4, 64 } }, 2.0, true);
+                std::vector<double> dB;
+                for (size_t i = 9600 + 4800; i + 720 < 9600 + 48000; i += 240) { double e = 0.0; for (size_t k = i; k < i + 720; ++k) e += (double) x[k] * x[k]; dB.push_back (10.0 * std::log10 (e / 720.0 + 1.0e-12)); }
+                auto by = dB; std::sort (by.begin(), by.end());
+                const double usual = by[by.size() * 3 / 4]; quietFor = 0.0;
+                for (double v : dB) quietFor += v < usual - 15.0 ? 0.005 : 0.0;
+                return by.front() - usual;
+            };
+            double a = 0.0, b = 0.0, n0 = lowest (19, 0.0f, a), n1 = lowest (19, 1.0f, b), k0 = 0.0, k1 = 0.0;
+            lowest (27, 0.0f, k0); lowest (27, 1.0f, k1);
+            std::printf ("  Bene: the N sinks by %.0f dB, said plainly by %.0f. Noctu: silent for %.0f ms, plainly for %.0f\n", -n0, -n1, 1000.0 * k0, 1000.0 * k1);
+            check (n1 > n0 + 2.0 && k1 > k0 + 0.02 && k1 < 0.25, "Diction: an N sings on, and a K and a T take their time");
+
+            const auto choir = [&] (float alive, float shades) { auto p = dry ("Choir of Dawn", alive); p.layers.voiceShades = shades; return oneLine (p, { { 0.2, 2.6, 64 }, { 0.2, 2.6, 69 } }, 3.2, false); };
+            const auto loud = [] (const std::vector<float>& x) { double e = 0.0; bool ok = true; for (float v : x) { e += (double) v * v; ok = ok && std::isfinite (v); } return ok ? 10.0 * std::log10 (e / (double) x.size() + 1.0e-12) : 99.0; };
+            const auto off = choir (0.0f, 0.0f), alive = choir (1.0f, 0.0f), own = choir (1.0f, 1.0f);
+            std::printf ("  a choir: %.1f dB, alive %.1f, every band by itself %.1f\n", loud (off), loud (alive), loud (own));
+            check (std::abs (loud (own) - loud (off)) < 1.5 && own != alive, "Shades: a choir whose bands move by themselves is as loud as before");
+            check (choir (0.0f, 1.0f) == off, "Shades: without Alive not a sample is different");
+        }
+
         // The vibrato of a note builds: narrow at first, all of it later. Told by how far the zero crossings of a single voice are apart.
         auto swing = [&] (float builds, double from, double to)
         {

@@ -5,7 +5,7 @@
 import os, sys, glob, soundfile, numpy as np
 from multiprocessing import Pool
 import tell, song, figures, other
-RATE = 48000; WHERE = os.environ.get('CHOIR', '/home/user/ref/csd'); PARTS = {'Soprano': ('f', 1), 'ContraAlt': ('f', 3), 'enor': ('m', 5), 'Bajos': ('m', 7)}
+RATE = 48000; WHERE = os.environ.get('CHOIR', '/home/user/ref/csd'); PARTS = {'Soprano': ('f', 7), 'ContraAlt': ('f', 5), 'enor': ('m', 3), 'Bajos': ('m', 1)}
 def sections():
     out = {}
     for f in sorted(glob.glob(WHERE + '/*.wav')):
