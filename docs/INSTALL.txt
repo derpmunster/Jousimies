@@ -288,7 +288,9 @@ WHAT IS NEW IN 0.6.0
     - Articulation: held notes, staccato, spiccato, marcato, pizzicato,
       snap pizzicato, tremolo, harmonics, col legno.
     - Frill and its Amount: scoop, slide up, fall, grace notes, trills,
-      swell, fortepiano.
+      swell, fortepiano. Speed makes a frill go from half as fast to
+      twice as fast, and Hold is how long a Fall keeps its pitch after
+      the key is let go.
     - Playing: Players, Bow (airy to hard), Position (fingerboard to
       bridge), Vibrato, Movement (how much of the bow's travel you hear),
       Texture and Rosin (the hiss of the bow), Human (all as one, or a

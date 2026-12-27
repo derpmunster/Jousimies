@@ -510,6 +510,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     // The string under the bow (BowedString.h): at nothing the wave of a player is drawn as it always was.
     addFloat (acAlive, "Acoustic Bowed String", Range (0.0f, 1.0f), 0.0f, percent());
 
+    // A fall (the frill): how long the note stays on its pitch after the key is let go. At nothing it falls at once, as it always did.
+    addFloat (acFallAfter, "Acoustic Fall After", Range (0.0f, 0.8f), 0.0f,
+              Attr().withLabel ("ms").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v * 1000.0f)) + " ms"; })
+                    .withValueFromStringFunction ([] (const juce::String& t) { const float v = typedNumber (t); return v <= 1.0f ? v : v * 0.001f; }));      // (seconds, or milliseconds)
+
+    // How fast a frill goes, apart from how far (Amount): half as fast to twice as fast. In the middle it is as it always was.
+    addFloat (acFrillSpeed, "Acoustic Frill Speed", Range (0.0f, 1.0f), 0.5f,
+              Attr().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (100.0f * std::exp2 (2.0f * v - 1.0f))) + " %"; })
+                    .withValueFromStringFunction ([] (const juce::String& t) { return 0.5f + 0.5f * std::log2 (juce::jlimit (50.0f, 200.0f, typedNumber (t)) * 0.01f); }));
+
     return { p.begin(), p.end() };
 }
 
@@ -565,7 +575,8 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acAutoShort = get (s, ParamIDs::acAutoShort);       acAutoLengths = get (s, ParamIDs::acAutoLengths);
     acAutoTremolo = get (s, ParamIDs::acAutoTremolo);   acPlainAt = get (s, ParamIDs::acPlainAt);
     acBody = get (s, ParamIDs::acBody);                 acTremoloDepth = get (s, ParamIDs::acTremoloDepth);
-    acAlive = get (s, ParamIDs::acAlive);
+    acAlive = get (s, ParamIDs::acAlive);               acFallAfter = get (s, ParamIDs::acFallAfter);
+    acFrillSpeed = get (s, ParamIDs::acFrillSpeed);
     for (size_t i = 0; i < acLane.size(); ++i) acLane[i] = get (s, ParamIDs::acLaneAt ((int) i));
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
@@ -763,6 +774,8 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.acBody          = acBody->load();
     L.acTremoloDepth  = acTremoloDepth->load();
     L.acAlive         = acAlive->load();
+    L.acFallAfter     = acFallAfter->load();
+    L.acFrillSpeed    = acFrillSpeed->load();
     L.acLength        = acLength->load();
     L.acKnock         = acKnock->load();
     L.acSection       = juce::jlimit (0, dsp::SectionPlayers::kMost, choice (acSection));

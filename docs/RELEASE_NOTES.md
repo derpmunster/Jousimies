@@ -39,7 +39,7 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **Intelligent Strings**, the one sound for everything, is now set for a whole arrangement: very short notes are staccato, nothing plucks or shakes by accident, and the colours still choose every stroke.
 - New genres on the Presets page: Hip-hop and Indie.
 - **No two notes alike.** A soloist or a quartet that reads its notes never plays a note twice the same way: the bow a hair heavier or lighter, nearer the bridge or further, the vibrato a moment sooner. It is small, and **Human** sets how much.
-- **A change of stroke is prepared.** The first tremolo after bowed notes grows out of a lighter bow, and the first short stroke or pluck after the bow begins softer. A note that comes in under notes of its colour that are already sounding begins far below them and grows to match.
+- **A change of stroke is prepared.** The first tremolo after bowed notes grows out of a lighter bow, and the first short stroke or pluck after the bow begins softer. A part that comes in among others is as loud as its notes are drawn: a soft entry is written with velocity or note volume.
 - **A held note is not held still.** A down-bow leans from the heavy end of the bow to its tip, an up-bow the other way, the arm never keeps its weight and its place for long, and a line is played toward its high notes. All of it small, and with **Human**.
 
 **A string under a bow**
@@ -48,6 +48,14 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - Three of the Performance Strings are on it: **All-Round Chamber Strings** (now five soloists who play in tune with each other), **Soul Section Slides** and **Disco Stabs** (its long notes).
 - It takes more of the computer: as these three sounds are played, about 10 to 13 % of one processor core instead of 6 to 8, and more under a chord of many keys. At zero, where every other sound has it, nothing has changed and nothing costs more.
 - **Vibrato delay** goes down to 150 ms now (it ended at 250).
+
+**Frills, and sounds set right after playing them**
+- **Speed**, a new slider beside Frill and its Amount: how fast a frill goes, from half as fast to twice as fast, whatever its Amount. A frill runs in seconds, not in time with the song.
+- **Hold**, a new slider beside it, for the frill Fall: how long a note keeps its pitch after the key is let go, before it slides off (up to 800 ms). At nothing it falls at once, as before. **Disco Falls** holds a quarter of a second now, which makes it playable on a keyboard.
+- **Crushed String Pad** is crushed less far: soft notes and the ends of notes no longer break up.
+- **Ghost Violin** has less bow noise, and what there is rises and falls over a long note.
+- Six orchestra sounds no longer lean to the left on high keys: Fortepiano Orchestra, Marcato Orchestra, Orchestral Pizzicato, Orchestral Staccato, Orchestral Tremolo and Widescreen Strings.
+- **Loose Pizzicato Loop** is now **Boundless Pizzicato Loop** and plays the phrase Boundless Shuffle. Plucked Trance Arp, Strolling Staccato and Wood-Block Strings play phrases that suit them better. A song keeps the sound it was saved with.
 
 **Envelopes**
 - A slider for the curve of the attack, the decay and the release of every envelope, beside its time. Right of the middle that part moves early, left of it late. The picture shows the curve as you move it.
