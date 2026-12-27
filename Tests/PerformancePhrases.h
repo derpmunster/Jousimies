@@ -487,8 +487,8 @@ inline Phrase phrase (std::string_view name)
         struct Hit { double at, len; int key; float vel; };
         static constexpr double kAt[6]   = { 0.0, 0.75, 1.5, 2.5, 3.0, 3.5 };
         static constexpr double kLast[6] = { 0.22, 0.18, 0.32, 0.22, 0.22, 1.0 };
-        static constexpr float  kHow[6]  = { 0.76f, 0.46f, 0.7f, 0.54f, 0.62f, 0.77f };      // (ghosted, leant on, thrown away: nothing is at its loudest)
-        static constexpr float  kPair[4] = { -0.02f, 0.03f, -0.16f, 0.04f };                  // two bars at a time: said, said again, taken back, and home
+        static constexpr float  kHow[6]  = { 0.72f, 0.46f, 0.68f, 0.55f, 0.62f, 0.73f };      // (ghosted, leant on, thrown away: nothing is at its loudest)
+        static constexpr float  kPair[4] = { -0.02f, 0.01f, -0.14f, 0.02f };                  // two bars at a time: said, said again, taken back, and home
         static constexpr int kCall[4][6] = { { 76, 76, 79, 76, 74, 76 }, { 79, 79, 81, 79, 76, 79 }, { 76, 76, 79, 76, 79, 81 }, { 79, 79, 81, 79, 81, 84 } };
         static constexpr Hit kAnswer[3][4] = { { { 1.0, 0.42, 81, kPlain - 0.06f }, { 1.5, 0.42, 79, kPlain - 0.08f }, { 2.0, 0.9, 76, kPlain }, { 3.0, 0.8, 72, kPlain + 0.04f } },
                                                { { 1.0, 0.42, 79, kPlain - 0.06f }, { 1.5, 0.42, 81, kPlain - 0.04f }, { 2.0, 0.9, 83, kPlain + 0.02f }, { 3.0, 0.8, 86, kPlain + 0.1f } },
