@@ -2656,8 +2656,8 @@ inline const BowAutomation kBowAutomation[] = {
     { 1224, { { 1, 1, 5, -1.00f } } },   // Into the Drop
     { 1225, { { 3, 3, 3, 0.45f } } },   // Glass Staircase
     { 1243, { { 3, 3, 5, 0.50f } } },   // Northern Lights
-    { 1249, { { 1, 2, 5, 0.30f } } },   // Procession of Lights
-    { 1250, { { 1, 0, 5, 0.30f } } },   // Horns in the Valley
+    { 1249, { { 1, 1, 5, -0.70f } } },   // Procession of Lights
+    { 1250, { { 1, 1, 5, -0.80f } } },   // Horns in the Valley
 };
 
 } // namespace jousimies::dsp

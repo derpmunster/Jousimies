@@ -23,13 +23,24 @@ Strings, one for each of the 24 chants whose words go by note color.
 - Intelligent Strings: 1 and 11 to 16 read by themselves, 2 to 10 have a stroke each.
 - Singers: 1 to 8 a verse, 13 to 16 held vowels; in the sounds about vowels 1 to 5.
 
+## Played, not read out
+The owner's notes on the first round asked almost everywhere for the same: dynamics, soft starts, vibrato that grows, people
+instead of a grid. So a note carries how it is played (`BowTouch`): how far its start and end are off the grid, the course of
+its loudness (`bowArmAt`: so many dB under itself at its beginning and at its end) and where its part sits. The engine makes
+more of that course than loudness: quieter is also a lighter bow, nearer the fingerboard, and duller, and the vibrato goes from
+under half to a third over. Slurred notes go on from where the one before was. `played` in `tools/bowshots_parts.py` works it
+out for every phrase from the tempo, the phrase and who leads, the same every time; what a phrase wants of its own (`struck`,
+`soft`, `build`, `breath`, `groove` ...) stands behind its notes. Automation Off is the notes alone, in time as played. In a
+MIDI file the swells are expression (controller 11); FL Studio's piano roll has no curve for them inside a note.
+Phrases that were approved in the first round have `as_written=True` and none of it. `twice` writes a phrase at double tempo.
+
 ## Automation
 - Up to four lanes move something of the sound while a phrase plays: cutoff, resonance, pan, volume, the bow, the vowel, the
   two mixes, Mod X and Mod Y. A lane has a shape, a time (each note to the whole phrase) and an amount either way.
 - It runs in the engine, so it is the same in FL Studio, the VST3, the Audio Unit and the app, and needs nothing from the host.
 - **As written** (the default) plays what is written into the phrase, **Off** only the notes, **Your own** the four lanes on the page.
-- The owner's rule: sounds are to be great without automation, so only phrases that gain from it have any. Four do: Lights
-  Down and Into the Drop open the cutoff, Glass Staircase and Northern Lights move from side to side. Tried and dropped
+- The owner's rule: sounds are to be great without automation, so only phrases that gain from it have any. Six do: Lights
+  Down, Into the Drop, Procession of Lights and Horns in the Valley open the cutoff, Glass Staircase and Northern Lights move from side to side. Tried and dropped
   because it was hardly heard: the bow place in Someone Upstairs, the cutoff in Copper Tongue.
 - The list says "Automation" behind such a phrase, a filter shows only those, and the page says in words what it moves.
 - "To piano roll" gives every note its pan, Mod X and Mod Y (one value a note: FL Studio's interface has no curves for it).

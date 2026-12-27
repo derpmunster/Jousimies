@@ -603,12 +603,12 @@ players("Section Warm-Up", "Classical", "Groovy", "All-Round Full Section", 104,
 # ---- Trance
 singers("Procession of Lights", "Trance", "Transcendent", "Feast in Colour", 132, "a", "minor", "i VI III VII i VI VII i",
     choir("4@1 c5 a4 e4 a2; 4@2 c5 a4 f4 f2; 4@3 g4 e4 c4 c3; 4@4' b4 g4 d4 g2; 4@5 e5 a4 e4 a2; 4@6 f5 a4 c4 f2; 4@7 d5 b4 g4 g2; 4@8' c5 a4 e4 a2", .8),
-        build=.12, soft=(3, 4), auto=[("Cutoff", "Swell", "Whole phrase", .3)])
+        build=.12, soft=(3, 4), auto=[("Cutoff", "Fall", "Whole phrase", -.7)])
 singers("Horns in the Valley", "Trance", "Dark", "Hunt in Colour", 136, "a", "minor", "i i VII VII VI VI V V",
     lead("a4/1:1 r/1 a4/2:2 | c5/3:3 r/1 | b4/1:1 r/1 b4/2:2 | d5/3:4 r/1 | c5/1:1 r/1 c5/2:2 | f5/3:3 r/1 | e5/2:5 e5/2:6 | e5/4:8'", 1, .82, sung=True),
     sing("a3/1:1 r/1 a3/2:2 | a3/3:3 r/1 | g3/1:1 r/1 g3/2:2 | g3/3:4 r/1 | f3/1:1 r/1 f3/2:2 | f3/3:3 r/1 | e3/2:5 e3/2:6 | e3/4:8'", 1, .8),
     sing("e4/8:15 | d4/8 | c4/8 | b3/4 g#4/4'", 15, .6),
-        build=.18, soft={0: (1, 5), 15: (7, 2)}, auto=[("Cutoff", "Rise", "Whole phrase", .3)])
+        build=.18, soft={0: (1, 5), 15: (7, 2)}, auto=[("Cutoff", "Fall", "Whole phrase", -.8)])
 singers("Five Open Doors", "Trance", "Transcendent", "Vowels in Colour", 130, "a", "minor", "VI VII i III VI VII i i",
     choir("4@5 a4 f4 c4 f2; 4@4 b4 g4 d4 g2; 4@1 c5 a4 e4 a2; 4@2 g4 e4 c4 c3; 4@4 a4 f4 c4 f2; 4@1 b4 g4 d4 g2; 4@1 e5 c5 e4 a2; 4@5' c5 a4 e4 a2", .74),
         build=.1, soft=(4, 4))
