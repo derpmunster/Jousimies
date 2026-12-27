@@ -6145,6 +6145,29 @@ int main (int argc, char** argv)
             check (heard[6].mid < heard[3].mid - 10.0 && heard[6].top < heard[3].top - 12.0, "Chants, who sings alone: an octave higher next to none of that air is left");
             check (heard[0].under < -55.0 && heard[3].under < -55.0, "Chants, who sings alone: an octave under the ground tone there is next to nothing");
         }
+
+        // -- A word that goes on from one that ended with an L, an N, an M or an R is sung on its note, whatever it begins with:
+        //    the pitch gives way at such a consonant and is back when the vowel opens.
+        {
+            int flat = 0, tried = 0;
+            for (int c = 1; c <= kNumChants; ++c)
+                for (const Sound left : { Sound::L, Sound::N, Sound::M, Sound::R })
+                {
+                    ChantCall call; call.chant = c; call.length = 1.0f; call.lasts = 2.0f; call.joins = call.carries = true; call.left[0] = left; call.lefts = 1;
+                    ChantPlan plan; plan.make (call, 1.0f, [] { return 0.0f; });
+                    float gives = 0.0f, since = 0.0f; bool stays = false;
+                    for (int g = 0; g < plan.size() && plan.moment (g) < 1.0e6f; ++g)
+                    {
+                        if (plan[g].part != Part::note) continue;
+                        stays = stays || (gives > 0.0f && plan[g].to < gives && plan.moment (g) - since > 0.25f);
+                        if (plan[g].to != gives) since = plan.moment (g);
+                        gives = plan[g].to;
+                    }
+                    flat += stays || gives > 0.0f ? 1 : 0; ++tried;
+                }
+            std::printf ("  %d of %d words are sung flat behind an L, N, M or R\n", flat, tried);
+            check (flat == 0, "a word that goes on from the one before is sung on its note");
+        }
     }
     // =========================================================================
     // 32. Which of sixteen words a note sings (0.8.0): the next one, the one of its colour (in FL Studio; elsewhere of its
