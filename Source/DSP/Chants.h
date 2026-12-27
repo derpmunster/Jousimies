@@ -462,7 +462,7 @@ public:
     /** The same mouths are about to sing the next syllable: this one ends here, whatever was still to come. */
     void  endNow (float at) noexcept
     {
-        count = since = 0;
+        count = since = 0; bent = false;
         heldFrom = drawsFrom = kMost;
         keyUp = kNever;
         waitsForKey = false;
@@ -488,7 +488,7 @@ public:
         }
         const auto& w = kChantWords[(size_t) std::clamp (next.chant - 1, 0, kNumChants - 1)];
         const auto  first = w.sound[next.syllable >= 0 ? w.begins[next.syllable % w.syllables] : 0];
-        count = since = heldFrom;
+        count = since = heldFrom; bent = false;
         keyUp = at;
         for (auto& x : room) x = kAway;
         float t = 0.0f;
@@ -538,7 +538,7 @@ public:
         const auto& w = kChantWords[(size_t) std::clamp (call.chant - 1, 0, kNumChants - 1)];
         alone = call.syllable >= 0 ? call.syllable % w.syllables : -1;
         const int from = alone >= 0 ? w.begins[alone] : 0, to = alone >= 0 ? w.begins[alone + 1] : w.count;
-        count = since = 0;
+        count = since = 0; bent = false;
         heldFrom = kMost;
         keyUp = secondFrom = kNever;
         stretched = 0.0f;
@@ -1069,6 +1069,9 @@ private:
             pitch (first ? 0.0f : t - 0.01f, s.dip * (first || last ? 1.0f : kGivesWay), first ? onNote : last ? lettingGo : onTheWay, spot.clock);
             if (toVowel) pitch (opensAt, 0.0f, onNote, late);
         }
+        // (an L that is carried over from the word before, and an S, a T or a K behind it: the L has let go of the pitch, and here it comes back)
+        else if (toVowel && bent) pitch (opensAt, 0.0f, onNote, late);
+        if (toVowel) bent = false; else if (s.dip > 0.0f) bent = true;
     }
 
     static constexpr int   kTip = (int) Part::tip;
@@ -1084,6 +1087,7 @@ private:
     float firm = 0.0f;                                      // how firmly a D, a B or a G shuts the mouth (ChantCall::firm)
     static constexpr float kFirmBite = 2.0f, kFirmFirst = 0.055f, kFirmBetween = 0.014f, kFirmOpens = 0.45f, kFirmSlit = 0.12f, kFirmPeels = 0.004f, kFirmHisses = 0.008f, kFirmNose[2] = { 0.6f, 0.12f }, kFirmNoseShuts = 0.020f;      // and so many times more it is heard letting go, so much longer it is shut (seconds; at the start of a word, between two sounds), and so much quicker it opens
     float softly = 1.0f;                                    // how much one syllable goes over into the next: less in a hard word
+    bool  bent = false;                                     // a consonant has let go of the pitch, and no vowel has come yet
     bool  rollsFirst = false;                               // the word begins with a rolled R
     bool  dry = false;                                      // T, K and P without a puff: it is an Elvish word
     float byItself = 0.0f, stretched = 0.0f;                // when it ends if nobody holds it any longer; how much longer than usual the first of two vowels is, because the key was thought to stay down
