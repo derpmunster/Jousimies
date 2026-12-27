@@ -55,6 +55,7 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **Crushed String Pad** is crushed less far: soft notes and the ends of notes no longer break up.
 - **Ghost Violin** has less bow noise, and what there is rises and falls over a long note.
 - Six orchestra sounds no longer lean to the left on high keys: Fortepiano Orchestra, Marcato Orchestra, Orchestral Pizzicato, Orchestral Staccato, Orchestral Tremolo and Widescreen Strings.
+- **Diving Pizzicato** droops a whole step instead of diving a fifth, and the flick before every stroke of **Flicked Riff Strings** is twice as fast, so that a stroke is on its note sooner.
 - **Loose Pizzicato Loop** is now **Boundless Pizzicato Loop** and plays the phrase Boundless Shuffle. Plucked Trance Arp, Strolling Staccato and Wood-Block Strings play phrases that suit them better. A song keeps the sound it was saved with.
 
 **Envelopes**
