@@ -315,7 +315,8 @@ inline Phrase phrase (std::string_view name)
         { "air", kAir, std::size (kAir), kAirBeats },                          { "prelude", kPrelude, std::size (kPrelude), kPreludeBeats },
         { "gavotte", kGavotte, std::size (kGavotte), kGavotteBeats },
         { "spring and summer", kSpringAndSummer, std::size (kSpringAndSummer), kSpringAndSummerBeats },
-        { "allegretto sung", kAllegrettoSung, std::size (kAllegrettoSung), kAllegrettoSungBeats } };
+        { "allegretto sung", kAllegrettoSung, std::size (kAllegrettoSung), kAllegrettoSungBeats },
+        { "aase played", kAase, std::size (kAase), kAaseBeats } };
     // The piece that is played as four people played it (PerformancePlayed.h): its beats are seconds, so its tempo is 60
     if (name == "dissonance")
     {
@@ -351,6 +352,15 @@ inline Phrase phrase (std::string_view name)
             if (name == "ave cello")             { for (auto& n : p.notes) n.note -= 12; asPlayed (p, 0.0f, 0.0f, 0.2f); }
             if (name == "summer")                asPlayed (p, 0.1f, 0.12f, 0.05f);
             if (name == "spring and summer")     asPlayed (p, 0.0f, 0.05f, 0.05f, false);
+            // (Aase's Death as a small group plays it from the page: the first violins lead, the phrases of four bars rise and
+            // fall, everyone breathes between them, and no held note is held still)
+            if (name == "aase played")
+            {
+                Playing how; how.lead = 0; how.under = 0.05f; how.bass = 0.03f; how.bar = 4.0; how.phrase = 8.0; how.arc = 0.16f; how.breath = 0.05; how.apart = 0.018; how.seed = 39;
+                perform (p, how);
+                BowArm arm; arm.spb = 60.0 / 50.0; arm.seed = 39; arm.depth = 0.8f;
+                for (int colour = 0; colour < 5; ++colour) bowArm (p, colour, arm);
+            }
             // (the theme of the Allegretto is played a degree louder than the page says, so that the tune against it can sing over it)
             if (name == "allegretto sung")
             {
@@ -465,7 +475,8 @@ inline Phrase phrase (std::string_view name)
                 add (s.at - (slidInto ? early : 0.0), s.len + (slidInto ? early : 0.0) + (s.into ? -early + 0.07 : 0.0), s.key + 12 * octave,
                      s.len >= 1.5 ? kPlain : kPlain - 0.12f, octave);
         }
-        static constexpr int kHeld[8][2] = { { 63, 55 }, { 63, 56 }, { 63, 55 }, { 63, 56 }, { 60, 56 }, { 62, 58 }, { 63, 55 }, { 63, 56 } };
+        // (no voice stays on one note from bar to bar: a note held through the changes is heard as a drone under the line)
+        static constexpr int kHeld[8][2] = { { 63, 55 }, { 60, 56 }, { 63, 55 }, { 60, 51 }, { 60, 53 }, { 62, 58 }, { 63, 55 }, { 60, 56 } };
         for (int bar = 0; bar < 8; ++bar)
             for (int voice = 0; voice < 2; ++voice)
                 add (4.0 * bar, 4.0, kHeld[bar][voice], kSoft - 0.08f, 2 + voice);
@@ -512,14 +523,29 @@ inline Phrase phrase (std::string_view name)
         const int run[8] = { 67, 69, 71, 74, 76, 79, 81, 83 };
         for (int i = 0; i < 8; ++i) chord (30.0 + 0.25 * i, 0.2, { run[i], run[i] + 12 }, 0.44f + 0.05f * (float) i);
         stab (32.0, 0.5, 81, 0.78f, kRoot[8]);
-        add (24.0, 4.07, 76, kPlain - 0.14f, 1); add (24.0, 4.07, 88, kPlain - 0.14f, 1);
-        add (28.0, 3.8, 74, kPlain - 0.06f, 1);  add (28.0, 3.8, 86, kPlain - 0.06f, 1);
         // (a rhythm section of strings is tight, but it is people: half as far apart as the players of a slow movement)
         Playing how; how.lead = 0; how.under = 0.0f; how.bass = 0.0f; how.phrase = 8.0; how.arc = 0.08f; how.weight = 0.03f; how.rises = 0.03f;
         how.breath = 0.0; how.apart = 0.022; how.turn = 0.0; how.seed = 13;
         perform (p, how);
         BowArm arm; arm.spb = 60.0 / 124.0; arm.depth = 0.9f; arm.rests = 0.0f; arm.seed = 13;
         bowArm (p, 1, arm);
+        // The long line of a disco record, over the second half: the violins in octaves climb the chords a bar at a time (A, C,
+        // E, G) and land on the last stab. Such a note is not sung as a slow movement's is: the bow is on the string at once,
+        // the note is held bright and keeps growing, and the last one grows into the downbeat.
+        static constexpr int kLong[4] = { 81, 84, 88, 91 };
+        p.levels.erase (std::remove_if (p.levels.begin(), p.levels.end(), [] (const Level& l) { return l.colour == 1 && l.at >= 15.9; }), p.levels.end());
+        const auto under = [] (float dB) { return std::pow (10.0f, -dB / 40.0f); };
+        for (int i = 0; i < 4; ++i)
+        {
+            const double at = 16.0 + 4.0 * i, len = 3.9;                         // (a bow to the bar)
+            add (at, len, kLong[i], 0.8f + 0.04f * (float) i, 1); add (at, len, kLong[i] - 12, 0.76f + 0.04f * (float) i, 1);
+            const float top = 3.0f - (float) i;                                    // (dB under the loudest: every bar a little more)
+            p.levels.push_back ({ at, 1, under (top + 4.0f) });
+            p.levels.push_back ({ at + 0.35, 1, under (top + 1.5f) });
+            p.levels.push_back ({ at + 2.0, 1, under (top + 0.8f) });
+            p.levels.push_back ({ at + 3.9, 1, under (top) });
+        }
+        std::stable_sort (p.levels.begin(), p.levels.end(), [] (const Level& a, const Level& b) { return a.at < b.at; });
         p.beats = 33.5;
     }
     else if (name == "off-beat")

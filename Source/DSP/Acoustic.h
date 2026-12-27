@@ -2095,7 +2095,7 @@ public:
                 s.aliveWay[0] += rates.wayA * (rng9.nextBipolar() - s.aliveWay[0]);
                 s.aliveWay[1] += rates.wayA * (s.aliveWay[0] - s.aliveWay[1]);
                 if (first) s.setsAt = rng11.nextBipolar() + rng11.nextBipolar() + rng11.nextBipolar();      // (three draws together: spread by one)
-                cents += kAliveSets * alive * s.setsAt + kAliveFine * s.fineBy * alive * s.aliveFine[1] * rates.fineUnit + kAliveWay * alive * s.aliveWay[1] * rates.wayUnit;
+                cents += kAliveSets * (count > 1 ? kAliveSetsMany : 1.0f) * alive * s.setsAt + kAliveFine * s.fineBy * alive * s.aliveFine[1] * rates.fineUnit + kAliveWay * alive * s.aliveWay[1] * rates.wayUnit;
             }
             // (a note that is read: the hand rolls back from the note and up to it again, so the vibrato's middle lies under it)
             if (p.vibUnder > 0.0f && vibCents > 0.0f)
@@ -4052,9 +4052,10 @@ private:
     // while it stands kStringRests of it are left. The finger moves the string's length in kStringMoves seconds, and the bow's
     // place strays by kStringStrays of what the player says (all of it, and the overtones there come and go too much).
     // Fingers do not land where they landed before: from note to note the pitch of recorded players strays by 12 cents (one
-    // spread), and ours did by 5; kAliveSets, in cents, makes up the rest.
+    // spread), and ours did by 5; kAliveSets, in cents, makes up the rest. Players who share a note are already apart: with all of
+    // it on top their upper overtones were 6 dB less of a tone and a held chord stood 15 cents from its tune, so they get kAliveSetsMany of it.
     static constexpr float kStringTurns = 0.014f, kStringGains = 1.4f, kStringWeights = 0.3f, kStringRests = 0.32f, kStringMoves = 0.0015f, kStringStrays = 0.6f;
-    static constexpr float kStringHeavy = 2.0f, kStringHeavyHz = 1500.0f, kStringAir = 0.7f, kStringAirHz = 4500.0f, kAliveSets = 9.0f, kAliveGrows = 0.5f;
+    static constexpr float kStringHeavy = 2.0f, kStringHeavyHz = 1500.0f, kStringAir = 0.7f, kStringAirHz = 4500.0f, kAliveSets = 9.0f, kAliveSetsMany = 0.35f, kAliveGrows = 0.5f;
     Rates rates;
     std::array<Player, kMaxPlayers> players;
     std::array<BowedStrings, (size_t) (kMaxPlayers + 3) / 4> bowed;

@@ -1050,3 +1050,24 @@ to a part, 19 % for four with a section behind, 26 % for six. The blind tests gi
 **The hand in a long note.** On the long notes of the Mozart the four players shake the pitch by 7 cents after 0.3 s and by 11 after half a second;
 ours came to 3 by then (a vibrato that waits 0.4 s and then grows over 0.9 s by the square), and what was left was the slow way of the pitch, heard
 as a bend. With Alive the hand grows evenly and in half the time (`kAliveGrows`); the chamber sound was tried with Vibrato 60 % after 0.15 s.
+
+## A section in unison, a drone under a tune, and long notes on a dance record
+
+Three things found on the test phrases, by measurement.
+
+- Players who share a note must not each stray as far as a player alone does. One player's notes lie some 9 cents from
+  where they should (`kAliveSets`); several on the same note, each that far off, stood 11 to 20 cents apart on a held
+  chord, and the part of the sound that is no tone rose by 6 dB at 2.5 to 5 kHz. With company a player strays 0.35 times
+  as far (`kAliveSetsMany`), which takes about a third of that back. A real section of four measures higher still
+  on this figure than one player, so it mostly shows that players are many: it is no proof that the sound is clean.
+- In the soul phrase the violas held one note through six of eight bars. Its overtones stood as lines that never moved,
+  under a tune that did. No voice of the held chord stays on a note from one bar to the next now. The saturation of
+  that sound was ruled out (what it adds is 48 dB under the sound), and so was the room (the tail falls 45 dB in 1.5 s).
+- The long notes of the disco phrase were sung as a slow movement sings them, with a swell and a fall. A long line on
+  such a record is the violins in octaves, on the string at once, bright, climbing the chords a bar at a time and
+  growing into the downbeat. A long note that overlaps the one before is read as slurred and comes in slowly: there
+  each bar has a bow of its own.
+
+Short bowed notes of the quartet movement, played with the bowed string, are brighter than the players' (the middle
+overtones by 6 dB, the high ones by 10) and die sooner (88 ms to 10 dB down, theirs 126). That is measured on 32
+notes and not mended.
