@@ -226,6 +226,8 @@ struct AcousticParams
     float mute        = 0.0f;   // the mute on the bridge (AcousticBodies): under it a plucked string rings shorter
     int   frill       = 0;      // AcousticFrill: the ornament of the note (settled when it starts)
     float frillAmount = 0.5f;   // how far it goes: 0 a hint of it .. 1 all of it (how deep, how long or how fast: see AcousticNote::ornament and growth)
+    float frillSpeed  = 0.5f;   // how fast it goes: 0 half as fast .. 0.5 as players do it .. 1 twice as fast
+    float fallAfter   = 0.0f;   // a fall: the seconds the note stays on its pitch after the key is let go, before the finger slides away (0: at once)
     float length      = 0.5f;   // short strokes: how long they sound, 0 a third as long .. 0.5 as players play them .. 1 three times as long
     float knock       = 0.5f;   // short strokes: how much the wooden box is knocked, 0 not at all .. 0.5 as measured .. 1 twice that
     int   section     = 0;      // held notes: how many more players sit behind these, 0..16 (AcousticSection.h)
@@ -1572,6 +1574,9 @@ public:
             how      = p.articulation;
             frill    = frillFor (how, p.frill);
             frillFar = clampf (p.frillAmount, 0.0f, 1.0f);
+            fallWaits = clampf (p.fallAfter, 0.0f, 1.0f);
+            frillQuick = std::exp2 (2.0f * clampf (p.frillSpeed, 0.0f, 1.0f) - 1.0f);       // (1 at the middle: nothing changes there)
+            frillTakes = 1.0f / frillQuick;
             sinceUp  = -1.0f;
             grown    = 0.0f;
             led      = {};
@@ -2723,7 +2728,7 @@ public:
     bool  isOver() const noexcept                 { return done; }
     /** How long a note that falls still sounds after its key is let go, in seconds (0: it does not fall).
         The voice keeps the note for that long, whatever Release says. */
-    float fallTime() const noexcept               { return frill == (int) AcousticFrill::fall ? (0.2f + 0.2f * frillFar) * 1.25f + 0.06f : 0.0f; }
+    float fallTime() const noexcept               { return frill == (int) AcousticFrill::fall ? fallWaits + (0.2f + 0.2f * frillFar) * 1.25f * frillTakes + 0.06f : 0.0f; }
     /** What the ornament makes of the note now: how far it is off its pitch, in semitones, and how much
         of its level is left (the first player's; for what plays along under the players, and for the tests). */
     struct Ornament { float semis = 0.0f, level = 1.0f; };
@@ -3789,13 +3794,13 @@ private:
             case AcousticFrill::scoop:
             {
                 // the finger lands 30 to 80 cents flat and rolls up into the note: 60 to 120 ms
-                const float lasts = std::min (most, (0.06f + 0.06f * frillFar) * s.slower);
+                const float lasts = std::min (most, (0.06f + 0.06f * frillFar) * s.slower * frillTakes);
                 return { (0.3f + 0.5f * frillFar) * s.further * (eased (since / lasts) - 1.0f), 1.0f };
             }
             case AcousticFrill::slideUp:
             {
                 // it starts two to five semitones below and slides up the string, lightly: 150 to 300 ms
-                const float lasts = std::min (most, (0.15f + 0.15f * frillFar) * s.slower);
+                const float lasts = std::min (most, (0.15f + 0.15f * frillFar) * s.slower * frillTakes);
                 const float x = eased ((since / lasts - 0.15f) * (1.0f / 0.85f));
                 return { std::round (2.0f + 3.0f * frillFar) * (x - 1.0f), 1.0f - 0.8f * x * (1.0f - x) };
             }
@@ -3803,7 +3808,7 @@ private:
             case AcousticFrill::graceAbove:
             {
                 // a whole step under or over the note for 60 to 90 ms, then the next finger falls (or this one lifts)
-                const float lasts = std::min (most, (0.06f + 0.03f * frillFar) * (0.4f + 0.6f * s.slower));
+                const float lasts = std::min (most, (0.06f + 0.03f * frillFar) * (0.4f + 0.6f * s.slower) * frillTakes);
                 return { (frill == (int) AcousticFrill::graceBelow ? -2.0f : 2.0f) * (1.0f - eased ((since - lasts) * (1.0f / 0.008f))), 1.0f };
             }
             case AcousticFrill::trillHalf:
@@ -3814,7 +3819,7 @@ private:
                 const float step = frill == (int) AcousticFrill::trillHalf ? 1.0f : 2.0f;
                 if (! released && since >= 0.0f)
                 {
-                    s.trillAt += (6.0f + 2.0f * frillFar) * (1.28f - 0.28f * s.slower) * (0.65f + 0.35f * eased (since * 2.0f)) * dt;
+                    s.trillAt += (6.0f + 2.0f * frillFar) * (1.28f - 0.28f * s.slower) * (0.65f + 0.35f * eased (since * 2.0f)) * dt * frillQuick;
                     if (s.trillAt >= 1.0f) s.trillAt -= 1.0f;
                 }
                 const float to = ! released && s.trillAt >= 0.52f ? step : 0.0f, toGo = std::abs (to - s.trill);
@@ -3823,10 +3828,12 @@ private:
             }
             case AcousticFrill::fall:
             {
-                // the key is up: two to seven semitones down in 0.2 to 0.4 s, slowly at first, fading on the way
-                if (sinceUp < 0.0f) return {};
-                const float lasts = (0.2f + 0.2f * frillFar) * s.slower, x = std::min (1.0f, sinceUp / lasts), gone = x * std::sqrt (x);
-                return { -(2.0f + 5.0f * frillFar) * s.further * gone, (1.0f - 0.9f * gone) * (x < 1.0f ? 1.0f : std::exp ((lasts - sinceUp) * (1.0f / 0.008f))) };
+                // the key is up: two to seven semitones down in 0.2 to 0.4 s, slowly at first, fading on the way. Before that
+                // the note may stay where it is for a while (fallWaits), so that a hand that leaves the keys has time
+                const float since = sinceUp - fallWaits;
+                if (sinceUp < 0.0f || since < 0.0f) return {};
+                const float lasts = (0.2f + 0.2f * frillFar) * s.slower * frillTakes, x = std::min (1.0f, since / lasts), gone = x * std::sqrt (x);
+                return { -(2.0f + 5.0f * frillFar) * s.further * gone, (1.0f - 0.9f * gone) * (x < 1.0f ? 1.0f : std::exp ((lasts - since) * (1.0f / 0.008f))) };
             }
             case AcousticFrill::swell: case AcousticFrill::fortepiano:                               // (see growth)
             case AcousticFrill::none: case AcousticFrill::count: default: break;
@@ -3840,7 +3847,7 @@ private:
     float growth (float t) const noexcept
     {
         const bool  drops = frill == (int) AcousticFrill::fortepiano;
-        const float lasts = 0.8f + 2.2f * frillFar, under = drops ? 6.0f + 8.0f * frillFar : 18.0f;
+        const float lasts = (0.8f + 2.2f * frillFar) * frillTakes, under = drops ? 6.0f + 8.0f * frillFar : 18.0f;
         if (drops)
         {
             constexpr float kLoud = 0.12f, kDrop = 0.06f, kRest = 0.12f;       // seconds
@@ -3995,9 +4002,11 @@ private:
     bool    letGo = false;                          // the key is up (a short stroke goes on; what it left ringing is stopped)
     float   scatter = kPluckApart;     // seconds between the first and the last pluck (or tick) of the players
     // the ornament: which, how far it goes, how far a note that grows is under its full level (dB), the seconds
-    // since the key of a note that falls was let go (-1: it is down) and the level it had, and what the first player does
+    // since the key of a note that falls was let go (-1: it is down), the level it had and how long it waits on its
+    // pitch before it falls, how many times as fast as usual the ornament goes (and as long as usual it takes), and what
+    // the first player does
     int      frill = 0;
-    float    frillFar = 0.5f, grown = 0.0f, sinceUp = -1.0f, fallsFrom = 0.0f;
+    float    frillFar = 0.5f, grown = 0.0f, sinceUp = -1.0f, fallsFrom = 0.0f, fallWaits = 0.0f, frillQuick = 1.0f, frillTakes = 1.0f;
     Ornament led;
     float   lastOut[2] = { 0.0f, 0.0f }, fade[2] = { 0.0f, 0.0f }, fadeFall = 0.98f;       // what was heard last, and what is left of it when the string is played again
     // The short strokes: the memory of their strings and of the players beside; the figures of the instrument, and

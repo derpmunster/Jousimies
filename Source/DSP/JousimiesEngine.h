@@ -160,6 +160,8 @@ struct LayerParams
     float acPlainAt        = ReadingParams::kPlainKey;   // the velocity (of 1) that is played plainly
     float acBody           = 0.0f;    // 0..1: how much more of the wooden box is heard (AcousticBodies::kBody); at nothing the boxes are as they were
     float acAlive          = 0.0f;    // 0..1: how much every overtone of a held note moves by itself
+    float acFrillSpeed     = 0.5f;    // 0..1: how fast a frill goes, half as fast .. as players do it .. twice as fast
+    float acFallAfter      = 0.0f;    // seconds a note that falls stays on its pitch after its key is let go (0 to 0.8)
     float acTremoloDepth   = 0.5f;    // 0..1: how hard a tremolo shakes, 0 a shimmer .. 0.5 as built .. 1 every stroke apart
     int   acParts          = AcousticPart::all;   // for the test bench only: which parts of the bow run
     float acRinging        = 1.0f;    // for the test bench only: the open strings that ring along (1 as built, 0 none)
@@ -1415,7 +1417,7 @@ public:
             acp.spread      = expr.voiceSpread;
             const float acousticMute = sAcMute.next();
             acp.articulation = L.acArticulation;  acp.mute = acousticMute;          acp.bowing = &acousticBowing;
-            acp.frill        = L.acFrill;         acp.frillAmount = L.acFrillAmount;
+            acp.frill        = L.acFrill;         acp.frillAmount = L.acFrillAmount;   acp.fallAfter = L.acFallAfter;   acp.frillSpeed = L.acFrillSpeed;
             acp.length       = sAcLength.next();  acp.knock    = sAcKnock.next();
             acp.section      = L.acSection;       acp.stage    = sAcStage.next();   acp.chairs = &sectionChairs;
             acp.softStarts   = L.acSoftStarts;

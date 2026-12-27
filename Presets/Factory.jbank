@@ -91412,7 +91412,7 @@
     <Param id="mod3Amt" value="0.35"/>
   </JousimiesPreset>
   <JousimiesPreset name="Crushed String Pad" category="Acoustic Strings" genre="House" character="Experimental" version="1"
-                   description="Crushed to a few bits, with a random step on every eighth.">
+                   description="Lightly crushed, with a random step of the filter on every eighth.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -91442,7 +91442,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.6"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.51"/>
+    <Param id="outputGain" value="2.8"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -91512,8 +91512,8 @@
     <Param id="mod1Amt" value="0.3"/>
     <Param id="fxDistOn" value="1"/>
     <Param id="fxDistType" value="10"/>
-    <Param id="fxDistDrive" value="0.5"/>
-    <Param id="fxDistMix" value="0.5"/>
+    <Param id="fxDistDrive" value="0.25"/>
+    <Param id="fxDistMix" value="0.4"/>
     <Param id="fxDistTone" value="0.6"/>
     <Param id="fxDistGain" value="-2.0"/>
     <Param id="fxRvOn" value="1"/>
@@ -92135,6 +92135,7 @@
     <Param id="acSection" value="0"/>
     <Param id="acStage" value="0"/>
     <Param id="fxEOn" value="1.0"/>
+    <Param id="acFallAfter" value="0.25"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.17"/>
     <Param id="fxRvDecay" value="1.5"/>
@@ -95044,7 +95045,7 @@
     <Param id="mod2Amt" value="0.2"/>
     <Param id="mod3Src" value="8"/>
     <Param id="mod3Dst" value="4"/>
-    <Param id="mod3Amt" value="-0.8"/>
+    <Param id="mod3Amt" value="-0.3"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.27"/>
     <Param id="fxRvDecay" value="4.4"/>
@@ -95894,7 +95895,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.6"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.58"/>
+    <Param id="outputGain" value="-1.99"/>
     <Param id="granMix" value="0.4"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="12"/>
@@ -95934,12 +95935,12 @@
     <Param id="stringEngine" value="1"/>
     <Param id="acPlayers" value="1"/>
     <Param id="acBow" value="0.3"/>
-    <Param id="acPosition" value="1"/>
+    <Param id="acPosition" value="0.8"/>
     <Param id="acVibrato" value="0.15"/>
     <Param id="acHuman" value="0.5"/>
     <Param id="acSize" value="0.0"/>
     <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.7"/>
+    <Param id="acRosin" value="0.4"/>
     <Param id="acMachine" value="0"/>
     <Param id="acArticulation" value="7"/>
     <Param id="acFrill" value="0"/>
@@ -95947,7 +95948,7 @@
     <Param id="acInstrument" value="1"/>
     <Param id="acQuality" value="1"/>
     <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
+    <Param id="acTexture" value="0.8"/>
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0.6"/>
@@ -95960,8 +95961,11 @@
     <Param id="lfo1Sync" value="0"/>
     <Param id="lfo1Rate" value="0.25"/>
     <Param id="mod1Src" value="1"/>
-    <Param id="mod1Dst" value="13"/>
-    <Param id="mod1Amt" value="0.15"/>
+    <Param id="mod1Dst" value="14"/>
+    <Param id="mod1Amt" value="0.4"/>
+    <Param id="mod2Src" value="1"/>
+    <Param id="mod2Dst" value="13"/>
+    <Param id="mod2Amt" value="0.15"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.5"/>
     <Param id="fxRvDecay" value="14.0"/>
@@ -95971,9 +95975,9 @@
     <Param id="fxELoCut" value="240"/>
     <Param id="fxELoF" value="220"/>
     <Param id="fxELoG" value="-2"/>
-    <Param id="mod2Src" value="7"/>
-    <Param id="mod2Dst" value="13"/>
-    <Param id="mod2Amt" value="0.3"/>
+    <Param id="mod3Src" value="7"/>
+    <Param id="mod3Dst" value="13"/>
+    <Param id="mod3Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Glass-Edge Violins" category="Acoustic Strings" genre="Trance" character="Unique" version="1"
                    description="Bowed right at the bridge: icy overtones, hardly a body.">
@@ -97146,8 +97150,8 @@
     <Param id="mod4Dst" value="13"/>
     <Param id="mod4Amt" value="0.3"/>
   </JousimiesPreset>
-  <JousimiesPreset name="Loose Pizzicato Loop" category="Acoustic Strings" genre="House" character="Morphing" version="1"
-                   description="Hold one key: a loose loop whose plucks wander along the string.">
+  <JousimiesPreset name="Boundless Pizzicato Loop" category="Acoustic Strings" genre="House" character="Morphing" version="1"
+                   description="Hold one key: a shuffling loop whose plucks wander along the string.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -97264,7 +97268,7 @@
     <Param id="fxC3Rel" value="120"/>
     <Param id="fxC3Up" value="0.0"/>
     <Param id="fxC3Gain" value="0"/>
-    <Param id="bowPhrase" value="1014"/>
+    <Param id="bowPhrase" value="1018"/>
     <Param id="bowRate" value="1"/>
     <Param id="bowSwell" value="0"/>
     <Param id="bowLegato" value="1.0"/>
@@ -98204,7 +98208,7 @@
     <Param id="mod2Amt" value="0.3"/>
     <Param id="mod3Src" value="8"/>
     <Param id="mod3Dst" value="4"/>
-    <Param id="mod3Amt" value="-0.8"/>
+    <Param id="mod3Amt" value="-0.3"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.25"/>
     <Param id="fxRvDecay" value="3.6"/>
@@ -99629,7 +99633,7 @@
     <Param id="fxC3Gain" value="0"/>
     <Param id="mod1Src" value="8"/>
     <Param id="mod1Dst" value="4"/>
-    <Param id="mod1Amt" value="-0.8"/>
+    <Param id="mod1Amt" value="-0.3"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.25"/>
     <Param id="fxRvDecay" value="3.0"/>
@@ -99761,7 +99765,7 @@
     <Param id="fxC3Gain" value="0"/>
     <Param id="mod1Src" value="8"/>
     <Param id="mod1Dst" value="4"/>
-    <Param id="mod1Amt" value="-0.8"/>
+    <Param id="mod1Amt" value="-0.3"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.24"/>
     <Param id="fxRvDecay" value="2.8"/>
@@ -99868,7 +99872,7 @@
     <Param id="fxEOn" value="1.0"/>
     <Param id="mod1Src" value="8"/>
     <Param id="mod1Dst" value="4"/>
-    <Param id="mod1Amt" value="-0.8"/>
+    <Param id="mod1Amt" value="-0.3"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.24"/>
     <Param id="fxRvDecay" value="3.4"/>
@@ -100786,7 +100790,7 @@
     <Param id="mod3Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Plucked Trance Arp" category="Acoustic Strings" genre="Trance" character="Classic" version="1"
-                   description="Hold one key: plucked sixteenths with an echo in time.">
+                   description="Hold one key: a plucked arp that an echo in time fills in.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -100903,7 +100907,7 @@
     <Param id="fxC3Rel" value="120"/>
     <Param id="fxC3Up" value="0.0"/>
     <Param id="fxC3Gain" value="0"/>
-    <Param id="bowPhrase" value="796"/>
+    <Param id="bowPhrase" value="794"/>
     <Param id="bowRate" value="1"/>
     <Param id="bowSwell" value="0"/>
     <Param id="bowLegato" value="1.0"/>
@@ -106509,11 +106513,11 @@
     <Param id="fxC3Rel" value="120"/>
     <Param id="fxC3Up" value="0.0"/>
     <Param id="fxC3Gain" value="0"/>
-    <Param id="bowPhrase" value="1165"/>
+    <Param id="bowPhrase" value="596"/>
     <Param id="bowRate" value="1"/>
     <Param id="bowSwell" value="0"/>
     <Param id="bowLegato" value="1.0"/>
-    <Param id="bowOctave" value="0"/>
+    <Param id="bowOctave" value="1"/>
     <Param id="bowLatch" value="0"/>
     <Param id="bowFlair" value="1"/>
     <Param id="bowSeed" value="5"/>
@@ -110900,7 +110904,7 @@
     <Param id="mod3Amt" value="0.3"/>
     <Param id="mod4Src" value="8"/>
     <Param id="mod4Dst" value="4"/>
-    <Param id="mod4Amt" value="-1"/>
+    <Param id="mod4Amt" value="-0.4"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.32"/>
     <Param id="fxRvDecay" value="5.0"/>
@@ -111149,14 +111153,14 @@
     <Param id="fxC3Rel" value="120"/>
     <Param id="fxC3Up" value="0.0"/>
     <Param id="fxC3Gain" value="0"/>
-    <Param id="bowPhrase" value="1024"/>
+    <Param id="bowPhrase" value="1044"/>
     <Param id="bowRate" value="1"/>
     <Param id="bowSwell" value="0"/>
     <Param id="bowLegato" value="1.0"/>
-    <Param id="bowOctave" value="0"/>
+    <Param id="bowOctave" value="1"/>
     <Param id="bowLatch" value="0"/>
     <Param id="bowFlair" value="1"/>
-    <Param id="bowSeed" value="6"/>
+    <Param id="bowSeed" value="1"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.12"/>
     <Param id="fxRvDecay" value="0.9"/>

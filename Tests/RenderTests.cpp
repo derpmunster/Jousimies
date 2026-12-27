@@ -3189,7 +3189,9 @@ int main (int argc, char** argv)
         // a) They came after the 900, and the presets of 0.6.0 are what they were, value for value: whoever built a
         //    song on one of them gets the same sound. The exceptions are the 137 in which the choir of 0.7.0 sings,
         //    and forty of the weakest, which 0.8.0 made anew with the owner's yes (ANEW in tools/make_presets.py):
-        //    those are held to what they became then.
+        //    those are held to what they became then. And thirteen of the Acoustic Strings, which 1.0 changed on the
+        //    owner's notes from playing them (what was changed in each, and why: docs/V10_STRING_NOTES.md). Those are
+        //    held to what they are now.
         //    (FNV-1a over their text in the bank's order. The descriptions are left out: they may be put in better words.)
         {
             static const std::set<std::string> madeAnew {
@@ -3200,21 +3202,27 @@ int main (int argc, char** argv)
                 "Satin Chord Stab", "Soulful Faded Pad", "Lounge Breathing Pad", "Tension Double Bass", "Shuffle Bowed Section",
                 "Postcard Round Bass", "Analog Night Pad", "Moonlight Short Strings", "Floating Sub Bass", "Dub Brass Stab", "Dub High Strings",
                 "Sugar Snap Bass", "Grand Riff Brass", "Orbit String Section", "Kingdom Air Strings", "Smooth Soaring Lead", "Golden Violins" };
-            uint64_t hash = 0xcbf29ce484222325ull, hashAnew = hash;
-            size_t first = 0, released = 1080, settled = 0, anew = 0;
+            static const std::set<std::string> changedSince {
+                "Crushed String Pad", "Disco Falls", "Fortepiano Orchestra", "Ghost Violin", "Boundless Pizzicato Loop", "Marcato Orchestra",
+                "Orchestral Pizzicato", "Orchestral Staccato", "Orchestral Tremolo", "Plucked Trance Arp", "Strolling Staccato",
+                "Widescreen Strings", "Wood-Block Strings" };
+            uint64_t hash = 0xcbf29ce484222325ull, hashAnew = hash, hashChanged = hash;
+            size_t first = 0, released = 1080, settled = 0, anew = 0, changed = 0;
             while (first < bank.size() && bank[first].category != kAcousticStrings) ++first;
             for (size_t i = 0; i < std::min (released, bank.size()); ++i)
             {
                 if (bank[i].text.find ("id=\"voiceModel\" value=\"1\"") != std::string::npos) continue;
                 const bool isAnew = i < first && madeAnew.count (bank[i].name) > 0;
-                ++(isAnew ? anew : settled);
+                const bool isChanged = i >= first && changedSince.count (bank[i].name) > 0;
+                ++(isAnew ? anew : isChanged ? changed : settled);
                 auto text = bank[i].text;
                 if (const auto from = text.find ("description=\""); from != std::string::npos)
                     text.erase (from, text.find ('"', from + 13) + 1 - from);
-                auto& h = isAnew ? hashAnew : hash;
+                auto& h = isAnew ? hashAnew : isChanged ? hashChanged : hash;
                 for (const char c : text) h = (h ^ (uint64_t) (unsigned char) c) * 0x100000001b3ull;
             }
-            check (first == 900 && settled == 903 && hash == 0x088266f5d3981307ull, "903 presets of 0.6.0 are what they were, value for value");
+            check (first == 900 && settled == 890 && hash == 0xc3b2760dc2a3435cull, "890 presets of 0.6.0 are what they were, value for value");
+            check (changed == 13 && hashChanged == 0xca9f92210a69036eull, "The thirteen that 1.0 changed on the owner's notes are what they became, value for value");
             check (anew == 40 && hashAnew == 0x26c45f65af3f1d06ull, "The forty that 0.8.0 made anew are what the owner said yes to, value for value");
 
             std::map<std::string, int> genres, characters;
