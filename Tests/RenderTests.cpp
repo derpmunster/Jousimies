@@ -8808,7 +8808,9 @@ int main (int argc, char** argv)
 
         // c) Played by Bowshots and drawn in a piano roll, it is the same music: every colour plays the same strokes (or sings
         //    the same words, whole), and it is as loud. A tenth of a second at a time, over eight sounds. (Not
-        //    sample for sample: every note draws its own chances by its key, so a moment may be a decibel or two apart.)
+        //    sample for sample: every note draws its own chances by its key, so a moment may be a decibel or two apart.
+        //    As a whole too: Chase in Color, the same notes drawn eighteen times with other chances, is -24.1 to -25.3 dB, and
+        //    -24.2 to -24.6 as a phrase. So three quarters of a decibel are allowed.)
         {
             bool same = true, whole = true; double furthest = 0.0;
             const std::pair<const char*, const char*> tried[] = { { "Intelligent Strings", "First Rehearsal" }, { "Intelligent Strings", "Chase in Color" }, { "Disco Stabs", "Mirrorball Steps" },
@@ -8852,7 +8854,7 @@ int main (int argc, char** argv)
                 }
                 size_t alike = 0; double off = 0.0, whole0 = 0.0, whole1 = 0.0;
                 for (size_t k = 0; k < told[0].size(); ++k) { alike += told[0][k] == told[1][k] ? 1 : 0; off += std::pow ((double) level[0][k] - level[1][k], 2.0); whole0 += std::pow (10.0, 0.1 * level[0][k]); whole1 += std::pow (10.0, 0.1 * level[1][k]); }
-                off = std::sqrt (off / (double) std::max<size_t> (1, told[0].size())); const double overall = 10.0 * std::log10 (whole0 / whole1); furthest = std::max ({ furthest, 2.0 * std::abs (overall), 0.5 * off });
+                off = std::sqrt (off / (double) std::max<size_t> (1, told[0].size())); const double overall = 10.0 * std::log10 (whole0 / whole1); furthest = std::max ({ furthest, std::abs (overall) / 0.75, 0.5 * off });
                 std::printf ("  %-24s %-20s %zu of %zu moments alike, %.2f dB apart from moment to moment, %+.2f dB as a whole\n", sound, name, alike, told[0].size(), off, overall);
                 same = same && 100 * alike >= 95 * told[0].size();
             }
