@@ -39,7 +39,7 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **Intelligent Strings**, the one sound for everything, is now set for a whole arrangement: very short notes are staccato, nothing plucks or shakes by accident, and the colours still choose every stroke.
 - New genres on the Presets page: Hip-hop and Indie.
 - **No two notes alike.** A soloist or a quartet that reads its notes never plays a note twice the same way: the bow a hair heavier or lighter, nearer the bridge or further, the vibrato a moment sooner. It is small, and **Human** sets how much.
-- **A change of stroke is prepared.** The first tremolo after bowed notes grows out of a lighter bow, and the first short stroke or pluck after the bow begins softer. A note that comes in under notes of its colour that are already sounding begins far below them and grows to match.
+- **A change of stroke is prepared.** The first tremolo after bowed notes grows out of a lighter bow, and the first short stroke or pluck after the bow begins softer. A part that comes in among others is as loud as its notes are drawn: a soft entry is written with velocity or note volume.
 - **A held note is not held still.** A down-bow leans from the heavy end of the bow to its tip, an up-bow the other way, the arm never keeps its weight and its place for long, and a line is played toward its high notes. All of it small, and with **Human**.
 
 **A string under a bow**

@@ -45,9 +45,8 @@
     after the bow), or of a colour that comes in with another kind than the one
     that was just being played, is not thrown in: a tremolo and a bowed note
     grow out of a lighter bow, a short stroke or a pluck begins softer and a
-    little longer (kPoise). And a note that COMES IN UNDER NOTES OF ITS COLOUR
-    that are already sounding (a tremolo that gets another pitch, a long note
-    added to a chord) begins far below them and grows to match (kComesIn).
+    little longer (kPoise). A part that comes in among others is as loud as its
+    notes are drawn: how softly it enters is the writer's to say, by velocity.
 
     ------------------------------------------------------------------------
     THE STROKE OF A NOTE IN AUTO (StringReader::down)
@@ -340,7 +339,6 @@ struct NoteReading
     static constexpr float kSlideCreeps = 0.12f;       // how much of the way the finger creeps while it waits
     float fallAt = 0.0f, fallFor = 0.0f;                             // and a downslide: when it begins, how long it takes (a half step down)
     Flick flicks[2];            // a fiddler's cuts and taps in this note (lasts 0: none)
-    float enters    = 0.0f;     // a part that comes in: how far its start is kept low and let grow late (0..1; halfway in, 18 dB under at 1)
     float lands     = 0.0f;     // a bow that lands on the string: the note is this many dB over its level at first ..
     float evens     = 1.0f;     // what makes up for a bow that was given more weight (StringReader::kFirm): the note is as loud as before
     float apart     = 1.0f;     // how far apart the players of a desk come in, against what Human says (a quick note: together)
@@ -546,15 +544,10 @@ public:
     static constexpr float kLandsFull    = 0.4f;            // a note this long has all of a landing (seconds)
     static constexpr int    kChairs  = 4;                   // the players a colour can tell apart
     static constexpr double kManyFor = 5.0;                 // so long after several notes of a colour sounded at once, its notes are still shared out
-    static constexpr float kComesIn       = 1.6f;           // a note that comes in under sounding notes of its colour grows in over this much longer
-    static constexpr float kEntersAfter   = 1.0f;           // a colour that has rested this long and comes in with a held note or a tremolo while others play: an entry ..
     static constexpr float kShakeBright   = 3.0f;           // a read tremolo gets this much more of the wave's top (ShortStroke::Plan::crisp), twice that at its softest ..
     static constexpr float kShakeLess     = 0.06f;          // .. and is turned down by this much for each of it, to be as loud as before
     static constexpr float kShakeSoftDb   = 7.0f;           // a soft tremolo begins this much further under itself ..
     static constexpr float kShakeSoftFor  = 0.35f;          // .. and takes this much longer to be there
-    static constexpr float kEntersAmong   = 1.5f;           // .. others play when one of them struck a note within this many seconds, held or not
-    static constexpr float kEnters        = 1.0f;           // .. which grows in this much as far (1: as far as a note that joins its own colour)
-    static constexpr float kComesInLate   = 0.8f;           // and both keep their level back this much longer (of NoteReading::late)
     // A held note is not held still (see the top of the file): at Human 50 % and for a soloist, as kNuance.
     static constexpr float kLean          = 0.05f;          // of Bow: a down-bow is this much heavier at its start and lighter at its end ..
     static constexpr float kLeanDb        = 0.8f;           // .. and this much louder and softer
@@ -649,7 +642,6 @@ public:
         landDice.setSeed (0x7A4D19C3u);
         rollDice.setSeed (0x51C0FFEEu);
         shakeDice.setSeed (0x1F83D9ABu);
-        heldNow = 0;
         lastKind = -1; lastKindPart = -1; lastKindAt = -100.0;
     }
 
@@ -658,7 +650,6 @@ public:
     {
         clock += (double) seconds;
         for (int i = 0; i < kParts; ++i) if (((held >> i) & 1u) != 0) parts[i].lastSound = clock;
-        heldNow = held;
     }
 
     /** How long a finger takes to slide so many semitones, in seconds (see the top of the file). */
@@ -988,23 +979,6 @@ public:
                      && sinceAny < kPoiseAcross && rest >= kPoiseRested)                                    r.poise = 0.5f;
             r.poise *= std::min (human, 1.5f);
             part.poise = r.poise;
-            // (keys of its colour are down, and it is not one of their chord: it comes in under them)
-            const bool under = ((heldNow >> r.part) & 1u) != 0 && since >= kChord && ! r.again
-                            && (kind == 3 || (kind == 0 && known && lasts >= r.longFrom));
-            // (others play: a key of another colour is down, or one was struck a moment ago, as plucked and short notes are)
-            bool others = (heldNow & ~(1u << r.part)) != 0;
-            for (int i = 0; i < kParts; ++i) if (i != r.part && clock - parts[i].lastOnset < kEntersAmong) others = true;
-            const bool enters = ! under && others && rest >= kEntersAfter && ! r.again
-                             && (kind == 3 || (kind == 0 && known && lasts >= r.longFrom));
-            part.comesIn = under ? std::min (human, 1.5f) : enters ? kEnters * std::min (human, 1.5f) : 0.0f;
-        }
-        if (part.comesIn > 0.0f && ! startsItself (stroke))
-        {
-            // (it takes its time, but not more than three quarters of a note whose length is known; and it stays low for most
-            // of that time, see NoteReading::enters)
-            const float takes = kComesIn * part.comesIn;
-            r.attack += known ? std::min (takes, std::max (0.4f, 0.75f * lasts)) : takes;
-            r.enters  = std::min (1.0f, part.comesIn);
         }
         if (r.poise > 0.0f)
         {
@@ -1044,7 +1018,6 @@ public:
             // How a bowed note begins: low, and then it grows; no two alike.
             r.vibRate = kVibratoSlower * (1.0f + 0.06f * std::min (by, 1.5f) * draws[11]);
             if (by > 0.0f && ! startsItself (stroke)) r.late = clampf (kLate * std::min (by, 1.5f) * (1.0f + 0.5f * draws[8]), 0.0f, 1.0f);
-            if (part.comesIn > 0.0f && ! startsItself (stroke)) r.late = std::min (1.0f, r.late + kComesInLate * part.comesIn);
             // How the bow lands (Dynamics::kStartHiss, kLandsDb): no two landings are alike, a note inside a slur has
             // none, and a quick note has no more of it than its length carries: all of it only from kLandsFull on.
             // (Two draws for every note, whatever is set.)
@@ -1136,7 +1109,7 @@ public:
         part.lastLasts = known ? lasts : 0.0f;
         if (! bowed) part.lastPluck = clock;
         // A quick bowed note does not wait: what a long note takes to come in, it has no time for.
-        if (known && lasts < kQuickAll && ! startsItself (stroke) && part.comesIn <= 0.0f)
+        if (known && lasts < kQuickAll && ! startsItself (stroke))
         {
             // (Eighths at 132 to the minute were heard 15 to 130 ms after their place, no two alike: a part that drags.
             // The shorter the note, the less of all that: under an eighth of a second nothing of it is left, and a finger
@@ -1177,7 +1150,7 @@ private:
         int    lastChair = -1;
         double lastMany = -100.0, chairEnds[kChairs] = { -100.0, -100.0, -100.0, -100.0 };
         float  chairAt[kChairs] = { 76.0f, 67.0f, 60.0f, 48.0f };
-        float  lastLasts = 0.0f, pace = 0.0f, gap = 100.0f, lastStray = 0.0f, poise = 0.0f, comesIn = 0.0f, mood[2] = {}, centre = 60.0f;
+        float  lastLasts = 0.0f, pace = 0.0f, gap = 100.0f, lastStray = 0.0f, poise = 0.0f, mood[2] = {}, centre = 60.0f;
         int    lastKind = -1;
         bool   up = false, wasUp = false;
         int    notes[kRemembered] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
@@ -1210,7 +1183,6 @@ private:
     Random   biteDice { 0x3B1E55A9u };      // how the bow catches the string of each bowed note: another one again
     Random   slideDice { 0x51D3A7C5u };     // which slides are carried, how long each takes, which long note slides in: another
     Random   strokeDice { 0x6C8E9CF5u };    // how each short stroke begins: another
-    uint32_t heldNow = 0;                   // the parts that have a key down
     int      lastKind = -1, lastKindPart = -1;      // the kind of stroke that was begun last, in any colour, by whom ..
     double   lastKindAt = -100.0;                   // .. and when
 };

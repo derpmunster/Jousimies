@@ -1101,3 +1101,25 @@ is drawn as before and not a sample of an older sound or song is different. Thre
 the string, with the settings the owner approved by ear: All-Round Chamber Strings (five soloists, no desks behind
 them, Human 30 %, intervals as written, the vibrato from 150 ms on), Soul Section Slides and Disco Stabs (Texture at
 nothing, Rosin 20 %). For the first of them Vibrato delay goes down to 150 ms now (it ended at 250).
+
+## An entry is drawn, not decided
+
+The reader had a rule for a part that comes in: a held note or a tremolo that joined sounding notes of its colour, or
+a colour that came in after a rest while others played, began up to 18 dB under and grew in over a second or more
+(`kComesIn`, `kEnters`, `NoteReading::enters`). It is gone. The owner's notes that asked for softer entries were
+about how the test pieces were written, not about the sounds: how softly a part enters is the writer's to say, by
+velocity or by the volume of the notes, and a sound that decides it takes that away from every song. The rule also
+took parts that merely began a few milliseconds after another for entries, and held the first notes of whole phrases
+down by 5 to 10 dB.
+
+What it changes: 26 of the 41 phrases, where a part came in; nothing in a sound's own values, and no sound of 0.8.0.
+Five phrases whose entry is meant to be soft now say so in their notes (`entersSoftly` in `Tests/PerformancePhrases.h`:
+the level line of the colour begins 10 to 14 dB under and rises over two to six beats): the tremolo that ends Pop
+Chorus Lift, the sung line of Pop Pizzicato Bounce, the high notes of Film Suspense Tremolo, the tremolo of Trailer
+Marcato Hits, and the chord and the glass that join Ambient Tremolo Shimmer.
+
+Soft starts (`acSoftStarts`) is another matter and stays: a setting of the sound, by which a soft key swells in. Nine
+of the Performance Strings have it, all slow pads and swells, as they were made: Ambient Slow Swell, Ballad Swell
+Strings, Film Sul Tasto Bed, Breakdown Pad Strings, Pop Vocal Pad Strings, Modern Classical Sul Tasto, Felt Quiet
+Quartet, Film Legato Cellos and Film Legato Violins. How a single bowed note begins (`kLate`, the landing of the bow)
+is unchanged too.

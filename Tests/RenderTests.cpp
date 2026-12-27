@@ -8026,10 +8026,9 @@ int main (int argc, char** argv)
             check (spread[0] > spread[1] + 0.1 && spread[0] < 2.0 && least[0] > -4.0, "Heard: the level of a held note moves more than at Human 0, and the note never drops out");
         }
 
-        // l) A note that comes in under sounding notes of its colour begins far below them and grows: a tremolo that
-        //    gets another pitch, a long note added to a chord. Not the notes of one chord, not a short note, and
-        //    nothing of it at Human 0. A colour that has rested and comes in with a long note while another plays is an
-        //    entry: it grows in as far.
+        // l) A part that comes in among others is as loud as its notes are drawn: a tremolo that gets another pitch, a
+        //    long note added to a chord and a colour that has rested take no longer to be there than a note alone.
+        //    How softly a part enters is said by the velocity of its notes.
         {
             ReadingParams rp; rp.human = 0.5f; rp.players = 6; rp.lanes[1] = (int) StrokeLane::tremolo;
             const auto comes = [] (ReadingParams q, int colour, float lasts, float after, int secondColour)
@@ -8039,14 +8038,11 @@ int main (int argc, char** argv)
                 for (float t = 0.0f; t < after; t += 0.005f) reader.advance (0.005f, 1u << (colour + 1));
                 return reader.down (q, 69, 0.5f, secondColour, lasts).attack - first.attack;
             };
-            auto still = rp; still.human = 0.0f;
-            const float tremolo = comes (rp, 1, 3.0f, 1.5f, 1), longNote = comes (rp, 0, 3.0f, 1.5f, 0), chord = comes (rp, 1, 3.0f, 0.01f, 1),
-                        shortNote = comes (rp, 0, 0.3f, 1.5f, 0), otherColour = comes (rp, 0, 3.0f, 1.5f, 10), plain = comes (still, 1, 3.0f, 1.5f, 1);
-            std::printf ("  a note that comes in under its colour takes longer to grow: a tremolo %.0f ms, a long bowed note %.0f ms, a note of its chord %.0f ms, a short one %.0f ms, another colour %.0f ms, at Human 0 %.0f ms\n",
-                         1000.0f * tremolo, 1000.0f * longNote, 1000.0f * chord, 1000.0f * shortNote, 1000.0f * otherColour, 1000.0f * plain);
-            check (tremolo > 1.4f && longNote > 1.4f, "A note that comes in under sounding notes of its colour grows in over a second and a half more");
-            check (std::abs (chord) < 0.05f && shortNote < 0.05f && plain == 0.0f, "not the notes of one chord or a short note, and nothing of it at Human 0");
-            check (otherColour > 0.9f * longNote && otherColour < 1.1f * longNote, "a colour that has rested and comes in while another plays grows in as far");
+            const float tremolo = comes (rp, 1, 3.0f, 1.5f, 1), longNote = comes (rp, 0, 3.0f, 1.5f, 0), otherColour = comes (rp, 0, 3.0f, 1.5f, 10);
+            std::printf ("  a note that comes in among others takes this much longer than the first: a tremolo %.0f ms, a long bowed note %.0f ms, another colour %.0f ms\n",
+                         1000.0f * tremolo, 1000.0f * longNote, 1000.0f * otherColour);
+            check (std::abs (tremolo) < 0.25f && std::abs (longNote) < 0.25f && std::abs (otherColour) < 0.25f,
+                   "A part that comes in among others is there as soon as a note alone: its entry is drawn, not decided for it");
         }
 
         // m) How a short stroke begins. At Human 0 every staccato begins as the stroke is written. With Human no two
@@ -8267,8 +8263,8 @@ int main (int argc, char** argv)
         //    noise of the hair and a shade over its level, a soft one hardly, a note inside a slur not at all, and a
         //    quick note has less of it than a long one; the bow's steady noise falls as the note gets louder. A slur
         //    of a player alone is a finger put down: a third of a semitone of the way at most, unless the slide is
-        //    carried. A fiddle cuts a repeated note and rolls a long one. A part that comes in stays low on its way in,
-        //    and a tremolo that is read begins under itself with strokes less deep.
+        //    carried. A fiddle cuts a repeated note and rolls a long one. A tremolo that is read
+        //    begins under itself with strokes less deep.
         {
             using Stroke = AcousticArticulation;
             ReadingParams rp; rp.players = 1; rp.alone = true; rp.human = 0.5f;
@@ -8382,16 +8378,16 @@ int main (int argc, char** argv)
                 auto desk = rp; desk.players = 6; desk.alone = false; desk.lanes[1] = (int) StrokeLane::tremolo;
                 auto still = desk; still.human = 0.0f;
                 StringReader reader, other;
-                const auto held = reader.down (desk, 62, 0.5f, 0, 4.0f);
+                (void) reader.down (desk, 62, 0.5f, 0, 4.0f);
                 for (int t = 0; t < 300; ++t) reader.advance (0.005f, 2u);
-                const auto comes = reader.down (desk, 69, 0.5f, 0, 3.0f), shakes = reader.down (desk, 62, 0.5f, 1, 2.0f), written = other.down (still, 62, 0.5f, 1, 2.0f);
+                (void) reader.down (desk, 69, 0.5f, 0, 3.0f);
+                const auto shakes = reader.down (desk, 62, 0.5f, 1, 2.0f), written = other.down (still, 62, 0.5f, 1, 2.0f);
                 std::printf ("  a tremolo that is read: stroke %d, its strokes %.2f as deep, %.1f dB at first; at Human 0 %.2f and %.1f dB\n", shakes.stroke, shakes.begins.shake, shakes.lands, written.begins.shake, written.lands);
-                check (held.enters == 0.0f && comes.enters > 0.4f, "A part that comes in stays low on its way in; the first note does not");
                 check (shakes.stroke == (int) Stroke::tremolo && shakes.begins.shake < 0.8f && shakes.lands < -4.0f && written.begins.shake == 1.0f && written.lands == 0.0f,
                        "A tremolo that is read begins under itself with strokes less deep, and at Human 0 as it is written");
             }
             {
-                // What was heard on the phrases and is measured there: a part comes in under plucks too, a soft held note
+                // What was heard on the phrases and is measured there: a soft held note
                 // keeps its bow weight, a low note of a player alone has little of the bow's noise and does not overshoot,
                 // a quick note is played together and at once, a read tremolo is bright, a fiddle slides into long notes.
                 auto desk = rp; desk.players = 6; desk.alone = false;
@@ -8401,7 +8397,7 @@ int main (int argc, char** argv)
                 const auto comes = reader.down (desk, 72, 0.5f, 1, 4.0f);
                 for (int t = 0; t < 800; ++t) reader.advance (0.005f, 0u);
                 const auto alone = reader.down (desk, 72, 0.5f, 1, 4.0f);                   // (nobody has played for four seconds)
-                check (comes.enters > 0.4f && comes.attack > 1.0f && alone.enters == 0.0f, "A part that comes in after plucks that are not held grows in; one that begins alone does not");
+                check (std::abs (comes.attack - alone.attack) < 0.25f, "A part that comes in after plucks is there as soon as one that begins alone");
                 StringReader a, b, c;
                 auto still = desk; still.human = 0.0f;
                 const auto soft = a.down (still, 69, 0.3f, 0, 2.0f), loud = a.down (still, 69, 1.0f, 0, 2.0f), softStroke = a.down (still, 69, 0.3f, 0, 0.1f);

@@ -380,6 +380,14 @@ inline Phrase phrase (std::string_view name)
             return p;
         }
 
+    // A part that enters softly is drawn so, as its writer would draw it: the line of its colour begins so many dB under
+    // and rises over so many beats. (The players do not decide it: a part is as loud as its notes say.)
+    const auto entersSoftly = [&p] (int colour, double at, double over, float dB)
+    {
+        for (int k = 0; k <= 4; ++k) p.levels.push_back ({ at + 0.25 * over * k, colour, std::pow (10.0f, -dB * (1.0f - 0.25f * (float) k) / 40.0f) });
+        std::stable_sort (p.levels.begin(), p.levels.end(), [] (const Level& a, const Level& b) { return a.at < b.at; });
+    };
+
     if (name == "pad")
     {   // whole-bar chords that overlap a little, so that every voice slurs into the next; the last bar played softly
         for (int bar = 0; bar < 4; ++bar)
@@ -397,6 +405,7 @@ inline Phrase phrase (std::string_view name)
         const int line[6] = { 72, 76, 77, 81, 79, 84 };
         for (int i = 0; i < 6; ++i) add (2.0 * i, 2.1, line[i], kPlain + 0.03f * (float) i);
         chord (12.0, 4.0, { 55, 59, 62, 67, 79 }, kAccent, 1);
+        entersSoftly (1, 12.0, 2.0, 12.0f);
     }
     else if (name == "quartet")
     {   // four parts, one player each: the top one sings, the middle two move in quarters, the bottom one holds
@@ -435,6 +444,7 @@ inline Phrase phrase (std::string_view name)
                               { 16, 2.1, 72, kPlain - 0.1f }, { 18, 2.1, 76, kPlain - 0.04f }, { 20, 3.1, 81, kPlain + 0.04f }, { 23, 0.9, 79, kPlain - 0.04f },
                               { 24, 2.1, 76, kPlain - 0.08f }, { 26, 1.1, 74, kPlain - 0.12f }, { 27, 1.1, 72, kPlain - 0.14f }, { 28, 3.8, 74, kSoft + 0.1f } };
         for (const auto& n : line) add (n.at, n.len, n.note, n.vel, 1);
+        entersSoftly (1, 8.0, 6.0, 14.0f);
     }
     else if (name == "trap melody")
     {   // a loop of two bars for a trap beat, played twice: it ends where it begins, has no build, and every note is the
@@ -628,6 +638,7 @@ inline Phrase phrase (std::string_view name)
         chord (0.0, 8.0, { 57, 58, 64 }, kSoft); chord (8.0, 8.0, { 56, 59, 60, 65 }, kPlain + 0.1f);
         add (0.0, 16.0, 33, kPlain, 2);
         add (4.0, 6.0, 88, kSoft, 1); add (10.0, 6.0, 91, kSoft, 1);
+        entersSoftly (1, 4.0, 3.0, 12.0f); entersSoftly (1, 10.0, 3.0, 12.0f);
     }
     else if (name == "hits")
     {   // five hits and the hole after each, a bar of staccato in colour 2, and a tremolo in colour 3 to rise out of it
@@ -635,6 +646,7 @@ inline Phrase phrase (std::string_view name)
         for (int i = 0; i < 5; ++i) chord (hits[i], i == 4 ? 1.8 : 0.9, { 33, 45, 52, 57, 60, 64 }, kHard);
         for (int i = 0; i < 8; ++i) chord (8.0 + 0.5 * i, 0.25, { 45, 52, 57 }, i % 2 == 0 ? kAccent : kPlain, 1);
         chord (12.0, 4.0, { 45, 57, 64, 69, 76 }, kAccent, 2);
+        entersSoftly (2, 12.0, 3.0, 12.0f);
     }
     else if (name == "action")
     {   // wood on the strings in sixteenths, a snapped pluck in colour 2 on the turns, and bounced bows in colour 3 for the last bar
@@ -651,9 +663,11 @@ inline Phrase phrase (std::string_view name)
         chord (0.0, 16.0, { 45, 52 }, kSoft, 1);
     }
     else if (name == "shimmer")
-    {   // a high chord that shivers, and a second one that joins it; glass in colour 2 above
-        chord (0.0, 16.0, { 69, 76 }, kSoft); chord (6.0, 10.0, { 72, 79, 84 }, kPlain - 0.1f);
+    {   // a high chord that shivers, and a second one that joins it (in a colour of its own, which plays as the first, so
+        // that it can be drawn in softly); glass in colour 2 above
+        chord (0.0, 16.0, { 69, 76 }, kSoft); chord (6.0, 10.0, { 72, 79, 84 }, kPlain - 0.1f, 5);
         add (9.0, 7.0, 93, kSoft, 1);
+        entersSoftly (5, 6.0, 4.0, 12.0f); entersSoftly (1, 9.0, 3.0, 10.0f);
     }
     else if (name == "greensleeves")
     {   // "Greensleeves" (English, 16th century), in A minor, for one player: an eighth is half a beat here. The dotted
