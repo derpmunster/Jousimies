@@ -1124,11 +1124,11 @@ Strings, Film Sul Tasto Bed, Breakdown Pad Strings, Pop Vocal Pad Strings, Moder
 Quartet, Film Legato Cellos and Film Legato Violins. How a single bowed note begins (`kLate`, the landing of the bow)
 is unchanged too.
 
-## Thirteen sounds changed after playing them, and two sliders
+## Fifteen sounds changed after playing them, and two sliders
 
 The owner played the Acoustic Strings of the first build of 1.0 one by one and wrote down what was wrong. Each note was
 looked up by measurement before anything was changed, and every other sound of the bank renders sample for sample as
-before (`tools/bench/hash_presets.cpp`; render test 25 holds the thirteen to what they are now and the other 890 of
+before (`tools/bench/hash_presets.cpp`; render test 25 holds the fifteen to what they are now and the other 888 of
 0.6.0 to what they were).
 
 **Crushed String Pad** ("too many artifacts"). Bitcrush at Drive 50 % has steps of 0.095 while the pad peaks at 0.37:
@@ -1163,6 +1163,12 @@ plays Boundless Shuffle (`WAS_CALLED` in `tools/make_presets.py` keeps it at its
 programs). Plucked Trance Arp played 64 even sixteenths into an echo of a dotted eighth, which left no room for the
 echo: it plays Rolling Arp, eighths over a bass note, and the echo fills in. Strolling Staccato plays Bright Riff,
 Wood-Block Strings Dancing Riff, both an octave up.
+
+**Diving Pizzicato** ("novelty, not sure how useful") dived a fifth in 0.4 s. It droops a whole step now (measured: 2.0
+semitones under after 0.3 s), which a tune survives. **Flicked Riff Strings** ("too out of pitch"): every stroke of its
+riff sounds for about 137 ms, and the grace note sat a whole step under it for 63 ms of those, nearly half. With Speed
+at 200 % the finger falls after 35 ms. Both are reworked on a proposal, not on the owner's word for the cure: if they
+are still of no use they are to be dropped, which moves the sounds after them one place up in the bank.
 
 The balance between left and right of all 1,275 sounds was measured on three chords (low, middle, high; four seconds
 each). After the change 64 are more than 3 dB to one side on one of them. 38 of those sweep from side to side by a slow

@@ -1879,9 +1879,9 @@ PLUCKS = [
     ("Pizzicato and Doos", "Pop", "Unique", "violins", "Every pluck comes with a short sung 'doo'.",
      dict(acArticulation=PIZZICATO, acBow=.55, acKnock=.35), voices(U_, O_, .5, voiceConsonant=C_D, voiceConStrength=.5, voiceGender=FEMALE, voiceEffort=.45, voiceBreath=.12, voiceMouth=.4, vowelMorph=0.0, vowelLfoDepth=0.0, choirAir=0.0),
      struck(.18, .3, .3, .7), mod(WHEEL, XYY, .4), hall(.15, 1.5, .5), low(130, 2)),
-    ("Diving Pizzicato", "Pop", "Experimental", "violins", "Every pluck dives a fifth while it rings.",
+    ("Diving Pizzicato", "Pop", "Experimental", "violins", "Every pluck droops a whole step while it rings.",
      dict(acArticulation=PIZZICATO, acPlayers=2, acStrings=STEEL, acBow=.7, acPosition=.55, acHuman=.7, acLength=.8, acKnock=.3),
-     struck(.7), late(.4, (PITCH, -7 / 24), curve=.3), hall(.16, 1.8, .55), echo(DL8D, .4, .24, cut=300), low(100, 1.5)),
+     struck(.7), late(.4, (PITCH, -2 / 24), curve=.3), hall(.16, 1.8, .55), echo(DL8D, .4, .24, cut=300), low(100, 1.5)),
 ]
 
 # Shaking bows, trills, harmonics, the wood of the bow, and notes that slide, fall and swell.
@@ -1911,7 +1911,7 @@ FRILLS = [
      dict(acFrill=SLIDE_UP, acFrillAmount=.35, acBow=.62, acMovement=.6),
      amp(.015, .35, .95), bow_opens(1000, .9, .02, .5, .6), late(2.4, (CUTOFF, .32), (BOWPOS, .3)), hall(.15, 1.6, .5), echo(DL8, .36, .13), low(120, 2), more(saturation=2.5)),
     ("Flicked Riff Strings", "House", "Morphing", "bright solo violin", "Hold one key: a riff whose every stroke is flicked in from the note below.",
-     dict(acArticulation=STACCATO, acFrill=GRACE_BELOW, acFrillAmount=.1, acPlayers=3, acBow=.82, acHuman=.55, acLength=.52, acKnock=.4),
+     dict(acArticulation=STACCATO, acFrill=GRACE_BELOW, acFrillAmount=.1, acFrillSpeed=1.0, acPlayers=3, acBow=.82, acHuman=.55, acLength=.52, acKnock=.4),
      struck(.2), plays(1054, "Uptown Lead", seed=4), more(cutoff=3600), in_time(TRI, BARS2, (BOWPOS, .4), (CUTOFF, .18)), hall(.13, 1.2, .4), echo(DL8D, .34, .14), low(130, 2)),
     ("Wood-Block Strings", "House", "Unique", "orchestra", "Hold one key: the wood of the bows taps out a groove.",
      dict(acArticulation=COL_LEGNO, acPlayers=3, acBow=.8, acHuman=.35, acSize=-.2, acLength=.3, acKnock=.85),

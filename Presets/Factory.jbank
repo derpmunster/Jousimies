@@ -92494,7 +92494,7 @@
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Diving Pizzicato" category="Acoustic Strings" genre="Pop" character="Experimental" version="1"
-                   description="Every pluck dives a fifth while it rings.">
+                   description="Every pluck droops a whole step while it rings.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -92592,7 +92592,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="8.82"/>
+    <Param id="fxCOut" value="10.41"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -92618,7 +92618,7 @@
     <Param id="modCurveA" value="0.3"/>
     <Param id="mod1Src" value="3"/>
     <Param id="mod1Dst" value="3"/>
-    <Param id="mod1Amt" value="-0.29167"/>
+    <Param id="mod1Amt" value="-0.08333"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.16"/>
     <Param id="fxRvDecay" value="1.8"/>
@@ -94631,13 +94631,14 @@
     <Param id="acSection" value="0"/>
     <Param id="acStage" value="0"/>
     <Param id="fxEOn" value="1.0"/>
+    <Param id="acFrillSpeed" value="1"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
     <Param id="fxCMix" value="1.0"/>
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.82"/>
+    <Param id="fxCOut" value="7.54"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
