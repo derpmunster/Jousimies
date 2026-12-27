@@ -456,7 +456,7 @@ inline Phrase phrase (std::string_view name)
             { 29.0, 3.0, 75, false } };
         // (A slide is made before the beat and arrives on it: the note that is slid into begins a little early, by the
         // time its slide takes.)
-        const double early = 0.16;
+        const double early = 0.12;
         for (size_t i = 0; i < std::size (kLine); ++i)
         {
             const auto& s = kLine[i];
@@ -487,7 +487,8 @@ inline Phrase phrase (std::string_view name)
         struct Hit { double at, len; int key; float vel; };
         static constexpr double kAt[6]   = { 0.0, 0.75, 1.5, 2.5, 3.0, 3.5 };
         static constexpr double kLast[6] = { 0.22, 0.18, 0.32, 0.22, 0.22, 1.0 };
-        static constexpr float  kHow[6]  = { kAccent, kPlain - 0.14f, kPlain + 0.04f, kPlain - 0.06f, kPlain - 0.06f, kAccent };
+        static constexpr float  kHow[6]  = { 0.76f, 0.46f, 0.7f, 0.54f, 0.62f, 0.77f };      // (ghosted, leant on, thrown away: nothing is at its loudest)
+        static constexpr float  kPair[4] = { -0.02f, 0.03f, -0.16f, 0.04f };                  // two bars at a time: said, said again, taken back, and home
         static constexpr int kCall[4][6] = { { 76, 76, 79, 76, 74, 76 }, { 79, 79, 81, 79, 76, 79 }, { 76, 76, 79, 76, 79, 81 }, { 79, 79, 81, 79, 81, 84 } };
         static constexpr Hit kAnswer[3][4] = { { { 1.0, 0.42, 81, kPlain - 0.06f }, { 1.5, 0.42, 79, kPlain - 0.08f }, { 2.0, 0.9, 76, kPlain }, { 3.0, 0.8, 72, kPlain + 0.04f } },
                                                { { 1.0, 0.42, 79, kPlain - 0.06f }, { 1.5, 0.42, 81, kPlain - 0.04f }, { 2.0, 0.9, 83, kPlain + 0.02f }, { 3.0, 0.8, 86, kPlain + 0.1f } },
@@ -502,15 +503,15 @@ inline Phrase phrase (std::string_view name)
         for (int bar = 0; bar < 8; ++bar)
         {
             if (bar % 2 == 0)
-                for (int i = 0; i < 6; ++i) stab (4.0 * bar + kAt[i], kLast[i], kCall[bar / 2][i], kHow[i], kRoot[i == 5 ? bar + 1 : bar]);
+                for (int i = 0; i < 6; ++i) stab (4.0 * bar + kAt[i], kLast[i], kCall[bar / 2][i], kHow[i] + kPair[bar / 2], kRoot[i == 5 ? bar + 1 : bar]);
             else if (bar < 7)
-                for (const auto& a : kAnswer[bar / 2]) chord (4.0 * bar + a.at, a.len, { a.key - 12, a.key }, a.vel, a.at == 3.0 ? 1 : 0);      // (its last note is held, in the colour that is bowed and falls)
+                for (const auto& a : kAnswer[bar / 2]) chord (4.0 * bar + a.at, a.len, { a.key - 12, a.key }, a.vel - 0.1f + kPair[bar / 2] + (a.at == 1.5 ? -0.12f : 0.0f), a.at == 3.0 ? 1 : 0);      // (its last note is held, in the colour that is bowed and falls)
         }
         // (the last answer: two notes, the run up the scale of five notes, and all desks on the downbeat)
-        chord (29.0, 0.42, { 71, 83 }, kPlain - 0.04f); chord (29.5, 0.42, { 74, 86 }, kPlain - 0.02f);
+        chord (29.0, 0.42, { 71, 83 }, 0.62f); chord (29.5, 0.42, { 74, 86 }, 0.5f);
         const int run[8] = { 67, 69, 71, 74, 76, 79, 81, 83 };
-        for (int i = 0; i < 8; ++i) chord (30.0 + 0.25 * i, 0.2, { run[i], run[i] + 12 }, kPlain - 0.1f + 0.03f * (float) i);
-        stab (32.0, 0.5, 81, kAccent, kRoot[8]);
+        for (int i = 0; i < 8; ++i) chord (30.0 + 0.25 * i, 0.2, { run[i], run[i] + 12 }, 0.44f + 0.05f * (float) i);
+        stab (32.0, 0.5, 81, 0.78f, kRoot[8]);
         add (24.0, 4.07, 76, kPlain - 0.14f, 1); add (24.0, 4.07, 88, kPlain - 0.14f, 1);
         add (28.0, 3.8, 74, kPlain - 0.06f, 1);  add (28.0, 3.8, 86, kPlain - 0.06f, 1);
         // (a rhythm section of strings is tight, but it is people: half as far apart as the players of a slow movement)

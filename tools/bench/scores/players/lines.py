@@ -31,7 +31,7 @@ for c, npz in parts:
     # how loud the part is to be against the first one: as on the recording, but never more than 4 dB from where the plugin's own parts stand
     rel = np.clip((rtop - want[lead][1]) - (np.percentile((o - was)[inn], 95) - np.percentile((have[lead][0])[have[lead][1]], 95)), -4, 4) if c != lead else 0.0
     target = (r - rtop) + np.percentile((o - was)[inn], 95) + rel
-    line = np.where(inn, target - (o - was), np.nan)
+    line = np.where(inn, was + float(os.environ.get('STEP', '1')) * (target - o), np.nan)      # (STEP=.5 where a sound follows the line by more than it says: it would swing about the player's level for ever)
     idx = np.nonzero(inn)[0]; line = np.interp(np.arange(len(t)), idx, line[idx])
     rows.append((c, t, line, float(np.sqrt(np.mean(((r - rtop) - (o - np.percentile(o[inn], 95)))[inn] ** 2)))))
 top = max(np.percentile(l[have[c][1]], 97) for c, t, l, e in rows)

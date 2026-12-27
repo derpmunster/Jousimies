@@ -1018,3 +1018,26 @@ before the beat and takes 60 to 70 ms to its full level, the treble as slowly as
 `kAliveLands...`, one player to a part, and a hall that keeps its treble (between the notes ours was 10 dB too dark) it is 70 %: violins 71 and 66, viola 65, cello 76.
 Six players on a part that one person recorded beat against each other, which is heard as a flutter in short notes (1.7 dB, the players 0.7).
 The distance of `starts.py` (dB between the curves) did not show any of this: it was as good for the sound that jumped.
+
+### A string under a bow
+
+A sawtooth can be made to drift, dip and brighten like a recorded violin, and its joins were still told apart at 66 %: a turn of the
+bow is a string that has to be caught again, and a slide is a string whose length changes under the bow. So the wave of an Alive
+player now comes from `BowedString.h`: two waves that run from the bow to the finger and to the bridge, and a bow that sticks and slips
+(Smith; McIntyre, Schumacher and Woodhouse). Three things had to be right before it was of use:
+
+- **The string rolls.** Without its twist it scratched for 150 ms after every turn; with it (`kRoll`) it settles in 40.
+- **The bow is heavy enough for its place.** Nearer the bridge it has to be heavier (`lightest`). A lighter one lets a low string slip
+  twice a swing, which is 6 dB softer and thin: at the usual place that was so for many notes below the middle C. Render test 35 tries every key.
+- **Not too far over the fingerboard** (`kFarthest`), where some keys fall into another swing, 5 dB louder.
+
+What it gave: joins 60 % (two violinists 59), held notes 61 % on the four movements; on the Minuet, which no value was chosen on, joins
+67 % (before 73) and held notes 74 % (77). A player's notes also stray by some 12 cents from note to note, ours did by 5 (`kAliveSets`).
+
+**Slides** were measured on a violinist alone whose every note is written down (KRAISLER, zenodo 21082251, CC BY 4.0; `shifts.py`): of 384
+leaps of 2.5 semitones and more 129 are heard as slides, and there are three of them. In two thirds the old finger slides part of
+the way (from the tenth to the half of it, in 30 to 140 ms) and the next one falls; in a sixth one finger goes all the way (60 to 290 ms, the middle one 95);
+in an eighth the next finger lands at 52 to 78 % and slides in. The bow gives way by 2 to 16 dB, the middle one by 7. `slides()` draws one of the three for
+every slide; on the same notes ours take 75 ms (theirs 70) and 95 (95), and give way by 6. The desk mostly shares the first player's fingering.
+
+`lines.py` with `STEP=.5` goes half the way at each run: the sound follows its line about twice as steeply as the program assumes.
