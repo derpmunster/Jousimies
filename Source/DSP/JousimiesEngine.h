@@ -1375,10 +1375,9 @@ public:
             vp.vowelA  = L.vowelA;                vp.vowelB = L.vowelB;             vp.morph  = morphNow;
             vp.section = L.voiceSection;          vp.stage = sVoiceStage.next();    vp.nose   = sVoiceNose.next();
             vp.asChoir = sung && L.singsAsChoir();
-            if (vp.asChoir) vp.notes = getNumActiveVoices();
+            if (vp.asChoir) { vp.notes = getNumActiveVoices(); vp.alive = L.voiceAlive; }
             if (L.chants())
             {
-                vp.alive = L.voiceAlive;
                 vp.chants = true;                 vp.chantLength = L.voiceChantLength;
                 vp.chantBeat = chantBeats (L.voiceChantPace) * 60.0f / bpm;
                 vp.robot     = L.voiceRobot;      vp.voiceType = L.voiceType;     vp.chantRegister = L.voiceRegister;

@@ -277,4 +277,69 @@ private:
     float swells = 0.0f, swellsBy = 0.4f, givesWay = 0.0f, givesFrom = 0.5f, late = 0.0f, lateFor = 0.1f, begins = 0.0f, scoops = 0.0f, leansTo = 0.0f, wayTakes = 0.12f, passes = 1.0f, lets = 0.05f;
 };
 
+/**
+    THE SAME FOR FOUR OF A CHOIR. Set against the sections of a recorded one (tools/bench/singers/choir.py) our treble hardly moved: in a real
+    choir everybody's voice gets a little brighter and duller all the time, each at their own moment. And ours were too far from one another in
+    pitch and too restless, so that they beat against each other quicker than people do.
+*/
+class ChantShades
+{
+public:
+    void prepare (float sampleRate, uint32_t seed) noexcept
+    {
+        dice.setSeed (seed);
+        for (int i = 0; i < 8; ++i) (void) dice.nextU32();
+        for (int s = 0; s < kSplits; ++s) by[s] = 1.0f - std::exp (-kTwoPi * kSplitHz[s] / sampleRate);
+        clear();
+    }
+    void clear() noexcept { for (int s = 0; s < kSplits; ++s) for (int i = 0; i < Four::kSize; ++i) { low[s][i] = 0.0f; now[s][i] = to[s][i] = 0.0f; at[s][i] = at2[s][i] = kShades[s] * normal(); } }
+    void go (float dt, float amount, int samples) noexcept
+    {
+        const float far = 1.0f - std::exp (-dt / kShadesFor), wide = std::sqrt (far * (2.0f - far)), soft = 1.0f - std::exp (-dt / 0.05f);
+        for (int s = 0; s < kSplits; ++s)
+            for (int i = 0; i < Four::kSize; ++i)
+            {
+                at[s][i]  += -far * at[s][i] + wide * kShades[s] * normal();
+                at2[s][i] += soft * (at[s][i] - at2[s][i]);
+                to[s][i] = (std::exp2 (amount * clampf (at2[s][i], -18.0f, 9.0f) * (1.0f / 6.0206f)) - 1.0f - now[s][i]) / (float) samples;
+            }
+    }
+    inline Four process (Four x) noexcept
+    {
+        Four out = x;
+        for (int s = 0; s < kSplits; ++s)
+        {
+            const Four l = Four::from (low[s]) + by[s] * (x - Four::from (low[s])), g = Four::from (now[s]) + Four::from (to[s]);
+            l.to (low[s]);   g.to (now[s]);
+            out = out + g * (x - l);
+        }
+        return out;
+    }
+    /** How far apart they are in pitch, how much it drifts and how much it trembles, against the usual. */
+    static float apart (float amount) noexcept  { return 1.0f + amount * (kApartBy - 1.0f); }
+    static float drifts (float amount) noexcept { return 1.0f + amount * (kDriftsBy - 1.0f); }
+    static float trembles (float amount) noexcept { return 1.0f + amount * (kTremblesBy - 1.0f); }
+
+private:
+    static constexpr int kSplits = 2;
+   #ifdef JOUSIMIES_TUNE
+    static float tune (const char* n, float v) { const char* t = std::getenv (n); return t ? (float) std::atof (t) : v; }
+    static inline const float kSplitHz[2] = { tune ("kSplitHz1", 600.0f), tune ("kSplitHz2", 2400.0f) };
+    static inline const float kShades[2] = { tune ("kShades1", 6.0f), tune ("kShades2", 6.0f) };
+    static inline const float kShadesFor = tune ("kShadesFor", 0.35f);
+    static inline const float kApartBy = tune ("kApartBy", 0.4f);
+    static inline const float kDriftsBy = tune ("kDriftsBy", 0.8f);
+    static inline const float kTremblesBy = tune ("kTremblesBy", 0.6f);
+   #else
+    static constexpr float kSplitHz[2] = { 600.0f, 2400.0f };               // Hz: a voice gets brighter and duller above these
+    static constexpr float kShades[2] = { 6.0f, 6.0f };                     // dB: by so much
+    static constexpr float kShadesFor = 0.35f;                              // seconds
+    static constexpr float kApartBy = 0.4f, kDriftsBy = 0.8f, kTremblesBy = 0.6f;      // of the usual (recorded sections of four: 9 cents apart, where ours stood 21)
+   #endif
+    float normal() noexcept { return dice.nextBipolar() + dice.nextBipolar() + dice.nextBipolar(); }
+    Random dice;
+    float by[kSplits] {};
+    alignas (16) float low[kSplits][4] {}, now[kSplits][4] {}, to[kSplits][4] {}, at[kSplits][4] {}, at2[kSplits][4] {};
+};
+
 } // namespace jousimies::dsp

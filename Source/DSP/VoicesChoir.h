@@ -225,6 +225,7 @@ public:
         (void) whiteNoise();
         floor.prepare (sr);
         life.prepare (sr, 0x510E527Fu ^ (0x9E3779B9u * (uint32_t) (index + 1)));
+        for (int r = 0; r < kRows; ++r) shades[(size_t) r].prepare (sr, 0x9B05688Cu ^ (0x9E3779B9u * (uint32_t) (index * kRows + r + 1)));
         loudness = std::sqrt (sr / 48000.0f);       // (white noise is spread over everything up to half the sample rate: this keeps the breath the same at any rate)
         learn ((float) kControlBlock / sr);
         ownGroup = index;
@@ -330,7 +331,7 @@ public:
         rows = before.rows;
         for (int r = 0; r < kRows && r * kFour < before.live; ++r) mouths[(size_t) r] = before.mouths[(size_t) r];
         floor.goOnFrom (before.floor);
-        life = before.life;         lives = before.lives;
+        life = before.life;         lives = before.lives;     shades = before.shades;
         ahead = before.ahead;
         seated = before.seated;     live = before.live;         crowd = before.crowd;           left = before.left;         right = before.right;
         pitchSlow = before.pitchSlow;   letGo = before.letGo;   bright = before.bright;         manner = before.manner;     colourNow = before.colourNow;
@@ -730,12 +731,12 @@ private:
             }
 
             // ---- What this note has of its own, if somebody sings alone (see ChantLife) --------------
-            const bool alive = chanting && r == 0 && count == 1 && p.alive > 0.0f;
+            const bool alive = r == 0 && count == 1 && p.alive > 0.0f, onIt = chanting ? joinsOn : joined;
             if (alive)
             {
                 if (! lives) life.clear();
-                if (first || turns || ! lives) life.begin (joinsOn && lives, q.woman[0] > 0.5f, joinsOn ? 0.0f : plan.firstVowelAt() - clock, -setsOut);
-                if (first && ! joinsOn && plan.firstVowelAt() < 0.02f)
+                if (first || turns || ! lives) life.begin (onIt && lives, q.woman[0] > 0.5f, onIt || ! chanting ? 0.0f : plan.firstVowelAt() - clock, onIt ? -setsOut : 0.0f);
+                if (chanting && first && ! joinsOn && plan.firstVowelAt() < 0.02f)
                 {
                     auto& lungs = q.body.push;
                     lungs.at[0] += life.readiness() * p.alive * std::max (0.0f, lungs.to[0] - lungs.at[0]);
@@ -744,10 +745,15 @@ private:
                 life.go (dt, p.alive, (first1 (wave) * p.vibratoCents * first1 (deep) + first1 (wave * swing)) * (1.0f / 50.0f), n);
             }
             if (r == 0) lives = alive;
+            const bool shaded = count > 1 && p.alive > 0.0f;
+            if (shaded) shades[(size_t) r].go (dt, p.alive, n);
 
             // ---- Pitch ----------------------------------------------------------------------------
             const Four restless = chanting ? kQuickChant * (manner.quick[0] + (manner.quick[1] - manner.quick[0]) * woman) : Four (kQuickCents);
-            Four cents = (count > 1 ? of (q.tune) * ((chanting ? kApartInChant : kApart) * loose) : Four (0.0f)) + loose * (unrest * ((chanting ? kSlowChant : kSlowCents) * slow + restless * quick))
+            // (whoever only holds a vowel stands as near to the others as people do already)
+            Four cents = shaded && chanting ? of (q.tune) * (kApartInChant * loose * ChantShades::apart (p.alive)) + loose * (unrest * (kSlowChant * ChantShades::drifts (p.alive) * slow + ChantShades::trembles (p.alive) * restless * quick))
+                                              + leaving + wave * p.vibratoCents * deep + wave * swing
+                       : (count > 1 ? of (q.tune) * ((chanting ? kApartInChant : kApart) * loose) : Four (0.0f)) + loose * (unrest * ((chanting ? kSlowChant : kSlowCents) * slow + restless * quick))
                        + leaving + wave * p.vibratoCents * deep + wave * swing - (joined || chanting ? Four (0.0f) : of (q.scoop) * settle * (kScoop * loose));
             if (chanting)
             {
@@ -845,7 +851,6 @@ private:
             {
                 for (int l = 0; l < ChantMouth::numLimbs; ++l) g.hiss[l] = base * word.rush[l];
                 singWords (q, mouths[(size_t) r], m, g, x);
-                if (alive) for (int j = 0; j < n; ++j) x[j] = life.process (first1 (x[j]));
             }
             else
             {
@@ -859,6 +864,13 @@ private:
             const Four thereNow = of (q.there) + (Four::from (thereTo) - of (q.there)) * (joins && ! joined ? 1.0f : comes);
             hereNow.to (q.here);
             thereNow.to (q.there);
+            // (what is alive in the color of a voice: of one alone band by band, of a choir in three broad ones for everybody)
+            if (shaded) for (int j = 0; j < n; ++j) x[j] = shades[(size_t) r].process (x[j]);
+            if (alive) for (int j = 0; j < n; ++j) x[j] = life.process (first1 (x[j]));
+
+           #ifdef JOUSIMIES_TUNE
+            if (static const char* only = std::getenv ("ONLY"); only != nullptr) for (int j = 0; j < n; ++j) { float v[4]; x[j].to (v); for (int i = 0; i < 4; ++i) v[i] = r * 4 + i == std::atoi (only) ? v[i] : 0.0f; x[j] = Four::from (v); }
+           #endif
             if (hereNow.sum() > 1.0e-5f)
             {
                 float toL[kFour], toR[kFour];
@@ -2278,6 +2290,7 @@ private:
     std::array<Row, (size_t) kRows> rows;
     std::array<ChantMouth, (size_t) kRows> mouths;        // (only a chant needs them)
     ChantLife  life;                                       // (and what no two notes of somebody who sings alone have in common)
+    std::array<ChantShades, kRows> shades;                 // (the colors of four in a choir, each moving by itself)
     bool  lives = false;
     float setsOut = 0.0f;                                  // how far away the note before was, in semitones
     ChantFloor floor;                                     // (and that)

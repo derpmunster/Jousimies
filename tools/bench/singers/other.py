@@ -39,6 +39,7 @@ def told(A, wa, B, wb):
         X, Y = A[~ta], B[~tb]; n = min(len(X), len(Y)); g = np.random.default_rng(i); X, Y = (Z[g.permutation(len(Z))[:n]] for Z in (X, Y))       # (as many of the one as of the other, or a singer with few notes is a rare case and passes)
         t = ExtraTreesClassifier(300, min_samples_leaf=2, random_state=0, n_jobs=1).fit(np.r_[X, Y], np.r_[np.zeros(n), np.ones(n)]); ok[0].append((t.predict(A[ta]) == 0).mean()); ok[1].append((t.predict(B[tb]) == 1).mean()); by.append(t.feature_importances_)
     return 50 * (np.mean(ok[0]) + np.mean(ok[1])), np.mean(by, 0)
+def leads(i): return ', '.join('%s %d Hz' % (WHAT[j // 20 if j < 99 else 5], HZ[j % 20 if j < 80 else (j - 80) if j < 99 else j - 99]) for j in np.argsort(-i)[:9])
 if __name__ == '__main__':
     S = tell.chosen(os.environ.get('KEPT') == '1'); S = {k: s for k, s in S.items() if tell.rec((k, s)) is not None}; S = dict(list(S.items())[::2]); V = [dict((q.split('=')[0], float(q.split('=')[1])) for q in a.split(',')) for a in sys.argv[1:]]
     with Pool(4) as p:
@@ -51,4 +52,4 @@ if __name__ == '__main__':
         P = p.starmap(told, jobs, chunksize=1)
         for n in dict.fromkeys(names):
             print(*n, '%.0f %%' % np.median([x[0] for x, m in zip(P, names) if m == n]), end='  ')
-            i = np.mean([x[1] for x, m in zip(P, names) if m == n], 0); print(', '.join('%s %d Hz' % (WHAT[j // 20 if j < 99 else 5], HZ[j % 20 if j < 80 else (j - 80) if j < 99 else j - 99]) for j in np.argsort(-i)[:9]) if '{' in n[1] else '')
+            print(leads(np.mean([x[1] for x, m in zip(P, names) if m == n], 0)) if '{' in n[1] else '')
