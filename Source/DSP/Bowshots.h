@@ -31,6 +31,10 @@
       - Save as MIDI (BowshotsMidi.h).
       - Every generated note follows the leading key's per-note expression
         (MPE / FL slides and pitch, pressure, timbre, pan, volume).
+      - A phrase for players or singers (the last two roles) is in parts: its
+        notes carry their colour and their length, as if they were drawn in a
+        piano roll, so strings that read their notes choose the stroke and a
+        choir with words by colour chooses the word.
 
     What is Bowshots' own: the roles (Swell, Progression, Sequence, Line),
     slower fills and re-strikes, joining a sustained chord already under way
@@ -94,7 +98,16 @@ inline bool bowMinor (int scale) { return kBowSteps[std::clamp (scale, 0, kBowSc
 inline int bowSemis (int deg, int scale, int alt) { const int q = deg >= 0 ? deg / 7 : -((6 - deg) / 7), r = deg - 7 * q; return kBowSteps[std::clamp (scale, 0, kBowScales - 1)][r] + 12 * q + alt; }
 inline bool bowLine (int role) { return role == kRoleLine; }   // one note at a time
 
-struct BowNote { float at, len; int8_t deg, alt; float vel; };   // in ticks while written, in beats once a pass is built
+struct BowNote                  // in ticks while written, in beats once a pass is built
+{
+    float at, len; int8_t deg, alt; float vel;
+    uint8_t colour = 0;         // as it is written (see BowWritten)
+    bool    slurs  = false;     // it lasts into the next note of its part
+};
+/** How long a note is held, with Length at `scale`: a slur stays one. */
+inline double bowHeld (const BowNote& n, float scale) { return n.slurs ? n.len : (double) n.len * scale; }
+/** Its colour, 0..15, or -1 where it has none. */
+inline int bowColour (const BowNote& n) { return (int) (n.colour & kBowColour) - 1; }
 constexpr int kBowMost = 512;   // notes in one pass, Flair included
 
 // The phrase as written, in ticks. Returns the count.
@@ -107,7 +120,7 @@ inline int decodeBow (int index, BowNote* out, int most)
     {
         const BowWritten& w = bowdata::kNotes[info.first + i];
         out[n++] = { (float) w.at, (float) std::max<int16_t> (1, w.len), (int8_t) std::clamp<int> (w.deg, -24, 39),
-                     (int8_t) std::clamp<int> (w.alt, -1, 2), std::clamp (w.vel, (uint8_t) 1, (uint8_t) 16) / 16.0f };
+                     (int8_t) std::clamp<int> (w.alt, -1, 2), bowInParts (info.role) ? std::clamp (w.vel, (uint8_t) 1, (uint8_t) 127) / 127.0f : std::clamp (w.vel, (uint8_t) 1, (uint8_t) 16) / 16.0f, w.colour };
     }
     return n;
 }
@@ -144,7 +157,13 @@ struct BowSettings
 };
 
 // Lowest note of a phrase's root by pitch class: lines from E3, everything else from A2 - string-section registers.
-inline int bowRootNote (int role, int pc) { const int r = ((pc % 12) + 12) % 12; return role == kRoleLine ? 52 + (r - 4 + 12) % 12 : 45 + (r - 9 + 12) % 12; }
+// (Phrases in parts from E2, so that a key is never more than a tritone from the A they are thought in: every part stays
+// where its players or singers are at home.)
+inline int bowRootNote (int role, int pc)
+{
+    const int r = ((pc % 12) + 12) % 12;
+    return bowInParts (role) ? 40 + (r - 4 + 12) % 12 : role == kRoleLine ? 52 + (r - 4 + 12) % 12 : 45 + (r - 9 + 12) % 12;
+}
 // The scale a phrase plays in: as written, or the player's, or as written turned major or minor to fit a held chord.
 // A minor phrase over a major chord becomes Mixolydian and a major one over a minor chord Dorian: the chords keep their place.
 inline int bowScaleFor (const BowSettings& s, int written, int chordMinor /* -1 none, 0 major, 1 minor */)
@@ -165,11 +184,16 @@ struct BowDice { uint32_t s; float next() { s ^= s << 13; s ^= s >> 17; s ^= s <
 // of the song (or from the key press), so Flair falls on the same bars every time. Returns the count.
 inline int buildBowPass(const BowSettings& s, long pass, BowNote* out, int most) {
     const int index = std::clamp((int)s.phrase, 0, kNumBowPhrases - 1); const BowInfo& info = kBowPhrases[index];
-    const int bars = std::max(1, (int)info.bars), end = bars * 4 * kBowTicks, role = info.role; const bool line = bowLine(role);
+    const int bars = std::max(1, (int)info.bars), end = bars * 4 * kBowTicks, role = info.role; const bool parts = bowInParts(role), line = bowLine(role) || parts;
     int n = decodeBow(index, out, most); if (!n) return 0;
+    // A phrase in parts: only the part that leads is varied, as a line; the others are put aside and come back below.
+    BowNote others[kBowMost]; int numOthers = 0;
+    if (parts) { int k = 0; for (int i = 0; i < n; ++i) if (out[i].colour & kBowLeads) out[k++] = out[i]; else others[numOthers++] = out[i]; n = k; }
+    const float least = role == kRoleSingers ? 12.f : 0.f; // (a word is not sung quicker than a quarter by Flair)
+    uint8_t colour = 0; // of the notes that Flair adds
     int lo = 99, hi = -99; for (int i = 0; i < n; ++i) { lo = std::min(lo, (int)out[i].deg); hi = std::max(hi, (int)out[i].deg); }
     auto remove = [&](int i) { out[i] = out[--n]; };
-    auto add = [&](float at, float len, int deg, int alt, float vel) { if (n < most && len > 0 && at < end) out[n++] = {at, std::min(len, end - at), (int8_t)std::clamp(deg, -24, 39), (int8_t)std::clamp(alt, -1, 2), std::clamp(vel, 1 / 16.f, 1.f)}; };
+    auto add = [&](float at, float len, int deg, int alt, float vel) { if (n < most && len > 0 && at < end) out[n++] = {at, std::min(len, end - at), (int8_t)std::clamp(deg, -24, 39), (int8_t)std::clamp(alt, -1, 2), std::clamp(vel, 1 / 16.f, 1.f), colour}; };
     auto sounding = [&](float t, int* got, int max) { int k = 0; for (int i = 0; i < n && k < max; ++i) if (out[i].at <= t && out[i].at + out[i].len > t) got[k++] = i; return k; };
     auto keep = [&](int i) { return out[i].at < .5f; }; // the first note (or chord) of the phrase never changes
 
@@ -186,7 +210,8 @@ inline int buildBowPass(const BowSettings& s, long pass, BowNote* out, int most)
                 const int start = before >= 0 ? out[before].deg : out[0].deg, goal = after >= 0 ? out[after].deg : out[0].deg;
                 if (before >= 0 && out[before].at + out[before].len > from) out[before].len = std::max(1.f, from - out[before].at);
                 for (int i = n - 1; i >= 0; --i) if (inside(i)) remove(i); // indices move from here on
-                const float stepT = amt < .5f ? 12.f : 6.f; /* Bowshots: runs in quarters or eighths */ const int count = std::max(1, (int)(w / stepT)); const float vel = before >= 0 ? out[before].vel : .7f;
+                colour = before >= 0 ? out[before].colour : out[0].colour;
+                const float stepT = std::max(least, amt < .5f ? 12.f : 6.f); /* Bowshots: runs in quarters or eighths */ const int count = std::max(1, (int)(w / stepT)); const float vel = before >= 0 ? out[before].vel : .7f;
                 const int dir = goal > start ? 1 : goal < start ? -1 : (dice.next() < .5f ? 1 : -1); int deg = goal - dir * count; if (std::abs(deg - start) > 7) deg = start; // walk in from below or above
                 for (int k = 0; k < count; ++k) {
                     if (k > 0 && dice.next() > .45f + .55f * amt) { deg += dir; continue; } // a rest keeps the run from being a scale exercise
@@ -208,9 +233,9 @@ inline int buildBowPass(const BowSettings& s, long pass, BowNote* out, int most)
             if (line || role == kRoleSequence) {
                 for (int i = n - 1; i >= 0; --i) {
                     if (!inside(i) || dice.next() > amt) continue;
-                    BowNote& x = out[i]; const int move = dice.below(4);
-                    if (move == 0 && x.len >= 6) { const float h = x.len / 2; x.len = h; add(x.at + h, h, x.deg + (dice.next() < .5f ? 1 : -1), 0, x.vel * .85f); } // a neighbour note
-                    else if (move == 1 && x.len >= 9) { const float t = x.len / 3, a = x.at; const int d = x.deg; const float v = x.vel; x.len = t; add(a + t, t, d + 1, 0, v * .85f); add(a + 2 * t, t, d, 0, v * .9f); } // a turn
+                    BowNote& x = out[i]; const int move = dice.below(4); colour = x.colour;
+                    if (move == 0 && x.len >= std::max(6.f, 2 * least)) { const float h = x.len / 2; x.len = h; add(x.at + h, h, x.deg + (dice.next() < .5f ? 1 : -1), 0, x.vel * .85f); } // a neighbour note
+                    else if (move == 1 && x.len >= std::max(9.f, 3 * least)) { const float t = x.len / 3, a = x.at; const int d = x.deg; const float v = x.vel; x.len = t; add(a + t, t, d + 1, 0, v * .85f); add(a + 2 * t, t, d, 0, v * .9f); } // a turn
                     else if (move == 2) x.deg = (int8_t)(x.deg + (dice.next() < .5f ? 2 : -2)); // another note of the chord
                     else x.deg = (int8_t)(x.deg + (x.deg + 7 <= hi + 3 ? 7 : -7)); // up or down the octave
                 }
@@ -228,9 +253,9 @@ inline int buildBowPass(const BowSettings& s, long pass, BowNote* out, int most)
         } else if (p == 2) { // Hits: accents and quick repeats
             const int count = n;
             for (int i = 0; i < count; ++i) {
-                if (!inside(i)) { continue; } BowNote& x = out[i]; const float roll = dice.next();
+                if (!inside(i)) { continue; } BowNote& x = out[i]; const float roll = dice.next(); colour = x.colour;
                 if (roll < amt) x.vel = std::min(1.f, x.vel + .2f);
-                if (roll < amt * .6f && x.len >= 6) { const int k = x.len >= 12 && dice.next() < .5f ? 3 : 2; const float t = x.len / k; x.len = t * .8f; for (int r = 1; r < k; ++r) add(x.at + r * t, t * .8f, x.deg, x.alt, x.vel * (1 - .12f * r)); }
+                if (roll < amt * .6f && x.len >= std::max(6.f, 3 * least)) { const int k = x.len >= 12 && dice.next() < .5f ? 3 : 2; const float t = x.len / k; x.len = t * .8f; for (int r = 1; r < k; ++r) add(x.at + r * t, t * .8f, x.deg, x.alt, x.vel * (1 - .12f * r)); }
             }
         } else { // Pauses: room to breathe, sometimes a held note instead
             const bool tie = dice.next() < .4f;
@@ -244,6 +269,14 @@ inline int buildBowPass(const BowSettings& s, long pass, BowNote* out, int most)
         int k = 0; for (int i = 0; i < n; ++i) { if (k && out[k - 1].at == out[i].at) { out[k - 1] = out[i]; continue; } out[k++] = out[i]; } n = k;
         for (int i = 0; i + 1 < n; ++i) if (out[i].at + out[i].len > out[i + 1].at + 1.01f) out[i].len = std::max(.5f, out[i + 1].at - out[i].at);
         for (int i = 0; i < n; ++i) { while (out[i].deg > hi + 3) out[i].deg = (int8_t)(out[i].deg - 7); while (out[i].deg < lo - 3) out[i].deg = (int8_t)(out[i].deg + 7); }
+        if (parts) { // the others come back, and with them the octave below the part that leads
+            const int lead = n;
+            for (int i = 0; i < lead && n < most; ++i) if (out[i].colour & kBowDoubled) { out[n] = out[i]; out[n].deg = (int8_t)std::max(-24, out[i].deg - 7); out[n++].vel *= .94f; }
+            for (int i = 0; i < numOthers && n < most; ++i) out[n++] = others[i];
+            std::sort(out, out + n, [](const BowNote& a, const BowNote& b) { return a.at != b.at ? a.at < b.at : a.deg < b.deg; });
+            for (int i = 0; i < n; ++i) for (int j = i + 1; j < n && out[j].at < out[i].at + out[i].len - .5f; ++j) // (up to a tick and a bit over the start of the next one)
+                if (out[j].at > out[i].at + .5f && ((out[j].colour ^ out[i].colour) & kBowColour) == 0 && out[i].at + out[i].len < out[j].at + 1.6f) { out[i].slurs = true; break; }
+        }
     } else { // the same note twice at once is one note
         int k = 0; for (int i = 0; i < n; ++i) { bool twice = false; for (int j = k - 1; j >= 0 && out[j].at == out[i].at; --j) twice |= out[j].deg == out[i].deg && out[j].alt == out[i].alt; if (!twice) out[k++] = out[i]; } n = k;
     }
@@ -254,7 +287,7 @@ inline int buildBowPass(const BowSettings& s, long pass, BowNote* out, int most)
         bool six = false; for (int i = 0; i < n; ++i) six |= std::fmod(out[i].at, 6.f) > 2.5f && std::fmod(out[i].at, 6.f) < 3.5f;
         const float grid = six ? 3.f : 6.f, late = sw / 100.f * grid / 3;
         auto shift = [&](float t) { const float q = t / grid, r = std::round(q); return std::fabs(q - r) < .02f && ((long)r & 1) ? t + late : t; };
-        for (int i = 0; i < n; ++i) { const float a = shift(out[i].at), e = shift(out[i].at + out[i].len); out[i].at = a; out[i].len = std::max(.5f, e - a); }
+        for (int i = 0; i < n; ++i) { const float a = shift(out[i].at), e = out[i].slurs ? shift(out[i].at + out[i].len - 1) + 1 : shift(out[i].at + out[i].len); out[i].at = a; out[i].len = std::max(.5f, e - a); }
     }
     if (s.loose) { BowDice d{bowHash((uint32_t)s.seed, (uint32_t)index, (uint32_t)pass, 99)}; for (int i = 0; i < n; ++i) { const float j = (d.next() - .5f) * .5f, v = (d.next() - .5f) * .16f; if (out[i].at > .5f) out[i].at += j; out[i].vel = std::clamp(out[i].vel + v, 1 / 16.f, 1.f); } }
     const float beat = (s.speed == 0 ? 2.f : s.speed == 2 ? .5f : 1.f) / kBowTicks; // ticks to beats
@@ -272,6 +305,8 @@ struct BowEvent
     int32_t key;
     int note;
     float value;   // velocity for noteOn, gain for volume, release velocity for noteOff
+    int   colour = -1;     // of a note that starts: its colour, where the phrase is in parts ..
+    float beats  = 0.0f;   // .. and how long it will be held
 };
 
 /**
@@ -491,7 +526,7 @@ private:
                 {
                     // Bowshots' own: joining a song already under way (or going on after Pause), a sustained chord that is still sounding joins in too.
                     const BowNote& x = pass[(size_t) run.next];
-                    if (joining && x.at + x.len * live.length > pos + 0.05) play (x, L * len);
+                    if (joining && x.at + bowHeld (x, live.length) > pos + 0.05) play (x, L * len);
                     ++run.next;
                 }
             }
@@ -523,9 +558,11 @@ private:
         if (startCount >= (int) starts.size()) return;
         const BowInfo& info = kBowPhrases[std::clamp ((int) live.phrase, 0, kNumBowPhrases - 1)];
         const int note = std::clamp (bowRootNote (info.role, run.rootPc) + 12 * live.octave + bowSemis (x.deg, bowScaleFor (live, info.scale, run.minor), x.alt), 12, 120);
-        const float vel = std::clamp (x.vel * (0.55f + 0.45f * run.keyVelocity), 0.05f, 1.0f);
-        const double start = std::max (run.beat, passStart + x.at), end = passStart + x.at + std::max (0.05, (double) x.len * live.length);
-        starts[(size_t) startCount++] = { note, vel, start, end, bowLine (info.role) };
+        // (Players read how hard a note is struck: in parts, a key struck plainly, 78 %, plays the phrase as it is written.)
+        const float plain = bowInParts (info.role) ? 0.55f + 0.45f * 0.78f : 1.0f;
+        const float vel = std::clamp (x.vel * (0.55f + 0.45f * run.keyVelocity) / plain, 0.05f, 1.0f);
+        const double start = std::max (run.beat, passStart + x.at), end = passStart + x.at + std::max (0.05, bowHeld (x, live.length));
+        starts[(size_t) startCount++] = { note, vel, start, end, bowLine (info.role), bowColour (x) };
     }
 
     void flushStarts (Events& ev, int& count) noexcept
@@ -542,7 +579,7 @@ private:
             }
             const int32_t key = kKeyBase + (int32_t) (nextKey++ & 0x0FFFFFFF);
             notes[(size_t) sounding] = { key, s.start, s.end };
-            emit (ev, count, { BowEvent::Type::noteOn, key, s.note, s.velocity });
+            emit (ev, count, { BowEvent::Type::noteOn, key, s.note, s.velocity, s.colour, (float) (s.end - s.start) });
             emit (ev, count, { BowEvent::Type::volume, key, 0, swellGain (notes[(size_t) sounding]) });
             if (s.line) line = sounding;
             ++sounding;
@@ -552,7 +589,7 @@ private:
 
     static void emit (Events& ev, int& count, BowEvent e) noexcept { if (count < kMaxEvents) ev[(size_t) count++] = e; }
 
-    struct Start { int note; float velocity; double start, end; bool line; };
+    struct Start { int note; float velocity; double start, end; bool line; int colour; };
 
     BowSettings live;
     std::array<Held, kMaxHeld> held {};

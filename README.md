@@ -12,7 +12,7 @@ players on wooden instruments, for the string machine) and **Voices** (a choir o
 chants, in Latin and in an Elvish of its own, for the machine's choir). With **Intelligent** on, the
 players of Acoustic read the notes: length, velocity and the colour of a note choose the stroke
 ([docs/V10_STRING_NOTES.md](docs/V10_STRING_NOTES.md)). 1,275 factory presets with a
-browser, 1,200 Bowshots phrases, and a wide window drawn like a printed front panel. See
+browser, 1,273 Bowshots phrases, and a wide window drawn like a printed front panel. See
 [docs/V07_CHOIR_NOTES.md](docs/V07_CHOIR_NOTES.md) for the choir, [docs/V08_CHANT_NOTES.md](docs/V08_CHANT_NOTES.md) for its chants,
 [docs/V06_ACOUSTIC_NOTES.md](docs/V06_ACOUSTIC_NOTES.md) for the Acoustic engine,
 [docs/V06_LOOK_NOTES.md](docs/V06_LOOK_NOTES.md) for the window,
@@ -84,7 +84,7 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
   FxExtras.h         Jousimies' own additions to the suite: distortion level, chorus hiss
                      and gate, EQ bells 3 to 6
   Bowshots.h         Bowshots phrase builder (Flair) and player
-  BowshotsLibrary.h  Bowshots phrases: 1,200, generated into BowshotsLibraryData.h
+  BowshotsLibrary.h  Bowshots phrases: 1,273, generated into BowshotsLibraryData.h
   BowshotsMidi.h     Bowshots to standard MIDI file
   JousimiesEngine.h  voice allocation, signal chain, NoteKey API
 Source/Midi/       MidiExpressionRouter: MIDI / MPE -> per-note engine calls

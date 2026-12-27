@@ -80,6 +80,7 @@
 #include <iterator>
 #include <map>
 #include <set>
+#include <tuple>
 #include <string>
 #include <thread>
 #include <atomic>
@@ -932,7 +933,10 @@ int main (int argc, char** argv)
         std::printf ("\n  by mood:");
         for (int m = 0; m < kBowMoods; ++m) std::printf (" %s %d", kBowMoodNames[m], perMood[m]);
         std::printf ("\n");
-        check (kNumBowPhrases == 1200 && (int) names.size() == kNumBowPhrases, "1,200 phrases, every one with its own name");
+        check (kNumBowPhrases >= 1200 && (int) names.size() == kNumBowPhrases, "every phrase has a name of its own");
+        check (perRole[0] + perRole[1] + perRole[2] + perRole[3] == 1200 && ! bowInParts (kBowPhrases[1199].role) && (kNumBowPhrases == 1200 || bowInParts (kBowPhrases[1200].role)),
+               "1,200 for any sound, and behind them the ones for players and singers");
+        for (int i = 1200; i < kNumBowPhrases; ++i) --perGenre[kBowPhrases[i].genre];
         check (perGenre[0] == 200 && perGenre[1] == 200 && perGenre[2] == 100 && perGenre[3] == 100 && perGenre[4] == 100 && perGenre[5] == 200 && perGenre[6] == 200 && perGenre[7] == 100,
                "200 classical, 200 cinematic, 100 jazz, 100 soul, 100 gospel, 200 trance, 200 house, 100 hip-hop");
         check (bad == 0, "every phrase builds, as written and through four passes of Flair");
@@ -8503,6 +8507,137 @@ int main (int argc, char** argv)
                 check (asBuilt && more[(size_t) dipAt].hz > 1.3f * built[(size_t) dipAt].hz && more[(size_t) dipAt + 1].gainDb > built[(size_t) dipAt + 1].gainDb + 3.0f,
                        "Body: at nothing a box is as it was built; turned up, the cello's dip and hill stand higher");
             }
+        }
+    }
+
+    //==========================================================================
+    if (section ("37", "Bowshots for players and singers: every note with its colour and its length"))
+    {
+        const auto phraseNamed = [] (const std::string& name) { for (int i = 0; i < kNumBowPhrases; ++i) if (name == kBowPhrases[i].name) return i; return -1; };
+        const auto soundNamed = [] (const std::string& name) { for (const auto& b : factoryBank()) if (b.name == name) return presets::parametersFrom (b.text); return EngineParameters {}; };
+        int players = 0, singers = 0;
+
+        // a) As it is written: a colour for every note, somebody leads, and what is slurred reaches into the next note of its
+        //    colour, whatever Length and Swing say. Flair varies the part that leads and leaves the others alone.
+        {
+            bool coloured = true, leads = true, slursStay = true, othersStay = true, varies = true; int slurs = 0;
+            static BowNote plain[kBowMost], pass[kBowMost];
+            for (int i = 1200; i < kNumBowPhrases; ++i)
+            {
+                const auto& info = kBowPhrases[i];
+                ++(info.role == kRoleSingers ? singers : players);
+                BowSettings s; s.on = 1; s.phrase = i;
+                int count = buildBowPass (s, 0, plain, kBowMost), leading = 0;
+                for (int k = 0; k < count; ++k) { coloured = coloured && bowColour (plain[k]) >= 0 && bowColour (plain[k]) < 16; leading += (plain[k].colour & kBowLeads) != 0 ? 1 : 0; }
+                leads = leads && leading > 0;
+                for (const int swing : { -1, 60 })
+                {
+                    s.swing = swing; s.length = 0.6f;
+                    count = buildBowPass (s, 0, pass, kBowMost);
+                    for (int k = 0; k < count; ++k)
+                    {
+                        if (! pass[k].slurs) continue;
+                        const double up = pass[k].at + bowHeld (pass[k], s.length); bool reached = false;
+                        for (int j = k + 1; j < count; ++j) reached = reached || (bowColour (pass[j]) == bowColour (pass[k]) && pass[j].at > pass[k].at + 0.04f && pass[j].at < up);
+                        slursStay = slursStay && reached; ++slurs;
+                    }
+                }
+                s.swing = -1; s.flair = 1; for (auto& f : s.part) f.amount = 90;
+                bool moved = false;
+                for (long p = 0; p < 6; ++p)
+                {
+                    count = buildBowPass (s, p, pass, kBowMost);
+                    const auto others = [] (const BowNote* n, int many) { std::multiset<std::tuple<float, float, int, int, float>> found; for (int k = 0; k < many; ++k) if ((n[k].colour & kBowLeads) == 0) found.insert ({ n[k].at, n[k].len, n[k].deg, n[k].colour, n[k].vel }); return found; };
+                    s.flair = 0; const int written = buildBowPass (s, p, plain, kBowMost); s.flair = 1;
+                    othersStay = othersStay && others (pass, count) == others (plain, written);
+                    moved = moved || count != written;
+                    for (int k = 0; ! moved && k < count; ++k) moved = pass[k].deg != plain[k].deg || pass[k].len != plain[k].len;
+                }
+                varies = varies && moved;
+            }
+            std::printf ("  %d phrases for players, %d for singers\n", players, singers);
+            check (players >= 41 && singers >= 24 && coloured && leads, "every note has a colour, and one part of every phrase leads");
+            check (slurs > 400 && slursStay, "what is slurred stays slurred at any Length and with Swing (" + std::to_string (slurs) + " slurs)");
+            check (othersStay && varies, "Flair varies the part that leads, and the others play what is written");
+        }
+
+        // b) The sounds: every one that reads its notes has a phrase for players, every choir with its words by colour one for
+        //    singers. It is off: the keys play the sound. And it blooms nowhere, for that would take a stroke its beginning.
+        {
+            int strings = 0, choirs = 0; bool right = true; std::set<int> used;
+            for (const auto& b : factoryBank())
+            {
+                const auto p = presets::parametersFrom (b.text);
+                const bool reads = p.layers.stringEngine == 1 && p.layers.acIntelligent, sings = p.layers.chants() && p.layers.voiceWordsBy == (int) WordsBy::colour;
+                if (! reads && ! sings) { right = right && ! bowInParts (kBowPhrases[std::clamp ((int) p.bowshots.phrase, 0, kNumBowPhrases - 1)].role); continue; }
+                ++(reads ? strings : choirs);
+                right = right && kBowPhrases[p.bowshots.phrase].role == (reads ? kRolePlayers : kRoleSingers) && p.bowshots.on == 0 && p.bowshots.swell == 0.0f && p.bowshots.length == 1.0f && used.insert (p.bowshots.phrase).second;
+            }
+            check (right && strings == 41 && choirs == 24, "each of the 41 sounds that read their notes and the 24 choirs with words by colour has a phrase of its own, and it is off");
+        }
+
+        // c) Played by Bowshots and drawn in a piano roll, it is the same music: every colour plays the same strokes (or sings
+        //    the same words, whole), and it is as loud. A tenth of a second at a time, over eight sounds. (Not
+        //    sample for sample: every note draws its own chances by its key, so a moment may be a decibel or two apart.)
+        {
+            bool same = true, whole = true; double furthest = 0.0;
+            const std::pair<const char*, const char*> tried[] = { { "Intelligent Strings", "First Rehearsal" }, { "Intelligent Strings", "Chase in Color" }, { "Disco Stabs", "Mirrorball Steps" },
+                { "Film Ostinato Low", "Engine Below" }, { "Pop Vocal Pad Strings", "Under the Vocal" }, { "Mass in Colour", "Sanctus at the Gate" }, { "Sisters in Colour", "One Microphone" }, { "Hunt in Colour", "Horns in the Valley" } };
+            for (const auto& [sound, name] : tried)
+            {
+                auto p = soundNamed (sound); p.bowshots.phrase = phraseNamed (name);
+                const double bpm = 110.0, seconds = std::min (9.0, bowPassBeats (p.bowshots) * 60.0 / bpm);
+                std::vector<float> level[2]; std::vector<std::vector<int>> told[2];
+                for (const int drawn : { 0, 1 })
+                {
+                    p.bowshots.on = drawn ? 0 : 1;
+                    auto e = std::make_unique<JousimiesEngine>();
+                    e->prepare (kSampleRate); e->setParameters (p, true); e->setTransport (bpm, 0.0, false);
+                    const auto notes = bowNotes (p.bowshots, 9);
+                    if (! drawn) e->noteOn (1, 57, 0.78f);
+                    std::vector<float> L (64), R (64); double sum = 0.0; int blocks = 0;
+                    for (size_t at = 0; at < (size_t) (seconds * kSampleRate); at += 64)
+                    {
+                        const double beat = (double) at / kSampleRate * bpm / 60.0;
+                        for (size_t i = 0; drawn && i < notes.size(); ++i)
+                        {
+                            const double step = 64.0 / kSampleRate * bpm / 60.0; const auto& n = notes[i];
+                            if (n.at + n.len > beat - step && n.at + n.len <= beat) e->noteOff ((NoteKey) (i + 1));
+                        }
+                        for (size_t i = 0; drawn && i < notes.size(); ++i)
+                        {
+                            const double step = 64.0 / kSampleRate * bpm / 60.0; const auto& n = notes[i];
+                            if (n.at > beat - step && n.at <= beat) { NoteExpression x; x.colour = n.colour; x.lasts = (float) (n.len * 60.0 / bpm); e->noteOn ((NoteKey) (i + 1), n.note, n.vel, x); }
+                        }
+                        e->render (L.data(), R.data(), 64);
+                        for (int i = 0; i < 64; ++i) sum += (double) L[(size_t) i] * L[(size_t) i] + (double) R[(size_t) i] * R[(size_t) i];
+                        if (++blocks == 75)
+                        {
+                            std::vector<int> now;
+                            for (int c = 0; c < 16; ++c) now.push_back (100 * e->getStrokeNow (c) + e->getSungNow (c));
+                            told[drawn].push_back (now); level[drawn].push_back ((float) (10.0 * std::log10 (sum / (2.0 * 64.0 * blocks) + 1.0e-9))); sum = 0.0; blocks = 0;
+                        }
+                        if (! drawn) for (auto& v : e->getVoices()) if (v.isActive() && v.isHeld() && p.layers.chants()) whole = whole && v.getChantCall().syllable < 0;
+                    }
+                }
+                size_t alike = 0; double off = 0.0, whole0 = 0.0, whole1 = 0.0;
+                for (size_t k = 0; k < told[0].size(); ++k) { alike += told[0][k] == told[1][k] ? 1 : 0; off += std::pow ((double) level[0][k] - level[1][k], 2.0); whole0 += std::pow (10.0, 0.1 * level[0][k]); whole1 += std::pow (10.0, 0.1 * level[1][k]); }
+                off = std::sqrt (off / (double) std::max<size_t> (1, told[0].size())); const double overall = 10.0 * std::log10 (whole0 / whole1); furthest = std::max ({ furthest, 2.0 * std::abs (overall), 0.5 * off });
+                std::printf ("  %-24s %-20s %zu of %zu moments alike, %.2f dB apart from moment to moment, %+.2f dB as a whole\n", sound, name, alike, told[0].size(), off, overall);
+                same = same && 100 * alike >= 95 * told[0].size();
+            }
+            check (same && furthest < 1.0, "a phrase in parts plays the strokes and sings the words it does when its notes are drawn in a piano roll, as loud");
+            check (whole, "and every note of it sings a whole word");
+        }
+
+        // d) The older phrases sing a syllable a note, as ever, and their notes say how long they last only to players who read.
+        {
+            auto p = soundNamed ("Mass in Colour"); p.bowshots.on = 1; p.bowshots.phrase = 0;
+            auto e = std::make_unique<JousimiesEngine>(); e->prepare (kSampleRate); e->setParameters (p, true); e->setTransport (110.0, 0.0, false);
+            e->noteOn (1, 57, 0.78f); std::vector<float> L (4800), R (4800); e->render (L.data(), R.data(), 4800);
+            bool split = true, untold = true; int sounding = 0;
+            for (auto& v : e->getVoices()) if (v.isActive() && v.isHeld()) { ++sounding; split = split && v.getChantCall().syllable >= 0; untold = untold && v.getChantCall().lasts == 0.0f; }
+            check (sounding > 0 && split && untold, "an older phrase sings the syllables in turn, as before");
         }
     }
 

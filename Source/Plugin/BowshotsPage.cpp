@@ -214,7 +214,8 @@ BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.get
     filter (0,  40, "All genres", dsp::kBowGenreNames, dsp::kBowGenres, "The style a phrase was written in");
     filter (1, 256, "All moods",  dsp::kBowMoodNames,  dsp::kBowMoods,  "Beautiful, dark, transcendent, groovy or melancholic");
     filter (2, 472, "All roles",  dsp::kBowRoleNames,  dsp::kBowRoles,
-            "Swell: long chords that bloom. Progression: chords with a rhythm. Sequence: chords taken apart, note by note. Line: one note at a time, a melody or a bass");
+            "Swell: long chords that bloom. Progression: chords with a rhythm. Sequence: chords taken apart, note by note. Line: one note at a time, a melody or a bass. "
+            "Players: parts for sounds that read their notes, such as Intelligent Strings. Singers: parts for choirs with words by note color");
     list = &add<PhraseList> ({ 40, 200, 640, 616 }, state);
     list->onShowAll = [this]
     {

@@ -28,6 +28,7 @@ never the bank.
 """
 import sys, os, re, json, random, hashlib, shutil, subprocess, tempfile
 from xml.sax.saxutils import escape
+import bowshots_parts
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -1186,6 +1187,16 @@ def read_phrases():
     text = text[text.index("kBowPhrases[]"):]
     rows = re.findall(r'\{ "([^"]*)", "([^"]*)", (\d+), (\d+), (\d+), (\d+), (\d+), (\d+), (\d+), (\d+) \}', text)
     return [dict(index=i, name=row[0], chords=row[1], genre=int(row[2]), role=int(row[4])) for i, row in enumerate(rows)]
+
+def give_phrases(presets):
+    """The sounds that read their notes, and the choirs whose words go by note colour, each with the Bowshots phrase that
+    is written for it (tools/bowshots_parts.py; the first one, where there are several). Bowshots stays off: the keys play
+    the sound, and the phrase is there when it is switched on. No Swell, which would take a stroke its beginning."""
+    written, numbers = {}, {p["name"]: p["index"] for p in read_phrases()}
+    for p in bowshots_parts.PHRASES: written.setdefault(p["sound"], numbers[p["name"]])
+    for s in presets:
+        if s.name in written: s.set(bowPhrase=written.pop(s.name), bowSwell=0.0, bowLegato=1.0)
+    if written: raise SystemExit(f"phrases for sounds that are not there: {', '.join(written)}")
 
 def apportion(weights, total):
     """Shares `total` places by weight (largest remainders)."""
@@ -2887,6 +2898,7 @@ def main():
     presets += build_reading({s.name for s in presets})
     presets += build_performance({s.name for s in presets})
     make_anew(presets)
+    give_phrases(presets)
     os.makedirs(out, exist_ok=True)
     write(presets, out, trims)
     from collections import Counter

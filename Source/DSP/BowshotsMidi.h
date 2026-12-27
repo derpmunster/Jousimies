@@ -49,8 +49,8 @@ inline std::vector<BowMidiEvent> bowNotes (const BowSettings& s, int rootPc, int
         for (int i = 0; i < n; ++i)
         {
             const double at = p * len + buf[(size_t) i].at;
-            out.push_back ({ at, std::max (1 / 96., std::min ((double) buf[(size_t) i].len * s.length, end - at)),
-                             std::clamp (root + bowSemis (buf[(size_t) i].deg, scale, buf[(size_t) i].alt), 0, 127), buf[(size_t) i].vel });
+            out.push_back ({ at, std::max (1 / 96., std::min (bowHeld (buf[(size_t) i], s.length), end - at)),
+                             std::clamp (root + bowSemis (buf[(size_t) i].deg, scale, buf[(size_t) i].alt), 0, 127), buf[(size_t) i].vel, std::max (0, bowColour (buf[(size_t) i])) });
         }
     }
     return out;
@@ -64,11 +64,11 @@ inline std::vector<BowMidiEvent> bowPassNotes (const BowSettings& s, int rootPc,
     const int scale = bowScaleFor (s, info.scale, chordMinor), root = bowRootNote (info.role, s.key >= 0 ? s.key : rootPc) + 12 * s.octave;
     const int n = buildBowPass (s, std::max (0L, pass), buf.data(), kBowMost);
     for (int i = 0; i < n; ++i)
-        out.push_back ({ buf[(size_t) i].at, buf[(size_t) i].len * s.length, std::clamp (root + bowSemis (buf[(size_t) i].deg, scale, buf[(size_t) i].alt), 0, 127), buf[(size_t) i].vel });
+        out.push_back ({ buf[(size_t) i].at, bowHeld (buf[(size_t) i], s.length), std::clamp (root + bowSemis (buf[(size_t) i].deg, scale, buf[(size_t) i].alt), 0, 127), buf[(size_t) i].vel, std::max (0, bowColour (buf[(size_t) i])) });
     return out;
 }
 
-// A type 0 file at 96 ticks a beat, with the tempo and the phrase's name. A phrase is on channel 1.
+// A type 0 file at 96 ticks a beat, with the tempo and the phrase's name. A phrase is on channel 1, one in parts on the channels of its colours.
 inline std::vector<uint8_t> bowMidiFile (const std::vector<BowMidiEvent>& ev, double bpm, const std::string& name)
 {
     struct E { long t; int order; uint8_t a, b, c; }; std::vector<E> es; const int q = 96;

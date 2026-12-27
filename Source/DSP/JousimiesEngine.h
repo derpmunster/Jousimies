@@ -704,7 +704,7 @@ private:
         for (auto& v : voices)
         {
             if (! v.waitsForSingers()) continue;
-            auto call = chantTurns.call (verse, L.voiceChantKeys == 1 || targets.bowshots.on, true);
+            auto call = chantTurns.call (verse, L.voiceChantKeys == 1 || phraseSplitsWords(), true);
             call.place = v.getPlace();
             call.lasts = v.getChantCall().lasts;
             v.callChant (call);
@@ -745,13 +745,14 @@ private:
         PerNoteVoice* const before = line.before;
 
         // A chant: the keys of a chord speak together, and one after the other they sing the words of the verse, or its syllables.
-        // (The notes of a Bowshots phrase sing one syllable each, whatever Each key says: a phrase is quicker than a word.)
+        // (The notes of a Bowshots phrase sing one syllable each, whatever Each key says: a phrase is quicker than a word.
+        // One that is written in parts leaves its notes the time.)
         ChantCall call;
         if (targets.layers.chants())
         {
             const auto verse = targets.layers.verse();
             const auto by = (WordsBy) targets.layers.voiceWordsBy;
-            const bool one = targets.layers.voiceChantKeys == 1 || targets.bowshots.on;
+            const bool one = targets.layers.voiceChantKeys == 1 || phraseSplitsWords();
             if (own != nullptr) call = *own;
             else if (by == WordsBy::colour)
             {
@@ -1749,13 +1750,24 @@ public:
 
 private:
     NoteExpression ofPhrase() const noexcept { NoteExpression e; e.colour = phraseColour; return e; }
+    bool phraseInParts() const noexcept { return bowInParts (kBowPhrases[std::clamp ((int) targets.bowshots.phrase, 0, kNumBowPhrases - 1)].role); }
+    bool phraseSplitsWords() const noexcept { return targets.bowshots.on && ! phraseInParts(); }
+    /** What a note of the phrase says beside its pitch: in parts it has a colour of its own, and there, and for players
+        who read their notes, how long it will be held. (Any other sound plays the older phrases as it always has.) */
+    NoteExpression ofPhrase (const BowEvent& ev) const noexcept
+    {
+        auto e = ofPhrase();
+        if (ev.colour >= 0) e.colour = ev.colour;
+        if (ev.colour >= 0 || (targets.layers.stringEngine == 1 && targets.layers.acIntelligent)) e.lasts = ev.beats * 60.0f / std::max (1.0f, bpm);
+        return e;
+    }
 
     void performBowEvents (int numEvents) noexcept
     {
         for (int e = 0; e < numEvents; ++e)
         {
             const auto& ev = bowEvents[(size_t) e];
-            if (ev.type == BowEvent::Type::noteOn)       startVoice (ev.key, ev.note, ev.value, ofPhrase());
+            if (ev.type == BowEvent::Type::noteOn)       startVoice (ev.key, ev.note, ev.value, ofPhrase (ev));
             else if (ev.type == BowEvent::Type::noteOff) releaseVoice (ev.key, ev.value);
             else if (auto* v = findVoice (ev.key))       v->setVolume (ev.value);
         }
