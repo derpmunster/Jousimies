@@ -1077,3 +1077,18 @@ apart, and single notes lay up to 34 cents off: the three draws behind `kAliveSe
 gets 0.4 of it (`kAliveSetsAlone`) and never more than 1.2 spreads (`kAliveSetsMost`), about 4 cents at most. Over the
 piece the half seconds lay 10 cents apart (one spread) before and lie 7 apart now; the drawn wave without Alive: 6.
 The bowed string itself plays 1 to 5 cents flat under the heaviest bow, which is left as it is.
+
+## What the bowed string costs in use
+
+Eight keys struck twice a second are the hardest case, not the usual one: there a section of six players a note has 48
+strings under bows and takes 25 % of a core (9.6 without Alive), a section of four 18.5 % (9.7), eight soloists
+12.8 % (10.8). In the three test phrases, played as written, the string adds 3 to 5 points of a core (Chamber 13.4
+against 8.3, Soul 10.1 against 7.0, Disco 10.6 against 6.0; a plain program, so all of them read a little high).
+Short strokes have a string of their own and do not use this one.
+
+Where the time goes with six players a note (sampled): the string 30 %, the players behind 8 %, the sixteen drifting
+bands 8 %, the rest of a note about 15 %. Tried and thrown out: stepping the string once a sample at 48 kHz. From
+middle C up, and at some bow places on every key, overtones then lie 5 to 60 dB from where they are with two steps
+(`ss.cpp` in the work folder of the bench): it is another sound. What was gained without changing a sample: the
+sixteen bands of a player in one pass, four fours at a time (4 % of the whole). The string's own step is spread evenly
+over its reads, the friction and its writes, with no single costly place.

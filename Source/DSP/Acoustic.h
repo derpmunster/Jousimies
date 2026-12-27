@@ -2506,26 +2506,31 @@ public:
                 auto& s = players[(size_t) (from + i)];
                 Four sums[kControlBlock];
                 for (int k = 0; k < n; ++k) sums[k] = 0.0f;
-                // (eight in one go: each waits for its own sample before, and the two halves fill each other's waiting)
-                for (int b = 0; b < kOwnBands; b += 8)
+                // (all sixteen in one go: each waits for its own sample before, and the four fours fill each other's waiting)
+                static_assert (kOwnBands == 16);
                 {
-                    const auto from4 = [b] (const auto& x, int by) { return Four::from (x.data() + b + by); };
-                    const Four g = from4 (s.ownG, 0), a1 = from4 (s.ownA, 0), damp = from4 (s.ownK, 0), step = from4 (s.ownStep, 0);
-                    const Four h = from4 (s.ownG, 4), b1 = from4 (s.ownA, 4), damq = from4 (s.ownK, 4), stop = from4 (s.ownStep, 4);
-                    Four one = from4 (s.ownRing, 0), two = from4 (s.ownRing, kOwnBands), gainNow = from4 (s.ownGain, 0);
-                    Four uno = from4 (s.ownRing, 4), due = from4 (s.ownRing, kOwnBands + 4), gainToo = from4 (s.ownGain, 4);
+                    const auto from4 = [] (const auto& x, int by) { return Four::from (x.data() + by); };
+                    Four g[4], a1[4], damp[4], step[4], one[4], two[4], gainNow[4];
+                    for (int q = 0; q < 4; ++q)
+                    {
+                        g[q] = from4 (s.ownG, 4 * q); a1[q] = from4 (s.ownA, 4 * q); damp[q] = from4 (s.ownK, 4 * q); step[q] = from4 (s.ownStep, 4 * q);
+                        one[q] = from4 (s.ownRing, 4 * q); two[q] = from4 (s.ownRing, kOwnBands + 4 * q); gainNow[q] = from4 (s.ownGain, 4 * q);
+                    }
                     for (int k = 0; k < n; ++k)
                     {
                         const Four in = over[k][i];
-                        const Four v1 = a1 * (one + g * (in - two)), w1 = b1 * (uno + h * (in - due));
-                        const Four v2 = two + g * v1, w2 = due + h * w1;
-                        one = v1 + v1 - one; two = v2 + v2 - two;
-                        uno = w1 + w1 - uno; due = w2 + w2 - due;
-                        gainNow = gainNow + step; gainToo = gainToo + stop;
-                        sums[k] = sums[k] + gainNow * damp * v1 + gainToo * damq * w1;
+                        Four sum = sums[k];
+                        for (int q = 0; q < 4; ++q)
+                        {
+                            const Four v1 = a1[q] * (one[q] + g[q] * (in - two[q]));
+                            const Four v2 = two[q] + g[q] * v1;
+                            one[q] = v1 + v1 - one[q]; two[q] = v2 + v2 - two[q];
+                            gainNow[q] = gainNow[q] + step[q];
+                            sum = sum + gainNow[q] * damp[q] * v1;
+                        }
+                        sums[k] = sum;
                     }
-                    one.to (s.ownRing.data() + b);     two.to (s.ownRing.data() + kOwnBands + b);     gainNow.to (s.ownGain.data() + b);
-                    uno.to (s.ownRing.data() + b + 4); due.to (s.ownRing.data() + kOwnBands + b + 4); gainToo.to (s.ownGain.data() + b + 4);
+                    for (int q = 0; q < 4; ++q) { one[q].to (s.ownRing.data() + 4 * q); two[q].to (s.ownRing.data() + kOwnBands + 4 * q); gainNow[q].to (s.ownGain.data() + 4 * q); }
                 }
                 for (int k = 0; k < n; ++k) over[k][i] += sums[k].sum();
             }
