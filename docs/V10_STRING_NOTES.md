@@ -1046,3 +1046,7 @@ every slide; on the same notes ours take 75 ms (theirs 70) and 95 (95), and give
 core against 9). Now four strings are worked out in one go, with the filters after them, the sixteen drifting bands of a player eight at a time, and
 a string takes only as much memory as its note is long (forty strings that each ran through 60 kB kept the processor waiting): 14 % for one player
 to a part, 19 % for four with a section behind, 26 % for six. The blind tests give the same figures as before (joins 61 %, held notes 61 %).
+
+**The hand in a long note.** On the long notes of the Mozart the four players shake the pitch by 7 cents after 0.3 s and by 11 after half a second;
+ours came to 3 by then (a vibrato that waits 0.4 s and then grows over 0.9 s by the square), and what was left was the slow way of the pitch, heard
+as a bend. With Alive the hand grows evenly and in half the time (`kAliveGrows`); the chamber sound was tried with Vibrato 60 % after 0.15 s.

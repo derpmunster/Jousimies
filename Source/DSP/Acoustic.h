@@ -1933,6 +1933,9 @@ public:
             // (A soloist's comes sooner. From one note to the next in the same line it goes on, a little less under the new finger.)
             const float delay  = std::max (0.05f, (vibAfter + 0.15f * s.vibDelay * human) * (1.0f - 0.5f * alone));
             float fadeIn = clampf ((since - delay) / p.vibGrows, 0.0f, 1.0f);
+            // (Alive: the hand is in the note sooner, and grows evenly. Four recorded players shake a long note by 7 cents after
+            // 0.3 s and by 11 after 0.5; ours came to 3 by then.)
+            if (lively) fadeIn = std::sqrt (clampf ((since - delay) / (kAliveGrows * p.vibGrows), 0.0f, 1.0f));
             if (joined != Joined::no) fadeIn = std::max (fadeIn, 0.5f + 0.5f * clampf (since * 5.0f, 0.0f, 1.0f));
             const float vibrato = vibCents > 0.0f ? std::sin (kTwoPi * s.vibPhase) * fadeIn * fadeIn * vibCents * std::max (0.0f, 1.0f + 0.4667f * s.vibDepth * human) * (lively ? std::max (0.2f, 1.0f + kAliveUneven * alive * s.aliveWay[0] * rates.wayUnit * 0.55f) : 1.0f) : 0.0f;
 
@@ -4051,7 +4054,7 @@ private:
     // Fingers do not land where they landed before: from note to note the pitch of recorded players strays by 12 cents (one
     // spread), and ours did by 5; kAliveSets, in cents, makes up the rest.
     static constexpr float kStringTurns = 0.014f, kStringGains = 1.4f, kStringWeights = 0.3f, kStringRests = 0.32f, kStringMoves = 0.0015f, kStringStrays = 0.6f;
-    static constexpr float kStringHeavy = 2.0f, kStringHeavyHz = 1500.0f, kStringAir = 0.7f, kStringAirHz = 4500.0f, kAliveSets = 9.0f;
+    static constexpr float kStringHeavy = 2.0f, kStringHeavyHz = 1500.0f, kStringAir = 0.7f, kStringAirHz = 4500.0f, kAliveSets = 9.0f, kAliveGrows = 0.5f;
     Rates rates;
     std::array<Player, kMaxPlayers> players;
     std::array<BowedStrings, (size_t) (kMaxPlayers + 3) / 4> bowed;
