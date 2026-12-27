@@ -1,41 +1,17 @@
-Jousimies demo reel: 38 factory presets, 5:11
-Every sound is the synth itself, one preset at a time, with the knobs named below moving while it plays.
+Jousimies demo reel: 15 factory presets, 2:11
+Every sound is the synth itself. The knobs named below move while it plays.
 
-0:00  Solina Strings 77  (Strings, Pop, Classic): The filter opens.
-0:08  Full Oratorio  (Choirs, Cinematic, Classic): Section goes from none to sixteen, and four singers a part become a choir of eighty.
-0:16  Winter Cloister  (Choirs, Cinematic, Classic): Vowel Morph walks to the second vowel and back; Effort goes from a hum to full voice.
-0:24  Willow Boys Choir  (Choirs, Ambient, Classic): Human turns one voice into a section of singers; the reverb opens up.
-0:32  Hum Along  (Choirs, Pop, Classic): They hum, and the mod wheel opens their mouths.
-0:40  Lone Soprano  (Choirs, Trance, Classic): Stage takes the singer from close by into the hall.
-0:48  Gospel Choir  (Choirs, House, Classic): Mouth opens from closed to wide.
-0:56  Lightyear Bah Chop  (Choirs, Trance, Classic): Another word in every bar: Doh, Hey, Bah, Wow; the last notes are thrown into the echo.
-1:04  Anthem Choir  (Choirs, Trance, Classic): Effort goes from a hum to full voice; the last notes are thrown into the echo.
-1:12  Voice in the Fog  (Choirs, Ambient, Experimental): The grains come in; the reverb opens up.
-1:20  Full String Orchestra  (Acoustic Strings, Cinematic, Classic): Bow goes from light to hard.
-1:28  Violin Section  (Acoustic Strings, Pop, Classic): Position moves from the fingerboard to the bridge.
-1:36  Solo Violin  (Acoustic Strings, Cinematic, Classic): Stage takes the player from close by into the hall.
-1:44  Solo Cello  (Acoustic Strings, Cinematic, Classic): Bow goes from light to hard.
-1:52  Loft Quartet  (Acoustic Strings, House, Classic): Section goes from none to sixteen, and a quartet becomes a string orchestra.
-2:00  Orchestra Pad  (Acoustic Strings, Cinematic, Classic): Five held notes slide to every next chord, each by itself; the reverb opens up.
-2:08  Orchestral Staccato  (Acoustic Strings, Cinematic, Classic): Length goes from clipped to ringing.
-2:16  Pop Staccato  (Acoustic Strings, Pop, Classic): Every bar is played another way: staccato, pizzicato, col legno, tremolo.
-2:24  Spiccato Arp Strings  (Acoustic Strings, Trance, Classic): Position moves from the fingerboard to the bridge; the last notes are thrown into the echo.
-2:32  Orchestral Pizzicato  (Acoustic Strings, Cinematic, Classic): The finger moves from the fingerboard to the bridge.
-2:40  Disco Falls  (Acoustic Strings, House, Classic): The violins fall further off every chord.
-2:48  Airy Harmonics  (Acoustic Strings, Ambient, Classic): The grains come in; the reverb opens up.
-2:56  Violins over Machine  (Acoustic Strings, Trance, Classic): Machine brings the string machine in under the players; the filter opens.
-3:04  Chorus Mellow Pad  (Pads, Pop, Classic): The filter closes and opens again; Detune and Spread widen.
-3:12  Glass Pad  (Pads, Ambient, Classic): The XY pad goes from the ensemble to the grains.
-3:20  Old-School Angel Pad  (Pads, Ambient, Classic): The XY pad goes from strings to choir; Vowel Morph walks to the second vowel and back.
-3:28  Marble Pump Pad  (Pads, House, Classic): The pumping fades in; the filter opens.
-3:36  Titan Slow Brass  (Brass, Cinematic, Classic): The filter envelope digs deeper; Saturation climbs.
-3:44  Grand Riff Brass  (Brass, House, Classic): The filter opens; the last notes are thrown into the echo.
-3:52  Epic Saw Lead  (Leads, Trance, Classic): The filter opens; the last notes are thrown into the echo.
-4:00  Velocity Pluck  (Keys & Plucks, Trance, Classic): A tight pluck grows long; the filter opens.
-4:08  Silver Music Box  (Keys & Plucks, Ambient, Classic): The grains come in; the reverb opens up.
-4:16  Classic Dirty Bass  (Basses, Trance, Classic): The filter opens; Resonance rises.
-4:24  Melted Cloud  (Textures, Ambient, Experimental): The XY pad goes from the ensemble to the grains; the reverb opens up.
-4:32  Mellow Trance Gate  (Rhythmic, Trance, Classic): The gate's steps grow longer; the filter opens.
-4:40  Ruin Progression  (Rhythmic, Cinematic, Classic): One held key, Bowshots plays the phrase; Swell rises; the reverb opens up.
-4:48  Before the Storm  (Choirs, Cinematic, Morphing): One chord, held: from a murmur to the top of their voices.
-4:56  Strings and Full Choir  (Acoustic Strings, Cinematic, Morphing): Effort goes from a hum to full voice; the reverb opens up.
+0:00  Day of Wrath  (Chants, Cinematic, Morphing): One syllable for every key: the old Dies irae, the men alone and then the whole choir.
+0:08  Mass in Colour  (Chants, Cinematic, Classic): The color of a note chooses its word, so four voices sing four different words at once, in one pattern.
+0:20  Storm in Colour  (Chants, Cinematic, Classic): Elvish, a language made for Jousimies, with rolled R and hard K: men and women against each other.
+0:28  Machine Storm  (Chants, Trance, Experimental): A robot answers with the same storm words.
+0:32  Basilica Sanctus  (Chants, Cinematic, Morphing): A word with every chord; Singers and Section turn two voices into a whole choir.
+0:40  Full String Orchestra  (Acoustic Strings, Cinematic, Classic): Players with bows, on a stage; Bow goes from light to hard.
+0:48  Orchestral Pizzicato  (Acoustic Strings, Cinematic, Classic): The finger moves from the fingerboard to the bridge.
+0:56  Pop Staccato  (Acoustic Strings, Pop, Classic): Every bar is played another way: staccato, pizzicato, col legno, tremolo.
+1:04  Violins over Machine  (Acoustic Strings, Trance, Classic): Machine brings the string machine in under the players.
+1:12  Solina Strings 77  (Strings, Pop, Classic): The string machine alone; the filter opens.
+1:20  Chorus Mellow Pad  (Pads, Pop, Classic): A held chord moves without a new key: every note glides by itself, and pressure gives only the top one vibrato.
+1:28  Glass Pad  (Pads, Ambient, Classic): The XY pad goes from the ensemble to the grains.
+1:36  Ruin Progression  (Rhythmic, Cinematic, Classic): One held key, Bowshots plays the phrase; Swell rises.
+1:44  Feast in Colour, Full String Orchestra, Orchestral Pizzicato, Solina Strings 77, Classic Dirty Bass: All together: five of them at once, and the choir has the last word.
