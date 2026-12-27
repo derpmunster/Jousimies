@@ -868,9 +868,6 @@ private:
             if (shaded) for (int j = 0; j < n; ++j) x[j] = shades[(size_t) r].process (x[j]);
             if (alive) for (int j = 0; j < n; ++j) x[j] = life.process (first1 (x[j]));
 
-           #ifdef JOUSIMIES_TUNE
-            if (static const char* only = std::getenv ("ONLY"); only != nullptr) for (int j = 0; j < n; ++j) { float v[4]; x[j].to (v); for (int i = 0; i < 4; ++i) v[i] = r * 4 + i == std::atoi (only) ? v[i] : 0.0f; x[j] = Four::from (v); }
-           #endif
             if (hereNow.sum() > 1.0e-5f)
             {
                 float toL[kFour], toR[kFour];

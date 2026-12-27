@@ -4,10 +4,10 @@
 
     WHAT A SINGER NEVER DOES TWICE. A voice that sings alone was set against fifteen
     recorded singers on the same notes (tools/bench/singers), and a program told the two
-    apart by three things: the colour of a held note hardly moved, its treble was there at
+    apart by three things: the color of a held note hardly moved, its treble was there at
     once, and one note was too much like the next. So here every note is given a course of
     its own (how it swells and gives way, how late its treble comes, from where its pitch
-    begins and where it goes, how long the way from the last note takes), and twelve narrow
+    begins and where it goes, how long the way from the last note takes), and sixteen narrow
     bands of the voice drift, each by itself, and swing with the vibrato, each in its own way.
 
     It is one voice all the way through: nothing here is delayed or doubled.
@@ -20,7 +20,6 @@
 #include "Four.h"
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
 
 namespace jousimies::dsp
 {
@@ -33,9 +32,6 @@ public:
     void prepare (float sampleRate, uint32_t seed) noexcept
     {
         sr = sampleRate;
-       #ifdef JOUSIMIES_TUNE
-        seed ^= (uint32_t) tune ("SEED", 0.0f) * 0x2545F491u;
-       #endif
         dice.setSeed (seed);
         for (int i = 0; i < 8; ++i) (void) dice.nextU32();
         for (int b = 0; b < kBands; ++b)
@@ -144,7 +140,7 @@ public:
     }
     bool isThere() const noexcept { return at > wayTakes + 0.7f; }
 
-    /** The twelve bands of one sample. */
+    /** The sixteen bands of one sample. */
     inline float process (float in) noexcept
     {
         Four sum = 0.0f;
@@ -180,59 +176,17 @@ private:
             goal[b / 4][b % 4] = std::exp2 (amount * clampf (soft2[b] + kBuzz * buzzing * buzzes[b] * buzz[b], -24.0f, 9.0f + rings) * (1.0f / 6.0206f)) - 1.0f;
         }
     }
-   #ifdef JOUSIMIES_TUNE
-    static float tune (const char* n, float v) { const char* t = std::getenv (n); return t ? (float) std::atof (t) : v; }
-   #endif
     static float mix (const float (&v)[2], float t) noexcept { return v[0] + (v[1] - v[0]) * t; }
     float normal() noexcept { return (dice.nextBipolar() + dice.nextBipolar() + dice.nextBipolar()); }      // (standard deviation 1)
 
     static constexpr float kAside = 30.0f, kAsideFor = 0.15f;                                   // dB: how far one steps back who is overtaken, and for how many seconds
-   #ifdef JOUSIMIES_TUNE
-    static inline const float kFirstHz = tune ("kFirstHz", 560.0f), kApart = tune ("kApart", 0.25f), kSharp = tune ("kSharp", 8.0f);
-    static inline const float kSlow[2] = { tune ("kSlow1", 2.4f), tune ("kSlow2", 5.5f) };
-    static inline const float kSlowFor = tune ("kSlowFor", 0.45f);
-    static inline const float kQuick[2] = { tune ("kQuick1", 1.0f), tune ("kQuick2", 2.6f) };
-    static inline const float kQuickFor = tune ("kQuickFor", 0.04f);
-    static inline const float kAlong[2] = { tune ("kAlong1", 1.5f), tune ("kAlong2", 4.0f) };
-    static inline const float kTints[2] = { tune ("kTints1", 2.0f), tune ("kTints2", 3.0f) };
-    static inline const float kTintEach = tune ("kTintEach", 0.6f);
-    static inline const float kBrightens = tune ("kBrightens", 0.6f);
-    static inline const float kSwells = tune ("kSwells", 2.4f);
-    static inline const float kSwellsJoined = tune ("kSwellsJoined", 1.3f);
-    static inline const float kGivesWay = tune ("kGivesWay", 2.0f);
-    static inline const float kBridges[2] = { tune ("kBridges1", 2.2f), tune ("kBridges2", 1.0f) };
-    static inline const float kLate = tune ("kLate", 14.0f);
-    static inline const float kLateBy = tune ("kLateBy", 8.0f);
-    static inline const float kLateFor = tune ("kLateFor", 0.12f);
-    static inline const float kLateJoined = tune ("kLateJoined", 2.5f);
-    static inline const float kSettles[2] = { tune ("kSettles1", -15.0f), tune ("kSettles2", 35.0f) };
-    static inline const float kLeans[2] = { tune ("kLeans1", 10.0f), tune ("kLeans2", 28.0f) };
-    static inline const float kQuickCents = tune ("kQuickCents", 14.0f);
-    static inline const float kScoops[4] = { tune ("kScoops1", -70.0f), tune ("kScoops2", 160.0f), tune ("kScoops3", 5.0f), tune ("kScoops4", 60.0f) };
-    static inline const float kScoopFor = tune ("kScoopFor", 0.13f);
-    static inline const float kWay = tune ("kWay", 0.125f);
-    static inline const float kWayBy = tune ("kWayBy", 0.55f);
-    static inline const float kSetsOutSlowly = tune ("kSetsOutSlowly", 1.25f);
-    static inline const float kLets[2] = { tune ("kLets1", 0.03f), tune ("kLets2", 0.018f) };
-    static inline const float kOnset[2] = { tune ("kOnset1", -0.6f), tune ("kOnset2", -3.5f) };
-    static inline const float kOnsetBy[2] = { tune ("kOnsetBy1", 1.2f), tune ("kOnsetBy2", 1.8f) };
-    static inline const float kClimbs[2] = { tune ("kClimbs1", 0.35f), tune ("kClimbs2", 0.6f) };
-    static inline const float kSwing[2] = { tune ("kSwing1", 0.0f), tune ("kSwing2", 0.2f) };
-    static inline const float kSwingBy = tune ("kSwingBy", 0.4f);
-    static inline const float kBuzz = tune ("kBuzz", 3.2f);
-    static inline const float kBuzzBy = tune ("kBuzzBy", 1.5f);
-    static inline const float kHurried = tune ("kHurried", 1.3f);
-    static inline const float kRestless = tune ("kRestless", 0.7f);
-    static inline const float kBuzzFor = tune ("kBuzzFor", 0.006f);
-    static inline const float kRings = tune ("kRings", 0.5f);
-   #else
-    static constexpr float kFirstHz = 560.0f, kApart = 0.25f, kSharp = 8.0f; // where the bands are: 500 Hz to 9 kHz
+    static constexpr float kFirstHz = 560.0f, kApart = 0.25f, kSharp = 8.0f; // where the bands are: 560 Hz to 7.5 kHz
     static constexpr float kSlow[2] = { 2.4f, 5.5f };                        // dB: how far a band drifts, at 800 Hz and from 3200 up
     static constexpr float kSlowFor = 0.45f;                                 // and the seconds it takes
     static constexpr float kQuick[2] = { 1.0f, 2.6f };                       // dB: the same, quicker
     static constexpr float kQuickFor = 0.04f;                                // seconds
     static constexpr float kAlong[2] = { 1.5f, 4.0f };                       // dB: with the vibrato, some one way and some the other
-    static constexpr float kTints[2] = { 2.0f, 3.0f };                       // dB: how unlike two notes are in colour
+    static constexpr float kTints[2] = { 2.0f, 3.0f };                       // dB: how unlike two notes are in color
     static constexpr float kTintEach = 0.6f;                                 // and band by band
     static constexpr float kBrightens = 0.6f;                                // dB more treble for a dB more level
     static constexpr float kSwells = 2.4f;                                   // dB
@@ -250,20 +204,19 @@ private:
     static constexpr float kScoopFor = 0.13f;                                // seconds
     static constexpr float kWay = 0.125f;                                    // seconds from note to note
     static constexpr float kWayBy = 0.55f;                                   // octaves
-    static constexpr float kSetsOutSlowly = 1.25f;
+    static constexpr float kSetsOutSlowly = 1.25f;                           // and how much more slowly it sets out than it arrives
     static constexpr float kLets[2] = { 0.03f, 0.018f };                     // seconds
     static constexpr float kOnset[2] = { -0.6f, -3.5f };                     // octaves: how much firmer the folds of a man and a woman meet at first
-    static constexpr float kOnsetBy[2] = { 1.2f, 1.8f };
-    static constexpr float kClimbs[2] = { 0.35f, 0.6f };
-    static constexpr float kSwing[2] = { 0.0f, 0.2f };
-    static constexpr float kSwingBy = 0.4f;
-    static constexpr float kBuzz = 3.2f;
-    static constexpr float kBuzzBy = 1.5f;
-    static constexpr float kHurried = 1.3f;
-    static constexpr float kRestless = 0.7f;
-    static constexpr float kBuzzFor = 0.006f;
-    static constexpr float kRings = 0.5f;
-   #endif
+    static constexpr float kOnsetBy[2] = { 1.2f, 1.8f };                     // octaves
+    static constexpr float kClimbs[2] = { 0.35f, 0.6f };                     // dB louder for every semitone a line goes up
+    static constexpr float kSwing[2] = { 0.0f, 0.2f };                       // octaves: how much wider than usual the vibrato is
+    static constexpr float kSwingBy = 0.4f;                                  // and how much that differs from note to note
+    static constexpr float kBuzz = 3.2f;                                     // dB: the highest bands are never still
+    static constexpr float kBuzzBy = 1.5f;                                   // octaves: from note to note
+    static constexpr float kHurried = 1.3f;                                  // octaves: how much more restless one note is than another, quickly
+    static constexpr float kRestless = 0.7f;                                 // and slowly
+    static constexpr float kBuzzFor = 0.006f;                                // seconds
+    static constexpr float kRings = 0.5f;                                    // of the way the voice falls: the treble falls so much less
     float sr = 48000.0f;
     Random dice;
     float hz[kBands] {}, high[kBands] {}, treble[kBands] {};
@@ -322,20 +275,10 @@ public:
 
 private:
     static constexpr int kSplits = 2;
-   #ifdef JOUSIMIES_TUNE
-    static float tune (const char* n, float v) { const char* t = std::getenv (n); return t ? (float) std::atof (t) : v; }
-    static inline const float kSplitHz[2] = { tune ("kSplitHz1", 600.0f), tune ("kSplitHz2", 2400.0f) };
-    static inline const float kShades[2] = { tune ("kShades1", 6.0f), tune ("kShades2", 6.0f) };
-    static inline const float kShadesFor = tune ("kShadesFor", 0.35f);
-    static inline const float kApartBy = tune ("kApartBy", 0.4f);
-    static inline const float kDriftsBy = tune ("kDriftsBy", 0.8f);
-    static inline const float kTremblesBy = tune ("kTremblesBy", 0.6f);
-   #else
     static constexpr float kSplitHz[2] = { 600.0f, 2400.0f };               // Hz: a voice gets brighter and duller above these
     static constexpr float kShades[2] = { 6.0f, 6.0f };                     // dB: by so much
     static constexpr float kShadesFor = 0.35f;                              // seconds
     static constexpr float kApartBy = 0.4f, kDriftsBy = 0.8f, kTremblesBy = 0.6f;      // of the usual (recorded sections of four: 9 cents apart, where ours stood 21)
-   #endif
     float normal() noexcept { return dice.nextBipolar() + dice.nextBipolar() + dice.nextBipolar(); }
     Random dice;
     float by[kSplits] {};
