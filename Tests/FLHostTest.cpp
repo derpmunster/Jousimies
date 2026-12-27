@@ -342,7 +342,9 @@ int main (int argc, char** argv)
             // (a fall waits this long after the key is up: not at all, as it always did)
             { "Acoustic Fall After", "0 ms" },
             // (how fast a frill goes: as fast as it always did)
-            { "Acoustic Frill Speed", "100 %" } };
+            { "Acoustic Frill Speed", "100 %" },
+            // (the singers: nothing of a life of their own, and their vibrato as it always was)
+            { "Voices Alive", "0 %" }, { "Voices Vibrato Speed", "100 %" }, { "Voices Vibrato Build", "Natural" } };
         right = true;
         for (int k = 0; k < (int) std::size (reading); ++k)
         {
@@ -351,7 +353,7 @@ int main (int argc, char** argv)
             if (i >= 0) plug->GetName (FPN_ParamValue, i, plug->ProcessParam (i, 0, REC_GetValue), text);
             if (i != 309 + k || std::strcmp (text, reading[k][1]) != 0) { right = false; std::printf ("      %s is number %d and reads \"%s\"\n", reading[k][0], i, text); }
         }
-        check (right && plug->Info->NumParams == 309 + (int) std::size (reading), "the last thirty, of the strings that read their notes, start where they should");
+        check (right && plug->Info->NumParams == 309 + (int) std::size (reading), "the last thirty-three, of the strings that read their notes and of the singers, start where they should");
         // FL shows these texts in its hint bar: a value names its unit once, whatever else it says.
         int twice = 0;
         for (int i = 0; i < plug->Info->NumParams; ++i)
