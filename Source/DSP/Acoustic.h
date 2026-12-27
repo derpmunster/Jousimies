@@ -1351,7 +1351,7 @@ public:
         rng9.setSeed (0x5BE0CDu * (uint32_t) (index + 29) ^ 0x1F83D9ABu);
         rng10.setSeed (0x9B05688u * (uint32_t) (index + 31) ^ 0x510E527Fu);
         rng11.setSeed (0x1F83D9u * (uint32_t) (index + 37) ^ 0xA54FF53Au);
-        for (int i = 0; i < kMaxPlayers; ++i) bowed[(size_t) i].setSeed (0x71374491u * (unsigned) (index * kMaxPlayers + i + 41));
+        for (int i = 0; i < kMaxPlayers; ++i) bowed[(size_t) (i / 4)].setSeed (i % 4, 0x71374491u * (unsigned) (index * kMaxPlayers + i + 41));
         // the strings of the short strokes: each way of each holds one wave of the lowest note there is (16 Hz);
         // and what the player beside each player is still to play
         size_t size = 64, besideSize = 64;
@@ -1492,7 +1492,8 @@ public:
     /** How a note goes on from the one before it (see goOnFrom). */
     static constexpr float kSlideLate = 0.03f, kSlideLightFor = 0.035f, kSlideAgreed = 0.65f, kFingerLands = 0.009f;      // a slide of a section: how much later than the first another player may leave, how soon the bow is back, how many share the first one's fingering, and how fast a finger falls
     enum class Joined { no, slurred, turned };
-    static constexpr int kOwnBands = 16;
+    static constexpr int kOwnBands = 16, kOwnTurns = 8;     // (two of the bands of a player are looked after in every block: they move slowly)
+    static constexpr int kStringAims = 4;                   // how many samples the finger and the bow of an Alive string stay where they are
     static constexpr std::array<float, kOwnBands> kOwnAt   { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f, 8.0f, 9.0f, 10.0f, 11.5f, 13.5f, 15.5f, 18.0f, 21.5f, 26.0f };
     static constexpr std::array<float, kOwnBands> kOwnWide { 0.7f, 0.7f, 0.7f, 0.7f, 0.7f, 0.7f, 0.7f, 0.7f, 0.7f, 0.7f, 1.4f, 1.4f, 1.4f, 2.2f, 3.2f, 4.2f };
 
@@ -1514,7 +1515,7 @@ public:
             auto& s = players[(size_t) i];
             const auto& o = before.players[(size_t) i];
             s.drift.goOnFrom (o.drift);
-            if (o.strung) bowed[(size_t) i] = before.bowed[(size_t) i];
+            if (o.strung) bowed[(size_t) (i / 4)].goOnFrom (i % 4, before.bowed[(size_t) (i / 4)], i % 4);
             s.strung = o.strung; s.halfPeriod = o.halfPeriod; s.bowRuns = o.bowRuns; s.pullWas = o.pullWas; s.placeMiddle = o.placeMiddle; s.thick1 = o.thick1; s.thick2 = o.thick2; s.airy = o.airy;
             s.aliveSlow[0] = o.aliveSlow[0]; s.aliveSlow[1] = o.aliveSlow[1]; s.ownBy = o.ownBy; s.ownSlow = o.ownSlow; s.ownFast = o.ownFast; s.ownSin = o.ownSin; s.ownCos = o.ownCos; s.ownGain = o.ownGain; s.tilts = o.tilts; s.fineBy = o.fineBy; s.aliveWay[0] = o.aliveWay[0]; s.aliveWay[1] = o.aliveWay[1];
             s.tuning = o.tuning; s.levelDb = o.levelDb; s.bowOff = o.bowOff; s.posOff = o.posOff; s.pace = o.pace;
@@ -1560,6 +1561,7 @@ public:
         const float dt = (float) n / sr;
         seconds += dt;
         const bool first = block == 0;
+        const int  ownTurn = block % kOwnTurns;
         ++block;
         if (n != rates.n) rates.set (n, dt);
 
@@ -2147,6 +2149,7 @@ public:
                 if (first && joined != Joined::slurred) s.ownBy = std::exp2 (kOwnApart * rng9.nextBipolar());
                 for (int b = 0; b < kOwnBands; ++b)
                 {
+                    if (! first && b % kOwnTurns != ownTurn) continue;
                     const auto o = (size_t) b;
                     if (first && joined != Joined::slurred)
                     {
@@ -2161,7 +2164,7 @@ public:
                     const float db = kOwnDb * s.ownBy * s.ownSlow[o] * rates.ownUnit + kOwnHandDb * (b < 10 ? 1.0f : kOwnTopHand) * (s.ownSin[o] * handSin + s.ownCos[o] * handCos);
                     const float to = (dbToGain (clampf (db, -kOwnMost, 0.6f * kOwnMost)) - 1.0f) * alive;
                     if (first && joined == Joined::no) s.ownGain[o] = to;
-                    s.ownStep[o] = (to - s.ownGain[o]) / (float) n;
+                    s.ownStep[o] = (to - s.ownGain[o]) * (1.0f / (float) (kOwnTurns * kControlBlock));
                     // (a band around one overtone; where they lie close, around two or three)
                     const float at = kOwnAt[o] * f0, g = std::tan (kPi * std::min (at, 0.42f * sr) / sr), damp = kOwnWide[o] / kOwnAt[o];
                     const float a1 = 1.0f / (1.0f + g * (g + damp));
@@ -2400,19 +2403,20 @@ public:
         // Alive: the wave of a player comes off a string under a bow (BowedString.h), one string from note to note. It
         // is stepped twice a sample, or once where the rate is high enough by itself.
         const int   steps    = sr < 64000.0f ? 2 : 1;
-        const float fingers1 = 1.0f - std::exp (-1.0f / (kStringMoves * sr));
+        const float fingers1 = 1.0f - std::exp (-(float) kStringAims / (kStringMoves * sr));
+        if (lively && first) for (auto& four : bowed) four.setRate ((float) steps * sr);
         if (lively) for (int i = 0; i < run; ++i)
         {
             auto& s = players[(size_t) i];
             if (! s.strung || (first && joined == Joined::no))
             {
-                bowed[(size_t) i].start ((float) steps * sr);
+                bowed[(size_t) (i / 4)].start (i % 4, (float) steps / inc[i]);
                 s.strung = true; s.halfPeriod = 0.5f / inc[i]; s.placeMiddle = s.beta;
                 s.bowRuns = s.pullWas = s.thick1 = s.thick2 = s.airy = 0.0f;
             }
             if (first)
             {
-                s.bowWeight = clampf (BowedString::kWeight * std::exp2 (kStringWeights * rng11.nextBipolar()), BowedString::kLeastWeight, BowedString::kMostWeight);
+                s.bowWeight = clampf (BowedStrings::kWeight * std::exp2 (kStringWeights * rng11.nextBipolar()), BowedStrings::kLeastWeight, BowedStrings::kMostWeight);
                 s.bowGains  = std::exp2 (kStringGains * rng11.nextBipolar()) / (kStringTurns * (float) steps * sr);
             }
             // (a thick string gives less of the middle: a bell at kStringHeavyHz, deeper by kStringHeavy dB an octave)
@@ -2421,6 +2425,121 @@ public:
             heavy[i][0] = (1.0f + al * g) * a0; heavy[i][1] = -2.0f * std::cos (w) * a0; heavy[i][2] = (1.0f - al * g) * a0; heavy[i][3] = (1.0f - al / g) * a0;
         }
         const float airyA = 1.0f - std::exp (-kTwoPi * std::min (0.4f, kStringAirHz / sr));
+
+        float pulls[kMaxPlayers][kControlBlock];
+        if (lively) for (int from = 0; from < run; from += Four::kSize)
+        {
+            const int here = std::min (Four::kSize, run - from);
+            auto&     four = bowed[(size_t) (from / 4)];
+            float to[4] = {}, gains[4] = {}, runs[4] = {}, was[4] = {}, weight[4] = {}, places[4] = {};
+            for (int i = 0; i < here; ++i)
+            {
+                const auto& s = players[(size_t) (from + i)];
+                to[i] = s.struck ? s.bowDir : 0.0f; gains[i] = s.bowGains; runs[i] = s.bowRuns; was[i] = s.pullWas;
+            }
+            const Four  toNow = Four::from (to), gain = Four::from (gains);
+            Four        runsNow = Four::from (runs), before = Four::from (was);
+            // What becomes of the pull: the thick string, the corner of the wave, its level, and what drifts and falls (see above).
+            const auto of = [&] (auto what) { float x[4] = {}; for (int i = 0; i < here; ++i) x[i] = what (from + i); return Four::from (x); };
+            const auto own = [&] (float Player::* what) { return of ([&] (int i) { return players[(size_t) i].*what; }); };
+            const auto keep = [&] (float Player::* what, Four v) { float x[4]; v.to (x); for (int i = 0; i < here; ++i) players[(size_t) (from + i)].*what = x[i]; };
+            const Four h0 = of ([&] (int i) { return heavy[i][0]; }), h1 = of ([&] (int i) { return heavy[i][1]; }), h2 = of ([&] (int i) { return heavy[i][2]; }), h3 = of ([&] (int i) { return heavy[i][3]; });
+            const Four aSteps = of ([&] (int i) { return aStep[i]; }), ampSteps = of ([&] (int i) { return ampStep[i]; }), edge = own (&Player::edge), tiltGain = own (&Player::tiltGain);
+            Four thick1 = own (&Player::thick1), thick2 = own (&Player::thick2), airy = own (&Player::airy), a = own (&Player::a), lp1 = own (&Player::lp1), lp2 = own (&Player::lp2), amp = own (&Player::amp);
+            Four edgeLp = own (&Player::edgeLp), tiltLp = own (&Player::tiltLp), fell1 = own (&Player::fell1), fell2 = own (&Player::fell2);
+            float over[kControlBlock][4], cycles[kControlBlock][4];
+            bool  bitten = false;
+            for (int i = 0; i < here; ++i) bitten = bitten || players[(size_t) (from + i)].biteLeft > 0 || players[(size_t) (from + i)].cycle != 1.0f;
+            for (int i = 0; i < here; ++i)
+            {
+                // (the bite of a hard start: every second cycle comes out weaker, see strike)
+                auto& s = players[(size_t) (from + i)];
+                for (int k = 0; k < n; ++k)
+                {
+                    s.phase += inc[from + i];
+                    if (s.phase >= 1.0f)
+                    {
+                        s.phase -= 1.0f;
+                        if (s.biteLeft > 0) { --s.biteLeft; s.cycle = (s.biteLeft & 1) != 0 ? 1.0f - s.biteDepth : 1.0f; }
+                    }
+                    if (bitten) cycles[k][i] = s.cycle;
+                }
+            }
+            if (bitten) for (int k = 0; k < n; ++k) for (int i = here; i < 4; ++i) cycles[k][i] = 1.0f;
+            for (int k = 0; k < n; ++k)
+            {
+                if (k % kStringAims == 0) for (int i = 0; i < here; ++i)
+                {
+                    auto& s = players[(size_t) (from + i)];
+                    s.beta       += (float) std::min (kStringAims, n - k) * betaStep[from + i];
+                    s.halfPeriod += fingers1 * (0.5f / inc[from + i] - s.halfPeriod);
+                    places[i] = std::min (BowedStrings::kFarthest, 0.6f * (s.placeMiddle + kStringStrays * (s.beta - s.placeMiddle)) + 0.03f);
+                    weight[i] = std::max (s.bowWeight, BowedStrings::lightest (places[i]));
+                    four.aim (i, 2.0f * (float) steps * s.halfPeriod, places[i]);
+                }
+                // (a slow bow lies lighter on the string: about as the 0.6th power of its speed)
+                const auto pull = [&]
+                {
+                    runsNow = runsNow + greater (Four (0.0f) - gain, lesser (gain, toNow - runsNow));
+                    const Four speed = lesser (abs (runsNow), 1.0f), half = root (speed);
+                    return four.step (here, runsNow, Four::from (weight) * (Four (kStringRests) + Four (1.0f - kStringRests) * half * (Four (0.87f) + Four (0.13f) * speed)));
+                };
+                Four y;
+                if (steps == 2) { const Four one = pull(), two = pull(); y = Four (0.25f) * before + Four (0.5f) * one + Four (0.25f) * two; before = two; }
+                else            y = pull();
+                y = y * Four (2.0f) * Four::from (places);
+                const Four wide = h0 * y + thick1;
+                thick1 = h1 * (y - wide) + thick2; thick2 = h2 * y - h3 * wide;
+                airy = airy + airyA * (wide - airy);
+                Four pulled = wide + kStringAir * (wide - airy);
+                if (bitten) pulled = pulled * Four::from (cycles[k]);
+                a = a + aSteps; amp = amp + ampSteps;
+                lp1 = lp1 + a * (pulled - lp1); lp2 = lp2 + a * (lp1 - lp2);
+                (lp2 * amp).to (over[k]);
+            }
+            for (int i = 0; i < here; ++i)
+            {
+                // The overtones that drift: bands side by side, four at a time.
+                auto& s = players[(size_t) (from + i)];
+                Four sums[kControlBlock];
+                for (int k = 0; k < n; ++k) sums[k] = 0.0f;
+                // (eight in one go: each waits for its own sample before, and the two halves fill each other's waiting)
+                for (int b = 0; b < kOwnBands; b += 8)
+                {
+                    const auto from4 = [b] (const auto& x, int by) { return Four::from (x.data() + b + by); };
+                    const Four g = from4 (s.ownG, 0), a1 = from4 (s.ownA, 0), damp = from4 (s.ownK, 0), step = from4 (s.ownStep, 0);
+                    const Four h = from4 (s.ownG, 4), b1 = from4 (s.ownA, 4), damq = from4 (s.ownK, 4), stop = from4 (s.ownStep, 4);
+                    Four one = from4 (s.ownRing, 0), two = from4 (s.ownRing, kOwnBands), gainNow = from4 (s.ownGain, 0);
+                    Four uno = from4 (s.ownRing, 4), due = from4 (s.ownRing, kOwnBands + 4), gainToo = from4 (s.ownGain, 4);
+                    for (int k = 0; k < n; ++k)
+                    {
+                        const Four in = over[k][i];
+                        const Four v1 = a1 * (one + g * (in - two)), w1 = b1 * (uno + h * (in - due));
+                        const Four v2 = two + g * v1, w2 = due + h * w1;
+                        one = v1 + v1 - one; two = v2 + v2 - two;
+                        uno = w1 + w1 - uno; due = w2 + w2 - due;
+                        gainNow = gainNow + step; gainToo = gainToo + stop;
+                        sums[k] = sums[k] + gainNow * damp * v1 + gainToo * damq * w1;
+                    }
+                    one.to (s.ownRing.data() + b);     two.to (s.ownRing.data() + kOwnBands + b);     gainNow.to (s.ownGain.data() + b);
+                    uno.to (s.ownRing.data() + b + 4); due.to (s.ownRing.data() + kOwnBands + b + 4); gainToo.to (s.ownGain.data() + b + 4);
+                }
+                for (int k = 0; k < n; ++k) over[k][i] += sums[k].sum();
+            }
+            for (int k = 0; k < n; ++k)
+            {
+                Four v = Four::from (over[k]);
+                edgeLp = edgeLp + edgeA * (v - edgeLp); v = v + edge * (v - edgeLp);
+                tiltLp = tiltLp + tiltA * (v - tiltLp); v = v + tiltGain * (v - tiltLp);
+                fell1 = fell1 + fellA * (v - fell1); fell2 = fell2 + fellA * (fell1 - fell2);
+                v = v + fellMix * (fell2 - v);
+                v.to (over[k]);
+                for (int i = 0; i < here; ++i) pulls[from + i][k] = over[k][i];
+            }
+            runsNow.to (runs); before.to (was);
+            for (int i = 0; i < here; ++i) { auto& s = players[(size_t) (from + i)]; s.bowRuns = runs[i]; s.pullWas = was[i]; }
+            keep (&Player::thick1, thick1); keep (&Player::thick2, thick2); keep (&Player::airy, airy); keep (&Player::a, a); keep (&Player::lp1, lp1); keep (&Player::lp2, lp2); keep (&Player::amp, amp); keep (&Player::edgeLp, edgeLp); keep (&Player::tiltLp, tiltLp); keep (&Player::fell1, fell1); keep (&Player::fell2, fell2);
+        }
 
         for (int k = 0; k < n; ++k)
         {
@@ -2432,77 +2551,37 @@ public:
                 const float d = inc[i];
                 // The string's pull on the bridge is a sawtooth: it follows the bow, then snaps
                 // back. Minus its shifted copy (see the bow's place above); both band-limited.
-                s.beta += betaStep[i];
-                float y;
-                if (lively)
-                {
-                    s.halfPeriod += fingers1 * (0.5f / d - s.halfPeriod);
-                    const float place = std::min (BowedString::kFarthest, 0.6f * (s.placeMiddle + kStringStrays * (s.beta - s.placeMiddle)) + 0.03f), weight = std::max (s.bowWeight, BowedString::lightest (place)), to = s.struck ? s.bowDir : 0.0f;
-                    auto pull = [&]
-                    {
-                        s.bowRuns += clampf (to - s.bowRuns, -s.bowGains, s.bowGains);
-                        const float runs = std::abs (s.bowRuns);
-                        return bowed[(size_t) i].step (2.0f * (float) steps * s.halfPeriod, place, s.bowRuns, weight * (runs >= 1.0f ? 1.0f : kStringRests + (1.0f - kStringRests) * std::pow (runs, 0.6f)));
-                    };
-                    if (steps == 2) { const float one = pull(), two = pull(); y = 0.25f * s.pullWas + 0.5f * one + 0.25f * two; s.pullWas = two; }
-                    else            y = pull();
-                    y *= 2.0f * place;
-                    const float in = y;
-                    y = heavy[i][0] * in + s.thick1; s.thick1 = heavy[i][1] * (in - y) + s.thick2; s.thick2 = heavy[i][2] * in - heavy[i][3] * y;
-                    s.airy += airyA * (y - s.airy);
-                    y += kStringAir * (y - s.airy);
-                }
+                float v;
+                if (lively) v = pulls[i][k];
                 else
                 {
-                    y = 2.0f * s.phase - 1.0f - polyBlep (s.phase, d);
+                    s.beta += betaStep[i];
+                    float y = 2.0f * s.phase - 1.0f - polyBlep (s.phase, d);
                     float shifted = s.phase + s.beta;
                     if (shifted >= 1.0f) shifted -= 1.0f;
                     y -= comb[i] * (2.0f * shifted - 1.0f - polyBlep (shifted, d));
-                }
-                if (soft[i] && ! lively)
-                {
-                    // Too light for its speed, the bow lets the string slip twice in a cycle: the
-                    // note loses half of itself to its octave (one more wave, for a few hundredths of a second).
-                    s.surfNow += surfStep[i];
-                    float twice = s.phase + s.phase;
-                    if (twice >= 1.0f) twice -= 1.0f;
-                    y += s.surfNow * (0.6f * (2.0f * twice - 1.0f - polyBlep (twice, d + d)) - 0.5f * y);
-                }
-                s.phase += d;
-                if (s.phase >= 1.0f)
-                {
-                    s.phase -= 1.0f;
-                    // (the bite of a hard start: every second cycle comes out weaker, see strike)
-                    if (s.biteLeft > 0) { --s.biteLeft; s.cycle = (s.biteLeft & 1) != 0 ? 1.0f - s.biteDepth : 1.0f; }
-                }
-
-                s.a   += aStep[i];
-                s.lp1 += s.a * (y * s.cycle - s.lp1);
-                s.lp2 += s.a * (s.lp1 - s.lp2);
-                s.amp += ampStep[i];
-                float v = s.lp2 * s.amp;
-                if (lively)
-                {
-                    Four sum = 0.0f;
-                    for (int b = 0; b < kOwnBands; b += 4)
+                    if (soft[i])
                     {
-                        const Four g = Four::from (s.ownG.data() + b), a1 = Four::from (s.ownA.data() + b), one = Four::from (s.ownRing.data() + b), two = Four::from (s.ownRing.data() + kOwnBands + b);
-                        const Four gain = Four::from (s.ownGain.data() + b) + Four::from (s.ownStep.data() + b);
-                        const Four v1 = a1 * (one + g * (Four (v) - two)), v2 = two + g * v1;
-                        (v1 + v1 - one).to (s.ownRing.data() + b);
-                        (v2 + v2 - two).to (s.ownRing.data() + kOwnBands + b);
-                        gain.to (s.ownGain.data() + b);
-                        sum = sum + gain * Four::from (s.ownK.data() + b) * v1;
+                        // Too light for its speed, the bow lets the string slip twice in a cycle: the
+                        // note loses half of itself to its octave (one more wave, for a few hundredths of a second).
+                        s.surfNow += surfStep[i];
+                        float twice = s.phase + s.phase;
+                        if (twice >= 1.0f) twice -= 1.0f;
+                        y += s.surfNow * (0.6f * (2.0f * twice - 1.0f - polyBlep (twice, d + d)) - 0.5f * y);
                     }
-                    float parts[4];
-                    sum.to (parts);
-                    v += parts[0] + parts[1] + parts[2] + parts[3];
-                    s.edgeLp += edgeA * (v - s.edgeLp);
-                    v += s.edge * (v - s.edgeLp);
-                    s.tiltLp += tiltA * (v - s.tiltLp);
-                    v += s.tiltGain * (v - s.tiltLp);
-                    s.fell1 += fellA * (v - s.fell1); s.fell2 += fellA * (s.fell1 - s.fell2);
-                    v += fellMix * (s.fell2 - v);
+                    s.phase += d;
+                    if (s.phase >= 1.0f)
+                    {
+                        s.phase -= 1.0f;
+                        // (the bite of a hard start: every second cycle comes out weaker, see strike)
+                        if (s.biteLeft > 0) { --s.biteLeft; s.cycle = (s.biteLeft & 1) != 0 ? 1.0f - s.biteDepth : 1.0f; }
+                    }
+
+                    s.a   += aStep[i];
+                    s.lp1 += s.a * (y * s.cycle - s.lp1);
+                    s.lp2 += s.a * (s.lp1 - s.lp2);
+                    s.amp += ampStep[i];
+                    v = s.lp2 * s.amp;
                 }
                 left  += v * s.panL;
                 right += v * s.panR;
@@ -2856,7 +2935,7 @@ private:
             lifeUnit    = unitOfTwo (lifeA);
             aliveA      = 1.0f - std::exp (-kTwoPi * kAliveHz * dt);
             aliveUnit   = unitOfTwo (aliveA);
-            ownA        = 1.0f - std::exp (-kTwoPi * kOwnHz * dt);
+            ownA        = 1.0f - std::exp (-kTwoPi * kOwnHz * dt * (float) kOwnTurns);
             ownUnit     = unitOfTwo (ownA);
             fineA       = 1.0f - std::exp (-kTwoPi * 18.0f * dt);
             fineUnit    = unitOfTwo (fineA);
@@ -3975,7 +4054,7 @@ private:
     static constexpr float kStringHeavy = 2.0f, kStringHeavyHz = 1500.0f, kStringAir = 0.7f, kStringAirHz = 4500.0f, kAliveSets = 9.0f;
     Rates rates;
     std::array<Player, kMaxPlayers> players;
-    std::array<BowedString, kMaxPlayers> bowed;
+    std::array<BowedStrings, (size_t) (kMaxPlayers + 3) / 4> bowed;
     SvfBandpass noiseBand[2];
     float noiseNow[2] = { 0.0f, 0.0f };
     // The section behind the players, and the stage: how much of the players is heard from there, the chair of one

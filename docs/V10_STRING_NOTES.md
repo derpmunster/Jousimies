@@ -1041,3 +1041,8 @@ in an eighth the next finger lands at 52 to 78 % and slides in. The bow gives wa
 every slide; on the same notes ours take 75 ms (theirs 70) and 95 (95), and give way by 6. The desk mostly shares the first player's fingering.
 
 `lines.py` with `STEP=.5` goes half the way at each run: the sound follows its line about twice as steeply as the program assumes.
+
+**What it costs.** Written one string at a time it took three to four times the load of the drawn wave (eight keys twice a second: 27 to 40 % of a
+core against 9). Now four strings are worked out in one go, with the filters after them, the sixteen drifting bands of a player eight at a time, and
+a string takes only as much memory as its note is long (forty strings that each ran through 60 kB kept the processor waiting): 14 % for one player
+to a part, 19 % for four with a section behind, 26 % for six. The blind tests give the same figures as before (joins 61 %, held notes 61 %).

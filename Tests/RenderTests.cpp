@@ -8461,23 +8461,23 @@ int main (int argc, char** argv)
                 // The bowed string (BowedString.h): it speaks on every key at every sample rate, under a light, a plain and a heavy
                 // bow, near the bridge and far from it, and after a turn of the bow it swings evenly again.
                 {
-                    auto string = std::make_unique<BowedString>();
+                    auto string = std::make_unique<BowedStrings>();
                     const auto square = [] (double v) { return v * v; };
                     const auto inDb   = [] (float v) { return 20.0f * std::log10 (v + 1.0e-9f); };
                     float softest = 9.0f, loudest = 0.0f, roughest = 0.0f; bool finite = true; int tried = 0, usual = 0, thin = 0;
                     for (const float rate : { 88200.0f, 96000.0f, 192000.0f })
                         for (int key = 28; key <= 100; key += 6)
-                            for (const float place : { 0.06f, 0.08f, 0.1f, BowedString::kFarthest })
-                                for (const float weight : { BowedString::lightest (place), std::max (BowedString::kWeight, BowedString::lightest (place)), BowedString::kMostWeight })
+                            for (const float place : { 0.06f, 0.08f, 0.1f, BowedStrings::kFarthest })
+                                for (const float weight : { BowedStrings::lightest (place), std::max (BowedStrings::kWeight, BowedStrings::lightest (place)), BowedStrings::kMostWeight })
                                 {
                                     const int period = (int) std::lround (rate / midiNoteToHz ((float) key));       // (whole steps, so that one swing can be laid over the next)
-                                    string->start (rate);
+                                    string->setRate (rate); string->start (0, (float) period); string->aim (0, (float) period, place);
                                     float speed = 0.0f; const float gains = 1.0f / (0.014f * rate);
                                     std::vector<float> y ((size_t) (0.6f * rate));
                                     for (size_t i = 0; i < y.size(); ++i)
                                     {
                                         speed += clampf ((i < y.size() / 2 ? 1.0f : -1.0f) - speed, -gains, gains);
-                                        y[i] = 2.0f * place * string->step ((float) period, place, speed, weight * (0.32f + 0.68f * std::abs (speed)));
+                                        y[i] = 2.0f * place * string->step (1, speed, weight * (0.32f + 0.68f * std::abs (speed))).sum();
                                         finite = finite && std::isfinite (y[i]);
                                     }
                                     double sum = 0.0, all = 0.0, off = 0.0; const size_t from = y.size() - (size_t) (0.1f * rate), count = y.size() - from;
@@ -8485,7 +8485,7 @@ int main (int argc, char** argv)
                                     for (size_t i = from; i < y.size(); ++i) { all += square (y[i] - sum / (double) count); off += square (y[i] - y[i - (size_t) period]); }
                                     const float level = (float) std::sqrt (all / (double) count);
                                     softest = std::min (softest, level); loudest = std::max (loudest, level); ++tried; if (place > 0.075f) { ++usual; thin += level < 0.36f ? 1 : 0; }
-                                    if (weight == BowedString::kWeight && place > 0.08f && key >= 40) roughest = std::max (roughest, (float) std::sqrt (0.5 * off / std::max (1.0e-12, all)));
+                                    if (weight == BowedStrings::kWeight && place > 0.08f && key >= 40) roughest = std::max (roughest, (float) std::sqrt (0.5 * off / std::max (1.0e-12, all)));
                                 }
                     std::printf ("  the bowed string, %d ways: from %.1f to %.1f dB; 0.2 s after a turn of the bow one swing differs from the next by at most %.1f dB; %d of %d away from the bridge slip twice a swing\n", tried, inDb (softest), inDb (loudest), inDb (roughest), thin, usual);
                     check (finite && softest > 0.2f && loudest < 1.2f && 50 * thin <= usual && roughest < 0.4f, "The bowed string speaks on every key, under every bow, at every sample rate, and swings evenly after a turn");
