@@ -13,6 +13,36 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **VST3:** copy `VST3\Jousimies.vst3` to `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** run `Standalone\Jousimies.exe`. It can be played from the computer keyboard.
 
+## New after 1.0.0
+
+(The next version. Its number goes here, and into the file names above, when it is built.)
+
+**Bowshots for players and singers: 73 new phrases**
+- Bowshots now has 1,273 phrases. The 73 new ones are written in parts: a lead, the voices under it, a bass. Every note has a color and a length, so the players choose their stroke and the choir its word, as they do from a piano roll.
+- Nine are for **Intelligent Strings**, one for each of the forty **Performance Strings**, and one for each of the 24 chants whose words go by note color. Load one of those sounds and its phrase is already chosen. Bowshots stays off until you switch it on.
+- Two new roles in the list, **Players** and **Singers**, and three new genres, **Pop**, **Folk** and **Ambient**.
+- They are played, not read out: a few milliseconds off the grid, long notes that swell and give way, a vibrato that grows, notes of a line slurred under one bow.
+- **To piano roll** and the MIDI file bring the colors and the lengths along, so your song plays the phrase the same way with Bowshots off.
+- Flair varies the leading part only. The others keep to what is written.
+
+**Automation in a phrase**
+- A phrase can move the sound while it plays: the cutoff, the resonance, the pan, the volume, the bow, the vowel, the grains, the ensemble, Mod X or Mod Y. It works the same in FL Studio, the VST3, the Audio Unit and the standalone app.
+- Eight phrases have some, where it adds something. The list says **Automation** beside them, a filter shows only those, and the page says in words what moves.
+- **As written** plays what the phrase has, **Off** plays only the notes, and **Your own** gives you four lanes, each with what moves, how, how long one shape takes and how far it goes.
+
+**Voices**
+- **Alive**, beside Vowels: no two notes of a singer are the same. It is made after recorded singers: how a note begins and lets go, how its loudness and its color drift.
+- Two more sliders for the vibrato: **Speed**, and **Build-up**, how long a held note takes to reach its full vibrato.
+- With Alive up, a singer alone closes the mouth at a D, a B or a G, and keeps a quick run on one vowel.
+- Snow, Backing, Elven Quartet and Solo Vowels in Colour have steadier voices, and Indie Close Violin, Indie Solo Cello and All-Round Solo Violin a little more room around them. All other sounds are as they were in 1.0.0.
+
+**A keyboard in the window, and MIDI controllers**
+- **Keyboard**, beside the name, shows 88 keys under the pages in every version. The lower on a key you click, the harder it plays. Gold keys are the ones that sound, the notes of a Bowshots phrase too.
+- The standalone app finds MIDI controllers by itself, also when you plug one in later. Right-click a control, choose **Link to controller** and move a knob: from then on the knob moves it.
+
+**Your songs**
+- Songs made with 1.0.0 open as they were. Twenty new parameters stand at the end of the list, so your automation stays where it belongs.
+
 ## New in 1.0.0
 
 **Intelligent strings: the players read the notes**
