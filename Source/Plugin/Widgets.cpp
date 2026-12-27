@@ -50,6 +50,22 @@ void showParameterMenu (juce::Component& control, juce::RangedAudioParameter& pa
                 menu = hostMenu->getEquivalentPopupMenu();
     }
 
+    if (auto* map = owner != nullptr ? owner->getControllerMap() : nullptr)       // the standalone app: its own links to MIDI controllers
+    {
+        const auto safe = juce::Component::SafePointer<juce::AudioProcessorEditor> (editor);
+        const auto with = [safe, id = parameter.getParameterID()] (void (ControllerMap::*what) (const juce::String&))
+        {
+            return [safe, id, what]
+            {
+                if (auto* p = safe != nullptr ? dynamic_cast<JousimiesProcessor*> (safe->getAudioProcessor()) : nullptr) (p->getControllerMap()->*what) (id);
+            };
+        };
+        const auto source = map->sourceOf (parameter.getParameterID());
+        if (source.isNotEmpty()) menu.addSectionHeader (source);
+        menu.addItem (source.isEmpty() ? "Link to controller" : "Link to another controller", with (&ControllerMap::waitFor));
+        if (source.isNotEmpty()) menu.addItem ("Remove the link", with (&ControllerMap::unlink));
+    }
+
     if (menu.getNumItems() > 0) menu.addSeparator();
     menu.addItem ("Reset to default", [&parameter]
     {

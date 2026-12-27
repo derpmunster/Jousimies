@@ -98,6 +98,8 @@ if (JOUSIMIES_BUILD_PLUGIN)
         Source/Plugin/PluginEditor.cpp
         Source/Plugin/Parameters.cpp
         Source/Plugin/PresetManager.cpp
+        Source/Plugin/ControllerMap.cpp
+        Source/Plugin/KeyboardView.cpp
         Source/Plugin/Widgets.cpp
         Source/Plugin/SynthPage.cpp
         Source/Plugin/InstrumentPanel.cpp
@@ -127,6 +129,12 @@ if (JOUSIMIES_BUILD_PLUGIN)
             juce::juce_recommended_config_flags
             juce::juce_recommended_lto_flags
             juce::juce_recommended_warning_flags)
+
+    # The app of the standalone version is our own: it listens to MIDI controllers as they are plugged in.
+    if (TARGET Jousimies_Standalone)
+        target_sources (Jousimies_Standalone PRIVATE Source/Standalone/StandaloneApp.cpp)
+        target_compile_definitions (Jousimies_Standalone PRIVATE JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1)
+    endif()
 endif()
 
 # ---- Native FL Studio plugin ---------------------------------------------------

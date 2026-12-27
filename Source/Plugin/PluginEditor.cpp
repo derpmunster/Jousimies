@@ -8,6 +8,7 @@
 #include "FxPage.h"
 #include "BowshotsPage.h"
 #include "PresetsPage.h"
+#include "KeyboardView.h"
 
 namespace jousimies
 {
@@ -98,6 +99,79 @@ private:
     int topAge = 0, loudFor = 0, shown = 0;
     bool loud = false;
     juce::String topText, voicesText;
+};
+
+/** The MIDI controllers of the standalone app: which are plugged in, a lamp that lights when one is played, and a menu to
+    switch each on and off. While a control waits for its controller, it says so. */
+class JousimiesEditor::Controllers : public juce::Button
+{
+public:
+    explicit Controllers (JousimiesProcessor& p) : juce::Button ("Controllers"), processor (p)
+    {
+        setTooltip ("The MIDI controllers that are plugged in. To move a control with a knob of yours, right-click the control and choose Link to controller");
+        onClick = [this] { if (auto* map = processor.getControllerMap(); map != nullptr && map->getWaiting().isNotEmpty()) map->stopWaiting(); else showMenu(); };
+        tick();
+    }
+
+    void tick()
+    {
+        const auto count = processor.getMidiCount();
+        if (count != lastCount) { lastCount = count; litFor = 5; } else if (litFor > 0) --litFor;
+        juce::String now;
+        bool waits = false;
+        if (auto* map = processor.getControllerMap(); map != nullptr && map->getWaiting().isNotEmpty()) { now = "Move a knob to link it"; waits = true; }
+        else
+        {
+            juce::StringArray open;
+            if (processor.getControllerPorts) for (const auto& port : processor.getControllerPorts()) if (port.open) open.add (port.name);
+            now = open.isEmpty() ? juce::String ("No controller") : open.size() == 1 ? open[0] : juce::String (open.size()) + " controllers";
+        }
+        if (now != text || (litFor > 0) != lit) { text = now; lit = litFor > 0; calls = waits; repaint(); }
+    }
+
+    void paintButton (juce::Graphics& g, bool over, bool down) override
+    {
+        const auto font = letters (Size::small, calls ? Weight::semibold : Weight::regular);
+        const float room = (float) getWidth() - 26.0f, middle = (float) getHeight() * 0.5f;
+        if (over || down) { g.setColour (Colours::raised); g.fillRect (0.0f, 0.0f, 28.0f + juce::jmin (room, widthOf (text, font)) + 4.0f, (float) getHeight()); }
+        lamp (g, { 11.0f, middle }, lit, over, 5.0f);
+        print (g, text, 24.0f, middle + 5.0f, font, over || calls ? Colours::print : Colours::soft, Align::left, room);
+    }
+
+private:
+    void showMenu()
+    {
+        juce::PopupMenu menu;
+        const auto safe = juce::Component::SafePointer<Controllers> (this);
+        const auto ports = processor.getControllerPorts ? processor.getControllerPorts() : std::vector<JousimiesProcessor::ControllerPort>();
+        menu.addSectionHeader ("Listen to");
+        if (ports.empty()) menu.addItem ("Plug in a controller and it is found", false, false, nullptr);
+        for (const auto& port : ports)
+            menu.addItem (port.wanted && ! port.open ? port.name + " (in use by another program)" : port.name, true, port.open,
+                          [safe, id = port.id, on = port.open] { if (safe != nullptr) safe->processor.setControllerPort (id, ! on); });
+
+        if (auto* map = processor.getControllerMap())
+        {
+            menu.addSectionHeader ("Linked controls");
+            const auto& links = map->getLinks();
+            if (links.empty()) menu.addItem ("Right-click a control to link it", false, false, nullptr);
+            for (const auto& link : links)
+                if (auto* p = processor.getState().getParameter (link.paramID))
+                {
+                    juce::PopupMenu one;
+                    one.addItem ("Remove the link", [safe, id = link.paramID] { if (safe != nullptr) safe->processor.getControllerMap()->unlink (id); });
+                    menu.addSubMenu (p->getName (60) + ": " + map->sourceOf (link.paramID).toLowerCase(), one);
+                }
+            if (links.size() > 1) menu.addItem ("Remove all links", [safe] { if (safe != nullptr) safe->processor.getControllerMap()->unlinkAll(); });
+        }
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this));
+    }
+
+    JousimiesProcessor& processor;
+    juce::String text;
+    uint32_t lastCount = 0;
+    int litFor = 0;
+    bool lit = false, calls = false;        // calls: a control waits for its controller
 };
 
 /** What this is, how its controls work, what one may do with it, and whose work is in it. It lies over the page until
@@ -220,6 +294,11 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     pages[presets]  = std::move (browser);
     for (auto& page : pages) { page->setBounds (kWindow); canvas.addChildComponent (*page); }
 
+    keyboard = std::make_unique<KeyboardView> (processor);
+    keyboard->setBounds (0, kDesignHeight, kDesignWidth, KeyboardView::height);
+    canvas.addChildComponent (*keyboard);
+    if (pcKeyboard) keyboard->setLetters (12 * (pcOctave + 1));
+
     canvas.addAndMakeVisible (header);
     header.setBounds (kWindow.withHeight (Grid::header));
     buildHeader();
@@ -229,10 +308,8 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     showPage (synth);
 
     setResizable (true, true);
-    setResizeLimits (kDesignWidth / 2, kDesignHeight / 2, kDesignWidth * 2, kDesignHeight * 2);
-    if (auto* c = getConstrainer())
-        c->setFixedAspectRatio ((double) kDesignWidth / (double) kDesignHeight);
     setSize (kDesignWidth * 9 / 10, kDesignHeight * 9 / 10);
+    showKeyboard (processor.isKeyboardShown());
 
     timerCallback();
     startTimerHz (30);
@@ -243,6 +320,12 @@ void JousimiesEditor::buildHeader()
     auto& name = header.add<NameButton> ({ 40, 12, 212, 44 });
     name.setTooltip ("About Jousimies, and how its controls work");
     name.onClick = [this] { showAbout (! about->isVisible()); };
+
+    keyboardLamp = &header.add<Lamp> ({ 276, pcKeyboard ? 12 : 22, 10, 28 }, "Keyboard");
+    keyboardLamp->setSize (keyboardLamp->bestWidth(), 28);
+    keyboardLamp->setTooltip ("Shows a keyboard under the pages, to play with the mouse: the lower on a key, the harder. Keys that sound are gold");
+    keyboardLamp->onClick = [this] { showKeyboard (keyboardLamp->getToggleState()); };
+    if (pcKeyboard) controllers = &header.add<Controllers> ({ 274, 40, 190, 24 }, processor);
 
     auto& before = header.add<StepButton> ({ 472, 16, 36, 40 }, "Previous preset", Towards::left);
     auto& after  = header.add<StepButton> ({ 508, 16, 36, 40 }, "Next preset", Towards::right);
@@ -310,6 +393,7 @@ bool JousimiesEditor::keyPressed (const juce::KeyPress& key)
         releasePcKeys();
         pcOctave = juce::jlimit (0, 7, pcOctave + (key == juce::KeyPress::pageUpKey ? 1 : -1));
         keysLabel->setText ("Keys from C" + juce::String (pcOctave), juce::dontSendNotification);
+        keyboard->setLetters (12 * (pcOctave + 1));
         return true;
     }
     const auto mods = key.getModifiers();
@@ -326,7 +410,6 @@ bool JousimiesEditor::keyStateChanged (bool)
     const auto mods = juce::ModifierKeys::getCurrentModifiers();
     const bool blocked = mods.isCommandDown() || mods.isCtrlDown() || mods.isAltDown();
     bool used = false;
-    auto& keys = processor.getKeyboardState();
     for (size_t i = 0; i < kPcKeys.size(); ++i)
     {
         const bool down = ! blocked && juce::KeyPress::isKeyCurrentlyDown (kPcKeys[i].keyCode);
@@ -337,11 +420,11 @@ bool JousimiesEditor::keyStateChanged (bool)
             const int note = 12 * (pcOctave + 1) + kPcKeys[i].semitone;
             if (note > 127) continue;
             pcNote[i] = note;
-            keys.noteOn (1, note, 0.8f);
+            processor.pressKey (note, 0.8f);
         }
         else
         {
-            keys.noteOff (1, pcNote[i], 0.5f);
+            processor.releaseKey (pcNote[i]);
             pcNote[i] = -1;
         }
     }
@@ -351,7 +434,7 @@ bool JousimiesEditor::keyStateChanged (bool)
 void JousimiesEditor::releasePcKeys()
 {
     for (auto& n : pcNote)
-        if (n >= 0) { processor.getKeyboardState().noteOff (1, n, 0.5f); n = -1; }
+        if (n >= 0) { processor.releaseKey (n); n = -1; }
 }
 
 void JousimiesEditor::focusOfChildComponentChanged (FocusChangeType)
@@ -367,6 +450,7 @@ void JousimiesEditor::visibilityChanged()
 JousimiesEditor::~JousimiesEditor()
 {
     releasePcKeys();
+    keyboard.reset();
     setLookAndFeel (nullptr);
     if (--openWindows == 0)   // the last window closes
         juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
@@ -389,12 +473,55 @@ void JousimiesEditor::showAbout (bool shouldBeShown)
     if (shouldBeShown) about->grabKeyboardFocus();
 }
 
+int JousimiesEditor::designHeight() const noexcept      { return kDesignHeight + (keyboard->isVisible() ? KeyboardView::height : 0); }
+
+/** The keyboard makes the window higher, which a small screen may have no room for. */
+float JousimiesEditor::scaleThatFits (float wanted) const
+{
+    const auto& displays = juce::Desktop::getInstance().getDisplays();
+    const auto* display = isShowing() ? displays.getDisplayForRect (getScreenBounds()) : displays.getPrimaryDisplay();
+    if (display == nullptr) return wanted;
+    constexpr int frame = 80;                                   // what a host has round it
+    return juce::jlimit (0.5f, wanted, (float) (display->userArea.getHeight() - frame) / (float) designHeight());
+}
+
+void JousimiesEditor::showKeyboard (bool shouldBeShown)
+{
+    const float wide = (float) getWidth() / (float) kDesignWidth, tall = (float) getHeight() / (float) designHeight();
+    const float scale = std::abs (wide - tall) < 0.003f ? wide : juce::jmin (wide, tall);       // (the height is rounded: the width says it better)
+    keyboard->setVisible (shouldBeShown);
+    keyboardLamp->setToggleState (shouldBeShown, juce::dontSendNotification);
+    processor.setKeyboardShown (shouldBeShown);
+
+    const int high = designHeight();
+    auto* limits = getConstrainer();
+    if (limits != nullptr) limits->setFixedAspectRatio (0.0);
+    setResizeLimits (kDesignWidth / 2, high / 2, kDesignWidth * 2, high * 2);
+    if (limits != nullptr) limits->setFixedAspectRatio ((double) kDesignWidth / (double) high);
+
+    float next = scale;
+    if (shouldBeShown)
+    {
+        next = scaleThatFits (scale);
+        scaleBefore = scale;
+        scaleSince = next;
+    }
+    else if (std::abs (scale - scaleSince) < 0.005f) next = scaleBefore;        // (nobody has changed the size since)
+    setSize (juce::roundToInt (next * (float) kDesignWidth), juce::roundToInt (next * (float) high));
+    resized();                                                  // (a host may keep the window as it is)
+
+    if (! pcKeyboard || ! isShowing()) return;                  // the app's own window: not below the edge of the screen
+    if (auto* window = getTopLevelComponent())
+        if (const auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect (window->getScreenBounds()))
+            window->setTopLeftPosition (window->getX(), juce::jmax (display->userArea.getY(), juce::jmin (window->getY(), display->userArea.getBottom() - window->getHeight())));
+}
+
 void JousimiesEditor::paint (juce::Graphics& g) { g.fillAll (Colours::panel); }
 
 void JousimiesEditor::resized()
 {
-    const float scale = juce::jmin ((float) getWidth() / (float) kDesignWidth, (float) getHeight() / (float) kDesignHeight);
-    canvas.setBounds (0, 0, kDesignWidth, kDesignHeight);
+    const float scale = juce::jmin ((float) getWidth() / (float) kDesignWidth, (float) getHeight() / (float) designHeight());
+    canvas.setBounds (0, 0, kDesignWidth, designHeight());
     canvas.setTransform (juce::AffineTransform::scale (scale));
 }
 
@@ -406,6 +533,9 @@ void JousimiesEditor::timerCallback()
     tags.removeEmptyStrings();
     presetTitle->set (processor.getPresetManager().getCurrentName(), tags.joinIntoString (", "));
     meter->tick (processor.takeOutputPeak(), processor.getEngine().getModView().limiter.load (std::memory_order_relaxed), processor.getNumActiveVoices());
+    if (processor.isKeyboardShown() != keyboard->isVisible()) showKeyboard (processor.isKeyboardShown());      // (another project has been loaded into this one)
+    if (keyboard->isVisible()) keyboard->tick();
+    if (controllers != nullptr) controllers->tick();
 }
 
 } // namespace jousimies

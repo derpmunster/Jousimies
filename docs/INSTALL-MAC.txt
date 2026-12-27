@@ -50,7 +50,9 @@ INSTALLING BY HAND
 
    In Finder, "Go > Go to Folder..." (Shift-Cmd-G) opens these folders.
 
-3. Standalone: drag Jousimies.app to Applications.
+3. Standalone: drag Jousimies.app to Applications. It finds MIDI controllers by
+   itself; right-click a control and choose "Link to controller" to move it
+   with a knob of yours.
 
 4. Start your host again and let it scan for new plugins.
 

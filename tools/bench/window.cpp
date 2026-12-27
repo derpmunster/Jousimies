@@ -8,11 +8,13 @@
       python3 tools/bench/build_window.py build/window       (needs a finished build of the plugin on Linux)
       build/window <commands ...>                            (needs an X server: Xvfb with a screen of 2000 x 1100 will do)
       JOUSIMIES_IN_FL=1 build/window <commands ...>          (as it looks in FL Studio's own plugin: note colours, To piano roll)
+      JOUSIMIES_APP=1 build/window <commands ...>            (as in the standalone app, with a controller that is plugged in)
 
     Commands, one after the other. Places are those of the 1840 x 880 design:
       preset <name>                     a factory preset
       set <id> <value>                  a parameter, in its own unit
       on <note> <velocity>, off <note>  a key of the MIDI keyboard
+      cc <controller> <0 to 127>        a knob of a MIDI controller
       channel <1 to 16>                 on which channel the next ones are: the word they sing, where the words go by colour
       size <width>                      the window, in pixels (1840 unless this is given)
       move <x> <y>                      the mouse, buttons as they are
@@ -45,6 +47,8 @@ struct Runner final : Timer
 {
     explicit Runner (StringArray a) : args (std::move (a))
     {
+        if (proc.isStandalone())
+            proc.getControllerPorts = [] { return std::vector<jousimies::JousimiesProcessor::ControllerPort> { { "1", "Launchkey 49 MK3", true, true }, { "2", "nanoKONTROL2", true, false } }; };
         proc.setPlayConfigDetails (0, 2, 48000.0, 480);
         proc.prepareToPlay (48000.0, 480);
         if (SystemStats::getEnvironmentVariable ("JOUSIMIES_IN_FL", {}).isNotEmpty())
@@ -86,7 +90,7 @@ struct Runner final : Timer
             if (auto* p = proc.getState().getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v)); else std::printf ("no parameter %s\n", id.toRawUTF8());
         }
         else if (c == "preset")  { const auto n = next(); if (! loadPreset (n)) std::printf ("no preset %s\n", n.toRawUTF8()); }
-        else if (c == "size")    { const int w = next().getIntValue(); editor->setSize (w, w * 880 / 1840); }
+        else if (c == "size")    { const int w = next().getIntValue(); editor->setSize (w, w * editor->getHeight() / editor->getWidth()); }
         else if (c == "move")    { const float x = number(), y = number(); moveTo (x, y); }
         else if (c == "press")   button (ModifierKeys::leftButtonModifier);
         else if (c == "release") button (0);
@@ -104,13 +108,14 @@ struct Runner final : Timer
         else if (c == "key")     editor->getPeer()->handleKeyPress (KeyPress::createFromDescription (next()));
         else if (c == "on")      { const int n = next().getIntValue(); midi.addEvent (MidiMessage::noteOn (channel, n, number()), 0); }
         else if (c == "off")     midi.addEvent (MidiMessage::noteOff (channel, next().getIntValue()), 0);
+        else if (c == "cc")      { const int n = next().getIntValue(); midi.addEvent (MidiMessage::controllerEvent (channel, n, next().getIntValue()), 0); }
         else if (c == "channel") channel = jlimit (1, 16, next().getIntValue());
         else if (c == "wait")    until = now + number();
         else if (c == "load")    { loadMs = number(); until = now + loadMs; loadStart = threadSeconds(); engineStart = engineSeconds; }
         else if (c == "shot")
         {
             const File f (next()); const float scale = number();
-            Rectangle<float> area (0, 0, 1840, 880);
+            Rectangle<float> area (0, 0, 1840, 1840.0f * (float) editor->getHeight() / (float) editor->getWidth());
             if (at < args.size() && args[at].containsOnly ("0123456789")) { const float x = number(), y = number(), w = number(); area = { x, y, w, number() }; }
             picture (f, area * ((float) editor->getWidth() / 1840.0f), scale);
         }
@@ -208,6 +213,7 @@ int main (int argc, char** argv)
             set ((void*) +[] (void*, void*) { return 0; });
     StringArray a;
     for (int i = 1; i < argc; ++i) a.add (String::fromUTF8 (argv[i]));
+    if (SystemStats::getEnvironmentVariable ("JOUSIMIES_APP", {}).isNotEmpty()) AudioProcessor::setTypeOfNextNewPlugin (AudioProcessor::wrapperType_Standalone);
     { const auto r = std::make_unique<Runner> (a); MessageManager::getInstance()->runDispatchLoop(); }      // (not on the stack: the engine in it is large)
     return 0;
 }
