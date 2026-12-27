@@ -88,6 +88,9 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **Diving Pizzicato** droops a whole step instead of diving a fifth, and the flick before every stroke of **Flicked Riff Strings** is twice as fast, so that a stroke is on its note sooner.
 - **Loose Pizzicato Loop** is now **Boundless Pizzicato Loop** and plays the phrase Boundless Shuffle. Plucked Trance Arp, Strolling Staccato and Wood-Block Strings play phrases that suit them better. A song keeps the sound it was saved with.
 
+**Chants**
+- A word that begins with an S, a T, a K or a P and goes on from a word that ended with an L, an N, an M or an R is no longer sung flat (by up to 80 cents). The pitch gave way at the consonant and did not come back for the vowel.
+
 **Envelopes**
 - A slider for the curve of the attack, the decay and the release of every envelope, beside its time. Right of the middle that part moves early, left of it late. The picture shows the curve as you move it.
 
