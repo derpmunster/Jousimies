@@ -165,7 +165,9 @@ public:
             stringVibPhase = choirVibPhase;
             bendAt = expr.pitchBendSemis;
             bendSpeed = 0.0f;
+            moved = false;
         }
+        moveTo = {};         // (a voice that goes straight on to its next note gets there smoothly)
 
         endsWithin  = -1.0f;
         bowFresh    = ! engine.isActive();
@@ -386,6 +388,11 @@ public:
     void setPan (float v) noexcept           { expression.pan = clampf (v, -1.0f, 1.0f); }
     void setVolume (float v) noexcept        { expression.volume = clampf (v, 0.0f, 4.0f); }
 
+    /** Automation of a Bowshots phrase: what it adds to this note, beside anything the player, the host or the mod matrix does.
+        All of it is handed over anew in every control block; a note that never gets any is worked out as if there were none. */
+    struct Moves { ModDestValues mod {}; float timbre = 0.0f, pressure = 0.0f; };
+    void setMoves (const Moves& to) noexcept { moveTo = to; if (! moved) { moveNow = to; moved = true; } }
+
     //==============================================================================
     bool     isActive() const noexcept    { return engine.isActive() || hasPending || playersOut || chantOut; }
     bool     isHeld() const noexcept      { return held; }
@@ -452,8 +459,17 @@ public:
             bend   = bendAt;
             slides = std::abs (bendSpeed);
         }
-        const float pressure = pressureSmoother.process (expression.pressure);
-        const float timbre   = timbreSmoother.process (expression.timbre);
+        float pressure = pressureSmoother.process (expression.pressure);
+        float timbre   = timbreSmoother.process (expression.timbre);
+        if (moved)   // (a step takes a hundredth of a second, so that it does not click)
+        {
+            const float go = 1.0f - std::exp (-dt / 0.01f);
+            for (size_t i = 0; i < moveNow.mod.size(); ++i) moveNow.mod[i] += go * (moveTo.mod[i] - moveNow.mod[i]);
+            moveNow.timbre   += go * (moveTo.timbre - moveNow.timbre);
+            moveNow.pressure += go * (moveTo.pressure - moveNow.pressure);
+            pressure = clampf (pressure + moveNow.pressure, 0.0f, 1.0f);
+            timbre   = clampf (timbre + moveNow.timbre, 0.0f, 1.0f);
+        }
         const float pan      = panSmoother.process (expression.pan);
         const float volume   = volumeSmoother.process (expression.volume);
 
@@ -477,6 +493,8 @@ public:
         for (const auto& slot : mp.matrix)
             if (slot.source != ModSource::none && isPerVoiceDest (slot.dest))
                 mod[(size_t) slot.dest] += sources[(size_t) slot.source] * slot.amount * modDestScale (slot.dest);
+        if (moved)
+            for (size_t i = 0; i < mod.size(); ++i) mod[i] += moveNow.mod[i];
 
         // ---- Vibrato: pressure-driven (per note) + delayed choir vibrato ----------
         vibratoPhase += ep.vibratoRateHz * vibratoRateJitter * dt;
@@ -854,6 +872,8 @@ private:
     float pendingVelocity = 1.0f;
 
     NoteExpression expression;
+    Moves moveTo, moveNow;               // Bowshots automation
+    bool  moved = false;
     OnePoleSmoother bendSmoother, pressureSmoother, timbreSmoother, panSmoother, volumeSmoother;
     OnePoleSmoother bowPressSmoother, bowPlaceSmoother;   // what the mod matrix does to this note's bow
     bool bowFresh = true;

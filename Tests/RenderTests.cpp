@@ -3193,7 +3193,9 @@ int main (int argc, char** argv)
         // a) They came after the 900, and the presets of 0.6.0 are what they were, value for value: whoever built a
         //    song on one of them gets the same sound. The exceptions are the 137 in which the choir of 0.7.0 sings,
         //    and forty of the weakest, which 0.8.0 made anew with the owner's yes (ANEW in tools/make_presets.py):
-        //    those are held to what they became then.
+        //    those are held to what they became then. And fifteen of the Acoustic Strings, which 1.0 changed on the
+        //    owner's notes from playing them (what was changed in each, and why: docs/V10_STRING_NOTES.md). Those are
+        //    held to what they are now.
         //    (FNV-1a over their text in the bank's order. The descriptions are left out: they may be put in better words.)
         {
             static const std::set<std::string> madeAnew {
@@ -3204,21 +3206,27 @@ int main (int argc, char** argv)
                 "Satin Chord Stab", "Soulful Faded Pad", "Lounge Breathing Pad", "Tension Double Bass", "Shuffle Bowed Section",
                 "Postcard Round Bass", "Analog Night Pad", "Moonlight Short Strings", "Floating Sub Bass", "Dub Brass Stab", "Dub High Strings",
                 "Sugar Snap Bass", "Grand Riff Brass", "Orbit String Section", "Kingdom Air Strings", "Smooth Soaring Lead", "Golden Violins" };
-            uint64_t hash = 0xcbf29ce484222325ull, hashAnew = hash;
-            size_t first = 0, released = 1080, settled = 0, anew = 0;
+            static const std::set<std::string> changedSince {
+                "Crushed String Pad", "Disco Falls", "Fortepiano Orchestra", "Ghost Violin", "Boundless Pizzicato Loop", "Marcato Orchestra",
+                "Orchestral Pizzicato", "Orchestral Staccato", "Orchestral Tremolo", "Plucked Trance Arp", "Strolling Staccato",
+                "Widescreen Strings", "Wood-Block Strings", "Diving Pizzicato", "Flicked Riff Strings" };
+            uint64_t hash = 0xcbf29ce484222325ull, hashAnew = hash, hashChanged = hash;
+            size_t first = 0, released = 1080, settled = 0, anew = 0, changed = 0;
             while (first < bank.size() && bank[first].category != kAcousticStrings) ++first;
             for (size_t i = 0; i < std::min (released, bank.size()); ++i)
             {
                 if (bank[i].text.find ("id=\"voiceModel\" value=\"1\"") != std::string::npos) continue;
                 const bool isAnew = i < first && madeAnew.count (bank[i].name) > 0;
-                ++(isAnew ? anew : settled);
+                const bool isChanged = i >= first && changedSince.count (bank[i].name) > 0;
+                ++(isAnew ? anew : isChanged ? changed : settled);
                 auto text = bank[i].text;
                 if (const auto from = text.find ("description=\""); from != std::string::npos)
                     text.erase (from, text.find ('"', from + 13) + 1 - from);
-                auto& h = isAnew ? hashAnew : hash;
+                auto& h = isAnew ? hashAnew : isChanged ? hashChanged : hash;
                 for (const char c : text) h = (h ^ (uint64_t) (unsigned char) c) * 0x100000001b3ull;
             }
-            check (first == 900 && settled == 903 && hash == 0x088266f5d3981307ull, "903 presets of 0.6.0 are what they were, value for value");
+            check (first == 900 && settled == 888 && hash == 0x4ea369248bb58a1bull, "888 presets of 0.6.0 are what they were, value for value");
+            check (changed == 15 && hashChanged == 0x2724736dda49da17ull, "The fifteen that 1.0 changed on the owner's notes are what they became, value for value");
             check (anew == 40 && hashAnew == 0x26c45f65af3f1d06ull, "The forty that 0.8.0 made anew are what the owner said yes to, value for value");
 
             std::map<std::string, int> genres, characters;
@@ -8638,6 +8646,77 @@ int main (int argc, char** argv)
             bool split = true, untold = true; int sounding = 0;
             for (auto& v : e->getVoices()) if (v.isActive() && v.isHeld()) { ++sounding; split = split && v.getChantCall().syllable >= 0; untold = untold && v.getChantCall().lasts == 0.0f; }
             check (sounding > 0 && split && untold, "an older phrase sings the syllables in turn, as before");
+        }
+    }
+
+    //==========================================================================
+    if (section ("38", "Bowshots automation: few phrases have any, it moves what it says, and nothing where there is none"))
+    {
+        const auto phraseNamed = [] (const std::string& name) { for (int i = 0; i < kNumBowPhrases; ++i) if (name == kBowPhrases[i].name) return i; return -1; };
+        const auto soundNamed = [] (const std::string& name) { for (const auto& b : factoryBank()) if (b.name == name) return presets::parametersFrom (b.text); return EngineParameters {}; };
+        const auto play = [] (EngineParameters p, double seconds, std::vector<float>& L, std::vector<float>& R)
+        {
+            p.bowshots.on = 1;
+            auto e = std::make_unique<JousimiesEngine>(); e->prepare (kSampleRate); e->setParameters (p, true); e->setTransport (120.0, 0.0, false);
+            e->noteOn (1, 57, 0.78f); L.assign ((size_t) (seconds * kSampleRate) / 64 * 64, 0.0f); R = L;
+            for (size_t at = 0; at < L.size(); at += 64) e->render (L.data() + at, R.data() + at, 64);
+        };
+        const auto power = [] (const std::vector<float>& x, double from, double to) { double s = 0.0; for (auto i = (size_t) (from * kSampleRate); i < (size_t) (to * kSampleRate); ++i) s += (double) x[i] * x[i]; return s + 1.0e-12; };
+        const auto bright = [&] (const std::vector<float>& x, double from, double to) { double s = 0.0; for (auto i = (size_t) (from * kSampleRate) + 1; i < (size_t) (to * kSampleRate); ++i) s += std::pow ((double) x[i] - x[i - 1], 2.0); return 10.0 * std::log10 (s / power (x, from, to)); };
+
+        // a) The phrases that have some: a handful, none of the first 1,200, and every lane of theirs moves something.
+        {
+            int count = 0; bool fine = true;
+            for (const auto& a : kBowAutomation)
+            {
+                ++count; fine = fine && a.phrase >= 1200 && a.phrase < kNumBowPhrases && a.lane[0].moves();
+                for (const auto& l : a.lane) fine = fine && l.shape < (int) BowShape::count && l.over < (int) BowOver::count && std::abs (l.amount) <= 1.0f;
+            }
+            check (fine && count >= 1 && count <= kNumBowPhrases / 50, std::to_string (count) + " phrases have automation written into them, no older one among them");
+        }
+
+        std::vector<float> L, R, L2, R2;
+        // b) Off, or lanes that move nothing, are a phrase without any, sample for sample; a phrase that has some is changed by it.
+        {
+            auto p = soundNamed ("Trance Pluck Arp"); p.bowshots.phrase = phraseNamed ("Glass Staircase");
+            play (p, 3.0, L, R);
+            p.bowshots.automation = 1; play (p, 3.0, L2, R2);
+            const bool changed = L != L2;
+            p.bowshots.automation = 2; play (p, 3.0, L, R);
+            check (changed && L == L2 && R == R2, "as written it is heard, and switched off or with empty lanes not a sample is different from none");
+        }
+        // c) What it says: cutoff opens over the phrase, pan goes to and fro, volume falls over each note, and the one for the whole sound (the ensemble) gets there.
+        {
+            auto p = soundNamed ("Solina Strings 77"); if (p.bowshots.length <= 0.0f) p = EngineParameters {};
+            p.layers.choirEngine = 0; p.engineA.cutoffHz = 1500.0f; p.engineA.filterEnvOctaves = 0.0f;
+            p.modulation.matrix = {}; p.bowshots.phrase = 0; p.bowshots.swell = 0.0f; p.bowshots.length = 1.0f; p.bowshots.automation = 2;
+            const double pass = bowPassBeats (p.bowshots) * 0.5;
+            const auto lane = [&] (BowMove to, BowShape shape, BowOver over, float amount) { p.bowshots.lane[0] = { (int) to, (int) shape, (int) over, amount }; play (p, pass, L, R); };
+            p.bowshots.automation = 1; play (p, pass, L2, R2); p.bowshots.automation = 2;
+            lane (BowMove::cutoff, BowShape::fall, BowOver::phrase, -0.8f);
+            const double early = bright (L, 0.5, 2.0) - bright (L2, 0.5, 2.0), late = bright (L, pass - 0.6, pass - 0.1) - bright (L2, pass - 0.6, pass - 0.1);
+            std::printf ("  cutoff 2.4 octaves under and up over the phrase: %.1f dB duller at its beginning, %.1f at its end\n", -early, -late);
+            check (early < -4.0 && std::abs (late) < 2.0, "a cutoff that opens over the phrase starts dull and ends where the sound is");
+            lane (BowMove::pan, BowShape::step, BowOver::bar, 0.8f);
+            const auto side = [&] (double from) { return 10.0 * std::log10 (power (R, from + 0.4, from + 1.9) / power (L, from + 0.4, from + 1.9)); };
+            std::printf ("  pan a bar to each side: %+.1f dB, then %+.1f dB\n", side (0.0), side (2.0));
+            check (side (0.0) < -5.0 && side (2.0) > 5.0, "pan by step goes a bar to the left and a bar to the right");
+            lane (BowMove::ensemble, BowShape::fall, BowOver::phrase, -1.0f);
+            check (L != L2, "what is one for the whole sound is moved too");
+        }
+        // d) To and from the host: nothing is written where nothing moves; brightness and pressure go along as Mod X and Mod Y, cutoff where the sound lets Mod X move it.
+        {
+            BowSettings s; s.phrase = phraseNamed ("Glass Staircase"); s.on = 1;
+            const auto notes = bowNotes (s, 9); bool left = false, right = false;
+            for (auto& n : notes) { left = left || n.pan < -0.3f; right = right || n.pan > 0.3f; }
+            check (left && right && bowCurves (s, 1, 1.5f).empty(), "the notes of a phrase that goes from side to side have their pan with them in the piano roll");
+            s.phrase = phraseNamed ("Lights Down");
+            const auto with = bowNotes (s, 9, -1, 1, 2.1f), without = bowNotes (s, 9, -1, 1, 0.0f);
+            const auto curve = bowCurves (s, 1, 2.1f);
+            const auto file = bowMidiFile (with, 120.0, "x", curve); int controllers = 0;
+            for (size_t i = 0; i + 1 < file.size(); ++i) controllers += (file[i] & 0xF0) == 0xB0 && file[i + 1] == 74 ? 1 : 0;
+            check (with.front().modX < -0.7f && with.back().modX > with.front().modX + 0.5f && without.front().modX == 0.0f && bowCurves (s, 1, 0.0f).empty() && curve.size() > 100 && controllers > 100,
+                   "a cutoff goes along as Mod X, note by note in the piano roll and as a curve in the MIDI file");
         }
     }
 

@@ -15,6 +15,22 @@ namespace
     float raw (const APVTS& s, const juce::String& id)               { return s.getRawParameterValue (id)->load(); }
     int   phraseIn (const APVTS& s)                                  { return juce::jlimit (0, dsp::kNumBowPhrases - 1, juce::roundToInt (raw (s, ParamIDs::bowPhrase))); }
     juce::String keyName (int pitchClass)                            { return dsp::kBowKeyNames[1 + (pitchClass % 12 + 12) % 12]; }
+
+    /** What the automation written into a phrase does, in words. */
+    juce::String movesOf (int phrase, const juce::String& none)
+    {
+        const auto* lane = dsp::bowAutomationOf (phrase);
+        if (lane == nullptr) return none;
+        static const char* const does[][2] = { { "up from where the sound has it", "down from where the sound has it" }, { "down to where the sound has it", "up to where the sound has it" },
+                                               { "up and back again", "down and back again" }, { "to and fro", "to and fro" }, { "from one side to the other", "from one side to the other" },
+                                               { "to a new place each time", "to a new place each time" } };
+        juce::StringArray words;
+        for (int i = 0; i < dsp::kBowLanes; ++i)
+            if (lane[i].moves())
+                words.add ("the " + juce::String (dsp::kBowMoveNames[lane[i].target]).toLowerCase() + " " + does[lane[i].shape][lane[i].amount < 0.0f ? 1 : 0] + ", over "
+                           + (lane[i].over == (int) dsp::BowOver::phrase ? "the " : "") + juce::String (dsp::kBowOverNames[lane[i].over]).toLowerCase());
+        return "This phrase moves " + words.joinIntoString ("; ");
+    }
 }
 
 //==============================================================================
@@ -24,7 +40,7 @@ class BowshotsPage::PhraseList : public RowList
 public:
     explicit PhraseList (APVTS& s) : RowList (28), state (s) { box.setTitle ("Phrases"); }
 
-    void setFilter (int genre, int mood, int role, const juce::String& search)
+    void setFilter (int genre, int mood, int role, int automated, const juce::String& search)
     {
         juce::StringArray words;
         words.addTokens (search.toLowerCase(), " ,", "");
@@ -33,12 +49,13 @@ public:
         for (int i = 0; i < dsp::kNumBowPhrases; ++i)
         {
             const auto& info = dsp::kBowPhrases[i];
-            if ((genre >= 0 && info.genre != genre) || (mood >= 0 && info.mood != mood) || (role >= 0 && info.role != role))
+            if ((genre >= 0 && info.genre != genre) || (mood >= 0 && info.mood != mood) || (role >= 0 && info.role != role)
+                || (automated >= 0 && (dsp::bowAutomationOf (i) != nullptr) != (automated == 0)))
                 continue;
             if (! words.isEmpty())
             {
                 const auto text = (juce::String (info.name) + " " + info.chords + " " + dsp::kBowGenreNames[info.genre] + " " + dsp::kBowMoodNames[info.mood] + " "
-                                   + dsp::kBowRoleNames[info.role] + " " + dsp::kBowScaleNames[info.scale] + " " + juce::String ((int) info.bars) + " bars").toLowerCase();
+                                   + dsp::kBowRoleNames[info.role] + " " + dsp::kBowScaleNames[info.scale] + " " + juce::String ((int) info.bars) + " bars" + (dsp::bowAutomationOf (i) != nullptr ? " automation" : "")).toLowerCase();
                 bool all = true;
                 for (auto& w : words) all = all && text.contains (w);
                 if (! all) continue;
@@ -57,9 +74,11 @@ private:
         const auto& info = dsp::kBowPhrases[item];
         const float y = height * 0.5f + 6.0f, role = width - 82.0f, mood = role - 94.0f, genre = mood - 76.0f;
         const auto small = letters (Size::small);
+        const bool automated = dsp::bowAutomationOf (item) != nullptr;
         const auto second = isCurrent ? Colours::print : Colours::soft;
         print (g, info.name, 10.0f, y, letters (Size::body, isCurrent ? Weight::semibold : Weight::regular), Colours::print, Align::left, 164.0f);
-        print (g, info.chords, 180.0f, y, small, second, Align::left, genre - 190.0f);
+        print (g, info.chords, 180.0f, y, small, second, Align::left, genre - 190.0f - (automated ? 76.0f : 0.0f));
+        if (automated) print (g, "Automation", genre - 12.0f, y, letters (Size::small, Weight::semibold), Colours::print, Align::right, 72.0f);
         print (g, dsp::kBowGenreNames[info.genre], genre, y, small, second);
         print (g, dsp::kBowMoodNames[info.mood], mood, y, small, second);
         print (g, dsp::kBowRoleNames[info.role], role, y, small, second);
@@ -103,7 +122,7 @@ public:
         const auto& s = ep.bowshots;
         const int root = rootFor (proc, s), minor = proc.getBowshotsChordMinor(), pass = std::max (0, proc.getBowshotsPass());
         const float now = proc.getBowshotsPosition();
-        if (root != lastRoot || minor != lastMinor || pass != lastPass || ! s.sameNotes (last) || s.length != last.length)
+        if (root != lastRoot || minor != lastMinor || pass != lastPass || ! s.sameNotes (last) || s.length != last.length || ! sameLanes (s, last))
         {
             last = s;
             lastRoot = root;
@@ -156,6 +175,21 @@ public:
             g.setColour (sounds ? Colours::gold : Colours::well.interpolatedWith (Colours::print, 0.35f + 0.65f * n.vel));
             g.fillRect (x0, yOf (n.note) + 0.5f, x1 - x0, std::max (2.0f, row - 1.0f));
         }
+        for (int i = 0; i < dsp::kBowLanes; ++i)      // the movements that run with the song (one over each note is not drawn)
+        {
+            const auto& lane = last.lanes()[i];
+            if (! lane.moves() || lane.over == (int) dsp::BowOver::note) continue;
+            juce::Path line;
+            const float scale = dsp::bowMoveScale (lane.target), middle = (top + h) * 0.5f, reach = (h - top) * 0.46f;
+            for (float x = left; x <= w; x += 2.0f)
+            {
+                const double beat = (x - left) / (w - left) * beats;
+                const float y = middle - reach * dsp::bowLaneAt (last, i, lastPass * beats + std::min (beat, beats - 0.001), {}) / scale;
+                if (x <= left) line.startNewSubPath (x, y); else line.lineTo (x, y);
+            }
+            g.setColour (Colours::soft);
+            g.strokePath (line, juce::PathStrokeType (1.5f));
+        }
         if (position >= 0.0f)
         {
             g.setColour (Colours::gold);
@@ -164,6 +198,14 @@ public:
     }
 
 private:
+    static bool sameLanes (const dsp::BowSettings& a, const dsp::BowSettings& b) noexcept
+    {
+        if (a.automation != b.automation) return false;
+        for (int i = 0; i < dsp::kBowLanes; ++i)
+            if (a.lane[i].target != b.lane[i].target || a.lane[i].shape != b.lane[i].shape || a.lane[i].over != b.lane[i].over || ! juce::exactlyEqual (a.lane[i].amount, b.lane[i].amount)) return false;
+        return true;
+    }
+
     JousimiesProcessor& proc;
     dsp::BowSettings last;
     std::vector<dsp::BowMidiEvent> notes;
@@ -205,17 +247,19 @@ BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.get
     {
         juce::StringArray words (all);
         for (int i = 0; i < count; ++i) words.add (names[i]);
-        auto& c = add<Choice> ({ x, 164, 208, Grid::field }, "", words);
+        auto& c = add<Choice> ({ x, 164, 154, Grid::field }, "", words);
         c.setTooltip (tip);
         filters[which] = &c.getBox();
         filters[which]->setSelectedId (1, juce::dontSendNotification);
         c.setFirstSoft ([this] { refilter(); });
     };
     filter (0,  40, "All genres", dsp::kBowGenreNames, dsp::kBowGenres, "The style a phrase was written in");
-    filter (1, 256, "All moods",  dsp::kBowMoodNames,  dsp::kBowMoods,  "Beautiful, dark, transcendent, groovy or melancholic");
-    filter (2, 472, "All roles",  dsp::kBowRoleNames,  dsp::kBowRoles,
+    filter (1, 202, "All moods",  dsp::kBowMoodNames,  dsp::kBowMoods,  "Beautiful, dark, transcendent, groovy or melancholic");
+    filter (2, 364, "All roles",  dsp::kBowRoleNames,  dsp::kBowRoles,
             "Swell: long chords that bloom. Progression: chords with a rhythm. Sequence: chords taken apart, note by note. Line: one note at a time, a melody or a bass. "
             "Players: parts for sounds that read their notes, such as Intelligent Strings. Singers: parts for choirs with words by note color");
+    static const char* const automated[] = { "With automation", "Without" };
+    filter (3, 526, "Automation or not", automated, 2, "Automation: the few phrases that move something of the sound while they play, such as the cutoff or the pan. The list says so behind their chords");
     list = &add<PhraseList> ({ 40, 200, 640, 616 }, state);
     list->onShowAll = [this]
     {
@@ -258,7 +302,24 @@ BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.get
             const auto notes = currentPhraseNotes (processor, name);
             if (processor.sendToPianoRoll) processor.sendToPianoRoll (notes);
         });
-    roll = &add<PhraseRoll> ({ 720, 168, 1080, 384 }, processor);
+    roll = &add<PhraseRoll> ({ 720, 168, 1080, 268 }, processor);
+
+    // ---- Automation -----------------------------------------------------------------------------
+    section (720, 452, 1080, "Automation");
+    choice (state, 836, 454, 124, bowAuto, "", "As written: a few phrases move something of the sound while they play, most do not. Off: only the notes. Your own: the four lanes below");
+    automation = label ({ 976, 454, 824, 28 }, Size::body, juce::Justification::centredLeft);
+    lanes = &add<Page> (kWindow);
+    for (int i = 0; i < dsp::kBowLanes; ++i)
+    {
+        const int x = 720 + 275 * i;
+        const juce::String lane = "Automation " + juce::String (i + 1);
+        lanes->choice (state, x, 492, 156, bowLaneTo (i), "", "What moves while the phrase plays, beside its notes. Brightness and Pressure are Mod X and Mod Y in FL Studio, slide and pressure elsewhere");
+        auto& rest = lanes->add<Page> (kWindow);
+        rest.fine (state, { x + 164, 492, 91, FineSetting::cellHeight }, bowLaneAmt (i), lane + " amount", "How far it goes. Below zero the other way", Style::cell);
+        rest.choice (state, x,       528, 124, bowLaneShape (i), "", "How it goes. Step: one note, or one time, up and the next down. Random: a new place each time, the same whenever the song plays");
+        rest.choice (state, x + 132, 528, 123, bowLaneOver (i),  "", "How long one shape takes: each note, or a time that runs with the song");
+        laneRests[(size_t) i] = &rest;
+    }
 
     // ---- Key and feel ---------------------------------------------------------------------------
     section (720, 576, 400, "Key and feel");
@@ -303,10 +364,13 @@ BowshotsPage::~BowshotsPage() = default;
 
 void BowshotsPage::refilter()
 {
-    list->setFilter (filters[0]->getSelectedId() - 2, filters[1]->getSelectedId() - 2, filters[2]->getSelectedId() - 2, search->getText());
+    list->setFilter (filters[0]->getSelectedId() - 2, filters[1]->getSelectedId() - 2, filters[2]->getSelectedId() - 2, filters[3]->getSelectedId() - 2, search->getText());
     shownCount->setText (list->numShown() == dsp::kNumBowPhrases ? counted (dsp::kNumBowPhrases) : counted (list->numShown()) + " of " + counted (dsp::kNumBowPhrases),
                          juce::dontSendNotification);
 }
+
+/** How much of the phrase is written out: with Flair four passes. */
+static int passesOf (const dsp::BowSettings& s) noexcept { return s.flair ? 4 : 1; }
 
 std::vector<dsp::BowMidiEvent> BowshotsPage::currentPhraseNotes (JousimiesProcessor& proc, juce::String& nameOut)
 {
@@ -316,13 +380,15 @@ std::vector<dsp::BowMidiEvent> BowshotsPage::currentPhraseNotes (JousimiesProces
     const auto& info = dsp::kBowPhrases[juce::jlimit (0, dsp::kNumBowPhrases - 1, (int) s.phrase)];
     const int root = rootFor (proc, s);
     nameOut = juce::String (info.name) + " - " + keyName (root);
-    return dsp::bowNotes (s, root, proc.getBowshotsChordMinor(), s.flair ? 4 : 1);
+    return dsp::bowNotes (s, root, proc.getBowshotsChordMinor(), passesOf (s), ep.expression.timbreToCutoffOct);
 }
 
 std::vector<uint8_t> BowshotsPage::currentPhraseAsMidi (JousimiesProcessor& proc, juce::String& nameOut)
 {
     const auto events = currentPhraseNotes (proc, nameOut);
-    return dsp::bowMidiFile (events, proc.getHostBpm(), nameOut.toStdString());
+    dsp::EngineParameters ep;
+    proc.readParameters (ep);
+    return dsp::bowMidiFile (events, proc.getHostBpm(), nameOut.toStdString(), dsp::bowCurves (ep.bowshots, passesOf (ep.bowshots), ep.expression.timbreToCutoffOct));
 }
 
 void BowshotsPage::saveMidi()
@@ -372,6 +438,10 @@ void BowshotsPage::timerCallback()
     hold->setDimmed (raw (state, ParamIDs::bowOn) < 0.5f);
     const bool flairOn = raw (state, ParamIDs::bowFlair) > 0.5f;
     flair->setDimmed (! flairOn);
+    const int automated = juce::roundToInt (raw (state, ParamIDs::bowAuto));
+    automation->setText (automated == 0 ? movesOf (phraseIn (state), "This phrase has no automation: only its notes play") : juce::String(), juce::dontSendNotification);
+    lanes->setDimmed (automated != 2);
+    for (int i = 0; i < dsp::kBowLanes; ++i) laneRests[(size_t) i]->setDimmed (automated != 2 || raw (state, ParamIDs::bowLaneTo (i)) < 0.5f);
     for (int i = 0; i < 4; ++i) flairParts[(size_t) i]->setDimmed (! flairOn || raw (state, ParamIDs::bowFlairEvery (i)) < 0.5f);
 }
 

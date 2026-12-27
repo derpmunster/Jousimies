@@ -1123,3 +1123,55 @@ of the Performance Strings have it, all slow pads and swells, as they were made:
 Strings, Film Sul Tasto Bed, Breakdown Pad Strings, Pop Vocal Pad Strings, Modern Classical Sul Tasto, Felt Quiet
 Quartet, Film Legato Cellos and Film Legato Violins. How a single bowed note begins (`kLate`, the landing of the bow)
 is unchanged too.
+
+## Fifteen sounds changed after playing them, and two sliders
+
+The owner played the Acoustic Strings of the first build of 1.0 one by one and wrote down what was wrong. Each note was
+looked up by measurement before anything was changed, and every other sound of the bank renders sample for sample as
+before (`tools/bench/hash_presets.cpp`; render test 25 holds the fifteen to what they are now and the other 888 of
+0.6.0 to what they were).
+
+**Crushed String Pad** ("too many artifacts"). Bitcrush at Drive 50 % has steps of 0.095 while the pad peaks at 0.37:
+eight steps across the whole sound. Whatever is softer than half a step is silence, so the crushed half of the sound
+was silent for 31 to 47 % of the first 200 ms after a key was let go and dead after that, which is heard as
+sputtering. At Drive 25 % there are 23 steps and the crushed half follows the note down to 41 dB under its top.
+
+**Disco Falls** ("more time before the drop, difficult to play on a keyboard"). The frill Fall began the moment the
+key was up. `acFallAfter` ("Acoustic Fall After", the slider Hold, 0 to 800 ms) is the time a note keeps its pitch and
+its bow after the key is up; the sound has 250 ms. At nothing not a sample is different.
+
+**Frills by their own clock** ("are frills tempo synced?"). They are not: a scoop, a slide, a grace note, a fall, a
+trill and a swell run in seconds, as a hand does them, and Amount set how far and how long together. `acFrillSpeed`
+("Acoustic Frill Speed", the slider Speed) makes every frill take from twice to half its time (a trill from half to
+twice its rate) and leaves how far it goes alone. In the middle not a sample is different. Frills in time with the
+song are not built: a trill and a swell could follow it, a grace note or a scoop should not.
+
+**Six orchestras that leaned left** (Fortepiano Orchestra, Marcato Orchestra, Orchestral Pizzicato, Orchestral
+Staccato, Orchestral Tremolo, Widescreen Strings). It was not the effects: with the reverb off nothing changed. Each
+had the key of a note sent to its place between left and right at -0.8 (Widescreen -1.0), on top of the seats of the
+orchestra, so that a chord above the staff was 4.2 to 4.8 dB louder on the left. Now -0.3 (-0.4): 1.5 to 2.6 dB, the
+seats alone being 1.5. Full String Orchestra has the same setting and leaned by 1.6 dB only: it is as it was.
+
+**Ghost Violin** ("too much noise, and it is constant"). The hiss of the bow lay 10.7 dB under the tone above 1 kHz and
+hardly moved: the slow wander was on the weight of the bow, which the hiss does not follow. Rosin .7 to .4, the bow at
+.8 of the way to the bridge instead of on it, and the wander also on the bow's place: the hiss is 7.7 dB lower and
+moves over 9.7 dB in twenty seconds (5.6 before). What the model cannot do is change the colour of the hiss itself:
+there is no destination for it in the mod matrix, and a new one at the end of that list is left for later.
+
+**Bowshots** (phrases of the library as it is; none was added). Loose Pizzicato Loop is now Boundless Pizzicato Loop and
+plays Boundless Shuffle (`WAS_CALLED` in `tools/make_presets.py` keeps it at its place in the bank, where a host counts
+programs). Plucked Trance Arp played 64 even sixteenths into an echo of a dotted eighth, which left no room for the
+echo: it plays Rolling Arp, eighths over a bass note, and the echo fills in. Strolling Staccato plays Bright Riff,
+Wood-Block Strings Dancing Riff, both an octave up.
+
+**Diving Pizzicato** ("novelty, not sure how useful") dived a fifth in 0.4 s. It droops a whole step now (measured: 2.0
+semitones under after 0.3 s), which a tune survives. **Flicked Riff Strings** ("too out of pitch"): every stroke of its
+riff sounds for about 137 ms, and the grace note sat a whole step under it for 63 ms of those, nearly half. With Speed
+at 200 % the finger falls after 35 ms. Both are reworked on a proposal, not on the owner's word for the cure: if they
+are still of no use they are to be dropped, which moves the sounds after them one place up in the bank.
+
+The balance between left and right of all 1,275 sounds was measured on three chords (low, middle, high; four seconds
+each). After the change 64 are more than 3 dB to one side on one of them. 38 of those sweep from side to side by a slow
+wave (an LFO on the place between left and right), and four seconds catch them on their way. The other 26 are 3.0 to
+4.4 dB to one side on one chord only, high voices of a choir or the low strings of a section: where they stand on the
+stage. None of them was changed without a note from the owner.

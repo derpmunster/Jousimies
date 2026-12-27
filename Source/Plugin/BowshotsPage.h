@@ -48,7 +48,7 @@ private:
     APVTS& state;
 
     TextField* search = nullptr;
-    std::array<juce::ComboBox*, 3> filters {};                 // genre, mood, role
+    std::array<juce::ComboBox*, 4> filters {};                 // genre, mood, role, automation
     PhraseList* list = nullptr;
     juce::Label *shownCount = nullptr, *status = nullptr;
     WordButton *play = nullptr, *pause = nullptr;
@@ -56,6 +56,9 @@ private:
     PhraseRoll* roll = nullptr;
     Page *hold = nullptr, *flair = nullptr;                    // greyed while Bowshots, or Flair, is off
     std::array<Page*, 4> flairParts {};                        // greyed while that part never plays
+    juce::Label* automation = nullptr;                         // what the phrase moves, in words
+    Page* lanes = nullptr;                                     // greyed unless they are the ones that play
+    std::array<Page*, dsp::kBowLanes> laneRests {};
     std::unique_ptr<juce::FileChooser> chooser;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BowshotsPage)

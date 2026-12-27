@@ -49,6 +49,15 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - It takes more of the computer: as these three sounds are played, about 10 to 13 % of one processor core instead of 6 to 8, and more under a chord of many keys. At zero, where every other sound has it, nothing has changed and nothing costs more.
 - **Vibrato delay** goes down to 150 ms now (it ended at 250).
 
+**Frills, and sounds set right after playing them**
+- **Speed**, a new slider beside Frill and its Amount: how fast a frill goes, from half as fast to twice as fast, whatever its Amount. A frill runs in seconds, not in time with the song.
+- **Hold**, a new slider beside it, for the frill Fall: how long a note keeps its pitch after the key is let go, before it slides off (up to 800 ms). At nothing it falls at once, as before. **Disco Falls** holds a quarter of a second now, which makes it playable on a keyboard.
+- **Crushed String Pad** is crushed less far: soft notes and the ends of notes no longer break up.
+- **Ghost Violin** has less bow noise, and what there is rises and falls over a long note.
+- Six orchestra sounds no longer lean to the left on high keys: Fortepiano Orchestra, Marcato Orchestra, Orchestral Pizzicato, Orchestral Staccato, Orchestral Tremolo and Widescreen Strings.
+- **Diving Pizzicato** droops a whole step instead of diving a fifth, and the flick before every stroke of **Flicked Riff Strings** is twice as fast, so that a stroke is on its note sooner.
+- **Loose Pizzicato Loop** is now **Boundless Pizzicato Loop** and plays the phrase Boundless Shuffle. Plucked Trance Arp, Strolling Staccato and Wood-Block Strings play phrases that suit them better. A song keeps the sound it was saved with.
+
 **Envelopes**
 - A slider for the curve of the attack, the decay and the release of every envelope, beside its time. Right of the middle that part moves early, left of it late. The picture shows the curve as you move it.
 

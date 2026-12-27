@@ -1050,8 +1050,12 @@ def in_parts():
 
 
 def write_header(phrases, path):
-    rows, infos, first = [], [], 0
-    for p in FIRST + phrases:
+    rows, infos, moves, first = [], [], [], 0
+    for number, p in enumerate(FIRST + phrases):
+        if p.get("auto"):
+            assert len(p["auto"]) <= 4 and all(-1 <= amount <= 1 for *_, amount in p["auto"]), p["name"]
+            moves.append("    { %d, { %s } },   // %s" % (number, ", ".join("{ %d, %d, %d, %.2ff }" % (
+                bowshots_parts.MOVES.index(what), bowshots_parts.SHAPES.index(how), bowshots_parts.TIMES.index(over), amount) for what, how, over, amount in p["auto"]), p["name"]))
         if "written" in p:
             written = p["written"]
         else:
@@ -1093,6 +1097,11 @@ inline const BowWritten kNotes[] = {{
 // name, chords, genre, mood, role, bars, scale, swing, first note, number of notes
 inline const BowInfo kBowPhrases[] = {{
 {chr(10).join(infos)}
+}};
+
+// The few phrases with automation written into them: its number, and up to four lanes (target, shape, time, amount)
+inline const BowAutomation kBowAutomation[] = {{
+{chr(10).join(moves)}
 }};
 
 }} // namespace jousimies::dsp

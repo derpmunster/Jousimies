@@ -96,7 +96,8 @@ RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cu
     acLowStrings=(0, 1), acLegato=(0, 1), acSoftStarts=(0, 1),
     acIntelligent=(0, 1), acStrokeSense=(0, 1), acGlide=(0, 1), acVibratoDelay=(.15, .6), acIntonation=(0, 1),
     acAutoShort=(0, 15), acAutoLengths=(0, 1), acAutoTremolo=(0, 1), acPlainAt=(.2, .95),
-    acBody=(0, 1), acTremoloDepth=(0, 1), acAlive=(0, 1))
+    acBody=(0, 1), acTremoloDepth=(0, 1), acAlive=(0, 1), acFallAfter=(0, .8), acFrillSpeed=(0, 1), bowAuto=(0, 2),
+    **{f"bowL{n}{k}": r for n in range(1, 5) for k, r in dict(To=(0, 11), Shape=(0, 5), Over=(0, 5), Amt=(-1, 1)).items()})
 for _i in range(1, 17): RANGES[f"acLane{_i}"] = (0, 31)
 for _e in ("amp", "f", "mod"):
     for _s in "ADR": RANGES[f"{_e}Curve{_s}"] = (-1, 1)
@@ -1552,9 +1553,9 @@ PADS = [
     ("Tape String Pad", "House", "Unique", "orchestra", "Worn tape: wow, flutter and a soft top.",
      dict(acVibrato=.3, acRosin=.2, acHuman=.7),
      amp(.3, 1.4), wander(SMOOTH, .6, (PITCH, .0055)), wander(SINE, 6.3, (PITCH, .0009)), rough("Tape", .4, .6, tone=.45), hall(.14, 1.8, .5), low(110, 2, top=5200)),
-    ("Crushed String Pad", "House", "Experimental", "orchestra", "Crushed to a few bits, with a random step on every eighth.",
+    ("Crushed String Pad", "House", "Experimental", "orchestra", "Lightly crushed, with a random step of the filter on every eighth.",
      dict(acBow=.75, acVibrato=.3),
-     amp(.15, .9), bow_opens(1500, .6, .2, .8, .7), in_time(SANDH, D8, (CUTOFF, .3)), rough("Bitcrush", .5, .5), hall(.2, 2.4, .6), echo(DL8, .4, .15), low(130, 2)),
+     amp(.15, .9), bow_opens(1500, .6, .2, .8, .7), in_time(SANDH, D8, (CUTOFF, .3)), rough("Bitcrush", .25, .4), hall(.2, 2.4, .6), echo(DL8, .4, .15), low(130, 2)),
 
     ("Still Violin Pad", "Ambient", "Classic", "plain solo violin", "Hardly any vibrato: the chord simply hangs in the air.",
      dict(acPlayers=4, acVibrato=.08, acMovement=.2, acHuman=.35, acBow=.42),
@@ -1583,7 +1584,7 @@ PADS = [
      amp(.3, 2.8, 1.0), late(5.0, (BOWPRESS, .45), (BOWPOS, .25), (VOLUME, .2)), hall(.26, 6.0, .95, .6), low(26)),
     ("Widescreen Strings", "Cinematic", "Morphing", "orchestra", "A very wide swell that never quite repeats.",
      dict(acFrill=SWELL, acPlayers=6, acVibrato=.6, acHuman=.65, acBow=.62),
-     amp(.15, 2.2), bow_opens(2400, .8, 1.0, 1.5, .8), wander(SMOOTH, .16, (CUTOFF, .2), (BOWPRESS, .3), (VOLUME, .3)), mod(KEYTRACK, PAN, -1.0), hall(.32, 5.0, 1.0, .4), low(40), more(spread=1.0)),
+     amp(.15, 2.2), bow_opens(2400, .8, 1.0, 1.5, .8), wander(SMOOTH, .16, (CUTOFF, .2), (BOWPRESS, .3), (VOLUME, .3)), mod(KEYTRACK, PAN, -.4), hall(.32, 5.0, 1.0, .4), low(40), more(spread=1.0)),
     ("Cold Violin Pad", "Cinematic", "Unique", "bright solo violin", "Harmonics without vibrato: cold and perfectly still.",
      dict(acArticulation=HARMONICS, acPlayers=4, acVibrato=0.0, acPosition=.78, acHuman=.2, acStrings=STEEL, acMovement=.3),
      amp(.9, 2.4), hall(.3, 6.0, .95, .25), low(150, 2)),
@@ -1711,8 +1712,8 @@ SOLOS = [
      dict(acInstrument=VIOLINS, acSolo=1.0, acVibrato=.3, acBow=.5, acStage=.55),
      amp(.15, 1.0), more(vibratoRate=4.5), bow_opens(3000, .8, .4, 1.2, .8), wander(SINE, .12, (BOWPOS, .35)), echo(DL4D, .62, .34, cut=500), hall(.34, 8.0, 1.0), low(170, 1)),
     ("Ghost Violin", "Ambient", "Experimental", "plain solo violin", "Half a violin: breath, overtones and a long shadow.",
-     dict(acInstrument=VIOLINS, acArticulation=HARMONICS, acSolo=.6, acPosition=1.0, acBow=.3, acVibrato=.15, acRosin=.7, acStage=.6),
-     amp(.5, 2.5), grains(.4, 12, .5, 2.5, 1.5), wander(SMOOTH, .25, (BOWPRESS, .15)), hall(.5, 14.0, 1.0, .3, .4), low(240, 2)),
+     dict(acInstrument=VIOLINS, acArticulation=HARMONICS, acSolo=.6, acPosition=.8, acBow=.3, acVibrato=.15, acRosin=.4, acTexture=.8, acStage=.6),
+     amp(.5, 2.5), grains(.4, 12, .5, 2.5, 1.5), wander(SMOOTH, .25, (BOWPOS, .4), (BOWPRESS, .15)), hall(.5, 14.0, 1.0, .3, .4), low(240, 2)),
 
     ("Solo Cello", "Cinematic", "Classic", "cellos", "One cello at the front of the stage.",
      dict(acPlayers=1, acSolo=.75, acStrings=SYNTHETIC, acVibrato=.38, acBow=.58, acStage=.55),
@@ -1783,7 +1784,7 @@ STROKES = [
 
     ("Orchestral Staccato", "Cinematic", "Classic", "orchestra", "The whole orchestra in short, hard strokes.",
      dict(acArticulation=STACCATO, acPlayers=6, acBow=.88, acSize=.15, acHuman=.6, acRosin=.55, acKnock=.65),
-     struck(.4), mod(KEYTRACK, PAN, -.8), hall(.24, 2.8, .9, .4), low(34), more(spread=.9)),
+     struck(.4), mod(KEYTRACK, PAN, -.3), hall(.24, 2.8, .9, .4), low(34), more(spread=.9)),
     ("Low Spiccato Strings", "Cinematic", "Classic", "cellos", "Cellos and basses on their toes, for a driving pattern.",
      dict(acArticulation=SPICCATO, acInstrument=ORCHESTRA, acBow=.75, acPosition=.66, acSize=.2, acRosin=.65, acLength=.28, acKnock=.75),
      struck(.35), bow_opens(1300, 1.9, .005, .12, .4), hall(.16, 2.2, .75), low(34), more(saturation=2.0)),
@@ -1792,7 +1793,7 @@ STROKES = [
      struck(.3), plays(346, "Tight Machinery", octave=-1, seed=6), more(cutoff=2600), in_time(SAWUP, BARS8, (BOWPRESS, .26), (CUTOFF, .16), (BOWPOS, .2)), rough("Overdrive", .28, .3), hall(.2, 2.8, .85), low(36), more(saturation=2.5)),
     ("Marcato Orchestra", "Cinematic", "Morphing", "orchestra", "Hits hard, backs off, then leans in until you let go.",
      dict(acArticulation=MARCATO, acPlayers=6, acBow=.74, acVibrato=.65, acSize=.2, acRosin=.6, acLength=.56, acKnock=.75),
-     struck(.8, 1.0, .3, .8), late(2.4, (BOWPRESS, .24), (BOWPOS, .3)), mod(KEYTRACK, PAN, -.8), hall(.25, 3.6, .95, .4), low(34), more(spread=.9)),
+     struck(.8, 1.0, .3, .8), late(2.4, (BOWPRESS, .24), (BOWPOS, .3)), mod(KEYTRACK, PAN, -.3), hall(.25, 3.6, .95, .4), low(34), more(spread=.9)),
     ("Needle Staccato", "Cinematic", "Unique", "bright solo violin", "Short strokes right at the bridge: thin, glassy, sharp.",
      dict(acArticulation=STACCATO, acPlayers=4, acPosition=1.0, acBow=1.0, acStrings=STEEL, acVibrato=0.0, acRosin=.8, acTexture=.8, acLength=.32, acKnock=.1),
      struck(.3), hall(.32, 5.0, .95, .2, .2), low(240, 3), more(fxEHiF=2600, fxEHiG=4.5)),
@@ -1811,7 +1812,7 @@ STROKES = [
      struck(.6, 1.0, .3, .8), early(1.8, (BOWPOS, .7), (BOWPRESS, .2)), more(cutoff=6500), hall(.2, 2.2, .7), low(120, 2)),
     ("Strolling Staccato", "Pop", "Morphing", "violins", "Hold one key: strolls along with a swing, never bowed twice in the same place.",
      dict(acArticulation=STACCATO, acPlayers=3, acBow=.52, acPosition=.5, acSize=-.3, acMovement=.8, acLength=.54, acKnock=.45),
-     struck(.2), plays(1165, "Rolling Bells", seed=5), wander(SMOOTH, .45, (BOWPOS, .55), (PAN, .3)), wander(SMOOTH, .3, (BOWPRESS, .3)), hall(.13, 1.2, .4), echo(DL8D, .3, .12), low(100, 2)),
+     struck(.2), plays(596, "Bright Riff", octave=1, seed=5), wander(SMOOTH, .45, (BOWPOS, .55), (PAN, .3)), wander(SMOOTH, .3, (BOWPRESS, .3)), hall(.13, 1.2, .4), echo(DL8D, .3, .12), low(100, 2)),
     ("Strokes over Pad", "Pop", "Morphing", "orchestra", "Short bows on top. Underneath, a soft pad opens while you hold.",
      dict(acArticulation=STACCATO, acBow=.7, acMachine=.7, acLength=.42, acKnock=.4), machine(ensMix=.95, detune=6, subLevel=0.0, strBright=.6),
      struck(1.0, .9, .4, .8, ampAttack=.3), more(cutoff=1900), grains(.3, 12, .4, 5, 1.0, 0.0), late(3.0, (CUTOFF, .26), (XYX, .5)), hall(.2, 2.4, .7), low(115, 2)),
@@ -1822,9 +1823,9 @@ STROKES = [
 
 # Plucked strings: Position is the finger's place, Bow how hard the fingertip is, Mute damps the string.
 PLUCKS = [
-    ("Plucked Trance Arp", "Trance", "Classic", "violins", "Hold one key: plucked sixteenths with an echo in time.",
+    ("Plucked Trance Arp", "Trance", "Classic", "violins", "Hold one key: a plucked arp that an echo in time fills in.",
      dict(acArticulation=PIZZICATO, acBow=.88, acPosition=.64, acPlayers=3, acLength=.52, acKnock=.35),
-     struck(.45), plays(796, "Blooming Circuit", seed=3), hall(.22, 3.6, .85, .35), echo(DL8D, .48, .3, cut=300), low(110, 2), more(spread=.9)),
+     struck(.45), plays(794, "Rolling Arp", seed=3), hall(.22, 3.6, .85, .35), echo(DL8D, .48, .3, cut=300), low(110, 2), more(spread=.9)),
     ("Opening Plucks", "Trance", "Morphing", "bright solo violin", "The finger wanders to the bridge and the plucks open up, over four bars.",
      dict(acArticulation=PIZZICATO, acPlayers=4, acPosition=.45, acBow=.5, acStrings=SYNTHETIC, acLength=.62, acKnock=.4),
      struck(.6), more(cutoff=2100), in_time(TRI, BARS4, (BOWPOS, .45), (CUTOFF, .32)), hall(.26, 4.4, .9), echo(DL8D, .52, .28, cut=350), low(130, 2), more(spread=.85, saturation=2.0)),
@@ -1841,9 +1842,9 @@ PLUCKS = [
     ("Plucked Double Bass", "House", "Classic", "basses", "One double bass, plucked close to the ear.",
      dict(acArticulation=PIZZICATO, acPlayers=1, acStrings=SYNTHETIC, acBow=.9, acPosition=.48, acVibrato=.2, acSolo=.4, acLength=.6, acKnock=.45),
      struck(.16, force=.7), hall(.04, .6, .2), low(28), more(saturation=2.0, fxE2F=900, fxE2G=4.0, fxE2Q=.6), squeezed()),
-    ("Loose Pizzicato Loop", "House", "Morphing", "smooth solo violin", "Hold one key: a loose loop whose plucks wander along the string.",
+    ("Boundless Pizzicato Loop", "House", "Morphing", "smooth solo violin", "Hold one key: a shuffling loop whose plucks wander along the string.",
      dict(acArticulation=PIZZICATO, acPlayers=2, acBow=.5, acHuman=.7, acSize=.3, acLength=.5, acKnock=.5),
-     struck(.35), plays(1014, "Loose Mallets", seed=4), wander(SMOOTH, .35, (BOWPOS, .6), (PAN, .35)), hall(.13, 1.4, .45), echo(DL8D, .36, .2, cut=2600, kind=1), low(75, 2)),
+     struck(.35), plays(1018, "Boundless Shuffle", seed=4), wander(SMOOTH, .35, (BOWPOS, .6), (PAN, .35)), hall(.13, 1.4, .45), echo(DL8D, .36, .2, cut=2600, kind=1), low(75, 2)),
     ("Dusty Pizzicato", "House", "Unique", "plain solo violin", "Gut strings plucked on a worn record: soft top, a little wow.",
      dict(acArticulation=PIZZICATO, acPlayers=3, acStrings=GUT, acBow=.58, acPosition=.35, acLength=.42, acKnock=.6),
      struck(.3), wander(SMOOTH, .6, (PITCH, .0035)), rough("Lo-fi", .32, .5, tone=.42), hall(.1, 1.0, .35), low(190, 2, top=4200)),
@@ -1866,7 +1867,7 @@ PLUCKS = [
 
     ("Orchestral Pizzicato", "Cinematic", "Classic", "orchestra", "The whole orchestra plucks, seated as on a stage.",
      dict(acArticulation=PIZZICATO, acPlayers=6, acBow=.58, acHuman=.6, acSize=.1, acLength=.56, acKnock=.55),
-     struck(.8), mod(KEYTRACK, PAN, -.8), hall(.25, 3.0, .95, .4), low(34), more(spread=.9)),
+     struck(.8), mod(KEYTRACK, PAN, -.3), hall(.25, 3.0, .95, .4), low(34), more(spread=.9)),
     ("Tiptoe Pizzicato", "Cinematic", "Morphing", "cellos", "Hold one key: tiptoes in quarter notes, a little bolder with every bar.",
      dict(acArticulation=PIZZICATO, acInstrument=ORCHESTRA, acPlayers=2, acStrings=GUT, acBow=.42, acPosition=.4, acLength=.34, acKnock=.6),
      struck(.3), plays(117, "Tight Ricercar", seed=6), in_time(SAWUP, BARS8, (BOWPRESS, .32), (BOWPOS, .25)), hall(.17, 1.7, .55), low(45)),
@@ -1889,9 +1890,9 @@ PLUCKS = [
     ("Pizzicato and Doos", "Pop", "Unique", "violins", "Every pluck comes with a short sung 'doo'.",
      dict(acArticulation=PIZZICATO, acBow=.55, acKnock=.35), voices(U_, O_, .5, voiceConsonant=C_D, voiceConStrength=.5, voiceGender=FEMALE, voiceEffort=.45, voiceBreath=.12, voiceMouth=.4, vowelMorph=0.0, vowelLfoDepth=0.0, choirAir=0.0),
      struck(.18, .3, .3, .7), mod(WHEEL, XYY, .4), hall(.15, 1.5, .5), low(130, 2)),
-    ("Diving Pizzicato", "Pop", "Experimental", "violins", "Every pluck dives a fifth while it rings.",
+    ("Diving Pizzicato", "Pop", "Experimental", "violins", "Every pluck droops a whole step while it rings.",
      dict(acArticulation=PIZZICATO, acPlayers=2, acStrings=STEEL, acBow=.7, acPosition=.55, acHuman=.7, acLength=.8, acKnock=.3),
-     struck(.7), late(.4, (PITCH, -7 / 24), curve=.3), hall(.16, 1.8, .55), echo(DL8D, .4, .24, cut=300), low(100, 1.5)),
+     struck(.7), late(.4, (PITCH, -2 / 24), curve=.3), hall(.16, 1.8, .55), echo(DL8D, .4, .24, cut=300), low(100, 1.5)),
 ]
 
 # Shaking bows, trills, harmonics, the wood of the bow, and notes that slide, fall and swell.
@@ -1915,17 +1916,17 @@ FRILLS = [
      amp(.01, .5, 1.0), bow_opens(3600, 1.0, .02, .6, .8), rough("Fold", .3, .25), hall(.28, 4.6, .9), echo(DL8D, .62, .34, cut=700, kind=5), low(140, 2), more(spread=.9)),
 
     ("Disco Falls", "House", "Classic", "violins", "Bright disco violins that slide off the note when you let go.",
-     dict(acFrill=FALL, acFrillAmount=.45, acInstrument=VIOLINS, acPlayers=6, acBow=.74, acPosition=.6, acRosin=.5),
+     dict(acFrill=FALL, acFrillAmount=.45, acFallAfter=.25, acInstrument=VIOLINS, acPlayers=6, acBow=.74, acPosition=.6, acRosin=.5),
      amp(.015, .3), bow_opens(3000, 1.5, .01, .5, .6), hall(.17, 1.5, .45, .35), low(180, 2.5), more(spread=.85, velSens=.5, saturation=1.5)),
     ("Run-Up Strings", "House", "Morphing", "violins", "Slides up into every chord, and keeps opening for as long as you hold it.",
      dict(acFrill=SLIDE_UP, acFrillAmount=.35, acBow=.62, acMovement=.6),
      amp(.015, .35, .95), bow_opens(1000, .9, .02, .5, .6), late(2.4, (CUTOFF, .32), (BOWPOS, .3)), hall(.15, 1.6, .5), echo(DL8, .36, .13), low(120, 2), more(saturation=2.5)),
     ("Flicked Riff Strings", "House", "Morphing", "bright solo violin", "Hold one key: a riff whose every stroke is flicked in from the note below.",
-     dict(acArticulation=STACCATO, acFrill=GRACE_BELOW, acFrillAmount=.1, acPlayers=3, acBow=.82, acHuman=.55, acLength=.52, acKnock=.4),
+     dict(acArticulation=STACCATO, acFrill=GRACE_BELOW, acFrillAmount=.1, acFrillSpeed=1.0, acPlayers=3, acBow=.82, acHuman=.55, acLength=.52, acKnock=.4),
      struck(.2), plays(1054, "Uptown Lead", seed=4), more(cutoff=3600), in_time(TRI, BARS2, (BOWPOS, .4), (CUTOFF, .18)), hall(.13, 1.2, .4), echo(DL8D, .34, .14), low(130, 2)),
     ("Wood-Block Strings", "House", "Unique", "orchestra", "Hold one key: the wood of the bows taps out a groove.",
      dict(acArticulation=COL_LEGNO, acPlayers=3, acBow=.8, acHuman=.35, acSize=-.2, acLength=.3, acKnock=.85),
-     struck(.15, **WOOD), plays(1024, "Rolling Bounce", seed=6), hall(.12, .9, .3, .3), echo(DL8D, .38, .18, cut=500), low(90, 1.5), more(spread=.7, saturation=3.0)),
+     struck(.15, **WOOD), plays(1044, "Dancing Riff", octave=1, seed=1), hall(.12, .9, .3, .3), echo(DL8D, .38, .18, cut=500), low(90, 1.5), more(spread=.7, saturation=3.0)),
     ("Stumbling Trills", "House", "Experimental", "violins", "Trills cut up by a gate that keeps losing count.",
      dict(acFrill=TRILL_WHOLE, acFrillAmount=.9, acPlayers=3, acBow=.74, acPosition=.6),
      amp(.01, .3, 1.0), bow_opens(2600, 1.2, .01, .6, .7), chopped("Broken Beat", depth=.95, length=.55, swing=.2, attack=4, steps=13), rough("Bitcrush", .35, .3), in_time(SANDH, D8, (PAN, .5), (CUTOFF, .2)),
@@ -1955,10 +1956,10 @@ FRILLS = [
 
     ("Orchestral Tremolo", "Cinematic", "Classic", "orchestra", "The whole orchestra on shaking bows: one chord is enough for tension.",
      dict(acArticulation=TREMOLO, acBow=.68, acMovement=.85, acSize=.15, acHuman=.6, acRosin=.6, acKnock=.55),
-     amp(.06, .8), bow_opens(2200, 1.5, .2, 1.0, .85), mod(KEYTRACK, PAN, -.8), hall(.24, 3.4, .95, .4), low(36), more(spread=.9)),
+     amp(.06, .8), bow_opens(2200, 1.5, .2, 1.0, .85), mod(KEYTRACK, PAN, -.3), hall(.24, 3.4, .95, .4), low(36), more(spread=.9)),
     ("Fortepiano Orchestra", "Cinematic", "Morphing", "orchestra", "Strikes, drops to a whisper and grows back while you hold it.",
      dict(acFrill=FORTEPIANO, acFrillAmount=.9, acPlayers=6, acBow=.76, acSize=.2, acRosin=.6),
-     struck(1.0, 1.0, .3, .8), late(3.0, (BOWPOS, .35), (BOWPRESS, .2)), mod(KEYTRACK, PAN, -.8), hall(.27, 4.4, .95, .4), low(34), more(spread=.9)),
+     struck(1.0, 1.0, .3, .8), late(3.0, (BOWPOS, .35), (BOWPRESS, .2)), mod(KEYTRACK, PAN, -.3), hall(.27, 4.4, .95, .4), low(34), more(spread=.9)),
     ("Creeping Tremolo", "Cinematic", "Morphing", "basses", "Low, shaking bows that creep towards the bridge: something is coming.",
      dict(acArticulation=TREMOLO, acInstrument=ORCHESTRA, acPlayers=3, acPosition=.2, acVibrato=.15, acSize=.35, acRosin=.8, acTexture=.8, acMovement=.8, acBow=.5, acKnock=.65),
      amp(.5, 1.4, 1.0), more(cutoff=1300), late(6.0, (BOWPOS, .7), (BOWPRESS, .3), (CUTOFF, .4)), hall(.24, 5.0, .95, .55), low(30)),
@@ -2859,12 +2860,15 @@ def make_anew(presets):
         for change in changes: change(s)
         s.anew = weak
 
+# A preset that got another name stays where it stood under its first one.
+WAS_CALLED = {"Boundless Pizzicato Loop": "Loose Pizzicato Loop"}
+
 # ==============================================================================================
 def in_the_bank(s):
     """Where a preset stands in the bank. Whatever came later follows what was there: a preset never changes its place."""
     order = {c: i for i, (c, _) in enumerate(CATEGORIES)}      # (a category that came later follows the 900)
     for later in (ACOUSTIC_CATEGORY, CHANT_CATEGORY, PERFORMANCE_CATEGORY): order[later] = len(order)
-    return getattr(s, "late", 0), order[s.category], s.name
+    return getattr(s, "late", 0), order[s.category], WAS_CALLED.get(s.name, s.name)
 
 def write(presets, out, trims):
     def attr(text): return escape(str(text), {'"': '&quot;'})

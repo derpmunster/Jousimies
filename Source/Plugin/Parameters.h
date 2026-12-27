@@ -109,6 +109,12 @@ namespace ParamIDs
     inline juce::String bowFlairLen   (int i) { return "bowF" + juce::String (i + 1) + "Len"; }
     inline juce::String bowFlairPos   (int i) { return "bowF" + juce::String (i + 1) + "Pos"; }
     inline juce::String bowFlairAmt   (int i) { return "bowF" + juce::String (i + 1) + "Amt"; }
+    inline constexpr auto bowAuto      = "bowAuto";      // as written, off, or the lanes below
+    // Automation, lanes n = 1..4: "bowL1To", "bowL1Shape", "bowL1Over", "bowL1Amt"
+    inline juce::String bowLaneTo     (int i) { return "bowL" + juce::String (i + 1) + "To"; }
+    inline juce::String bowLaneShape  (int i) { return "bowL" + juce::String (i + 1) + "Shape"; }
+    inline juce::String bowLaneOver   (int i) { return "bowL" + juce::String (i + 1) + "Over"; }
+    inline juce::String bowLaneAmt    (int i) { return "bowL" + juce::String (i + 1) + "Amt"; }
     // FX suite: IDs come from dsp::fx::kFxParams[].id and dsp::fx::kFxOnIds[]
     // Master
     inline constexpr auto spread       = "spread";
@@ -210,6 +216,8 @@ namespace ParamIDs
     inline constexpr auto acBody           = "acBody";
     inline constexpr auto acTremoloDepth   = "acTremoloDepth";
     inline constexpr auto acAlive          = "acAlive";
+    inline constexpr auto acFallAfter      = "acFallAfter";
+    inline constexpr auto acFrillSpeed     = "acFrillSpeed";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -261,7 +269,7 @@ private:
                        *acSection, *acStage, *voiceSection, *voiceStage, *voiceNose, *voiceModel,
                        *voiceChant, *voiceChantPace, *voiceChantLength, *voiceChantKeys, *voiceRobot, *voiceType, *voiceRegister, *voiceWordsBy,
                        *acIntelligent, *acStrokeSense, *acGlide, *acVibratoDelay, *acIntonation,
-                       *acAutoShort, *acAutoLengths, *acAutoTremolo, *acPlainAt, *acBody, *acTremoloDepth, *acAlive;
+                       *acAutoShort, *acAutoLengths, *acAutoTremolo, *acPlainAt, *acBody, *acTremoloDepth, *acAlive, *acFallAfter, *acFrillSpeed;
     std::array<std::atomic<float>*, dsp::ReadingParams::kColours> acLane {};
     std::array<std::atomic<float>*, dsp::ChantVerse::kMost - 1> voiceVerse {};
     std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};
@@ -271,8 +279,8 @@ private:
     std::atomic<float> *gateOn, *gateDiv, *gateSteps, *gateDepth, *gateLength, *gateSwing, *gateAttack, *gateRelease;
     std::array<std::atomic<float>*, dsp::kGateMaxSteps> gateStep {};
     std::atomic<float> *bowOn, *bowPhrase, *bowRate, *bowSwell, *bowLegato, *bowOctave, *bowLatch,
-                       *bowKey, *bowScale, *bowSwing, *bowLoose, *bowFlair, *bowSeed;
-    std::array<std::atomic<float>*, 4> bowFEvery {}, bowFLen {}, bowFPos {}, bowFAmt {};
+                       *bowKey, *bowScale, *bowSwing, *bowLoose, *bowFlair, *bowSeed, *bowAuto;
+    std::array<std::atomic<float>*, 4> bowFEvery {}, bowFLen {}, bowFPos {}, bowFAmt {}, bowLTo {}, bowLShape {}, bowLOver {}, bowLAmt {};
 
     std::array<std::atomic<float>*, dsp::fx::kNumFxParams> fxValue {};
     std::array<std::atomic<float>*, dsp::fx::kNumFx> fxOn {};

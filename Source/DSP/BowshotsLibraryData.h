@@ -2572,4 +2572,12 @@ inline const BowInfo kBowPhrases[] = {
     { "Room of One", "i VI III VII x2", 8, 4, 5, 8, 0, 0, 56220, 29 },
 };
 
+// The few phrases with automation written into them: its number, and up to four lanes (target, shape, time, amount)
+inline const BowAutomation kBowAutomation[] = {
+    { 1223, { { 1, 1, 5, -0.80f } } },   // Lights Down
+    { 1224, { { 1, 1, 5, -1.00f } } },   // Into the Drop
+    { 1225, { { 3, 3, 3, 0.45f } } },   // Glass Staircase
+    { 1243, { { 3, 3, 4, 0.50f } } },   // Northern Lights
+};
+
 } // namespace jousimies::dsp

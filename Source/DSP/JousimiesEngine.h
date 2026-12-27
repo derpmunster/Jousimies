@@ -160,6 +160,8 @@ struct LayerParams
     float acPlainAt        = ReadingParams::kPlainKey;   // the velocity (of 1) that is played plainly
     float acBody           = 0.0f;    // 0..1: how much more of the wooden box is heard (AcousticBodies::kBody); at nothing the boxes are as they were
     float acAlive          = 0.0f;    // 0..1: how much every overtone of a held note moves by itself
+    float acFrillSpeed     = 0.5f;    // 0..1: how fast a frill goes, half as fast .. as players do it .. twice as fast
+    float acFallAfter      = 0.0f;    // seconds a note that falls stays on its pitch after its key is let go (0 to 0.8)
     float acTremoloDepth   = 0.5f;    // 0..1: how hard a tremolo shakes, 0 a shimmer .. 0.5 as built .. 1 every stroke apart
     int   acParts          = AcousticPart::all;   // for the test bench only: which parts of the bow run
     float acRinging        = 1.0f;    // for the test bench only: the open strings that ring along (1 as built, 0 none)
@@ -547,6 +549,8 @@ public:
         effects.hooks = &fxExtras;
         gate.prepare (sr);
         bowshots.reset();
+        bowMoveOfAll = {};
+        bowMoves = false;
         lfos[0].prepare (0x1F01u);
         lfos[1].prepare (0x1F02u);
 
@@ -1302,6 +1306,7 @@ public:
                     bowWasOn = bowOn;
                 }
                 performBowEvents (bowshots.advance (targets.bowshots, playing, gateBeatPos, blockBeats, bowEvents));
+                if (const bool moves = targets.bowshots.anyLane(); moves || bowMoves) { moveBowNotes(); bowMoves = moves; }
             }
 
             ModDestValues globalMod {};
@@ -1320,6 +1325,20 @@ public:
                     else if (voiceSrc != nullptr)                src = (*voiceSrc)[(size_t) slot.source];
                     globalMod[(size_t) slot.dest] += src * slot.amount * modDestScale (slot.dest);
                     if (slot.dest == ModDest::xyY && slot.amount != 0.0f) padIsMoved = true;
+                }
+            }
+
+            // Automation of a phrase, in what is one for the whole sound (a step takes a hundredth of a second)
+            {
+                static constexpr std::pair<BowMove, ModDest> kForAll[] = { { BowMove::vowel, ModDest::vowelMorph }, { BowMove::granular, ModDest::granularMix }, { BowMove::ensemble, ModDest::ensembleMix } };
+                for (size_t i = 0; i < 3; ++i)
+                {
+                    const float to = targets.bowshots.anyLane() ? bowshots.getMoveOfAll (kForAll[i].first) : 0.0f;
+                    auto& now = bowMoveOfAll[i];
+                    if (to == 0.0f && now == 0.0f) continue;
+                    now += (1.0f - std::exp (-dt / 0.01f)) * (to - now);
+                    if (to == 0.0f && std::abs (now) < 1.0e-5f) now = 0.0f;
+                    globalMod[(size_t) kForAll[i].second] += now;
                 }
             }
 
@@ -1416,7 +1435,7 @@ public:
             acp.spread      = expr.voiceSpread;
             const float acousticMute = sAcMute.next();
             acp.articulation = L.acArticulation;  acp.mute = acousticMute;          acp.bowing = &acousticBowing;
-            acp.frill        = L.acFrill;         acp.frillAmount = L.acFrillAmount;
+            acp.frill        = L.acFrill;         acp.frillAmount = L.acFrillAmount;   acp.fallAfter = L.acFallAfter;   acp.frillSpeed = L.acFrillSpeed;
             acp.length       = sAcLength.next();  acp.knock    = sAcKnock.next();
             acp.section      = L.acSection;       acp.stage    = sAcStage.next();   acp.chairs = &sectionChairs;
             acp.softStarts   = L.acSoftStarts;
@@ -1762,6 +1781,35 @@ private:
         return e;
     }
 
+    /** Hands every note of the phrase what the lanes of its automation make of it now. A note that has been let go keeps the last. */
+    void moveBowNotes() noexcept
+    {
+        std::array<std::pair<NoteKey, PerNoteVoice::Moves>, BowshotsPlayer::kMaxSounding> all {};
+        size_t count = 0;
+        bowshots.forEachSoundingKey ([&] (int32_t k) { if (count < all.size()) all[count++].first = (NoteKey) k; });
+        bowshots.forEachMove ([&] (int32_t k, int lane, float v)
+        {
+            for (size_t i = 0; i < count; ++i)
+            {
+                if (all[i].first != (NoteKey) k) continue;
+                auto& to = all[i].second;
+                switch ((BowMove) targets.bowshots.lanes()[lane].target)
+                {
+                    case BowMove::cutoff:      to.mod[(size_t) ModDest::cutoff]      += v; break;
+                    case BowMove::resonance:   to.mod[(size_t) ModDest::resonance]   += v; break;
+                    case BowMove::pan:         to.mod[(size_t) ModDest::pan]         += v; break;
+                    case BowMove::volume:      to.mod[(size_t) ModDest::volume]      += v; break;
+                    case BowMove::bowPressure: to.mod[(size_t) ModDest::bowPressure] += v; break;
+                    case BowMove::bowPosition: to.mod[(size_t) ModDest::bowPosition] += v; break;
+                    case BowMove::modX:        to.timbre   += v; break;
+                    case BowMove::modY:        to.pressure += v; break;
+                    default: break;
+                }
+            }
+        });
+        for (size_t i = 0; i < count; ++i) if (auto* v = findVoice (all[i].first)) v->setMoves (all[i].second);
+    }
+
     void performBowEvents (int numEvents) noexcept
     {
         for (int e = 0; e < numEvents; ++e)
@@ -1874,6 +1922,8 @@ private:
     std::array<Lfo, 2> lfos;
     TranceGate gate;
     BowshotsPlayer bowshots;
+    std::array<float, 3> bowMoveOfAll {};
+    bool bowMoves = false;
     ChantTurns chantTurns;
     int  phraseColour = -1;                  // the colour of the notes of a Bowshots phrase (see NoteExpression)
     int  lastNote = 0;                       // the key that was played last (0: none yet) ..

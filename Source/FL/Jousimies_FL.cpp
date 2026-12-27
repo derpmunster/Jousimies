@@ -545,6 +545,9 @@ private:
             n.Vol      = juce::jlimit (1, 128, (int) std::lround (ev[i].vel * 128.0f));
             n.Note     = (short) juce::jlimit (0, 127, ev[i].note);
             n.Color    = (short) juce::jlimit (0, 15, ev[i].colour);
+            n.Pan      = juce::jlimit (-64, 64, (int) std::lround (ev[i].pan * 64.0f));
+            n.FCut     = juce::jlimit (-1.0f, 1.0f, ev[i].modX);   // Mod X and Mod Y, as read() hears them
+            n.FRes     = juce::jlimit (0.0f, 1.0f, ev[i].modY);
         }
         fl->Dispatcher (HostTag, FHD_AddNotesToPR, 0, (intptr_t) np);
         return true;

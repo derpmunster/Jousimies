@@ -23,6 +23,20 @@ Strings, one for each of the 24 chants whose words go by note color.
 - Intelligent Strings: 1 and 11 to 16 read by themselves, 2 to 10 have a stroke each.
 - Singers: 1 to 8 a verse, 13 to 16 held vowels; in the sounds about vowels 1 to 5.
 
+## Automation
+- Up to four lanes move something of the sound while a phrase plays: cutoff, resonance, pan, volume, the bow, the vowel, the
+  two mixes, Mod X and Mod Y. A lane has a shape, a time (each note to the whole phrase) and an amount either way.
+- It runs in the engine, so it is the same in FL Studio, the VST3, the Audio Unit and the app, and needs nothing from the host.
+- **As written** (the default) plays what is written into the phrase, **Off** only the notes, **Your own** the four lanes on the page.
+- The owner's rule: sounds are to be great without automation, so only phrases that gain from it have any. Four do: Lights
+  Down and Into the Drop open the cutoff, Glass Staircase and Northern Lights move from side to side. Tried and dropped
+  because it was hardly heard: the bow place in Someone Upstairs, the cutoff in Copper Tongue.
+- The list says "Automation" behind such a phrase, a filter shows only those, and the page says in words what it moves.
+- "To piano roll" gives every note its pan, Mod X and Mod Y (one value a note: FL Studio's interface has no curves for it).
+  A MIDI file has brightness (controller 74) and pressure as curves. Cutoff goes along as Mod X where Slide to cutoff is up.
+  The other targets, and pan and volume in a MIDI file, stay in the plugin.
+- Not tried in FL Studio itself: the ranges of pan, Mod X and Mod Y in notes written into the piano roll are taken from its headers.
+
 ## Checked
-Render test 37: strokes, words and loudness are those of the same notes drawn by hand. All 1,275 sounds and all 1,200 older
+Render test 38 holds the automation. Render test 37: strokes, words and loudness are those of the same notes drawn by hand. All 1,275 sounds and all 1,200 older
 phrases are unchanged. Two phrases are traditional or in the public domain: Soldier's Joy, and Canon in Turn after Pachelbel.

@@ -31,6 +31,9 @@
       - Save as MIDI (BowshotsMidi.h).
       - Every generated note follows the leading key's per-note expression
         (MPE / FL slides and pitch, pressure, timbre, pan, volume).
+      - Automation: up to four lanes move the cutoff, the pan, the bow and so on
+        over every note, a bar or the whole phrase. A few phrases have some
+        written into them; the player can switch it off or draw their own.
       - A phrase for players or singers (the last two roles) is in parts: its
         notes carry their colour and their length, as if they were drawn in a
         piano roll, so strings that read their notes choose the stroke and a
@@ -103,6 +106,7 @@ struct BowNote                  // in ticks while written, in beats once a pass 
     float at, len; int8_t deg, alt; float vel;
     uint8_t colour = 0;         // as it is written (see BowWritten)
     bool    slurs  = false;     // it lasts into the next note of its part
+    int16_t turn   = 0;         // whose turn it is in the pass: notes that start together share one (Automation: Step and Random)
 };
 /** How long a note is held, with Length at `scale`: a slur stays one. */
 inline double bowHeld (const BowNote& n, float scale) { return n.slurs ? n.len : (double) n.len * scale; }
@@ -142,6 +146,17 @@ struct BowSettings
     // Bowshots' own (do not change the notes, only how they sound):
     float swell = 0.6f;    // 0 = notes start at full level, 1 = slow bloom from silence
     float length = 1.0f;   // note length scale (0.25 .. 1.25)
+    int32_t automation = 0;          // 0: as the phrase is written (most have none), 1: off, 2: the four lanes here
+    BowLane lane[kBowLanes];
+    /** The lanes that play. */
+    const BowLane* lanes() const noexcept
+    {
+        static const BowLane kNone[kBowLanes] {};
+        if (automation == 2) return lane;
+        const auto* written = automation == 0 ? bowAutomationOf (phrase) : nullptr;
+        return written != nullptr ? written : kNone;
+    }
+    bool anyLane() const noexcept { const auto* l = lanes(); for (int i = 0; i < kBowLanes; ++i) if (l[i].moves()) return true; return false; }
 
     /** True if anything that changes the notes differs. */
     bool sameNotes (const BowSettings& o) const noexcept
@@ -293,9 +308,45 @@ inline int buildBowPass(const BowSettings& s, long pass, BowNote* out, int most)
     const float beat = (s.speed == 0 ? 2.f : s.speed == 2 ? .5f : 1.f) / kBowTicks; // ticks to beats
     for (int i = 0; i < n; ++i) { out[i].at = std::max(0.f, out[i].at) * beat; out[i].len *= beat; }
     std::sort(out, out + n, [](const BowNote& a, const BowNote& b) { return a.at < b.at; });
+    for (int i = 1; i < n; ++i) out[i].turn = (int16_t)(out[i - 1].turn + (out[i].at - out[i - 1].at > .04f ? 1 : 0));
     return n;
 }
 inline double bowPassBeats (const BowSettings& s) { const int i = std::clamp ((int) s.phrase, 0, kNumBowPhrases - 1); return kBowPhrases[i].bars * 4.0 * (s.speed == 0 ? 2 : s.speed == 2 ? .5 : 1); }
+
+/** A note as a lane sees it, in beats of the song. */
+struct BowSpan { double start = 0, end = 1; int turn = 0; long pass = 0; };
+
+/** Where lane `index` stands at `beat`, in the unit of its target. A shape over a time runs with the song, so it falls on the
+    same bars every time; over each note it runs from the note's start to its end. */
+inline float bowLaneAt (const BowSettings& s, int index, double beat, const BowSpan& note) noexcept
+{
+    const auto& lane = s.lanes()[index];
+    if (! lane.moves()) return 0.0f;
+    static constexpr double kBeats[] = { 0.0, 1.0, 4.0, 8.0, 16.0, 0.0 };
+    double t; uint32_t turn, group = 0;
+    if (lane.over == (int) BowOver::note)
+    {
+        t = std::clamp ((beat - note.start) / std::max (1e-3, note.end - note.start), 0.0, 1.0);
+        turn = (uint32_t) note.turn; group = (uint32_t) note.pass + 1u;
+    }
+    else
+    {
+        const double span = lane.over == (int) BowOver::phrase ? bowPassBeats (s) : kBeats[std::clamp ((int) lane.over, 1, 4)], at = (beat + 1e-6) / span;
+        t = at - std::floor (at); turn = (uint32_t) (int64_t) std::floor (at);
+    }
+    float v = 0.0f;
+    switch ((BowShape) lane.shape)
+    {
+        case BowShape::rise:   v = (float) t; break;
+        case BowShape::fall:   v = (float) (1.0 - t); break;
+        case BowShape::swell:  v = (float) (0.5 - 0.5 * std::cos (6.283185307 * t)); break;
+        case BowShape::wave:   v = (float) std::sin (6.283185307 * t); break;
+        case BowShape::step:   v = (turn & 1u) != 0 ? 1.0f : -1.0f; break;
+        case BowShape::random: { BowDice d { bowHash ((uint32_t) s.seed, 0x4d6f7665u + (uint32_t) index, turn, group) }; d.next(); v = 2.0f * d.next() - 1.0f; break; }
+        case BowShape::count:  break;
+    }
+    return v * lane.amount * bowMoveScale (lane.target);
+}
 
 //==============================================================================
 /** Events the player asks the engine to perform. */
@@ -394,6 +445,8 @@ public:
             if (restartPhrase && was) { if (run.synced) release (ev, count); else restart (ev, count); run.kept = -1; }
         }
         live.swell = s.swell; live.length = s.length;
+        live.automation = s.automation;
+        for (int i = 0; i < kBowLanes; ++i) live.lane[i] = s.lane[i];
 
         if (deckAsk >= 0)
         {
@@ -417,8 +470,30 @@ public:
         }
 
         due (ev, count);
+        lanesAt = run.beat;
         run.beat += blockBeats;
         return count;
+    }
+
+    /** fn (key, lane number, value) for every lane that moves something of a note's own, for every note that sounds. */
+    template <typename Fn> void forEachMove (Fn&& fn) const
+    {
+        for (int i = 0; i < kBowLanes; ++i)
+            if (live.lanes()[i].moves() && ! live.lanes()[i].isForAll())
+                for (int j = 0; j < sounding; ++j) fn (notes[(size_t) j].key, i, bowLaneAt (live, i, lanesAt, spanOf (notes[(size_t) j])));
+    }
+    /** What the lanes add to something that is one for the whole sound (over each note: as the note that began last says). */
+    float getMoveOfAll (BowMove target) const noexcept
+    {
+        float sum = 0.0f;
+        for (int i = 0; run.running && i < kBowLanes; ++i)
+        {
+            if (live.lanes()[i].target != (int) target) continue;
+            int newest = -1;
+            for (int j = 0; j < sounding; ++j) if (newest < 0 || notes[(size_t) j].start >= notes[(size_t) newest].start) newest = j;
+            sum += bowLaneAt (live, i, lanesAt, newest >= 0 ? spanOf (notes[(size_t) newest]) : lastSpan);
+        }
+        return sum;
     }
 
     /** Beats into the pass that plays now, or -1 (for the UI). */
@@ -431,7 +506,8 @@ public:
 
 private:
     struct Held  { int32_t key = 0; int note = 60; float velocity = 0.8f; bool down = false; };
-    struct Sound { int32_t key = 0; double start = 0, end = 0; };
+    struct Sound { int32_t key = 0; double start = 0, end = 0; int turn = 0; long pass = 0; };
+    static BowSpan spanOf (const Sound& x) noexcept { return { x.start, x.end, x.turn, x.pass }; }
     struct Run
     {
         double beat = 0; long loop = LONG_MIN; int next = 0, count = 0; bool synced = false, running = false;
@@ -562,7 +638,7 @@ private:
         const float plain = bowInParts (info.role) ? 0.55f + 0.45f * 0.78f : 1.0f;
         const float vel = std::clamp (x.vel * (0.55f + 0.45f * run.keyVelocity) / plain, 0.05f, 1.0f);
         const double start = std::max (run.beat, passStart + x.at), end = passStart + x.at + std::max (0.05, bowHeld (x, live.length));
-        starts[(size_t) startCount++] = { note, vel, start, end, bowLine (info.role), bowColour (x) };
+        starts[(size_t) startCount++] = { note, vel, start, end, bowLine (info.role), bowColour (x), x.turn, run.loop };
     }
 
     void flushStarts (Events& ev, int& count) noexcept
@@ -578,10 +654,11 @@ private:
                 endNote (oldest, ev, count);
             }
             const int32_t key = kKeyBase + (int32_t) (nextKey++ & 0x0FFFFFFF);
-            notes[(size_t) sounding] = { key, s.start, s.end };
+            notes[(size_t) sounding] = { key, s.start, s.end, s.turn, s.pass };
             emit (ev, count, { BowEvent::Type::noteOn, key, s.note, s.velocity, s.colour, (float) (s.end - s.start) });
             emit (ev, count, { BowEvent::Type::volume, key, 0, swellGain (notes[(size_t) sounding]) });
             if (s.line) line = sounding;
+            lastSpan = spanOf (notes[(size_t) sounding]);
             ++sounding;
         }
         startCount = 0;
@@ -589,9 +666,11 @@ private:
 
     static void emit (Events& ev, int& count, BowEvent e) noexcept { if (count < kMaxEvents) ev[(size_t) count++] = e; }
 
-    struct Start { int note; float velocity; double start, end; bool line; int colour; };
+    struct Start { int note; float velocity; double start, end; bool line; int colour, turn; long pass; };
 
     BowSettings live;
+    double lanesAt = 0;
+    BowSpan lastSpan;
     std::array<Held, kMaxHeld> held {};
     int heldCount = 0, leader = -1;
     std::array<Sound, kMaxSounding> notes {};

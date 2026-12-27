@@ -437,10 +437,14 @@ private:
 AcousticView::AcousticView (JousimiesProcessor& p) : processor (p), state (p.getState())
 {
     using namespace ParamIDs;
-    articulation = &choice (state, 40, 136, 128, acArticulation, "Articulation", "How a note is played. Sustain, Marcato, Tremolo and Harmonics last as long as the key. The others have a length of their own: "
-                                                                 "there Bow is the force of the hand, and Position where it meets the string. While Intelligent is on (under Notes), every note colour has its own");
-    choice (state, 176, 136, 144, acFrill, "Frill", "What decorates every note. Each player does it a little differently. Short strokes and plucks leave out what they are too short for");
-    fine (state, { 336, 136, 104, Grid::named }, acFrillAmount, "Amount", "How far the frill goes: how deep the scoop, how wide the slide, how fast the trill, how long the swell");
+    articulation = &choice (state, 40, 136, 104, acArticulation, "Articulation", "How a note is played. Sustain, Marcato, Tremolo and Harmonics last as long as the key. The others have a length of their own: "
+                                                                 "there Bow is the force of the hand, and Position where it meets the string. While Intelligent is on (under Notes), every note colour has its own",
+                            { "Sustain", "Staccato", "Spiccato", "Marcato", "Pizzicato", "Snap", "Tremolo", "Harmonics", "Col legno" });      // (short words: the row holds five)
+    choice (state, 152, 136, 124, acFrill, "Frill", "What decorates every note. Each player does it a little differently. Short strokes and plucks leave out what they are too short for",
+            { "None", "Scoop", "Slide up", "Fall", "Grace below", "Grace above", "Trill half", "Trill whole", "Swell", "Fortepiano" });
+    fine (state, { 284, 136, 44, Grid::named }, acFrillAmount, "Amount", "How far the frill goes: how deep the scoop, how wide the slide, how long the swell. With it a frill also takes longer and a trill gets faster");
+    fine (state, { 336, 136, 44, Grid::named }, acFrillSpeed, "Speed", "How fast the frill goes, whatever its Amount: from half as fast to twice as fast. It runs in seconds, not in time with the song");
+    fine (state, { 388, 136, 52, Grid::named }, acFallAfter, "Hold", "The frill Fall: how long a note holds its pitch after you let go of the key, before it slides off. At nothing it falls at once");
 
     bows  = &add<Bows>  ({ 40, 192, 136, 72 }, processor);
     wood  = &add<Wood>  ({ 184, 192, 144, 72 }, processor);

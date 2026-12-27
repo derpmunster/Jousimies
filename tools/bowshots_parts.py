@@ -105,10 +105,16 @@ def choir(text, loud=.76):
 
 
 PHRASES = []
+# (as they stand in BowshotsLibrary.h)
+MOVES = ["Nothing", "Cutoff", "Resonance", "Pan", "Volume", "Bow pressure", "Bow position", "Vowel morph", "Granular mix", "Ensemble mix", "Brightness", "Pressure"]
+SHAPES = ["Rise", "Fall", "Swell", "Wave", "Step", "Random"]
+TIMES = ["Each note", "1 beat", "1 bar", "2 bars", "4 bars", "Whole phrase"]
 
 
-def phrase(name, genre, mood, role, sound, bpm, key, scale, chords, *parts, swing=0):
-    """sound: the preset it is made for; bpm: the tempo it is tried at (both for the presets and the tests)."""
+def phrase(name, genre, mood, role, sound, bpm, key, scale, chords, *parts, swing=0, auto=()):
+    """auto: what the phrase moves besides its notes, up to four of (target, shape, time, amount -1..1) in the words of MOVES, SHAPES
+    and TIMES. Only where a phrase asks for it: most sounds play best as they are.
+    sound: the preset it is made for; bpm: the tempo it is tried at (both for the presets and the tests)."""
     rows = []
     for p in parts:
         rows += p if isinstance(p, list) else [p]
@@ -120,7 +126,7 @@ def phrase(name, genre, mood, role, sound, bpm, key, scale, chords, *parts, swin
     for some, end in rows:                            # (a part that is shorter than the phrase goes round again)
         for k in range(bars * BAR // end):
             notes += [(t + k * end, min(length, bars * BAR - t - k * end), n, v, c) for t, length, n, v, c in some]
-    PHRASES.append(dict(name=name, genre=genre, mood=mood, role=role, sound=sound, bpm=bpm, scale=scale, bars=bars, swing=swing,
+    PHRASES.append(dict(name=name, genre=genre, mood=mood, role=role, sound=sound, bpm=bpm, scale=scale, bars=bars, swing=swing, auto=list(auto),
                         chords=chords, notes=sorted((t, l, n - ROOT[key], round(127 * v), c) for t, l, n, v, c in notes)))
 
 
@@ -299,7 +305,8 @@ players("Lights Down", "Trance", "Transcendent", "Breakdown Pad Strings", 128, "
     lead("a4/4~ | b4/4~ | c5/4~ | g4/4~ | a4/2~ c5/2~ | b4/2~ d5/2~ | e5/4~ | c5/4'", 1, .72),
     part("f4/4~ | g4/4~ | e4/4~ | e4/4~ | f4/4~ | g4/4~ | a4/4~ | a4/4'", 11, .62),
     part("c4/4~ | d4/4~ | c4/4~ | c4/4~ | c4/4~ | d4/4~ | c4/4~ | e4/4'", 12, .6),
-    part("f2/4~ | g2/4~ | a2/4~ | c3/4~ | f2/4~ | g2/4~ | a2/4~ | a2/4'", 13, .7))
+    part("f2/4~ | g2/4~ | a2/4~ | c3/4~ | f2/4~ | g2/4~ | a2/4~ | a2/4'", 13, .7),
+        auto=[("Cutoff", "Fall", "Whole phrase", -.8)])
 
 players("Into the Drop", "Trance", "Dark", "Trance Run and Tremolo", 138, "a", "harmonic", "i VI iv V",
     lead("a4/.25> b4/.25 c5/.25 d5/.25 e5/.25> d5/.25 c5/.25 b4/.25 a4/.25> b4/.25 c5/.25 d5/.25 e5/.5. a5/.5. |"
@@ -307,7 +314,8 @@ players("Into the Drop", "Trance", "Dark", "Trance Run and Tremolo", 138, "a", "
          "d5/.25> e5/.25 f5/.25 g5/.25 a5/.25> g5/.25 f5/.25 e5/.25 d5/.25> e5/.25 f5/.25 g5/.25 a5/.5. d5/.5. |"
          "e4/.25 g#4/.25 b4/.25 d5/.25 e5/.25 g#5/.25 b5/.25 d6/.25 e6/2.", 1, .76),
     part("[a3 e4]/4 | [a3 c4]/4 | [a3 d4]/4 | [g#3 b3 e4]/4", 2, .62),
-    part("a3/.5.> r/3.5 | f3/.5.> r/3.5 | d3/.5.> r/3.5 | e3/.5.> r/3.5", 11, .82))
+    part("a3/.5.> r/3.5 | f3/.5.> r/3.5 | d3/.5.> r/3.5 | e3/.5.> r/3.5", 11, .82),
+        auto=[("Cutoff", "Fall", "Whole phrase", -1)])
 
 players("Glass Staircase", "Trance", "Transcendent", "Trance Pluck Arp", 138, "a", "minor", "i VI III VII",
     lead("a5/.75> e5/.75 c5/.5 a5/.75> e5/.75 c5/.5 | a5/.75> f5/.75 c5/.5 a5/.75> f5/.75 c5/.5 | g5/.75> e5/.75 c5/.5 g5/.75> e5/.75 c5/.5 | g5/.75> d5/.75 b4/.5 b5/.75> g5/.75 d5/.5", 1, .8),
@@ -315,7 +323,8 @@ players("Glass Staircase", "Trance", "Transcendent", "Trance Pluck Arp", 138, "a
          "f3/.25 r/.25 c4/.25 f4/.25 a3/.25 r/.25 c4/.25 f4/.25 f3/.25 r/.25 c4/.25 f4/.25 a3/.25 r/.25 c4/.25 f4/.25 |"
          "c4/.25 r/.25 e4/.25 g4/.25 g3/.25 r/.25 e4/.25 g4/.25 c4/.25 r/.25 e4/.25 g4/.25 g3/.25 r/.25 e4/.25 g4/.25 |"
          "g3/.25 r/.25 d4/.25 g4/.25 b3/.25 r/.25 d4/.25 g4/.25 g3/.25 r/.25 d4/.25 g4/.25 b3/.25 r/.25 d4/.25 g4/.25", 11, .6),
-    part("r/14 g4/.25 a4/.25 b4/.25 d5/.25 e5/.25 g5/.25 a5/.25 b5/.25", 2, .64))
+    part("r/14 g4/.25 a4/.25 b4/.25 d5/.25 e5/.25 g5/.25 a5/.25 b5/.25", 2, .64),
+        auto=[("Pan", "Wave", "2 bars", .45)])
 
 players("Satin Ceiling", "House", "Beautiful", "Disco Lush Section", 122, "a", "minor", "i i iv7 VII III VI iv7 V7",
     lead("a5/1.5~ g5/.5~ e5/1 d5/.5~ e5/.5~ | e5/1 r/1 a4/.25 c5/.25 d5/.25 e5/.25 g5/.5 e5/.5 | f5/1.5~ e5/.5~ d5/1 c5/.5~ d5/.5~ | d5/1 r/.5 b4/.5. d5/.5. b4/.5. c5/.25 d5/.25 e5/.25 g5/.25> |"
@@ -409,7 +418,8 @@ players("Felt and Wood", "Ambient", "Melancholic", "Felt Quiet Quartet", 60, "a"
 players("Northern Lights", "Ambient", "Transcendent", "Ambient Tremolo Shimmer", 60, "a", "minor", "i III VI i",
     part("[a4 e5]/8 | [g4 e5]/8 | [a4 f5]/8 | [a4 e5]/8", 1, .52),
     lead("c5/8 | c5/4 b4/4 | c5/8 | b4/4 c5/4", 11, .56),
-    part("r/8 | r/4 g6/4 | r/8 | r/4 e6/4", 2, .5))
+    part("r/8 | r/4 g6/4 | r/8 | r/4 e6/4", 2, .5),
+        auto=[("Pan", "Wave", "4 bars", .5)])
 
 players("Still Water", "Ambient", "Beautiful", "Modern Classical Sul Tasto", 66, "d", "major", "I IV vi V I IV ii I",
     lead("f#4/2~ e4/2~ | d4/4~ | f#4/2~ a4/2~ | e4/4' | f#4/2~ e4/2~ | d4/2~ b4/2~ | a4/2~ g4/2~ | f#4/4'", 1, .62),

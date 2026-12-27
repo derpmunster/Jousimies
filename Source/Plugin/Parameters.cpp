@@ -510,6 +510,34 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     // The string under the bow (BowedString.h): at nothing the wave of a player is drawn as it always was.
     addFloat (acAlive, "Acoustic Bowed String", Range (0.0f, 1.0f), 0.0f, percent());
 
+    // A fall (the frill): how long the note stays on its pitch after the key is let go. At nothing it falls at once, as it always did.
+    addFloat (acFallAfter, "Acoustic Fall After", Range (0.0f, 0.8f), 0.0f,
+              Attr().withLabel ("ms").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v * 1000.0f)) + " ms"; })
+                    .withValueFromStringFunction ([] (const juce::String& t) { const float v = typedNumber (t); return v <= 1.0f ? v : v * 0.001f; }));      // (seconds, or milliseconds)
+
+    // How fast a frill goes, apart from how far (Amount): half as fast to twice as fast. In the middle it is as it always was.
+    addFloat (acFrillSpeed, "Acoustic Frill Speed", Range (0.0f, 1.0f), 0.5f,
+              Attr().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (100.0f * std::exp2 (2.0f * v - 1.0f))) + " %"; })
+                    .withValueFromStringFunction ([] (const juce::String& t) { return 0.5f + 0.5f * std::log2 (juce::jlimit (50.0f, 200.0f, typedNumber (t)) * 0.01f); }));
+
+    // Bowshots Automation: as the phrase was written (most have none), off, or four lanes of the player's own that move something
+    // of the sound along with the phrase. A lane that moves nothing leaves no trace.
+    p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { bowAuto, 1 }, "Bowshots Automation", juce::StringArray { "As written", "Off", "Your own" }, 0));
+    {
+        juce::StringArray targets, shapes, times;
+        for (auto* n : dsp::kBowMoveNames)  targets.add (n);
+        for (auto* n : dsp::kBowShapeNames) shapes.add (n);
+        for (auto* n : dsp::kBowOverNames)  times.add (n);
+        for (int i = 0; i < dsp::kBowLanes; ++i)
+        {
+            const juce::String lane = "Bowshots Automation " + juce::String (i + 1);
+            p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { bowLaneTo (i), 1 },    lane, targets, 0));
+            p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { bowLaneShape (i), 1 }, lane + " Shape", shapes, 0));
+            p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { bowLaneOver (i), 1 },  lane + " Over", times, 0));
+            addFloat (bowLaneAmt (i), lane + " Amount", Range (-1.0f, 1.0f), 0.5f, percent());
+        }
+    }
+
     return { p.begin(), p.end() };
 }
 
@@ -565,7 +593,8 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acAutoShort = get (s, ParamIDs::acAutoShort);       acAutoLengths = get (s, ParamIDs::acAutoLengths);
     acAutoTremolo = get (s, ParamIDs::acAutoTremolo);   acPlainAt = get (s, ParamIDs::acPlainAt);
     acBody = get (s, ParamIDs::acBody);                 acTremoloDepth = get (s, ParamIDs::acTremoloDepth);
-    acAlive = get (s, ParamIDs::acAlive);
+    acAlive = get (s, ParamIDs::acAlive);               acFallAfter = get (s, ParamIDs::acFallAfter);
+    acFrillSpeed = get (s, ParamIDs::acFrillSpeed);
     for (size_t i = 0; i < acLane.size(); ++i) acLane[i] = get (s, ParamIDs::acLaneAt ((int) i));
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
@@ -620,12 +649,17 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     bowKey = get (s, ParamIDs::bowKey);           bowScale = get (s, ParamIDs::bowScale);
     bowSwing = get (s, ParamIDs::bowSwing);       bowLoose = get (s, ParamIDs::bowLoose);
     bowFlair = get (s, ParamIDs::bowFlair);       bowSeed = get (s, ParamIDs::bowSeed);
+    bowAuto = get (s, ParamIDs::bowAuto);
     for (int i = 0; i < 4; ++i)
     {
         bowFEvery[(size_t) i] = get (s, ParamIDs::bowFlairEvery (i));
         bowFLen  [(size_t) i] = get (s, ParamIDs::bowFlairLen (i));
         bowFPos  [(size_t) i] = get (s, ParamIDs::bowFlairPos (i));
         bowFAmt  [(size_t) i] = get (s, ParamIDs::bowFlairAmt (i));
+        bowLTo   [(size_t) i] = get (s, ParamIDs::bowLaneTo (i));
+        bowLShape[(size_t) i] = get (s, ParamIDs::bowLaneShape (i));
+        bowLOver [(size_t) i] = get (s, ParamIDs::bowLaneOver (i));
+        bowLAmt  [(size_t) i] = get (s, ParamIDs::bowLaneAmt (i));
     }
 
     for (int i = 0; i < dsp::fx::kNumFxParams; ++i)
@@ -763,6 +797,8 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.acBody          = acBody->load();
     L.acTremoloDepth  = acTremoloDepth->load();
     L.acAlive         = acAlive->load();
+    L.acFallAfter     = acFallAfter->load();
+    L.acFrillSpeed    = acFrillSpeed->load();
     L.acLength        = acLength->load();
     L.acKnock         = acKnock->load();
     L.acSection       = juce::jlimit (0, dsp::SectionPlayers::kMost, choice (acSection));
@@ -834,12 +870,17 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     b.loose  = bowLoose->load() > 0.5f ? 1 : 0;
     b.flair  = bowFlair->load() > 0.5f ? 1 : 0;
     b.seed   = juce::jmax (1, choice (bowSeed));
+    b.automation = juce::jlimit (0, 2, choice (bowAuto));
     for (size_t i = 0; i < 4; ++i)
     {
         b.part[i].every  = juce::jlimit (0, 8, choice (bowFEvery[i]));
         b.part[i].len    = juce::jlimit (1, 16, choice (bowFLen[i]));
         b.part[i].pos    = juce::jlimit (0, 2, choice (bowFPos[i]));
         b.part[i].amount = juce::jlimit (0, 100, choice (bowFAmt[i]));
+        b.lane[i].target = juce::jlimit (0, (int) dsp::BowMove::count - 1,  choice (bowLTo[i]));
+        b.lane[i].shape  = juce::jlimit (0, (int) dsp::BowShape::count - 1, choice (bowLShape[i]));
+        b.lane[i].over   = juce::jlimit (0, (int) dsp::BowOver::count - 1,  choice (bowLOver[i]));
+        b.lane[i].amount = juce::jlimit (-1.0f, 1.0f, bowLAmt[i]->load());
     }
 
     // FX: values in real units; an effect that is switched off gets mix 0 (= bypassed).

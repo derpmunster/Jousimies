@@ -71,6 +71,46 @@ constexpr bool bowInParts (int role) noexcept { return role >= kRolePlayers; }
     a phrase's place in a host's automation. */
 constexpr int kBowPhraseSlots = 4096;
 
+//==============================================================================
+// Automation: what a phrase moves besides its notes. Up to four lanes, each with a target, a shape, the time one shape takes
+// and an amount either way. It runs in the phrase and not in the host, so it does the same in every kind of plugin. A few
+// phrases have some written into them (kBowAutomation); most have none, and the player can put lanes of their own in its place.
+// New targets, shapes and times only at the END of their lists: presets and songs store the number.
+enum class BowMove : int { none = 0, cutoff, resonance, pan, volume, bowPressure, bowPosition, vowel, granular, ensemble, modX, modY, count };
+inline constexpr const char* kBowMoveNames[]  = { "Nothing", "Cutoff", "Resonance", "Pan", "Volume", "Bow pressure", "Bow position", "Vowel morph", "Granular mix", "Ensemble mix",
+                                                  "Brightness (Mod X)", "Pressure (Mod Y)" };
+enum class BowShape : int { rise = 0, fall, swell, wave, step, random, count };
+inline constexpr const char* kBowShapeNames[] = { "Rise", "Fall", "Swell", "Wave", "Step", "Random" };
+enum class BowOver : int { note = 0, beat, bar, twoBars, fourBars, phrase, count };
+inline constexpr const char* kBowOverNames[]  = { "Each note", "1 beat", "1 bar", "2 bars", "4 bars", "Whole phrase" };
+constexpr int kBowLanes = 4;
+
+struct BowLane
+{
+    int32_t target = 0, shape = 0, over = 0; float amount = 0.5f;   // amount: -1..1
+    bool moves() const noexcept { return target > 0 && target < (int) BowMove::count && amount != 0.0f; }
+    /** The vowel and the two mixes are one for the whole sound; everything else is each note's own. */
+    bool isForAll() const noexcept { return target == (int) BowMove::vowel || target == (int) BowMove::granular || target == (int) BowMove::ensemble; }
+};
+/** How far an amount of 100 % goes: octaves of cutoff, and parts of the whole way for the rest. */
+inline float bowMoveScale (int target) noexcept
+{
+    switch ((BowMove) target)
+    {
+        case BowMove::cutoff:       return 3.0f;
+        case BowMove::resonance:
+        case BowMove::granular:     return 0.4f;
+        case BowMove::volume:       return 0.9f;
+        case BowMove::bowPressure:
+        case BowMove::bowPosition:
+        case BowMove::modX:         return 0.5f;
+        default:                    return 1.0f;
+    }
+}
+
+/** The lanes that are written into a phrase. */
+struct BowAutomation { int phrase; BowLane lane[kBowLanes]; };
+
 } // namespace jousimies::dsp
 
 #include "BowshotsLibraryData.h"
@@ -80,5 +120,12 @@ namespace jousimies::dsp
 
 constexpr int kNumBowPhrases = (int) (sizeof (kBowPhrases) / sizeof (kBowPhrases[0]));
 static_assert (kNumBowPhrases <= kBowPhraseSlots);
+
+/** The lanes written into a phrase, or nullptr where there are none. */
+inline const BowLane* bowAutomationOf (int phrase) noexcept
+{
+    for (const auto& a : kBowAutomation) if (a.phrase == phrase) return a.lane;
+    return nullptr;
+}
 
 } // namespace jousimies::dsp
