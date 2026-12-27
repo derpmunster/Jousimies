@@ -8660,6 +8660,24 @@ int main (int argc, char** argv)
             check (longest < 0.1, "Alive: no word is cut off under a held key");
         }
 
+        // A D shuts the mouth, with the voice humming behind it: neither an L, which sings on, nor a T, which is silent. And a quick run is one breath on one vowel.
+        {
+            auto level = [] (const std::vector<float>& x, double from, double to)
+            {
+                double e = 0.0; const size_t a = (size_t) (from * 48000.0), b = (size_t) (to * 48000.0);
+                for (size_t i = a; i < b; ++i) e += (double) x[i] * x[i];
+                return 10.0 * std::log10 (e / (double) (b - a) + 1.0e-12);
+            };
+            const auto x = oneLine (words, { { 0.2, 1.4, 66 }, { 1.6, 0.6, 69 }, { 2.2, 0.16, 71 }, { 2.375, 0.16, 69 }, { 2.55, 0.16, 67 }, { 2.725, 0.16, 66 }, { 2.9, 0.8, 64 } }, 4.0, false);
+            const double vowel = level (x, 0.4, 0.8), behind = level (x, 0.225, 0.25) - vowel;
+            std::printf ("  the first D: the voice behind it is %.0f dB under the vowel\n", -behind);
+            check (behind < -8.0 && behind > -36.0, "Alive: a D shuts the mouth and hums");
+            const double run = level (x, 2.42, 2.88); double least = 0.0;                 // (the first quick key is still a word: nobody knows yet that it is a run)
+            for (double at = 2.37; at < 2.88; at += 0.005) least = std::min (least, level (x, at, at + 0.02) - run);
+            std::printf ("  a quick run with 15 ms between its keys: nowhere more than %.0f dB under itself\n", -least);
+            check (least > -14.0, "Alive: a quick run is not cut into pieces");
+        }
+
         // The vibrato of a note builds: narrow at first, all of it later. Told by how far the zero crossings of a single voice are apart.
         auto swing = [&] (float builds, double from, double to)
         {

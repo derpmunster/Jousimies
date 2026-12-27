@@ -48,20 +48,23 @@ public:
     }
     void clear() noexcept
     {
-        entry = 1.0f;
+        entry = back = 1.0f;
         for (int r = 0; r < kRows; ++r) for (int i = 0; i < Four::kSize; ++i) s1[r][i] = s2[r][i] = gain[r][i] = goal[r][i] = 0.0f;
         for (int b = 0; b < kBands; ++b) { slow[b] = normal(); quick[b] = soft1[b] = soft2[b] = 0.0f; tint[b] = tintTo[b] = 0.0f; along[b] = normal(); }
         pitchQuick = pitchQuick2 = 0.0f;
         went = came = wentIn = cameOut = evensBy = 0.0f;
         evens = 1.0f;
         rests = 0;
+        ground1 = ground2 = groundIs = wholeIs = groundBy = groundStep = 0.0f;
         released = -1.0f;
     }
 
     /** A note begins, out of silence or (goesOn) from the one before. soundsAfter: the seconds until its vowel is there. */
-    void begin (bool goesOn, bool woman, float soundsAfter, float semitones) noexcept
+    void begin (bool goesOn, bool woman, float soundsAfter, float semitones, float lasts = 0.0f) noexcept
     {
         at = -std::max (0.0f, soundsAfter);
+        // (whoever had begun to let go when the next note came is back in a few milliseconds, and not from one sample to the next)
+        back = goesOn ? back * falling() : 1.0f;
         aside = -1.0f;
         onset = clampf ((woman ? kOnset[1] : kOnset[0]) + (woman ? kOnsetBy[1] : kOnsetBy[0]) * normal(), -4.0f, 1.0f);
         climbs = goesOn ? clampf (0.9f * climbs + (woman ? kClimbs[1] : kClimbs[0]) * semitones, -5.0f, 5.0f) : 0.0f;
@@ -90,13 +93,31 @@ public:
         scoops   = goesOn ? 0.0f : (woman ? kScoops[2] + kScoops[3] * normal() : kScoops[0] + kScoops[1] * normal());
         leansTo  = kLeans[0] + kLeans[1] * normal();
         wayTakes = clampf (kWay * std::exp2 (kWayBy * normal()), 0.07f, 0.34f);
+        if (lasts > 0.0f) wayTakes = std::min (wayTakes, std::max (0.05f, kWayOfNote * lasts));       // (a quick note is reached quickly, or it is never there)
         passes   = std::max (0.0f, 0.5f + 0.4f * normal());
+        rings    = woman ? kRings[1] : kRings[0];
         lets     = clampf ((woman ? kLets[1] : kLets[0]) * std::exp2 (1.2f * normal()), 0.012f, 0.2f);
     }
     /** A voice that comes in out of silence: whatever was pressing already, it is there within a few milliseconds and not from one sample to the next. */
     void comesIn() noexcept { entry = 0.0f; }
     void stepBack() noexcept { aside = 0.0f; }
     void letGo() noexcept { if (released < 0.0f) released = 0.0f; }
+
+    /** The ground of a woman's voice: the lowest overtone, which carries a trained one. Where the mouth leaves it far behind the next (an open
+        vowel in the middle of her range), the voice sounds as if it came through the nose. hz: the note as it sounds; 0: a man, who has none of this. */
+    void standsOn (float noteHz, float amount, int samples) noexcept
+    {
+        const float g = std::tan (kPi * std::min (0.45f, std::max (20.0f, noteHz) / sr));
+        groundA = 1.0f / (1.0f + g * (g + 1.0f / kGroundSharp));
+        groundG = g;
+        const float by = 1.0f - std::exp (-(float) samples / (sr * kGroundFor)), weight = 1.0f / (float) std::max (1, samples);
+        groundIs += (groundWas * weight - groundIs) * by;
+        wholeIs  += (wholeWas * weight - wholeIs) * by;
+        groundWas = wholeWas = 0.0f;
+        const float has = std::sqrt (groundIs / std::max (1.0e-12f, wholeIs));
+        const float wants = noteHz > 0.0f && wholeIs > 1.0e-10f ? clampf (kGround / std::max (0.02f, has) - 1.0f, 0.0f, kGroundMost) * amount : 0.0f;
+        groundStep = ((wants - groundBy) * by) / (float) std::max (1, samples);
+    }
 
     /** One block further. wave: where the vibrato is, 1 = half a semitone. */
     void go (float dt, float amount, float wave, int samples) noexcept
@@ -107,7 +128,8 @@ public:
         const float over = (at - 0.55f * wayTakes) / (0.7f * wayTakes), was = clampf (at * (1.0f / 0.16f), 0.0f, 1.0f);
         const float course = climbs - swells * (1.0f - x) * (1.0f - x) - givesWay * std::max (0.0f, at - givesFrom);
         level = levelWas + (course - levelWas) * was * was * (3.0f - 2.0f * was);
-        lifts = bridges * std::exp (-over * over);
+        lifts = bridges * std::exp (-over * over) * clampf (at * (1.0f / 0.03f), 0.0f, 1.0f);
+        back += (1.0f - back) * (1.0f - std::exp (-dt / kBackIn));
         const float since = std::max (0.0f, at);
         // (where the bands go is looked at every 128 samples or so; on the way there they never go past it, however long a block is)
         if (rests <= 0) { rests = kRests; drift (dt * (float) kRests / (float) samples, amount, wave, since); }
@@ -131,8 +153,9 @@ public:
             lifts -= kAside * goes * goes * (3.0f - 2.0f * goes) * (1.0f - comesBack * comesBack * (3.0f - 2.0f * comesBack));
             if (comesBack >= 1.0f) aside = -1.0f;
         }
-        gainNow = std::exp2 (amount * (level + lifts) * (1.0f / 6.0206f)) * (released < 0.0f ? 1.0f : std::exp (-amount * released / lets));
+        gainNow = std::exp2 (amount * (level + lifts) * (1.0f / 6.0206f)) * (1.0f + amount * (back - 1.0f)) * std::pow (falling(), amount);
     }
+    float falling() const noexcept { return released < 0.0f ? 1.0f : std::exp (-released / lets); }
     float levelNow() const noexcept { return gainNow; }
     /** How softly the folds meet at first, against the usual (1). */
     float softness() const noexcept { return onset < -2.0f ? 0.0f : std::exp2 (onset) * std::min (1.0f, onset + 2.0f); }
@@ -155,6 +178,12 @@ public:
     /** The sixteen bands of one sample. */
     inline float process (float in) noexcept
     {
+        const float lowest = groundA * (ground1 + groundG * (in - ground2)), under = ground2 + groundG * lowest, ground = lowest * (1.0f / kGroundSharp);
+        ground1 = 2.0f * lowest - ground1;
+        ground2 = 2.0f * under - ground2;
+        groundWas += ground * ground;
+        wholeWas  += in * in;
+        groundBy  += groundStep;
         Four sum = 0.0f;
         for (int r = 0; r < kRows; ++r)
         {
@@ -165,7 +194,7 @@ public:
             by.to (gain[r]);
             sum = sum + by * (k * band);
         }
-        const float out = in + sum.sum();
+        const float out = in + sum.sum() + groundBy * ground;
         went += in * in;
         came += out * out;
         evens += evensBy;
@@ -180,18 +209,18 @@ private:
     {
         const float toSlow = 1.0f - std::exp (-dt / kSlowFor), toQuick = 1.0f - std::exp (-dt / kQuickFor), toTint = 1.0f - std::exp (-dt / 0.09f), softly = 1.0f - std::exp (-dt / 0.008f), toBuzz = 1.0f - std::exp (-dt / kBuzzFor);
         const float bySlow = std::sqrt (toSlow * (2.0f - toSlow)), byQuick = std::sqrt (toQuick * (2.0f - toQuick)), byBuzz = std::sqrt (toBuzz * (2.0f - toBuzz));
-        const float comes = late * std::exp (-since / lateFor), rings = released < 0.0f ? 0.0f : std::min (24.0f, kRings * 8.7f * released / lets);
+        const float comes = late * std::exp (-since / lateFor), lags = released < 0.0f ? 0.0f : std::min (24.0f, rings * 8.7f * released / lets);
         for (int b = 0; b < kBands; ++b)
         {
             slow[b]  += -toSlow * slow[b] + bySlow * normal();
             quick[b] += -toQuick * quick[b] + byQuick * normal();
             tint[b]  += (tintTo[b] - tint[b]) * toTint;
             const float d = restless * mix (kSlow, high[b]) * slow[b] + hurried * mix (kQuick, high[b]) * quick[b] + tint[b] + mix (kAlong, high[b]) * along[b] * clampf (wave, -1.5f, 1.5f)
-                          + high[b] * (kBrightens * (level - climbs) + rings) - treble[b] * comes;
+                          + high[b] * (kBrightens * (level - climbs) + lags) - treble[b] * comes;
             soft1[b] += (d - soft1[b]) * softly;
             soft2[b] += (soft1[b] - soft2[b]) * softly;                                        // (what moves is a mouth: it has no corners, and none of it is heard as a noise)
             buzz[b] += -toBuzz * buzz[b] + byBuzz * normal();
-            goal[b / 4][b % 4] = std::exp2 (amount * clampf (soft2[b] + kBuzz * buzzing * buzzes[b] * buzz[b], -24.0f, 9.0f + rings) * (1.0f / 6.0206f)) - 1.0f;
+            goal[b / 4][b % 4] = std::exp2 (amount * clampf (soft2[b] + kBuzz * buzzing * buzzes[b] * buzz[b], -24.0f, 9.0f + lags) * (1.0f / 6.0206f)) - 1.0f;
         }
     }
     static float mix (const float (&v)[2], float t) noexcept { return v[0] + (v[1] - v[0]) * t; }
@@ -221,6 +250,7 @@ private:
     static constexpr float kScoops[4] = { -18.0f, 22.0f, -4.0f, 14.0f };     // cents: from where a man and a woman begin
     static constexpr float kScoopFor = 0.13f;                                // seconds
     static constexpr float kWay = 0.125f;                                    // seconds from note to note
+    static constexpr float kWayOfNote = 0.4f;
     static constexpr float kWayBy = 0.35f;                                   // octaves
     static constexpr float kSetsOutSlowly = 1.25f;                           // and how much more slowly it sets out than it arrives
     static constexpr float kLets[2] = { 0.03f, 0.018f };                     // seconds
@@ -234,7 +264,9 @@ private:
     static constexpr float kHurried = 0.8f;                                  // octaves: how much more restless one note is than another, quickly
     static constexpr float kRestless = 0.4f;                                 // and slowly
     static constexpr float kBuzzFor = 0.006f;                                // seconds
-    static constexpr float kRings = 0.5f;                                    // of the way the voice falls: the treble falls so much less
+    static constexpr float kRings[2] = { 0.5f, 0.0f };                       // of the way the voice falls: the treble falls so much less (a man, a woman)
+    static constexpr float kGround = 0.85f, kGroundMost = 6.0f;              // how much of a woman's voice its lowest overtone is at least, and how much is added to it at most
+    static constexpr float kGroundSharp = 4.0f, kGroundFor = 0.06f;          // seconds
     float sr = 48000.0f;
     Random dice;
     float hz[kBands] {}, high[kBands] {}, treble[kBands] {};
@@ -246,8 +278,11 @@ private:
     float went = 0.0f, came = 0.0f, wentIn = 0.0f, cameOut = 0.0f, evens = 1.0f, evensBy = 0.0f;
     int rests = 0;
     float entry = 1.0f, entersBy = 0.002f;                // how far it has come in (see comesIn)
+    float back = 1.0f;                                    // how much of the voice is there again after it had begun to let go
+    static constexpr float kBackIn = 0.012f;              // seconds
     float aside = -1.0f;                                  // the seconds since it stepped back (see stepBack)
     float restless = 1.0f, hurried = 1.0f, buzzing = 1.0f, climbs = 0.0f, swing = 1.0f;
+    float groundA = 0.0f, groundG = 0.0f, ground1 = 0.0f, ground2 = 0.0f, groundWas = 0.0f, wholeWas = 0.0f, groundIs = 0.0f, wholeIs = 0.0f, groundBy = 0.0f, groundStep = 0.0f, rings = 0.5f;
     float at = 0.0f, released = -1.0f, level = 0.0f, cents = 0.0f, gainNow = 1.0f, levelWas = 0.0f, lifts = 0.0f, bridges = 0.0f, onset = 1.0f, pitchQuick = 0.0f, pitchQuick2 = 0.0f;
     float swells = 0.0f, swellsBy = 0.4f, givesWay = 0.0f, givesFrom = 0.5f, late = 0.0f, lateFor = 0.1f, begins = 0.0f, scoops = 0.0f, leansTo = 0.0f, wayTakes = 0.12f, passes = 1.0f, lets = 0.05f;
 };

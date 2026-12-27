@@ -187,6 +187,8 @@ public:
     static constexpr float kRest = 1.0f, kVerseRest = 4.0f;         // after so long a rest nobody goes on in the middle of a word; after so long a one the verse begins again
     static constexpr float kVerseBeats = 9.0f;                      // (in a song that runs a rest of two bars does not end it, however slow that is)
     static constexpr float kNobodyKnows = 6.0f;                     // two chords so far apart say nothing about the next one
+    static constexpr float kRuns = 0.48f;                           // joined notes shorter than this run on one vowel
+    static constexpr int   kFirstHeld = 97;                         // the first of the five held vowels in the list of chants: A, E, I, O, U
     static constexpr float kWordTakes = 0.62f;                      // a word needs so many seconds to be sung
     static constexpr float kNoGap = 0.03f;                          // a key that goes down no later than this after the last one went up belongs to the same line
     static constexpr float kBreathLasts = 7.0f, kBreathes = 0.45f;  // so many seconds can be sung on one breath, and so long a silence is enough for the next
@@ -231,7 +233,15 @@ public:
     bool keyDown (const ChantVerse& verse, bool oneSyllable, float beat, bool isCalled = false) noexcept
     {
         const bool begins = sinceKey > kChord || sinceChord > kChordMost, standsAlone = rest > kRest;
-        if (begins)
+        if (begins && runVowel > 0)
+        {
+            ++chord;                                                                                // (the word stays where it was)
+            inLine = true;
+            apart = rest;
+            learn (sinceChord);
+            sinceChord = 0.0f;
+        }
+        else if (begins)
         {
             ++chord;
             inLine = rest <= kNoGap;
@@ -267,6 +277,21 @@ public:
         place = begins ? 0 : place + 1;
         sinceKey = rest = 0.0f;
         return begins;
+    }
+
+    /** Told before keyDown (and before sharesWord): does the next note go on with the vowel that is being sung, because it is one of a quick run
+        of joined notes? The held vowel it sings (a number in the list of chants), or 0. */
+    int runsOn (const ChantVerse& verse, bool oneSyllable, float lasts) noexcept
+    {
+        if (sinceKey <= kChord && sinceChord <= kChordMost) return runVowel;                      // (a chord says what its first key does)
+        runVowel = 0;
+        const float held = lasts > 0.0f ? lasts : std::min (due > 0.0f ? due - apart : 1.0f, chord > 0 ? sinceChord : 1.0f);      // (played live: one quick key is followed by another)
+        if (word < 0 || rest > kNoGap || held >= kRuns) return 0;
+        const auto& w   = kChantWords[(size_t) verse.word[word % std::max (1, verse.count)] - 1];
+        const int   s   = oneSyllable || halfWord ? std::clamp (syllable, 0, w.syllables - 1) : w.syllables - 1, to = w.begins[s + 1];
+        const Sound end = w.sound[to - 1];                                                        // (behind an N or an X nobody goes on with a vowel; and there are five that can be held)
+        if (end <= Sound::U) runVowel = kFirstHeld + (int) end;
+        return runVowel;
     }
 
     /** Told before keyDown: is the next note to sing one syllable, because it is too short for a word, or because the one before had only the
@@ -387,6 +412,7 @@ public:
     }
 
 private:
+    int  runVowel = 0;                                              // see runsOn
     bool halfWord = false, shared = false;                          // a word has begun that the next note goes on with; the last chord sang one syllable (see sharesWord)
     static constexpr int   kKnown = 16, kLongest = 8, kPhrase = 4;
     static constexpr float kBreathesIn = 0.5f;                      // parts with words of their own: once so much of the breath is used, they breathe in the next rest
@@ -776,8 +802,10 @@ private:
             bool one = targets.layers.voiceChantKeys == 1 || targets.bowshots.on;
             // (Somebody who sings alone has one mouth: a note too short for a word has a syllable of it, and the next note goes on from there.)
             const auto& L = targets.layers;
-            if (! one && own == nullptr && by == WordsBy::turn && L.voiceAlive > 0.0f && L.voiceSingers <= 1 && L.voiceSection <= 0)
-                one = chantTurns.sharesWord (verse, expr.lasts);
+            const bool oneMouth = L.voiceAlive > 0.0f && L.voiceSingers <= 1 && L.voiceSection <= 0;
+            // (And notes that are quicker still run on its vowel, as singers do: nobody says a consonant on every note of a run.)
+            const int runs = oneMouth && own == nullptr && by == WordsBy::turn ? chantTurns.runsOn (verse, one, expr.lasts) : 0;
+            if (runs == 0 && oneMouth && ! one && own == nullptr && by == WordsBy::turn) one = chantTurns.sharesWord (verse, expr.lasts);
             if (own != nullptr) call = *own;
             else if (by == WordsBy::colour)
             {
@@ -792,6 +820,8 @@ private:
                 call = chantTurns.call (verse, one, isCalled);
                 if (begins) for (auto& v : voices) v.nextWordComes (call);
             }
+            if (runs > 0) { call.chant = runs; call.syllable = -1; call.runs = true; call.closes = false; }
+            if (oneMouth) call.firm = L.voiceAlive;
             call.lasts = expr.lasts;
             linesOpen = true;                                                                           // (who goes on to it is settled when the whole chord is there)
             if (auto* v = findVoice (key); v != nullptr && (v->isInAWord() || v->isBefore (call))) v->leaveKey();      // (it sings its word to the end; the key has another voice now)

@@ -746,7 +746,7 @@ private:
             if (alive)
             {
                 if (! lives) life.clear();
-                if (first || turns || ! lives) life.begin (onIt && lives, q.woman[0] > 0.5f, onIt || ! chanting ? 0.0f : plan.firstVowelAt() - clock, onIt ? -setsOut : 0.0f);
+                if (first || turns || ! lives) life.begin (onIt && lives, q.woman[0] > 0.5f, onIt || ! chanting ? 0.0f : plan.firstVowelAt() - clock, onIt ? -setsOut : 0.0f, chanting ? lasts : 0.0f);
                 if (first && ! onIt) life.comesIn();
                 if (chanting && first && ! joinsOn && plan.firstVowelAt() < 0.02f)
                 {
@@ -755,6 +755,7 @@ private:
                     lungs.half[0] = lungs.at[0];
                 }
                 life.go (dt, p.alive, (first1 (wave) * p.vibratoCents * first1 (deep) + first1 (wave * swing)) * (1.0f / 50.0f), n);
+                life.standsOn (q.woman[0] > 0.5f ? f0Now : 0.0f, p.alive, n);
             }
             if (r == 0) lives = alive;
             const bool shaded = count > 1 && p.alive > 0.0f;
@@ -1037,6 +1038,7 @@ public:
     static constexpr float kSwingsOn = 0.85f, kSwingsAlready = 0.3f;      // a voice that goes on from another word has never stopped; and one that begins with vocal fry is there at once
     // Nothing that is alive is there at once, a murmur behind an M, an L or a D neither. First there is air: the lungs press so hard when the key comes, the
     // folds stand a little apart and next to still, and the voice grows out of that, more slowly by so much than it could.
+    static constexpr float kHumsAtOnce = 0.8f;                         // (whoever says a real D has the voice there before the tongue lets go)
     static constexpr float kMurmurs = 0.45f, kMurmursFrom = 0.04f, kMurmursSoftly = 0.5f;
     static constexpr float kWomenMurmur = 0.15f;           // (the folds of a woman need more air to begin: her lungs press that much harder at first, or her L and her M would stay silent and then leap)
     static constexpr float kRolls = 0.6f, kRollsFrom = 0.06f, kRollsSoftly = 0.4f;     // the same before a rolled R: the breath that makes the tongue flutter is there at once, and the voice with it
@@ -1630,8 +1632,8 @@ private:
             shut = shut || (down && b.leastTo[l][i] <= 0.0f);
         }
         const bool hisses = b.folds.to[i] > kFoldsApart, bursts = hisses && shut;
-        const bool rolls = held && ! hisses && ! joinsOn && plan.rollsIn();
-        at (b.push, (joinsOn ? 1.0f : bursts ? kBuildsUp : hisses ? kReady : rolls ? kRolls : held ? kMurmurs + kWomenMurmur * q.woman[i] : kReadySoftly) * b.push.to[i]);
+        const bool rolls = held && ! hisses && ! joinsOn && plan.rollsIn(), hums = shut && ! hisses && ! rolls && ! joinsOn && plan.stopsFirmly();
+        at (b.push, (joinsOn ? 1.0f : bursts ? kBuildsUp : hisses ? kReady : rolls ? kRolls : hums ? kHumsAtOnce : held ? kMurmurs + kWomenMurmur * q.woman[i] : kReadySoftly) * b.push.to[i]);
         at (b.folds, hisses ? (bursts ? b.folds.to[i] : 0.4f) : joinsOn ? 0.0f : kApartAtFirst);
         at (b.nose, b.nose.to[i]);
         at (b.tongue, b.tongue.to[i]);
@@ -1639,9 +1641,9 @@ private:
         at (b.dip, b.dip.to[i]);
         at (b.aside, q.aside[ChantPlan::comingIn][i]);
         b.pressed[i] = bursts || joinsOn ? 0.9f * b.push.to[i] : 0.0f;
-        b.softly[i]  = hisses || joinsOn ? 0.0f : rolls ? kRollsSoftly : held ? kMurmursSoftly : 1.0f;
+        b.softly[i]  = hisses || joinsOn ? 0.0f : rolls || hums ? kRollsSoftly : held ? kMurmursSoftly : 1.0f;
         b.meets[i]   = bursts ? kMeetsFirst : 0.0f;
-        b.swing[i]   = hisses ? b.firm[i] : joinsOn ? kSwingsOn : rolls ? kRollsFrom : held ? kMurmursFrom : b.firm[i];
+        b.swing[i]   = hisses ? b.firm[i] : joinsOn ? kSwingsOn : rolls || hums ? kRollsFrom : held ? kMurmursFrom : b.firm[i];
         // (vocal fry: these folds let go one pulse at a time, each of them all but as strong as those of the voice that comes after them)
         q.creaks[i]  = joinsOn ? 0.0f : q.slack[i] * kCreaks * (1.0f + 0.25f * q.kind[i]);
         q.beat[i]    = q.beats[i] = 0.0f;
