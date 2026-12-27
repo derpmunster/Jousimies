@@ -43,10 +43,12 @@ public:
             buzzes[b] = clampf (std::log2 (hz[b] / 2200.0f), 0.0f, 1.0f);                             // (none at 2200 Hz .. all of it from 4400 Hz up)
             treble[b] = clampf (std::log2 (hz[b] / 800.0f), 0.0f, 1.0f);                       // 0 at 800 Hz .. 1 from 1600 Hz up
         }
+        entersBy = 1.0f / (kEntersFor * sr);
         clear();
     }
     void clear() noexcept
     {
+        entry = 1.0f;
         for (int r = 0; r < kRows; ++r) for (int i = 0; i < Four::kSize; ++i) s1[r][i] = s2[r][i] = gain[r][i] = goal[r][i] = 0.0f;
         for (int b = 0; b < kBands; ++b) { slow[b] = normal(); quick[b] = soft1[b] = soft2[b] = 0.0f; tint[b] = tintTo[b] = 0.0f; along[b] = normal(); }
         pitchQuick = pitchQuick2 = 0.0f;
@@ -88,9 +90,11 @@ public:
         scoops   = goesOn ? 0.0f : (woman ? kScoops[2] + kScoops[3] * normal() : kScoops[0] + kScoops[1] * normal());
         leansTo  = kLeans[0] + kLeans[1] * normal();
         wayTakes = clampf (kWay * std::exp2 (kWayBy * normal()), 0.07f, 0.34f);
-        passes   = std::max (0.0f, 1.0f + 0.8f * normal());
+        passes   = std::max (0.0f, 0.5f + 0.4f * normal());
         lets     = clampf ((woman ? kLets[1] : kLets[0]) * std::exp2 (1.2f * normal()), 0.012f, 0.2f);
     }
+    /** A voice that comes in out of silence: whatever was pressing already, it is there within a few milliseconds and not from one sample to the next. */
+    void comesIn() noexcept { entry = 0.0f; }
     void stepBack() noexcept { aside = 0.0f; }
     void letGo() noexcept { if (released < 0.0f) released = 0.0f; }
 
@@ -165,7 +169,9 @@ public:
         went += in * in;
         came += out * out;
         evens += evensBy;
-        return out * evens;
+        if (entry >= 1.0f) return out * evens;
+        entry += entersBy;
+        return out * evens * entry * entry * (3.0f - 2.0f * std::min (1.0f, entry));
     }
 
 private:
@@ -193,40 +199,40 @@ private:
 
     static constexpr float kAside = 30.0f, kAsideFor = 0.15f;                                   // dB: how far one steps back who is overtaken, and for how many seconds
     static constexpr float kFirstHz = 560.0f, kApart = 0.25f, kSharp = 8.0f; // where the bands are: 560 Hz to 7.5 kHz
-    static constexpr float kSlow[2] = { 2.4f, 5.5f };                        // dB: how far a band drifts, at 800 Hz and from 3200 up
+    static constexpr float kSlow[2] = { 1.8f, 4.2f };                        // dB: how far a band drifts, at 800 Hz and from 3200 up
     static constexpr float kSlowFor = 0.45f;                                 // and the seconds it takes
     static constexpr float kQuick[2] = { 1.0f, 2.6f };                       // dB: the same, quicker
     static constexpr float kQuickFor = 0.04f;                                // seconds
-    static constexpr float kAlong[2] = { 1.5f, 4.0f };                       // dB: with the vibrato, some one way and some the other
+    static constexpr float kAlong[2] = { 0.9f, 2.5f };                       // dB: with the vibrato, some one way and some the other
     static constexpr float kTints[2] = { 2.0f, 3.0f };                       // dB: how unlike two notes are in color
     static constexpr float kTintEach = 0.6f;                                 // and band by band
     static constexpr float kBrightens = 0.6f;                                // dB more treble for a dB more level
-    static constexpr float kSwells = 2.4f;                                   // dB
-    static constexpr float kSwellsJoined = 1.3f;                             // dB: in a line
-    static constexpr float kGivesWay = 2.0f;                                 // dB a second
-    static constexpr float kBridges[2] = { 2.2f, 1.0f };                     // dB: how much louder the way from note to note is than it would be
-    static constexpr float kLate = 14.0f;                                    // dB: how far the treble is behind at first
-    static constexpr float kLateBy = 8.0f;                                   // dB
+    static constexpr float kSwells = 1.2f;                                   // dB
+    static constexpr float kSwellsJoined = 0.7f;                             // dB: in a line
+    static constexpr float kGivesWay = 1.0f;                                 // dB a second
+    static constexpr float kBridges[2] = { 0.8f, 0.5f };                     // dB: how much louder the way from note to note is than it would be
+    static constexpr float kLate = 9.0f;                                    // dB: how far the treble is behind at first
+    static constexpr float kLateBy = 4.0f;                                   // dB
     static constexpr float kLateFor = 0.12f;                                 // seconds
     static constexpr float kLateJoined = 2.5f;                               // dB
-    static constexpr float kSettles[2] = { -15.0f, 35.0f };                  // cents
-    static constexpr float kLeans[2] = { 10.0f, 28.0f };                     // cents a second
-    static constexpr float kQuickCents = 14.0f;                              // cents
-    static constexpr float kScoops[4] = { -70.0f, 160.0f, 5.0f, 60.0f };     // cents: from where a man and a woman begin
+    static constexpr float kSettles[2] = { -5.0f, 9.0f };                  // cents
+    static constexpr float kLeans[2] = { 2.0f, 8.0f };                     // cents a second
+    static constexpr float kQuickCents = 5.0f;                              // cents
+    static constexpr float kScoops[4] = { -18.0f, 22.0f, -4.0f, 14.0f };     // cents: from where a man and a woman begin
     static constexpr float kScoopFor = 0.13f;                                // seconds
     static constexpr float kWay = 0.125f;                                    // seconds from note to note
-    static constexpr float kWayBy = 0.55f;                                   // octaves
+    static constexpr float kWayBy = 0.35f;                                   // octaves
     static constexpr float kSetsOutSlowly = 1.25f;                           // and how much more slowly it sets out than it arrives
     static constexpr float kLets[2] = { 0.03f, 0.018f };                     // seconds
     static constexpr float kOnset[2] = { -0.6f, -3.5f };                     // octaves: how much firmer the folds of a man and a woman meet at first
     static constexpr float kOnsetBy[2] = { 1.2f, 1.8f };                     // octaves
-    static constexpr float kClimbs[2] = { 0.35f, 0.6f };                     // dB louder for every semitone a line goes up
-    static constexpr float kSwing[2] = { 0.0f, 0.2f };                       // octaves: how much wider than usual the vibrato is
-    static constexpr float kSwingBy = 0.4f;                                  // and how much that differs from note to note
-    static constexpr float kBuzz = 3.2f;                                     // dB: the highest bands are never still
+    static constexpr float kClimbs[2] = { 0.25f, 0.3f };                     // dB louder for every semitone a line goes up
+    static constexpr float kSwing[2] = { 0.0f, 0.0f };                       // octaves: how much wider than usual the vibrato is
+    static constexpr float kSwingBy = 0.2f;                                  // and how much that differs from note to note
+    static constexpr float kBuzz = 0.8f;                                     // dB: the highest bands are never still
     static constexpr float kBuzzBy = 1.5f;                                   // octaves: from note to note
-    static constexpr float kHurried = 1.3f;                                  // octaves: how much more restless one note is than another, quickly
-    static constexpr float kRestless = 0.7f;                                 // and slowly
+    static constexpr float kHurried = 0.8f;                                  // octaves: how much more restless one note is than another, quickly
+    static constexpr float kRestless = 0.4f;                                 // and slowly
     static constexpr float kBuzzFor = 0.006f;                                // seconds
     static constexpr float kRings = 0.5f;                                    // of the way the voice falls: the treble falls so much less
     float sr = 48000.0f;
@@ -235,9 +241,11 @@ private:
     alignas (16) float g1[kRows][4] {}, a1[kRows][4] {}, k1[kRows][4] {}, s1[kRows][4] {}, s2[kRows][4] {}, gain[kRows][4] {}, step[kRows][4] {}, goal[kRows][4] {};
     float slow[kBands] {}, soft1[kBands] {}, soft2[kBands] {}, quick[kBands] {}, buzz[kBands] {}, buzzes[kBands] {}, tint[kBands] {}, tintTo[kBands] {}, along[kBands] {};
     static constexpr int kRests = 128;
+    static constexpr float kEntersFor = 0.012f;           // seconds
     static constexpr float kEvensFor = 0.12f;             // seconds
     float went = 0.0f, came = 0.0f, wentIn = 0.0f, cameOut = 0.0f, evens = 1.0f, evensBy = 0.0f;
     int rests = 0;
+    float entry = 1.0f, entersBy = 0.002f;                // how far it has come in (see comesIn)
     float aside = -1.0f;                                  // the seconds since it stepped back (see stepBack)
     float restless = 1.0f, hurried = 1.0f, buzzing = 1.0f, climbs = 0.0f, swing = 1.0f;
     float at = 0.0f, released = -1.0f, level = 0.0f, cents = 0.0f, gainNow = 1.0f, levelWas = 0.0f, lifts = 0.0f, bridges = 0.0f, onset = 1.0f, pitchQuick = 0.0f, pitchQuick2 = 0.0f;
@@ -285,6 +293,8 @@ public:
     /** How far apart they are in pitch, how much it drifts and how much it trembles, against the usual. */
     static float apart (float amount) noexcept  { return 1.0f + amount * (kApartBy - 1.0f); }
     static float drifts (float amount) noexcept { return 1.0f + amount * (kDriftsBy - 1.0f); }
+    /** From how far below they come in, against the usual: whoever has heard the note in their head is on it at once. */
+    static float scoops (float amount) noexcept { return 1.0f + amount * (kScoopsBy - 1.0f); }
     static float trembles (float amount) noexcept { return 1.0f + amount * (kTremblesBy - 1.0f); }
 
 private:
@@ -293,7 +303,7 @@ private:
     static constexpr float kShades[2] = { 6.0f, 6.0f };                     // dB: by so much
     static constexpr float kEvens = 3.0f;                                    // dB: what comes and goes by so much is louder on the whole; without it a choir would be 2 to 3 dB louder with this than before
     static constexpr float kShadesFor = 0.35f;                              // seconds
-    static constexpr float kApartBy = 0.4f, kDriftsBy = 0.8f, kTremblesBy = 0.6f;      // of the usual (recorded sections of four: 9 cents apart, where ours stood 21)
+    static constexpr float kApartBy = 0.4f, kDriftsBy = 0.5f, kTremblesBy = 0.6f, kScoopsBy = 0.25f;      // of the usual (recorded sections of four: 9 cents apart, where ours stood 21)
     float normal() noexcept { return dice.nextBipolar() + dice.nextBipolar() + dice.nextBipolar(); }
     Random dice;
     float by[kSplits] {};

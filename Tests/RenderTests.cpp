@@ -8590,6 +8590,104 @@ int main (int argc, char** argv)
         }
         std::printf ("  chords of three from 44.1 to 192 kHz: at most %.1f dB from the level at 48 kHz\n", apart);
         check (finite && apart < 3.0, "Alive: the same at every sample rate, chords too");
+
+        // One key after a rest: the voice comes in within milliseconds, not from one sample to the next. How far the first two of them are
+        // under the note's loudest sample of its first 50 ms.
+        auto oneLine = [] (const EngineParameters& p, const std::vector<std::array<double, 3>>& keys, double seconds, bool known)
+        {
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (48000.0);
+            e->setParameters (p, true);
+            std::vector<float> all, L (16), R (16);
+            size_t on = 0, off = 0;
+            for (int b = 0; b < (int) (seconds * 3000.0); ++b)
+            {
+                const double now = b * 16 / 48000.0;
+                while (off < on && now >= keys[off][0] + keys[off][1])  { e->noteOff ((NoteKey) (off + 1)); ++off; }
+                while (on < keys.size() && now >= keys[on][0]) { NoteExpression x; if (known) x.lasts = (float) keys[on][1]; e->noteOn ((NoteKey) (on + 1), (int) keys[on][2], 0.75f, x); ++on; }
+                e->render (L.data(), R.data(), 16);
+                for (int i = 0; i < 16; ++i) all.push_back (0.5f * (L[(size_t) i] + R[(size_t) i]));
+            }
+            return all;
+        };
+        auto dry = [] (const std::string& name, float alive)
+        {
+            for (const auto& p : factoryBank())
+                if (p.name == name)
+                {
+                    auto values = presets::valuesOf (p.text);
+                    values["fxRvOn"] = values["fxDlOn"] = 0.0f;
+                    values["voiceAlive"] = alive;
+                    return presets::parametersFromValues (values, presets::fxOrderOf (p.text));
+                }
+            ++failures;
+            return EngineParameters {};
+        };
+        double steepest = -100.0;
+        for (const char* name : { "Tenor Lament", "Soprano over the Break" })
+        {
+            const int key = name[0] == 'T' ? 57 : 72;
+            const auto x = oneLine (dry (name, 1.0f), { { 0.2, 0.5, (double) key }, { 1.6, 0.5, (double) key + 2 }, { 3.0, 0.5, (double) key - 1 } }, 4.0, false);
+            for (const double at : { 1.6, 3.0 })
+            {
+                float jump = 0.0f, loud = 1.0e-9f;
+                const size_t from = (size_t) (at * 48000.0) + 1;
+                for (size_t i = from; i < from + 96; ++i)   jump = std::max (jump, std::abs (x[i] - x[i - 1]));
+                for (size_t i = from; i < from + 2400; ++i) loud = std::max (loud, std::abs (x[i]));
+                steepest = std::max (steepest, 20.0 * std::log10 (jump / loud + 1.0e-9));
+            }
+        }
+        std::printf ("  a note after a rest: in its first 2 ms the largest step is %.1f dB under its loudest sample\n", -steepest);
+        check (steepest < -50.0, "Alive: a voice that comes in after a rest does not click");
+
+        // A word on a key that is held sounds until the key goes up, and quick notes share one: no hole under a held key.
+        auto words = dry ("Dona Solo", 1.0f);
+        words.layers.voiceChantLength = 1.0f;
+        for (const bool known : { true, false })
+        {
+            const std::vector<std::array<double, 3>> line { { 0.2, 1.4, 69 }, { 1.6, 0.35, 70 }, { 1.95, 0.35, 69 }, { 2.3, 0.3, 67 }, { 2.6, 0.4, 65 }, { 3.0, 1.5, 67 } };
+            const auto x = oneLine (words, line, 5.0, known);
+            double whole = 0.0; for (size_t i = 9600; i < 216000; ++i) whole += (double) x[i] * x[i];
+            whole /= 206400.0;
+            double longest = 0.0, hole = 0.0;
+            for (size_t i = 14400; i + 480 < 214000; i += 480)
+            {
+                double e = 0.0; for (size_t k = i; k < i + 480; ++k) e += (double) x[k] * x[k];
+                hole = e / 480.0 < whole * 0.01 ? hole + 0.01 : 0.0;                          // (20 dB under the line)
+                longest = std::max (longest, hole);
+            }
+            std::printf ("  words on quick and long keys, %s: the longest hole is %.0f ms\n", known ? "their lengths known" : "played", 1000.0 * longest);
+            check (longest < 0.1, "Alive: no word is cut off under a held key");
+        }
+
+        // The vibrato of a note builds: narrow at first, all of it later. Told by how far the zero crossings of a single voice are apart.
+        auto swing = [&] (float builds, double from, double to)
+        {
+            auto p = dry ("Tenor Lament", 1.0f);
+            p.layers.voiceVibBuild = builds;
+            const auto x = oneLine (p, { { 0.2, 2.6, 57 } }, 3.0, false);
+            std::vector<double> cents;
+            int   odd = 0;                                                                      // (a crossing too many: an overtone was stronger for a moment)
+            float low = 0.0f, lower = 0.0f, was = 0.0f; double last = -1.0;
+            for (size_t i = 1; i < x.size(); ++i)
+            {
+                low += 0.02f * (x[i] - low);                                         // (mostly the ground tone)
+                was = lower; lower += 0.02f * (low - lower);
+                if (was < 0.0f && lower >= 0.0f)
+                {
+                    const double at = (double) i - lower / (lower - was);
+                    if (last > 0.0 && i > (size_t) ((0.2 + from) * 48000.0) && i < (size_t) ((0.2 + to) * 48000.0)) { const double c = 1200.0 * std::log2 (48000.0 / (at - last) / 220.0); if (std::abs (c) < 250.0) cents.push_back (c); else ++odd; }
+                    last = at;
+                }
+            }
+            double mean = 0.0, sq = 0.0; for (double c : cents) mean += c; mean /= (double) std::max<size_t> (1, cents.size());
+            for (double c : cents) sq += (c - mean) * (c - mean);
+            if (odd > (int) cents.size() / 4) { std::printf ("  %d of %d swings could not be read\n", odd, odd + (int) cents.size()); return 0.0; }
+            return std::sqrt (sq / (double) std::max<size_t> (1, cents.size()));
+        };
+        const double early = swing (0.8f, 0.1, 0.4), late = swing (0.8f, 1.2, 2.4), usual = swing (0.0f, 0.1, 0.4);
+        std::printf ("  a vibrato that builds over 0.8 s: %.0f cents (standard deviation) from 0.1 to 0.4 s, %.0f from 1.2 s on; by itself it has %.0f from the start\n", early, late, usual);
+        check (early < 0.6 * late && early < 0.8 * usual, "Voices: a vibrato that builds comes after the note");
     }
 
     std::printf ("\n%s (%d failure%s)\n", failures > 0 ? "TESTS FAILED" : chosen.empty() ? "ALL TESTS PASSED" : "THE CHOSEN SECTIONS PASSED", failures, failures == 1 ? "" : "s");

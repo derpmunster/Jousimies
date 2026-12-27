@@ -317,6 +317,7 @@ public:
         block = 0;
         joined = carries = false;
         gone = false;
+        swellsOn = swellsNow = 0.0f;
         glide = 0.0f;
         releasedAt = 0.0f;
         talking = false;
@@ -331,7 +332,7 @@ public:
         rows = before.rows;
         for (int r = 0; r < kRows && r * kFour < before.live; ++r) mouths[(size_t) r] = before.mouths[(size_t) r];
         floor.goOnFrom (before.floor);
-        life = before.life;         lives = before.lives;     shades = before.shades;
+        life = before.life;         lives = before.lives;     shades = before.shades;     swellsOn = before.swellsNow;
         ahead = before.ahead;
         seated = before.seated;     live = before.live;         crowd = before.crowd;           left = before.left;         right = before.right;
         pitchSlow = before.pitchSlow;   letGo = before.letGo;   bright = before.bright;         manner = before.manner;     colourNow = before.colourNow;
@@ -419,6 +420,7 @@ public:
                 std::copy (was.*x, was.*x + kFour, q.*x);
         }
         carried = clampf (semitonesAway, -kFarthest, kFarthest);
+        swellsOn = before.swellsNow;
         life = before.life;
         lives = before.lives;
     }
@@ -447,6 +449,7 @@ public:
         bright = before.bright;
         for (auto& q : rows) for (int i = 0; i < kFour; ++i) q.burst[i] = q.burstTo[i] = q.hissing[i] = 0.0f;
         glide = semitonesAway;
+        swellsOn = before.swellsNow;
         seconds = releasedAt = 0.0f;
         block = 0;
         joined = true;
@@ -677,7 +680,7 @@ private:
             // ---- Vibrato: everybody's own (the figures are those of VoicesNote) ------------------
             const Four since = seconds - late * of (q.entry), here1 = whereUnder (0.0f, since, 1.0f);
             if (chanting) for (int k = 0; k < 2; ++k) (of (q.swingsAs[k]) + changesBy * (of (q.swingsTo[k]) - of (q.swingsAs[k]))).to (q.swingsAs[k]);
-            const Four turned = chanting ? dt * of (q.speed) * of (q.swingsAs[1]) : dt * p.vibratoRateHz * (1.0f + vary * (-0.067f + 0.356f * of (q.rate)));
+            const Four turned = chanting ? dt * p.vibSpeed * of (q.speed) * of (q.swingsAs[1]) : dt * p.vibSpeed * p.vibratoRateHz * (1.0f + vary * (-0.067f + 0.356f * of (q.rate)));
             Four v = of (q.vib) + turned * (1.0f + 0.12f * together * slow);
             if (chanting) v = v + turned * ((kUnevenPace + kMenUneven * (1.0f - of (q.woman))) * quick);
             v = v - whole (v);
@@ -695,6 +698,14 @@ private:
                 const Four swung = carries ? greater (after, swingsOn) : after;
                 if (r == 0) swungNow = 0.25f * swung.sum();
                 wave = (sine + kLeansOver * of (q.widthOff[1]) * (sine * sine - 0.5f)) * swung * swung * (1.0f + kUnevenDepth * loud2);
+            }
+            if (p.vibBuilds > 0.0f)
+            {
+                // (the note comes first and the vibrato after it: a straight tone for a third of that time, then it grows. On the way from note to note some of it is left)
+                const float vowelAt = chanting ? std::max (plan.firstVowelAt(), 0.0f) : 0.0f, stays = swellsOn * std::exp (-seconds * (1.0f / kSwingFades));
+                const Four x = between (0.0f, ((chanting ? clock : seconds) - vowelAt - p.vibBuilds * (0.33f + 0.12f * (of (q.delay) - 0.5f))) * (1.0f / (0.67f * p.vibBuilds)), 1.0f), grown = greater (x * x * (3.0f - 2.0f * x), stays);
+                if (r == 0) swellsNow = first1 (grown);
+                wave = wave * grown;
             }
             const Four usual = 1.0f - (1.0f - kWomenCalmer) * woman, swing = chanting ? of (q.swings) * ((1.0f - m.choir) * ownSwing * of (q.swingsAs[0])) * (usual * turnedUp + (kWidestSwing - usual) * beyond) : Four (0.0f);      // (that of somebody who sings alone: in a choir they keep it to themselves, and all have what the setting says)
             Four moved = wave * lesser (1.5f, p.vibratoCents * (1.0f / 20.0f) * deep + swing * (1.0f / 20.0f));
@@ -736,6 +747,7 @@ private:
             {
                 if (! lives) life.clear();
                 if (first || turns || ! lives) life.begin (onIt && lives, q.woman[0] > 0.5f, onIt || ! chanting ? 0.0f : plan.firstVowelAt() - clock, onIt ? -setsOut : 0.0f);
+                if (first && ! onIt) life.comesIn();
                 if (chanting && first && ! joinsOn && plan.firstVowelAt() < 0.02f)
                 {
                     auto& lungs = q.body.push;
@@ -754,13 +766,13 @@ private:
             Four cents = shaded && chanting ? of (q.tune) * (kApartInChant * loose * ChantShades::apart (p.alive)) + loose * (unrest * (kSlowChant * ChantShades::drifts (p.alive) * slow + ChantShades::trembles (p.alive) * restless * quick))
                                               + leaving + wave * p.vibratoCents * deep + wave * swing
                        : (count > 1 ? of (q.tune) * ((chanting ? kApartInChant : kApart) * loose) : Four (0.0f)) + loose * (unrest * ((chanting ? kSlowChant : kSlowCents) * slow + restless * quick))
-                       + leaving + wave * p.vibratoCents * deep + wave * swing - (joined || chanting ? Four (0.0f) : of (q.scoop) * settle * (kScoop * loose));
+                       + leaving + wave * p.vibratoCents * deep + wave * swing - (joined || chanting ? Four (0.0f) : of (q.scoop) * settle * (kScoop * loose * ChantShades::scoops (p.alive)));
             if (chanting)
             {
                 cents = cents + word.cents + std::min (1.0f, loose) * tuned;
                 // (all of them together begin a little below the note, where the director wants it)
                 const float risen = clampf ((clock - plan.firstVowelAt() + 0.03f) * (1.0f / kRises), 0.0f, 1.0f), left = (1.0f - risen) * (1.0f - risen) * (1.0f + 2.0f * risen);
-                if (left > 0.0f && ! joinsOn && ! alive) cents = cents - (std::min (1.0f, loose) * below * left) * mix (kBelow[0], kBelow[1], woman);
+                if (left > 0.0f && ! joinsOn && ! alive) cents = cents - (std::min (1.0f, loose) * below * left * (shaded ? ChantShades::scoops (p.alive) : 1.0f)) * mix (kBelow[0], kBelow[1], woman);
                 // (or from the note they have just sung)
                 if (underWay)
                 {
@@ -958,6 +970,7 @@ public:
     // vowel does with it there is in a chant. And the slow drift of their pitch in cents.
     static constexpr float kUnevenPace = 0.15f, kMenUneven = 0.12f, kUnevenDepth = 0.8f, kLeansOver = 0.15f, kGoesAlong = 0.2f, kSlowChant = 26.0f;
     // (from note to note one and the same singer has a vibrato that is wider or narrower by a fifth, and by 7 % quicker or slower: octaves, standard deviation)
+    static constexpr float kSwingFades = 0.12f;            // where the vibrato builds: what is left of it from the note before is gone so soon (seconds)
     static constexpr float kNoTwoWide = 0.29f, kNoTwoQuick = 0.10f;
     static constexpr float kOwnPush = 0.018f;              // and nobody presses harder than the others by more than this (1 dB)
     static constexpr float kRises = 0.15f, kBelow[2] = { 60.0f, 35.0f };      // a note that is begun from below is reached after so long, from so far (cents; men, women)
@@ -2303,6 +2316,7 @@ private:
     bool  underWay = false;                                // they are still on their way from it
     bool  wentOver = false, joinsOn = false;      // this word has gone over into the next one; it has come from the one before
     bool  carries = false, byNote = false;             // .. and it is the same mouths that go on (see takeOver); nobody was asked for by name
+    float swellsOn = 0.0f, swellsNow = 0.0f;               // how much of its vibrato had grown on the note before, and has on this one (VoicesParams::vibBuilds)
     float singsNow = 60.0f, sungAt = 60.0f, swingsOn = 0.0f, effortNow = 0.5f, levelOff = 0.0f, spokenTo = 1.0f, colourNow = 0.0f;      // for whoever goes on from here: the note, how much of the vibrato there is, how hard they sing, how loud (and what is still left of the difference), how much this chant has to be sung louder, and its colour
     int   sung = 1, place = 0;         // see ChantCall
     bool  phraseEnds = false, verseEnds = false;

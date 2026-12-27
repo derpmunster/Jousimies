@@ -100,6 +100,8 @@ struct LayerParams
     bool  voiceRobot       = false;   // the chants are spoken by a machine (ChantRobot.h)
     int   voiceType        = 0;       // who sings the chants: 0 by note, or one of kChantVoices (ChantSingers.h) ..
     int   voiceRegister    = 0;       // .. and in which ChantRegister
+    float voiceVibSpeed    = 1.0f;    // the vibrato of the singers: times as quick as it usually is
+    float voiceVibBuild    = 0.0f;    // and the seconds until it is all there (0: as they do it by themselves)
     float voiceAlive       = 0.0f;    // 0..1: how much every note of somebody who sings alone is one of its own (ChantLife.h)
     bool  chants() const noexcept       { return choirEngine == 1 && voiceChant > 0; }
     ChantVerse verse() const noexcept
@@ -185,6 +187,7 @@ public:
     static constexpr float kRest = 1.0f, kVerseRest = 4.0f;         // after so long a rest nobody goes on in the middle of a word; after so long a one the verse begins again
     static constexpr float kVerseBeats = 9.0f;                      // (in a song that runs a rest of two bars does not end it, however slow that is)
     static constexpr float kNobodyKnows = 6.0f;                     // two chords so far apart say nothing about the next one
+    static constexpr float kWordTakes = 0.62f;                      // a word needs so many seconds to be sung
     static constexpr float kNoGap = 0.03f;                          // a key that goes down no later than this after the last one went up belongs to the same line
     static constexpr float kBreathLasts = 7.0f, kBreathes = 0.45f;  // so many seconds can be sung on one breath, and so long a silence is enough for the next
 
@@ -264,6 +267,23 @@ public:
         place = begins ? 0 : place + 1;
         sinceKey = rest = 0.0f;
         return begins;
+    }
+
+    /** Told before keyDown: is the next note to sing one syllable, because it is too short for a word, or because the one before had only the
+        beginning of one? lasts: how long it will be held (seconds, 0: nobody knows, and it goes by the last ones). */
+    bool sharesWord (const ChantVerse& verse, float lasts) noexcept
+    {
+        if (sinceKey <= kChord && sinceChord <= kChordMost) return shared;                       // (a chord says what its first key does)
+        const bool begun = halfWord && word >= 0 && rest <= kRest, known = lasts > 0.0f || due > 0.0f;
+        const int  many  = std::max (1, verse.count);
+        shared = begun || (known && (lasts > 0.0f ? lasts : due - apart) < kWordTakes);
+        if (begun) halfWord = syllable + 2 < verse.syllables (word % many);
+        else
+        {
+            if (word >= 0) syllable = verse.syllables (word % many) - 1;                          // (the word before was all sung)
+            halfWord = shared && verse.syllables (word < 0 ? 0 : (word + 1) % many) > 1;
+        }
+        return shared;
     }
 
     /** The same where the colour of a note says what it sings. The parts of a chord swell and ease together, but where the phrases of
@@ -367,6 +387,7 @@ public:
     }
 
 private:
+    bool halfWord = false, shared = false;                          // a word has begun that the next note goes on with; the last chord sang one syllable (see sharesWord)
     static constexpr int   kKnown = 16, kLongest = 8, kPhrase = 4;
     static constexpr float kBreathesIn = 0.5f;                      // parts with words of their own: once so much of the breath is used, they breathe in the next rest
 
@@ -752,7 +773,11 @@ private:
         {
             const auto verse = targets.layers.verse();
             const auto by = (WordsBy) targets.layers.voiceWordsBy;
-            const bool one = targets.layers.voiceChantKeys == 1 || targets.bowshots.on;
+            bool one = targets.layers.voiceChantKeys == 1 || targets.bowshots.on;
+            // (Somebody who sings alone has one mouth: a note too short for a word has a syllable of it, and the next note goes on from there.)
+            const auto& L = targets.layers;
+            if (! one && own == nullptr && by == WordsBy::turn && L.voiceAlive > 0.0f && L.voiceSingers <= 1 && L.voiceSection <= 0)
+                one = chantTurns.sharesWord (verse, expr.lasts);
             if (own != nullptr) call = *own;
             else if (by == WordsBy::colour)
             {
@@ -1375,7 +1400,7 @@ public:
             vp.vowelA  = L.vowelA;                vp.vowelB = L.vowelB;             vp.morph  = morphNow;
             vp.section = L.voiceSection;          vp.stage = sVoiceStage.next();    vp.nose   = sVoiceNose.next();
             vp.asChoir = sung && L.singsAsChoir();
-            if (vp.asChoir) { vp.notes = getNumActiveVoices(); vp.alive = L.voiceAlive; }
+            if (vp.asChoir) { vp.notes = getNumActiveVoices(); vp.alive = L.voiceAlive; vp.vibSpeed = L.voiceVibSpeed; vp.vibBuilds = L.voiceVibBuild; }
             if (L.chants())
             {
                 vp.chants = true;                 vp.chantLength = L.voiceChantLength;
