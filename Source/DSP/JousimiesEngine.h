@@ -100,6 +100,7 @@ struct LayerParams
     bool  voiceRobot       = false;   // the chants are spoken by a machine (ChantRobot.h)
     int   voiceType        = 0;       // who sings the chants: 0 by note, or one of kChantVoices (ChantSingers.h) ..
     int   voiceRegister    = 0;       // .. and in which ChantRegister
+    float voiceAlive       = 0.0f;    // 0..1: how much every note of somebody who sings alone is one of its own (ChantLife.h)
     bool  chants() const noexcept       { return choirEngine == 1 && voiceChant > 0; }
     ChantVerse verse() const noexcept
     {
@@ -1377,6 +1378,7 @@ public:
             if (vp.asChoir) vp.notes = getNumActiveVoices();
             if (L.chants())
             {
+                vp.alive = L.voiceAlive;
                 vp.chants = true;                 vp.chantLength = L.voiceChantLength;
                 vp.chantBeat = chantBeats (L.voiceChantPace) * 60.0f / bpm;
                 vp.robot     = L.voiceRobot;      vp.voiceType = L.voiceType;     vp.chantRegister = L.voiceRegister;

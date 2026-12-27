@@ -33,8 +33,8 @@ def our(a):
     k, s, values, who = a
     def make():
         x = song.sung(MATCH, BANK, s, values, who); N = np.concatenate([x[int(n['on'] * 48000):int(n['off'] * 48000)] for n in s['notes']]); x = x / np.sqrt(np.mean(N ** 2)); fl = rec((k, s))[1]
-        g = np.random.default_rng(1); n = len(x); R = np.fft.rfft(g.standard_normal(n)); sh = np.interp(np.linspace(0, 1, len(R)), np.linspace(0, 1, len(fl)), fl) / np.sqrt((np.hanning(2048) ** 2).sum()); return figures.all_of(x + np.fft.irfft(R * sh, n), s['notes'])      # (what the recording hides under its noise is hidden here too)
-    return cached(('our', k, sorted(values.items()), who, STAMP, os.path.getmtime(MATCH)), make)
+        g = np.random.default_rng(1); n = len(x); R = np.fft.rfft(g.standard_normal(n)); sh = np.interp(np.linspace(0, 1, len(R)), np.linspace(0, 1, len(fl)), fl) / np.sqrt((np.hanning(2048) ** 2).sum()); return figures.all_of(x + np.fft.irfft(R * sh, n), [dict(m, hz=440 * 2 ** ((m['key'] - 69) / 12)) for m in s['notes']])      # (what the recording hides under its noise is hidden here too)
+    return cached(('our', k, sorted(values.items()), who, sorted((a, b) for a, b in os.environ.items() if a[0] == 'k' and a[1:2].isupper()), STAMP, os.path.getmtime(MATCH)), make)
 def fit(X, y, c=0.3):
     w = np.zeros(X.shape[1] + 1); Z = np.hstack([X, np.ones((len(X), 1))]); v = np.where(y == 1, .5 / (y == 1).mean(), .5 / (y == 0).mean())
     for _ in range(25):

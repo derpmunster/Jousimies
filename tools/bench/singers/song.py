@@ -14,7 +14,8 @@ def songs():
     out = {}
     for r in csv.DictReader(open(REF + '/avs/Annotated VocalSet/extended 1/all files.csv', encoding='utf-8-sig'), skipinitialspace=True):
         s = out.setdefault(r['File Name'], dict(who=r['Singer Name'], technique=r['Technique'], music=r['Music Type'], vowel=r['Vowel'], seconds=float(r['Total Duration']), rows=[])); s['rows'].append(r)
-    for s in out.values():
+    for k, s in out.items():
+        s['name'] = k
         s['notes'] = []; bad = 0
         for i, r in enumerate(s['rows']):
             if r['Type'] != 'Sound': continue
@@ -33,11 +34,11 @@ def sung(program, bank, s, values, who=0, early=0.06):
     with open(p, 'w') as h:
         for k in range(who): h.write('n 0 0.05 %d 0.0005\n' % (40 + k))      # (notes nobody hears: they take a voice each, so that somebody else sings)
         for i, n in enumerate(N):
-            legato = i + 1 < len(N) and N[i + 1]['on'] - n['off'] < 0.03; h.write('n %.4f %.4f %d 0.8\n' % (max(0, n['on'] - early) + .2, n['off'] - n['on'] + (0.02 if legato else early * .5), n['key']))
+            legato = i + 1 < len(N) and N[i + 1]['on'] - n['off'] < 0.03; h.write('n %.4f %.4f %d 0.8\n' % (max(0, n['on'] - early) + .2, n['off'] - n['on'] + (0.0 if legato else early * .5), n['key']))
         h.write('e %.3f\n' % (N[-1]['off'] + 1.0))
     hard, swing = KINDS[s['technique']]; v = {**SETTINGS, 'voiceType': TYPE[s['who']], 'voiceChant': VOWEL.get(s['vowel'], 97), 'voiceEffort': hard, 'choirVibrato': swing, **values}
     for i in range(2, 17): v['voiceChant%d' % i] = 0
-    subprocess.run([program, bank, 'Tenor Fortu', p, o] + ['%s=%g' % kv for kv in v.items()], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([program, bank, 'Tenor Fortu', p, o] + ['%s=%g' % kv for kv in v.items()], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, SEED=str(sum(map(ord, s['name'])) if 'name' in s else 0)))      # (SEED: only a program built to be tuned reads it)
     x = np.fromfile(o, np.float32).astype(np.float64)[int(.2 * RATE):]; os.remove(p); os.remove(o); os.rmdir(f); return x
 def heard(s, name):
     x, sr = read(REF + '/wav/' + name + '.wav'); n = int(len(x) * RATE / sr); X = np.fft.rfft(x); m = n // 2 + 1; Y = np.zeros(m, complex); k = min(m, len(X)); Y[:k] = X[:k]; return np.fft.irfft(Y, n) * n / len(x)
