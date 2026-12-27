@@ -8452,10 +8452,10 @@ int main (int argc, char** argv)
                     {
                         auto a = k.down (soul, 60, 0.7f, 0, 1.0f);  k.glides (a, 4.0f, soul);
                         auto b = l.down (plain, 60, 0.7f, 0, 1.0f); l.glides (b, 4.0f, plain);
-                        slid += a.glideSeconds > 0.12f ? 1 : 0; plainly += b.glideSeconds > 0.12f ? 1 : 0; longest = std::max (longest, a.glideSeconds);
+                        slid += a.glideOwn && a.glideFrom == 4.0f && a.glideSeconds > 0.08f ? 1 : 0; plainly += b.glideOwn || b.glideSeconds > 0.12f ? 1 : 0; longest = std::max (longest, a.glideSeconds);
                         for (int t = 0; t < 30; ++t) { k.advance (0.01f, 0u); l.advance (0.01f, 0u); }
                     }
-                    std::printf ("  a desk, forty slurs of a third: at Legato glide 85 %% %d are slides of more than 120 ms (the longest %.0f ms), at 75 %% %d\n", slid, 1000.0f * longest, plainly);
+                    std::printf ("  a desk, forty slurs of a third: at Legato glide 85 %% %d are slides that every player makes alone, all the way and in more than 80 ms (the longest %.0f ms), at 75 %% %d\n", slid, 1000.0f * longest, plainly);
                     check (slid >= 36 && plainly < 12 && longest < 0.4f, "A section with Legato glide over three quarters slides into every slurred note, and below that as players slur");
                 }
                 // Tremolo: how hard a tremolo shakes is the player's to set. Body: at nothing a box is as it was built,

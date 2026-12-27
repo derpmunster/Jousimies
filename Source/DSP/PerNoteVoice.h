@@ -171,6 +171,7 @@ public:
         bowFresh    = ! engine.isActive();
         settled     = false;
         noteSeconds = 0.0f;
+        carriedOn = false;
         randomValue = randomSeed.nextBipolar();
         modEnv.noteOn();
         engine.startNote (velocity);
@@ -241,6 +242,7 @@ public:
         const bool desk = leans >= 0.0f;
         const bool newBow = turns || before.note == note || velocity > before.velocity + 0.15f;
         const auto how = players.goOnFrom (before.players, newBow, legato);
+        carriedOn = true;
         engine.goOnFrom (before.engine, how == AcousticNote::Joined::slurred ? (desk ? leans : 1.0f) : desk ? std::min (leans, 0.6f) : 0.6f);
         joining = 0.0f;
         before.handedOn = true;
@@ -531,6 +533,11 @@ public:
             readTo    = slide + reading.cents * 0.01f + reading.flicksAt (noteSeconds);
             readLevel = reading.level * reading.evens * dbToGain (alive) * reading.glideLevel (noteSeconds) * (1.0f - 0.3f * clampf ((slides - 2.0f) * (1.0f / 20.0f), 0.0f, 1.0f))
                       * (g.partLevel != nullptr ? g.partLevel[reading.part] : 1.0f);
+            if (ap->alive > 0.0f && ! carriedOn)
+            {
+                const float takes = std::min ({ kAliveLandsBy * p.ampAttack, kAliveLandsMost, reading.lasts > 0.0f ? 0.4f * reading.lasts : 1.0f });
+                if (noteSeconds < takes) readLevel *= dbToGain (kAliveLandsFrom * ap->alive * (1.0f - noteSeconds / takes));
+            }
             m.pitchNote += readTo;
             exactPitch  += readTo;
             playedAt = (float) note + bend + slide;
@@ -672,6 +679,8 @@ public:
                 own.vibDeep     = reading.vibDeep * (1.0f + 0.5f * leans) * clampf (1.25f - slides * 0.25f, 0.0f, 1.0f) * (1.0f - 0.7f * clampf (std::abs (reading.glideAt (noteSeconds)) * 2.0f, 0.0f, 1.0f));
                 own.vibDeep    *= 1.0f + StringReader::kMoves.vibrato * reading.moves * armAt[3];
                 own.vibratoRate *= reading.vibRate * (1.0f + 0.04f * reading.moves * armAt[3]);
+                own.slideFrom   = reading.glideOwn ? reading.glideFrom : 0.0f;
+                own.slideTakes  = reading.glideSeconds;
                 own.begins      = reading.begins;
                 own.vibUnder    = reading.vibUnder;
                 own.tuned       = reading.tuned;
@@ -854,6 +863,11 @@ private:
     float vibratoPhase = 0.0f, vibratoRateJitter = 1.0f, spreadSide = 0.0f;
     float stringVibDepth = 1.0f, stringVibDelay = 0.25f, stringVibRate = 1.0f, stringVibPhase = 0.0f;
     float choirVibPhase = 0.0f, choirVibRateJitter = 1.0f;
+    bool  carriedOn = false;       // the note went on from another one (goOnFrom)
+    // Alive: a recorded bow does not jump onto the string, it lands: from kAliveLandsFrom dB down, over so many times the
+    // Attack of the sound (kAliveLandsBy) and kAliveLandsMost seconds at most, short strokes too. Fitted to the detached
+    // notes of a recorded quartet (tools/bench/scores/players/startsort.py).
+    static constexpr float kAliveLandsBy = 3.3f, kAliveLandsMost = 0.12f, kAliveLandsFrom = -10.0f;
     float noteSeconds = 0.0f, randomValue = 0.0f;
     AdsrEnvelope modEnv;
     Random randomSeed;

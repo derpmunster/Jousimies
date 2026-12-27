@@ -964,8 +964,8 @@ is a guess.
 
 | | All-Round Solo Violin as it is | set for it, with Alive |
 |---|---|---|
-| held notes (0.6 s and longer, 265) | 96 % | 53 % |
-| joins between notes (1160) | 86 % | 63 % |
+| held notes (0.6 s and longer, 265) | 96 % | 60 % |
+| joins between notes (1160) | 86 % | 66 % |
 | short notes (52, with the Minuet's) | 83 % | 70 % |
 
 Alive (`acAlive`, `kAlive...` in `Acoustic.h`) is what was lacking: overtones that come and go one by one, a pitch that is never
@@ -993,7 +993,28 @@ What is not solved: how much the treble of a start differs from stroke to stroke
 apart at 58 %, the violins' at 64 to 67 % and the viola's at 71 %.
 The figures of a note are ours, chosen by hand: 50 % would mean that nothing is left in them, not that an ear cannot tell. The
 values were chosen on all four movements. The fair judge is therefore the Minuet of the same recording, fetched only when they
-were settled: its joins (146) are told apart at 89 % as the sound is and at 69 % now, its notes of 0.35 s and longer (64) at
+were settled: its joins (146) are told apart at 89 % as the sound is and at 73 % now, its notes of 0.35 s and longer (64) at
 98 % and 73 %. A percentage from fewer than some hundred notes (the short ones here) moves by twenty for nothing. The
 Mozart (K. 465) was recorded with the four in one room, so each microphone hears the others: it serves for tone, vibrato and
 note starts, not for what the overtones do.
+
+### A phaser, slides and landings
+
+The first Alive sent the wave a second time from a wandering distance. Its held notes were told apart at 53 % and it sounded like a
+phaser: the dips of such a pair lie at equal distances and travel together, and none of the figures asked for that.
+`sweep.py` does: how regular the pattern of an overtone and its neighbors is (players 8.4 %, ours was 11.0 %, now 8.2 %). In its
+place sixteen narrow bands drift each on their own. That costs some of the other figures (the table has the new ones).
+
+`slides.py` looks for slides in thirty-four tracks of an orchestra (PHENICX-Anechoic, Mozart to Mahler) and the Haydn:
+of 6,660 joins of a whole step and more 131 (2 %) are heard as a slide at all. They creep to about a fifth of the way, cross the middle in 40 ms
+while the level drops by 6 dB, land near four fifths and settle; from 12 to 88 % in 50 to 100 ms, at the beat or just before it.
+A slide of ours was one even sweep (85 ms in the middle half) that all players of a section made as one. Now every player in front goes
+the recorded way at a moment of their own (`AcousticNote::slides`): 30 to 40 ms in the middle, 3 to 5 dB. Only a section with a Legato glide over 75 % does so.
+None of these recordings is of a soul section, whose players slide more often: how often is taste, how is measured.
+
+`startsort.py` tells detached notes of the Mozart apart by the course of eight bands around their start. The chamber sound was
+told apart at 77 % (each part by itself), the two violinists from each other at 64 %, neighboring instruments at 65 to 79 %. A recorded bow lands: it is heard some 25 ms
+before the beat and takes 60 to 70 ms to its full level, the treble as slowly as the rest; ours jumped in within 16 ms. With
+`kAliveLands...`, one player to a part, and a hall that keeps its treble (between the notes ours was 10 dB too dark) it is 70 %: violins 71 and 66, viola 65, cello 76.
+Six players on a part that one person recorded beat against each other, which is heard as a flutter in short notes (1.7 dB, the players 0.7).
+The distance of `starts.py` (dB between the curves) did not show any of this: it was as good for the sound that jumped.

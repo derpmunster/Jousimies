@@ -321,6 +321,8 @@ inline Phrase phrase (std::string_view name)
     {
         p.notes.assign (played::kDissonance, played::kDissonance + std::size (played::kDissonance));
         p.levels.assign (played::kDissonanceLevels, played::kDissonanceLevels + std::size (played::kDissonanceLevels));
+        // (a bow lands before the note is counted: our players begin that much sooner, as the recorded ones do)
+        for (auto& n : p.notes) n.at = std::max (0.0, n.at - 0.024);
         p.beats = played::kDissonanceSeconds + 0.5;
         return p;
     }

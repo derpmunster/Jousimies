@@ -312,6 +312,7 @@ struct NoteReading
     float glideSeconds = 0.0f;  // .. in this time (0: it falls)
     float glideDip  = 0.0f;     // and the bow lets up by this much on the way
     float glideLate = 0.0f;     // 0: it leaves and lands alike .. 1: it leaves late and lands softly (a slide that is carried)
+    bool  glideOwn  = false;    // a slide that a section means: every player makes it alone (AcousticParams::slideFrom), and nothing is slid here
     // what goes on within a held note
     float lean      = 0.0f;     // the weight the bow has more at the note's start than in its middle, and less at its end (below nothing: the other way round)
     float moves     = 0.0f;     // how far the arm wanders while the note sounds: 1 a soloist at Human 50 %
@@ -396,7 +397,7 @@ struct NoteReading
         level the note has meanwhile. */
     float glideAt (float seconds) const noexcept
     {
-        if (glideSeconds <= 0.0f || seconds >= glideSeconds) return 0.0f;
+        if (glideOwn || glideSeconds <= 0.0f || seconds >= glideSeconds) return 0.0f;
         float x = clampf (seconds / glideSeconds, 0.0f, 1.0f);
         if (glideLate > 0.0f) { const float late = x * x; x += glideLate * 0.6f * (late - x); }     // (it stays longer where it was)
         return glideFrom * (1.0f - x * x * (3.0f - 2.0f * x));
@@ -409,7 +410,7 @@ struct NoteReading
     }
     float glideLevel (float seconds) const noexcept
     {
-        if (glideDip <= 0.0f || glideSeconds <= 0.0f || seconds >= glideSeconds) return 1.0f;
+        if (glideOwn || glideDip <= 0.0f || glideSeconds <= 0.0f || seconds >= glideSeconds) return 1.0f;
         const float x = clampf (seconds / glideSeconds, 0.0f, 1.0f);
         // (a slide that is carried begins with a light bow, and the weight comes back as the finger arrives)
         return 1.0f - glideDip * std::sin (kPi * (glideLate > 0.0f ? std::sqrt (x) : x));
@@ -569,7 +570,7 @@ public:
     static constexpr float kCarried       = 0.12f;          // of the slurs from a minor third on, this many are carried over (at Legato glide 50 %; none at 0, twice as many at 100 %)
     static constexpr float kCarriedTimes  = 2.2f;           // .. and take so many times as long
     static constexpr float kSlidesFrom    = 0.75f, kSlidesAll = 0.85f;      // a section means its slides from this Legato glide on, and every one of them from this
-    static constexpr float kSlidesStep    = 1.5f, kSlidesLonger = 0.8f, kSlidesSung = 0.7f;        // .. then slurs from so many semitones less are slid, a slide takes this much longer, and the bow lets up and the finger waits this much less
+    static constexpr float kSlidesStep    = 1.5f, kSlidesLonger = 0.5f, kSlidesSung = 0.7f;        // .. then slurs from so many semitones less are slid, a slide takes this much longer, and the bow lets up and the finger waits this much less
     static constexpr float kFingerFalls   = 0.15f;          // a player alone: this much of a slur's way is heard (semitones) ..
     static constexpr float kFingerTakes   = 0.025f;         // .. in so long (seconds, at Legato glide 50 %; twice that at 100 %), unless the slide is carried ..
     static constexpr float kCarriedOnto   = 0.25f;          // .. which a player alone does only onto a note that lasts (seconds), a sixth away at most
@@ -691,6 +692,7 @@ public:
         r.glideSeconds = glideSeconds (semitones, rp.glide) * size;
         r.glideDip     = glideDip (semitones);
         r.glideLate    = 0.0f;
+        r.glideOwn     = false;
         // One player alone: a slur is a finger put down or another string taken, and a shift is made with a finger as
         // light as for a harmonic, so that nothing of the way is heard. What is left is the finger arriving: a seventh
         // of a semitone at most, in a fortieth of a second. Only a slide that is meant (carried, below) is heard.
@@ -719,6 +721,12 @@ public:
             r.glideLate     = (0.5f + 0.5f * how) * (1.0f - kSlidesSung * wanted);
             r.glideFrom     = glideHeard (semitones, true);
             r.glideDip      = std::min (0.45f, 0.15f + 1.5f * r.glideDip) * (1.0f - kSlidesSung * wanted);
+            if (wanted > 0.0f)
+            {
+                // (every player goes the way of a recorded one: AcousticNote::slides)
+                r.glideOwn  = true;
+                r.glideFrom = semitones;
+            }
         }
     }
 

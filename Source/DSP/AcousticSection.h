@@ -134,6 +134,8 @@ public:
         float beta = 1.0f / 12.0f, comb = 0.4f;       // where the bow sits, and how much the still points there hold back
         float catches = 0.05f;             // how long a string takes to settle under the bow, in seconds
         float loud = 1.0f;                 // the level of every one of them
+        float alive = 0.0f;                // how much the tone of every one of them moves by itself (AcousticParams::alive) ..
+        bool  anew  = true;                // .. and whether this note has a stroke of its own (when it begins)
         float wanders = 1.0f;              // how far their pitch wanders (gut more, steel less)
     };
 
@@ -141,6 +143,7 @@ public:
     {
         sr = sampleRate;
         dice.setSeed (0xD807AA9u * (uint32_t) (index + 23) ^ 0x243185BEu);
+        tones.setSeed (0x1F83D9u * (uint32_t) (index + 37) ^ 0x3C6EF372u);
         controlDt = 0.0f;
         reset();
     }
@@ -204,6 +207,7 @@ public:
                 q.vib[i] = o.vib[i];
                 q.to[i] = o.to[i];       q.drift1[i] = o.drift1[i]; q.drift2[i] = o.drift2[i];
                 q.toLevel[i] = o.toLevel[i]; q.level[i] = o.level[i]; q.left[i] = o.left[i];
+                q.tint[i] = o.tint[i];   q.toTone[i] = o.toTone[i]; q.tone1[i] = o.tone1[i];   q.tone2[i] = o.tone2[i];
             }
         }
         // (Their waves set out anew, and each of them comes in as on any note: the note before still sounds meanwhile.)
@@ -240,10 +244,14 @@ public:
             {
                 q.to[i]      = dice.nextBipolar();
                 q.toLevel[i] = dice.nextBipolar();
+                if (m.alive > 0.0f) q.toTone[i] = tones.nextBipolar();
                 q.left[i]    = 30 + (int) (60.0f * dice.nextUnipolar());
             }
         }
 
+        if (m.first && m.anew && m.alive > 0.0f)
+            for (auto& q : rows)
+                for (float& t : q.tint) t = 0.6f * t + 0.8f * tones.nextBipolar();      // (another stroke: half of its tone is new)
         const float onsetA   = 1.0f - std::exp (-m.dt / std::max (0.004f, m.catches)), stays = m.first ? 0.0f : 1.0f - presentA;
         const float w        = kTwoPi * std::min (m.corner, 0.4f * sr) / sr, still = std::exp (-w), a0 = 1.0f - still, aBy = w * still;
         const float perRound = m.dt * m.vibSpeed, over = 1.0f / sr, step = 1.0f / (float) n, late = 0.055f * m.human * m.apart;
@@ -294,6 +302,13 @@ public:
                 present.to (q.present + i);
                 // a stroke opens from dark, and no two bows press alike
                 a[h]    = between (0.25f * a0, a0 + aBy * (0.16f * firm * apart - 0.5f * (1.0f - onset)), 1.0f);
+                if (m.alive > 0.0f)
+                {
+                    const Four tone1 = of (q.tone1) + driftA * (of (q.toTone) - of (q.tone1)), tone2 = of (q.tone2) + driftA * (tone1 - of (q.tone2));
+                    tone1.to (q.tone1 + i);
+                    tone2.to (q.tone2 + i);
+                    a[h] = between (0.25f * a0, a[h] * (1.0f + m.alive * (kToneApart * of (q.tint) + kToneDrifts * tone2 + kToneShakes * of (q.depth) * sine * in)), 1.0f);
+                }
                 beta[h] = m.beta * (1.0f + 0.2f * firm * apart);
                 const Four target = onset * present * of (levelOf) * m.loud * (1.0f + apart * of (q.own)) * (1.0f + 0.12f * apart * louder);
                 ampStep[h] = (target - of (q.amp)) * step;
@@ -357,6 +372,8 @@ private:
         float phase[kRow] = {}, vib[kRow] = {}, lp1[kRow] = {}, lp2[kRow] = {}, amp[kRow] = {}, onset[kRow] = {}, present[kRow] = {};
         // where pitch and level drift to, where they are, and how long until there is somewhere new to go
         float to[kRow] = {}, drift1[kRow] = {}, drift2[kRow] = {}, toLevel[kRow] = {}, level[kRow] = {};
+        // alive: the tone of this stroke, where it drifts to and where it is
+        float tint[kRow] = {}, toTone[kRow] = {}, tone1[kRow] = {}, tone2[kRow] = {};
         int   left[kRow] = {};
     };
 
@@ -364,7 +381,8 @@ private:
     Row    rows[kMost / kRow];
     int    turn = 0, live = 0;
     bool   goesOn = false;         // the note went on from another one (goOnFrom)
-    Random dice;
+    Random dice, tones;            // tones: how the tone of each of them moves (alive), and nothing else
+    static constexpr float kToneApart = 0.3f, kToneDrifts = 0.45f, kToneShakes = 0.12f;      // how far the corner of a wave is moved: from stroke to stroke, slowly, and with the vibrato
 };
 
 //==============================================================================
