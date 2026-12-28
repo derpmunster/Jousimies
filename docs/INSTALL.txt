@@ -69,9 +69,16 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
 
 PRESETS, PACKS AND YOUR OWN SOUNDS
 ----------------------------------
-  The Presets page lists the 1,275 factory presets by category, genre and
-  character. Click one to load it; the star marks a favorite; the arrows
-  beside the name of the preset walk the list as it is filtered.
+  The Browser is the first page. It lists the 1,275 factory presets from A to Z.
+  Narrow them down on the left (what it is, style, favorites, recent, your
+  own, packs), by character, by how they play, or type a word. Click one to
+  load it and hear it: Play on click, above the list, switches the hearing
+  off, and it is quiet while a song plays. The star marks a favorite; the
+  arrows beside the name of the preset walk the list as it is filtered.
+  Three small pictures beside a name say that the preset plays by itself:
+      bars            a trance gate
+      steps           a filter that moves in time with the song
+      joined notes    a phrase of Bowshots
 
   Your own files live in  Documents\Jousimies :
       Presets\        your presets, one .preset file each (Save)

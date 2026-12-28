@@ -36,12 +36,16 @@ class PresetManager
 public:
     explicit PresetManager (juce::AudioProcessorValueTreeState& state);
 
+    /** What a preset does by itself while a key is held: nothing, the gate cuts it, its filter moves in time, or it plays a phrase. */
+    enum class Plays { asPlayed = 0, gate, filter, phrase, count };
+
     struct Preset
     {
         juce::String name, category, genre, character, pack, description;
         const juce::XmlElement* xml = nullptr;   // presets of a bank (factory, packs)
         juce::File file;                          // user presets
         bool isFactory = true;
+        Plays plays = Plays::asPlayed;
 
         juce::String key() const { return pack + "/" + name; }
     };
@@ -74,6 +78,15 @@ public:
     bool isFavourite (const Preset& p) const { return favourites.contains (p.key()); }
     void setFavourite (const Preset& p, bool shouldBe);
 
+    /** How long ago it was loaded among the last forty: 0 the newest, -1 not among them. */
+    int  recentPlace (const Preset& p) const { return recents.indexOf (p.key()); }
+    /** Somebody has picked it in the window (what a host loads does not count). */
+    void remember (int index);
+    /** How far every preset is from this one, by its settings and what it is filed under (0: the same). */
+    std::vector<float> distancesFrom (int index) const;
+    /** The phrase a preset brings along, whether it is on or not, or 0. */
+    int  phraseOf (const Preset& p) const;
+
     /** Every category / genre / character / pack in use, in a sensible order (the factory's first). */
     juce::StringArray getCategories() const { return valuesOf (0); }
     juce::StringArray getGenres() const     { return valuesOf (1); }
@@ -86,13 +99,16 @@ public:
 
 private:
     std::unique_ptr<juce::XmlElement> createPresetXml (const Info& info) const;
-    void addBank (std::unique_ptr<juce::XmlElement> bank, const juce::String& fallbackName, bool factory);
+    void addBank (const juce::XmlElement* bank, const juce::String& fallbackName, bool factory);
     juce::StringArray valuesOf (int which) const;
 
     juce::AudioProcessorValueTreeState& apvts;
     juce::Array<Preset> presets;
-    std::vector<std::unique_ptr<juce::XmlElement>> banks;
-    juce::StringArray favourites;
+    std::unique_ptr<juce::XmlElement> factoryBank;            // read once: it is large, and it never changes
+    juce::Array<Preset> factoryPresets;
+    std::vector<std::unique_ptr<juce::XmlElement>> banks;     // those of the packs
+    std::unique_ptr<juce::XmlElement> readOwn (const Preset& p) const { return p.xml != nullptr ? nullptr : juce::parseXML (p.file); }
+    juce::StringArray favourites, recents;
     juce::String currentFileName;
     int currentIndex = -1;
 };

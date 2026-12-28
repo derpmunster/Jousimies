@@ -661,13 +661,14 @@ TextField::TextField (const juce::String& hint, bool isSearch)
 }
 
 //==============================================================================
-RowList::RowList (int rowHeight, bool standsOnPanel) : onPanel (standsOnPanel)
+RowList::RowList (int rowHeight, bool standsOnPanel, int itemsAcross) : onPanel (standsOnPanel), across (itemsAcross)
 {
     if (onPanel) box.setColour (juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
     box.setModel (this);
     box.setRowHeight (rowHeight);
     box.setWantsKeyboardFocus (true);
     box.addMouseListener (this, true);
+    if (across > 1) box.addKeyListener (this);
     addAndMakeVisible (box);
     addChildComponent (showAll);
     showAll.onClick = [this] { if (onShowAll) onShowAll(); };
@@ -681,17 +682,17 @@ void RowList::setShown (std::vector<int> items)
     showAll.setVisible (shown.empty());
     lastSeen = -2;
     refresh();
-    if (rowOf (current()) < 0) box.setVerticalPosition (0.0);  // the item in use is not in this list: start at its top
+    if (placeOf (current()) < 0) box.setVerticalPosition (0.0);  // the item in use is not in this list: start at its top
     box.repaint();
 }
 
 void RowList::step (int delta)
 {
     if (shown.empty()) return;
-    const int n = numShown(), row = rowOf (current());
-    if (delta == 0)   pick (row < 0 || n < 2 ? juce::Random::getSystemRandom().nextInt (n) : (row + 1 + juce::Random::getSystemRandom().nextInt (n - 1)) % n);
-    else if (row < 0) pick (delta > 0 ? 0 : n - 1);
-    else              pick ((row + delta + n) % n);
+    const int n = numShown(), at = placeOf (current());
+    if (delta == 0)  pick (at < 0 || n < 2 ? juce::Random::getSystemRandom().nextInt (n) : (at + 1 + juce::Random::getSystemRandom().nextInt (n - 1)) % n);
+    else if (at < 0) pick (delta > 0 ? 0 : n - 1);
+    else             pick ((at + delta + n) % n);
     lastSeen = -2;
     refresh();
 }
@@ -701,22 +702,22 @@ void RowList::refresh()
     const int now = current();
     if (now == lastSeen) return;
     lastSeen = now;
-    const int row = rowOf (now);
-    if (row >= 0) { box.selectRow (row, false, true); box.scrollToEnsureRowIsOnscreen (row); }
-    else          box.deselectAllRows();
+    const int at = placeOf (now);
+    if (at >= 0) { box.selectRow (at / across, false, true); box.scrollToEnsureRowIsOnscreen (at / across); }
+    else         box.deselectAllRows();
     box.repaint();
 }
 
-int RowList::rowOf (int item) const
+int RowList::placeOf (int item) const
 {
     const auto it = std::find (shown.begin(), shown.end(), item);
     return it != shown.end() ? (int) (it - shown.begin()) : -1;
 }
 
-void RowList::pick (int row)
+void RowList::pick (int place)
 {
-    if (! juce::isPositiveAndBelow (row, numShown()) || shown[(size_t) row] == current()) return;
-    choose (shown[(size_t) row]);
+    if (! juce::isPositiveAndBelow (place, numShown()) || shown[(size_t) place] == current()) return;
+    choose (shown[(size_t) place]);
     lastSeen = current();
     box.repaint();
 }
@@ -724,40 +725,75 @@ void RowList::pick (int row)
 /** A click tells where in the row it was. The arrow keys only move the selection. */
 void RowList::listBoxItemClicked (int row, const juce::MouseEvent& e)
 {
-    if (! juce::isPositiveAndBelow (row, numShown())) return;
-    if (! clickedInside (shown[(size_t) row], e.getPosition())) { pick (row); return; }
-    if (const int back = rowOf (current()); back >= 0) box.selectRow (back, true, true); else box.deselectAllRows();
+    const int column = juce::jlimit (0, across - 1, e.x / cellWidth()), place = row * across + column;
+    if (! juce::isPositiveAndBelow (place, numShown())) return;
+    if (! clickedInside (shown[(size_t) place], e.getPosition().translated (-column * cellWidth(), 0))) { pick (place); return; }
+    if (const int back = placeOf (current()); back >= 0) box.selectRow (back / across, true, true); else box.deselectAllRows();
     box.repaint();
 }
 
 void RowList::selectedRowsChanged (int row)
 {
-    if (! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown()) pick (row);
+    if (across == 1 && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown()) pick (row);
+}
+
+/** With more than one item in a row the list box itself, which knows only rows, is not asked. */
+bool RowList::keyPressed (const juce::KeyPress& key, juce::Component*)
+{
+    using K = juce::KeyPress;
+    const int page = juce::jmax (1, box.getNumRowsOnScreen() - 1) * across, at = placeOf (current()), last = numShown() - 1;
+    int to = at;
+    if      (key == K::upKey || key == K::leftKey)    to = at < 0 ? last : at - 1;
+    else if (key == K::downKey || key == K::rightKey) to = at + 1;
+    else if (key == K::pageUpKey)                     to = at - page;
+    else if (key == K::pageDownKey)                   to = at + page;
+    else if (key == K::homeKey)                       to = 0;
+    else if (key == K::endKey)                        to = last;
+    else return false;
+    pick (juce::jlimit (0, juce::jmax (0, last), to));
+    lastSeen = -2;
+    refresh();
+    return true;
+}
+
+juce::String RowList::getNameForRow (int row)
+{
+    juce::StringArray names;
+    for (int i = row * across; i < juce::jmin (numShown(), (row + 1) * across); ++i) names.add (nameOf (shown[(size_t) i]));
+    names.removeEmptyStrings();
+    return names.isEmpty() ? juce::ListBoxModel::getNameForRow (row) : names.joinIntoString (", ");
 }
 
 void RowList::followMouse()
 {
     const auto at = box.getMouseXYRelative();
     const int row = box.isMouseOver (true) ? box.getRowContainingPosition (at.x, at.y) : -1;
-    if (row == pointedRow) return;
-    box.repaintRow (pointedRow);
-    box.repaintRow (row);
-    pointedRow = row;
+    const int now = row < 0 ? -1 : row * across + juce::jlimit (0, across - 1, at.x / cellWidth());
+    if (now == pointed) return;
+    if (pointed >= 0) box.repaintRow (pointed / across);
+    if (row >= 0) box.repaintRow (row);
+    pointed = now;
 }
 
-void RowList::paintListBoxItem (int row, juce::Graphics& g, int width, int height, bool)
+void RowList::paintListBoxItem (int row, juce::Graphics& g, int fullWidth, int height, bool)
 {
-    if (! juce::isPositiveAndBelow (row, numShown())) return;
-    const int item = shown[(size_t) row];
-    const bool isCurrent = item == current(), isPointedAt = row == pointedRow;
-    const bool hasField = isCurrent && ! (onPanel && row == 0);     // (the first row of a short list is "All": nothing is picked out)
-    if (hasField || isPointedAt || (row % 2 == 1 && ! onPanel))
+    const int width = across == 1 ? fullWidth : cellWidth();
+    for (int column = 0; column < across; ++column)
     {
-        g.setColour (hasField ? Colours::raised : isPointedAt ? Colours::raised.withAlpha (0.55f) : Colours::stripe);
-        g.fillRect (0, 0, width, height);
-        if (hasField && ! scenic()) { g.setColour (Colours::print); g.fillRect (0, 0, 4, height); }
+        const int place = row * across + column;
+        if (! juce::isPositiveAndBelow (place, numShown())) return;
+        const juce::Graphics::ScopedSaveState cell (g);
+        g.setOrigin (column * width, 0);
+        const int item = shown[(size_t) place];
+        const bool lit = isLit (item), isPointedAt = place == pointed;
+        if (lit || isPointedAt || (row % 2 == 1 && ! onPanel))
+        {
+            g.setColour (lit ? Colours::raised : isPointedAt ? Colours::raised.withAlpha (0.55f) : Colours::stripe);
+            g.fillRect (0, 0, width, height);
+            if (lit && ! scenic()) { g.setColour (Colours::print); g.fillRect (0, 0, 4, height); }
+        }
+        paintItem (g, item, (float) width, (float) height, lit, isPointedAt);
     }
-    paintItem (g, item, (float) width, (float) height, isCurrent, isPointedAt);
 }
 
 void RowList::paint (juce::Graphics& g)

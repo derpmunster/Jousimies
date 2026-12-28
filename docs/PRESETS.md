@@ -239,5 +239,5 @@ the 24 in colour.
 - Your presets: `Documents/Jousimies/Presets`. Each has a name, category, genre, character and
   description of your choosing.
 - A pack (`.jbank`) is a `<JousimiesBank name="...">` with presets inside. Packs in
-  `Documents/Jousimies/Packs` show up on the PRESETS page under the pack's name. The page can add
+  `Documents/Jousimies/Packs` show up in the Browser under the pack's name. The page can add
   a pack and write all your presets as one.

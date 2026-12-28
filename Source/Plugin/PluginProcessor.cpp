@@ -87,6 +87,8 @@ void JousimiesProcessor::startBlock (double bpm, double ppq, bool isPlaying) noe
 
     const int hears = wordToHear.exchange (-1);            // (asked before the settings are read, so that it is the word that has just been chosen)
 
+    const uint64_t tryNow = tryRequest.exchange (0);       // (so is this)
+
     // ---- Parameters ----------------------------------------------------------------
     params.read (engineParams);
     engineParams.fx.order = fxOrder.load();
@@ -113,6 +115,15 @@ void JousimiesProcessor::startBlock (double bpm, double ppq, bool isPlaying) noe
     // ---- Host tempo / position (LFO sync, trance gate, Bowshots) -------------------
     engine.setTransport (bpm, ppq, isPlaying);
     hostBpm.store (bpm);
+    songPlays.store (isPlaying);
+    if (tryNow != 0)
+    {
+        int notes[4], count = 0;
+        for (int i = 0; i < 4; ++i)
+            if (const int note = (int) (tryNow >> (8 * i) & 0xffu); note < 128) notes[count++] = note;
+        engine.tryKeys (notes, count, (float) (tryNow >> 32 & 0xffffu) / 16.0f * 60.0f / (float) juce::jlimit (20.0, 999.0, bpm));
+    }
+    trying.store (engine.isTrying());
 }
 
 juce::String JousimiesProcessor::getWordFor (dsp::WordsBy by, int place) const
@@ -185,6 +196,15 @@ void JousimiesProcessor::releaseKey (int note) noexcept
     if (note < 0 || note > 127) return;
     if (playThroughHost) { playThroughHost (note, 0.0f); return; }
     windowKeys[(size_t) note].fetch_and (~0x80u);
+}
+
+void JousimiesProcessor::tryKeys (std::initializer_list<int> notes, float beats) noexcept
+{
+    uint64_t asked = (uint64_t) 1 << 63 | (uint64_t) juce::jlimit (0, 0xffff, juce::roundToInt (beats * 16.0f)) << 32 | 0xffffffffu;
+    int at = 0;
+    for (const int note : notes)
+        if (at < 4 && note >= 0 && note < 128) { asked &= ~((uint64_t) 0xff << (8 * at)); asked |= (uint64_t) note << (8 * at++); }
+    tryRequest.store (asked);
 }
 
 void JousimiesProcessor::playWindowKeys() noexcept

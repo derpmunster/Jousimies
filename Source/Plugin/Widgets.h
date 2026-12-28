@@ -303,11 +303,12 @@ public:
 };
 
 /** A long list to look through and choose from, with the mouse, the wheel or the arrow keys. The row in use lies on a
-    lighter field. What stands in a row is up to the list that is made of it. A short one stands on the panel itself. */
-class RowList : public juce::Component, private juce::ListBoxModel
+    lighter field. What stands in a row is up to the list that is made of it. A short one stands on the panel itself.
+    With more than one item across they go from left to right, and all four arrow keys go through them. */
+class RowList : public juce::Component, private juce::ListBoxModel, private juce::KeyListener
 {
 public:
-    explicit RowList (int rowHeight, bool onPanel = false);
+    explicit RowList (int rowHeight, bool onPanel = false, int across = 1);
 
     /** The items to list from now on, by their numbers. */
     void setShown (std::vector<int> items);
@@ -317,6 +318,8 @@ public:
     /** Goes along when another item has been chosen elsewhere. */
     void refresh();
     void repaintRows()                          { box.repaint(); }
+    /** The item the mouse is on, or -1. */
+    int  pointedAt() const                      { return juce::isPositiveAndBelow (pointed, numShown()) ? shown[(size_t) pointed] : -1; }
 
     std::function<void()> onShowAll;            // the button that stands in an empty list
 
@@ -329,25 +332,32 @@ public:
 protected:
     virtual int  current() const = 0;           // the item in use, or -1
     virtual void choose (int item) = 0;
+    virtual bool isLit (int item) const         { return item == current(); }
+    virtual juce::String nameOf (int /*item*/) const { return {}; }      // for screen readers
     virtual void paintItem (juce::Graphics&, int item, float width, float height, bool isCurrent, bool isPointedAt) = 0;
     /** True when a click was for something that stands in the row, not for the row itself. */
     virtual bool clickedInside (int /*item*/, juce::Point<int> /*at*/)  { return false; }
 
     juce::ListBox box;
+    std::vector<int> shown;
 
 private:
-    int  getNumRows() override                  { return numShown(); }
+    int  getNumRows() override                  { return (numShown() + across - 1) / across; }
+    juce::String getNameForRow (int row) override;
+    using juce::Component::keyPressed;
+    bool keyPressed (const juce::KeyPress&, juce::Component*) override;
+    int  cellWidth() const                      { return juce::jmax (1, box.getVisibleRowWidth() / across); }
     void paintListBoxItem (int row, juce::Graphics&, int width, int height, bool) override;
     void listBoxItemClicked (int row, const juce::MouseEvent&) override;
     void selectedRowsChanged (int row) override;
-    int  rowOf (int item) const;
-    void pick (int row);
+    int  placeOf (int item) const;
+    void pick (int place);
     void followMouse();
 
     const bool onPanel;
+    const int across;
     WordButton showAll { "Show all" };
-    std::vector<int> shown;
-    int lastSeen = -2, pointedRow = -1;
+    int lastSeen = -2, pointed = -1;
 };
 
 //==============================================================================

@@ -12,7 +12,7 @@ needs to know how to change its colors. The names and the places of the three ar
 
 | Look | What it is |
 |---|---|
-| Scene | A workshop on a winter night in Finland. Synth is the bench under a window with northern lights (in Finnish *revontulet*, fox fires), FX a log church, Bowshots the bow maker's table, Presets the store. |
+| Scene | A workshop on a winter night in Finland. Synth is the bench under a window with northern lights (in Finnish *revontulet*, fox fires), FX a log church, Bowshots the bow maker's table, the Browser (Presets, when it was drawn) the store. |
 | Dark | The printed front panel of 0.6.0 to 1.1, with bars and red a little lighter. |
 | Light | The same on paper. |
 
@@ -69,4 +69,4 @@ rows of it). No other file has a color or a letter size of its own.
 - `Colours::well` is half clear in the Scene. What lies over everything (menus, About, a title bar) takes `sheet()`.
 - JUCE copies an image pixel by pixel only if it lands on whole pixels or the quality is set to low. With the best quality every repaint of the sky was
   resampled.
-- On Presets the lists of categories and packs are shorter in the Scene, since instruments hang under them: a longer list is scrolled.
+- In the Browser the lists of styles and packs are shorter in the Scene, since instruments hang under them: a longer list is scrolled.

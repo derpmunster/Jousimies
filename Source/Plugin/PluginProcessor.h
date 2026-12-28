@@ -72,6 +72,17 @@ public:
     void showKey (int note, bool isDown) noexcept;
     /** Set by a wrapper whose host plays such notes itself, so that it can record them (FL Studio). A velocity of 0 lets go. */
     std::function<void (int note, float velocity)> playThroughHost;
+    /** Holds up to four keys for so many beats, to hear a preset by (nothing while the song plays). No host sees or records
+        them. None: lets go. Message thread. */
+    void tryKeys (std::initializer_list<int> notes, float beats = 0.0f) noexcept;
+    bool isTrying() const noexcept                              { return trying.load() || tryRequest.load() != 0; }
+    bool isSongPlaying() const noexcept                         { return songPlays.load(); }
+    /** Somebody holds a key, here or in the host (any thread). */
+    bool isAnyKeyDown() const noexcept                          { for (const auto& k : keysDown) if (k.load() != 0) return true; return false; }
+    /** The page the window was left on: a new one opens on the Browser. Not kept with the project. */
+    int  getWindowPage() const noexcept                         { return windowPage; }
+    void setWindowPage (int page) noexcept                      { windowPage = page; }
+
     /** Whether the window shows its keyboard: kept with the project, not with a preset. */
     bool isKeyboardShown() const noexcept                       { return keyboardShown.load(); }
     void setKeyboardShown (bool shouldBeShown) noexcept         { keyboardShown.store (shouldBeShown); }
@@ -200,7 +211,9 @@ private:
     std::array<uint32_t, 128> windowPresses {};                 // audio thread: the presses that have been played ..
     std::array<bool, 128> windowPlays {};                       // .. and which of them still are
     std::array<std::atomic<uint32_t>, 4> keysDown {}, keysHeard {};
-    std::atomic<bool> keyboardShown { false };
+    std::atomic<bool> keyboardShown { false }, trying { false }, songPlays { false };
+    std::atomic<uint64_t> tryRequest { 0 };                     // notes in the lower half (255: none), beats times 16 above them, bit 63: there is one
+    int windowPage = 3;
     std::atomic<uint32_t> midiCount { 0 };
 
     std::array<float, kScopeSize> scope {};
