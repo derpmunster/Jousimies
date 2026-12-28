@@ -831,11 +831,23 @@ int main (int argc, char** argv)
         if (ok)
         {
             const HWND w = (HWND) plug->EditorHandle;
+            // The window opens on the Browser: the Synth tab first.
+            const int tabX = (int) (r.right * 1315 / 1840), tabY = (int) (r.bottom * 36 / 880);
+            const auto openSynthPage = [&]
+            {
+                SetWindowPos (parent, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                PostMessageA (w, WM_MOUSEMOVE, 0, MAKELPARAM (tabX, tabY));
+                PostMessageA (w, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM (tabX, tabY));
+                PostMessageA (w, WM_LBUTTONUP, 0, MAKELPARAM (tabX, tabY));
+                pump (300);
+            };
             const int y = (int) (r.bottom * 175 / 880);   // the row of large knobs on the SYNTH page (the window is designed at 1840 x 880)
             std::string covered = "?";
             for (int tries = 0; tries < 3 && menuAsked == 0 && ! covered.empty(); ++tries)
             {
                 covered.clear();
+                if (const std::string other = inFrontOf (w, tabX, tabY); ! other.empty()) covered = other;
+                openSynthPage();
                 for (int x = (int) (r.right * 400 / 1840); x < (int) (r.right * 1400 / 1840) && menuAsked == 0; x += std::max (4, (int) (r.right / 150)))
                 {
                     SetWindowPos (parent, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
