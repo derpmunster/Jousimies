@@ -35,8 +35,9 @@ gh run download "$run" --name "$windows" --dir "$work/$windows" || answer false
 for p in "${packages[@]:1}"; do gh run download "$run" --name "$p" --dir "$work" || answer false; done
 (cd "$work" && zip -qr "$windows.zip" "$windows")
 files=("$work/$windows-Installer.exe" "$work/$mac-Installer.pkg" "$work/$windows.zip" "$work/$mac.zip")
-# The demo reel and its timings (Reel/, the approved ones) go on every release, for the website.
+# The demo reel, its timings and its video (Reel/, the approved ones) go on every release, for the website.
 if [ -f Reel/Jousimies-demo-reel.mp3 ]; then files+=(Reel/Jousimies-demo-reel.mp3 Reel/Jousimies-demo-reel-timings.txt); fi
+if [ -f Reel/Jousimies-demo-reel.mp4 ]; then files+=(Reel/Jousimies-demo-reel.mp4); fi
 ls -l "${files[@]}"
 unzip -l "$work/$windows.zip" | tail -n +4 | awk '{ $1 = $2 = $3 = ""; print }'
 if [ "$try" = "--try" ]; then echo "(only a try: nothing was uploaded)"; answer true; fi
