@@ -3948,13 +3948,13 @@ int main (int argc, char** argv)
             check (step < 2.5, "Acoustic: and nobody hears them leave");
         }
 
-        // k) What it costs, against held notes in the same run.
+        // k) What it costs, against held notes in the same run. (A tremolo is as dear as it was; the held note beside it is played ahead since 1.1.0 and costs a seventh less.)
         {
-            const auto good = [] (const std::vector<double>& c) { return c[1] < 1.7 * c[0] && *std::max_element (c.begin() + 2, c.end()) < 1.3 * c[0]; };
+            const auto good = [] (const std::vector<double>& c) { return c[1] < 1.95 * c[0] && *std::max_element (c.begin() + 2, c.end()) < 1.3 * c[0]; };
             const auto loads = costs ({ fancy (0, How::sustain, Frill::none, 0.5f, false), fancy (0, How::tremolo, Frill::none, 0.5f, false), fancy (0, How::harmonics, Frill::none, 0.5f, false),
                                         fancy (0, How::sustain, Frill::trillHalf, 0.5f, false), fancy (0, How::sustain, Frill::swell, 0.5f, false) }, 1.5, eightKeys, good);
             std::printf ("  eight notes: held %.2f %%, tremolo %.2f %%, harmonics %.2f %%, trills %.2f %%, swells %.2f %% of one core\n", loads[0], loads[1], loads[2], loads[3], loads[4]);
-            check (good (loads), "Acoustic: ornaments cost hardly more than a held note, a tremolo less than three quarters more");
+            check (good (loads), "Acoustic: ornaments cost hardly more than a held note, a tremolo less than twice as much");
         }
     }
 
