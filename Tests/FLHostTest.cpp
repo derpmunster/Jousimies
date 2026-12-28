@@ -363,14 +363,21 @@ int main (int argc, char** argv)
             if (i >= 0) plug->GetName (FPN_ParamValue, i, plug->ProcessParam (i, 0, REC_GetValue), text);
             if (i != 309 + k || std::strcmp (text, reading[k][1]) != 0) { right = false; std::printf ("      %s is number %d and reads \"%s\"\n", reading[k][0], i, text); }
         }
-        // (behind them the seventeen of the automation in a phrase, and the last one: how plainly the singers say their words)
+        // (behind them the seventeen of the automation in a phrase, and one more: how plainly the singers say their words)
         {
             char text[300] = {};
             const int i = param ("Voices Detail");
             if (i >= 0) plug->GetName (FPN_ParamValue, i, plug->ProcessParam (i, 0, REC_GetValue), text);
             if (i != 309 + (int) std::size (reading) + 17 || std::strcmp (text, "0 %") != 0) { right = false; std::printf ("      Voices Detail is number %d and reads \"%s\"\n", i, text); }
         }
-        check (right && plug->Info->NumParams == 309 + (int) std::size (reading) + 18, "the thirty-three, of the strings that read their notes and of the singers, start where they should");
+        // (and the type of the main filter: the one it always was)
+        {
+            char text[300] = {};
+            const int i = param ("Filter Type");
+            if (i >= 0) plug->GetName (FPN_ParamValue, i, plug->ProcessParam (i, 0, REC_GetValue), text);
+            if (i != 309 + (int) std::size (reading) + 18 || std::strcmp (text, "Low-pass 24 dB") != 0) { right = false; std::printf ("      Filter Type is number %d and reads \"%s\"\n", i, text); }
+        }
+        check (right && plug->Info->NumParams == 309 + (int) std::size (reading) + 19, "the thirty-three, of the strings that read their notes and of the singers, start where they should");
         // FL shows these texts in its hint bar: a value names its unit once, whatever else it says.
         int twice = 0;
         for (int i = 0; i < plug->Info->NumParams; ++i)
