@@ -65,3 +65,6 @@ Indie Solo Cello, All-Round Solo Violin).
 ## Checked
 Render test 38 holds the automation. Render test 37: strokes, words and loudness are those of the same notes drawn by hand. All 1,275 sounds and all 1,200 older
 phrases are unchanged. Two phrases are traditional or in the public domain: Soldier's Joy, and Canon in Turn after Pachelbel.
+After the phrases were approved, all of them were measured part by part: 2,364 notes for pitch, every phrase for clicks, and the last 95
+sounds played freely with overlapping keys. That found two clicks of the voices with Alive on (see `V08_CHANT_NOTES.md`). Their cure
+changes four phrases (62, 69, 71, 73), 56 dB or more under their level. A phrase takes 3 to 15 % of one core.

@@ -466,6 +466,10 @@ Three parameters at the end of the list, all of them at nothing for every sound 
   (`ChantShades`) each voice gets brighter and duller by itself. The figures come from recorded singers (`tools/bench/singers`).
 - `voiceVibSpeed` ("Speed") and `voiceVibBuild` ("Build-up"): how fast the vibrato is against the usual, and how long it takes to grow.
 
+Alive filters a voice (bands for somebody alone, three broad ones for a choir), and a filter still rings when its voice is over. Whoever
+starts in another voice of the engine must have none of it: the filters are emptied at `hardReset` and when a soloist goes on to a key in a
+new voice (`carryOn`). Without that a word began with a click where keys overlap. A singer who goes on in the same voice keeps them.
+
 What Alive also does for a singer alone:
 
 - **A D, a B or a G shuts the mouth** (`ChantCall::firm`). Before, the voice sang on through a narrow gap, and "Dona" was heard as "luna". Now the
