@@ -36806,6 +36806,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.96605"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Analog Choir Strings" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="Strings, and a choir behind them. Open, slow.">
@@ -36838,7 +36840,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="2.47524"/>
-    <Param id="outputGain" value="-0.97"/>
+    <Param id="outputGain" value="-0.32"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -36900,6 +36902,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.99611"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Balearic Symphonic Choir" category="Choirs" genre="House" character="Classic" version="1"
                    description="Strings, and a choir of men and women behind them. Open, slow.">
@@ -36932,7 +36936,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.21017"/>
-    <Param id="outputGain" value="-3.24"/>
+    <Param id="outputGain" value="-2.02"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -36986,6 +36990,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.69096"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Ballad Ooh Choir" category="Choirs" genre="Pop" character="Unique" version="1"
                    description="A soft small choir on 'oh'. Grains +7 semitones from the notes follow.">
@@ -37072,6 +37078,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.83242"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Basement Sigh" category="Choirs" genre="House" character="Experimental" version="1"
                    description="A small choir of men and women at a whisper. A random filter step on every sixteenth.">
@@ -37193,7 +37201,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="11.1"/>
+    <Param id="fxCOut" value="10.4"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -37212,6 +37220,8 @@
     <Param id="fxC3Rel" value="120"/>
     <Param id="fxC3Up" value="0.0"/>
     <Param id="fxC3Gain" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Bespoke Halo Choir" category="Choirs" genre="Ambient" character="Unique" version="1"
                    description="A bright treble choir with little vibrato, on 'ee'. Every note gets its own place.">
@@ -37307,6 +37317,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.9696"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Bespoke Vocoder Choir" category="Choirs" genre="House" character="Unique" version="1"
                    description="Singers who talk in time with the song: ER-A on an LFO. The Solana chorus.">
@@ -37512,6 +37524,8 @@
     <Param id="voiceSection" value="2"/>
     <Param id="voiceStage" value="0.81612"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Breath Bass Choir" category="Choirs" genre="Ambient" character="Experimental" version="1"
                    description="Deep men's voices in two rows, on 'ooh'. It plays into a 15 to 20 second space.">
@@ -37544,7 +37558,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.33299"/>
-    <Param id="outputGain" value="-2.57"/>
+    <Param id="outputGain" value="-3.03"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="12"/>
@@ -37603,6 +37617,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.98064"/>
     <Param id="voiceNose" value="0.13475"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Breathing Robot Choir" category="Choirs" genre="Cinematic" character="Morphing" version="1"
                    description="Singers who talk in time with the song: Y-O on an LFO. Bright, moves by itself.">
@@ -37839,7 +37855,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.79005"/>
     <Param id="saturation" value="1.12542"/>
-    <Param id="outputGain" value="-2.96"/>
+    <Param id="outputGain" value="-2.53"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -37908,6 +37924,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.73818"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Cabana Yoy Choir" category="Choirs" genre="House" character="Morphing" version="1"
                    description="Singers who talk in time with the song: AE-U on an LFO. Open, moves by itself.">
@@ -37940,7 +37958,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.06392"/>
-    <Param id="outputGain" value="-2.61"/>
+    <Param id="outputGain" value="-2.23"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -38022,6 +38040,8 @@
     <Param id="voiceSection" value="2"/>
     <Param id="voiceStage" value="0.70697"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Carved Choir" category="Choirs" genre="Trance" character="Unique" version="1"
                    description="A large choir of women on 'aah'. Grains +5 semitones from the notes follow.">
@@ -38054,7 +38074,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="2.15874"/>
-    <Param id="outputGain" value="-2.87"/>
+    <Param id="outputGain" value="-3.3"/>
     <Param id="granMix" value="0.3"/>
     <Param id="grainSize" value="0.43142"/>
     <Param id="granPitch" value="5"/>
@@ -38116,6 +38136,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.91721"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Carved Exhale" category="Choirs" genre="Pop" character="Unique" version="1"
                    description="A small choir of women at a whisper. Every note gets its own place.">
@@ -38211,6 +38233,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.8578"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Cathedral Strings &amp; Choir" category="Choirs" genre="Cinematic" character="Classic" version="1"
                    description="Strings, and a large choir of men and women behind them. Warm, slow.">
@@ -38297,6 +38321,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.98454"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Changing Tah Stab" category="Choirs" genre="House" character="Morphing" version="1"
                    description="A sung stab: 'Tah'. Bright, moves by itself.">
@@ -38329,7 +38355,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.54196"/>
-    <Param id="outputGain" value="3.33"/>
+    <Param id="outputGain" value="2.91"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -38401,6 +38427,8 @@
     <Param id="voiceSection" value="2"/>
     <Param id="voiceStage" value="0.69496"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Chart Talking Choir" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="Singers who talk in time with the song: Y-O on an LFO. Bright, quick.">
@@ -38595,6 +38623,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.77045"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Clear Angel Choir" category="Choirs" genre="House" character="Classic" version="1"
                    description="A bright treble choir with little vibrato, on 'eh'. Open, slow.">
@@ -38681,6 +38711,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.80246"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Cloud Low Voices" category="Choirs" genre="Ambient" character="Experimental" version="1"
                    description="A soft large choir of women on 'ooh'. Run through the Fuzz distortion.">
@@ -38713,7 +38745,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.74642"/>
     <Param id="saturation" value="2.00543"/>
-    <Param id="outputGain" value="-8.26"/>
+    <Param id="outputGain" value="-8.85"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -38788,6 +38820,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.98525"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Crown Choir" category="Choirs" genre="Cinematic" character="Unique" version="1"
                    description="A large choir of women on 'aah'. Its envelopes are bent.">
@@ -38878,6 +38912,8 @@
     <Param id="voiceSection" value="16"/>
     <Param id="voiceStage" value="0.95588"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Crush Gah Hit" category="Choirs" genre="Pop" character="Experimental" version="1"
                    description="A sung stab: 'Gah'. It plays into a 15 to 20 second space.">
@@ -38976,6 +39012,8 @@
     <Param id="voiceSection" value="0"/>
     <Param id="voiceStage" value="0.78388"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Dawn Ghost Choir" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="A choir at a whisper. Soft, slow.">
@@ -39070,6 +39108,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.90615"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Daylight Mixed Choir" category="Choirs" genre="House" character="Classic" version="1"
                    description="A choir on 'aah'. Bright, a soft start.">
@@ -39102,7 +39142,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.09447"/>
-    <Param id="outputGain" value="-2.29"/>
+    <Param id="outputGain" value="-1.93"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -39156,6 +39196,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.68914"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Deep Vocoder Choir" category="Choirs" genre="House" character="Classic" version="1"
                    description="Singers who talk in time with the song: A-I on an LFO. Open, quick.">
@@ -39351,6 +39393,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.72954"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Disco Vowel Choir" category="Choirs" genre="House" character="Experimental" version="1"
                    description="A choir that opens from 'mm' to 'aah' on every note. Run through the Rectify distortion.">
@@ -39383,7 +39427,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.42322"/>
-    <Param id="outputGain" value="-8.93"/>
+    <Param id="outputGain" value="-8.5"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -39466,6 +39510,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.70324"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Dread Hush Choir" category="Choirs" genre="Cinematic" character="Classic" version="1"
                    description="A soft large choir of women on 'oh'. Soft, slow.">
@@ -39498,7 +39544,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.88665"/>
     <Param id="saturation" value="1.40048"/>
-    <Param id="outputGain" value="-1.78"/>
+    <Param id="outputGain" value="-2.75"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -39552,6 +39598,8 @@
     <Param id="voiceSection" value="16"/>
     <Param id="voiceStage" value="0.96734"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Drifting Talking Choir" category="Choirs" genre="House" character="Morphing" version="1"
                    description="Singers who talk in time with the song: A-I on an LFO. Bright, moves by itself.">
@@ -39694,7 +39742,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.95264"/>
-    <Param id="outputGain" value="-2.67"/>
+    <Param id="outputGain" value="-3.08"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -39762,6 +39810,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.92827"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Ember Exhale" category="Choirs" genre="Ambient" character="Experimental" version="1"
                    description="A choir at a whisper. Run through the Rectify distortion.">
@@ -39794,7 +39844,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.85677"/>
     <Param id="saturation" value="2.06617"/>
-    <Param id="outputGain" value="-8.21"/>
+    <Param id="outputGain" value="-7.63"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -39869,6 +39919,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.94911"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Empire Tape Choir" category="Choirs" genre="Cinematic" character="Morphing" version="1"
                    description="A large choir of men and women on 'aah'. Open, moves by itself.">
@@ -39969,6 +40021,8 @@
     <Param id="voiceSection" value="16"/>
     <Param id="voiceStage" value="0.92183"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Evolving Hey Hit" category="Choirs" genre="Cinematic" character="Morphing" version="1"
                    description="A sung stab: 'Hey', one voice. Bright, moves by itself.">
@@ -40073,6 +40127,9 @@
     <Param id="voiceSection" value="0"/>
     <Param id="voiceStage" value="0.45323"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Exodus Plainsong" category="Choirs" genre="Cinematic" character="Unique" version="1"
                    description="Deep men's voices in two rows, on 'ooh'. The C-sharp 80 chorus.">
@@ -40105,7 +40162,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.04023"/>
-    <Param id="outputGain" value="-2.14"/>
+    <Param id="outputGain" value="-1.21"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="12"/>
@@ -40163,6 +40220,8 @@
     <Param id="voiceSection" value="16"/>
     <Param id="voiceStage" value="0.97471"/>
     <Param id="voiceNose" value="0.09422"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Faraway Breath Choir" category="Choirs" genre="Ambient" character="Morphing" version="1"
                    description="A small choir at a whisper. Hushed, moves by itself.">
@@ -40195,7 +40254,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.229"/>
-    <Param id="outputGain" value="-4.02"/>
+    <Param id="outputGain" value="-3.44"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="0"/>
@@ -40271,6 +40330,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.92425"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Filter Opening Choir" category="Choirs" genre="House" character="Unique" version="1"
                    description="A choir that opens from 'mm' to 'oh' on every note. A deep phaser turns slowly through it.">
@@ -40369,6 +40430,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.71562"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Flowing Sigh" category="Choirs" genre="Ambient" character="Morphing" version="1"
                    description="A small choir of women at a whisper. Hushed, moves by itself.">
@@ -40475,6 +40538,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.93135"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Fog Monks" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="Deep men's voices in two rows, on 'ooh'. Warm, very slow.">
@@ -40559,6 +40624,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.97547"/>
     <Param id="voiceNose" value="0.05174"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Friday Nah Stabs" category="Choirs" genre="Pop" character="Morphing" version="1"
                    description="A sung stab: 'Nah'. Open, moves by itself.">
@@ -40663,6 +40730,8 @@
     <Param id="voiceSection" value="2"/>
     <Param id="voiceStage" value="0.82419"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Garage Low Voices" category="Choirs" genre="House" character="Unique" version="1"
                    description="A soft choir on 'ooh'. A thin, band-passed echo answers every note.">
@@ -40695,7 +40764,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.07588"/>
-    <Param id="outputGain" value="-3.86"/>
+    <Param id="outputGain" value="-1.92"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -40758,6 +40827,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.76171"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Glacier Air Choir" category="Choirs" genre="Ambient" character="Unique" version="1"
                    description="A choir of women at a whisper. Its envelopes are bent.">
@@ -40790,7 +40861,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.94558"/>
-    <Param id="outputGain" value="-1.53"/>
+    <Param id="outputGain" value="-0.77"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -40848,6 +40919,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.95717"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Glitch Dark Choir" category="Choirs" genre="Pop" character="Experimental" version="1"
                    description="A soft choir on 'oh'. A fast LFO makes it flutter.">
@@ -40940,6 +41013,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.86166"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Glitch Hoo Stab" category="Choirs" genre="House" character="Experimental" version="1"
                    description="A sung stab: 'Hoo'. Every note falls or rises into its pitch.">
@@ -41050,7 +41125,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.51"/>
+    <Param id="fxCOut" value="6.74"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -41069,6 +41144,8 @@
     <Param id="fxC3Rel" value="120"/>
     <Param id="fxC3Up" value="0.0"/>
     <Param id="fxC3Gain" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Glow Tah Chop" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="A sung stab: 'Tah'. Bright, instant.">
@@ -41101,7 +41178,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="2.27879"/>
-    <Param id="outputGain" value="3.06"/>
+    <Param id="outputGain" value="2.64"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -41169,6 +41246,8 @@
     <Param id="voiceSection" value="0"/>
     <Param id="voiceStage" value="0.86241"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Golden Choir Strings" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="Strings, and a choir behind them. Open, very slow.">
@@ -41201,7 +41280,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.75934"/>
     <Param id="saturation" value="2.20052"/>
-    <Param id="outputGain" value="-1.64"/>
+    <Param id="outputGain" value="-2.7"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -41263,6 +41342,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.98131"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Golden Monks" category="Choirs" genre="Cinematic" character="Classic" version="1"
                    description="Deep men's voices in two rows, on 'ooh'. Warm, very slow.">
@@ -41295,7 +41376,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.33957"/>
-    <Param id="outputGain" value="-3.94"/>
+    <Param id="outputGain" value="-5.17"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="12"/>
@@ -41347,6 +41428,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.93916"/>
     <Param id="voiceNose" value="0.05445"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Golden Rhythm Choir" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="Singers who talk in time with the song: E-O on an LFO. Bright, quick.">
@@ -41379,7 +41462,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.89388"/>
     <Param id="saturation" value="1.50158"/>
-    <Param id="outputGain" value="-3.63"/>
+    <Param id="outputGain" value="-2.99"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -41447,6 +41530,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.95192"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Golden Voices" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="A small choir of men and women on 'aah'. Open, slow.">
@@ -41533,6 +41618,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.84614"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Grand Night Choir" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="A soft large choir on 'oh'. Soft, slow.">
@@ -41619,6 +41706,8 @@
     <Param id="voiceSection" value="16"/>
     <Param id="voiceStage" value="0.95871"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Groove Halo Choir" category="Choirs" genre="House" character="Morphing" version="1"
                    description="A bright treble choir with little vibrato, on 'ue'. Warm, moves by itself.">
@@ -41651,7 +41740,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="2.41442"/>
-    <Param id="outputGain" value="-2.18"/>
+    <Param id="outputGain" value="-2.7"/>
     <Param id="granMix" value="0.3"/>
     <Param id="grainSize" value="0.35456"/>
     <Param id="granPitch" value="0"/>
@@ -41717,6 +41806,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.73869"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Halo Strings &amp; Choir" category="Choirs" genre="Ambient" character="Morphing" version="1"
                    description="Strings, and a large choir of men and women behind them. Warm, moves by itself.">
@@ -41749,7 +41840,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.09885"/>
-    <Param id="outputGain" value="-4.19"/>
+    <Param id="outputGain" value="-3.78"/>
     <Param id="granMix" value="0.1"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -41815,6 +41906,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.99767"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Harbour Hush Choir" category="Choirs" genre="Ambient" character="Unique" version="1"
                    description="A soft choir of women on 'oh'. Every note gets its own place.">
@@ -41918,6 +42011,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.97051"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Heartbeat Tape Choir" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="A choir of men on 'aah'. Warm, a soft start.">
@@ -42004,6 +42099,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.83032"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Heroic Opening Choir" category="Choirs" genre="Cinematic" character="Experimental" version="1"
                    description="A large choir that opens from 'mm' to 'oh' on every note. A fast LFO makes it flutter.">
@@ -42113,6 +42210,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.97189"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Heroic Seraphim" category="Choirs" genre="Cinematic" character="Classic" version="1"
                    description="A bright treble choir with little vibrato, on 'eh'. Warm, slow.">
@@ -42199,6 +42298,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.99996"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Heroic Vowel Choir" category="Choirs" genre="Cinematic" character="Classic" version="1"
                    description="A choir that opens from 'ooh' to 'aah' on every note. Warm, quick.">
@@ -42231,7 +42332,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.86017"/>
     <Param id="saturation" value="1.31887"/>
-    <Param id="outputGain" value="-2.28"/>
+    <Param id="outputGain" value="-1.72"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -42291,6 +42392,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.99461"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Holiday Exhale" category="Choirs" genre="Pop" character="Morphing" version="1"
                    description="A small choir of women at a whisper. Hushed, moves by itself.">
@@ -42389,6 +42492,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.79487"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Holiday Velvet Choir" category="Choirs" genre="Pop" character="Morphing" version="1"
                    description="A soft choir on 'ooh'. Soft, moves by itself.">
@@ -42489,6 +42594,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.80477"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Hollow Boh Hit" category="Choirs" genre="Ambient" character="Morphing" version="1"
                    description="A sung stab: 'Boh', falling in pitch. Open, moves by itself.">
@@ -42604,6 +42711,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.92425"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Honest Wah Choir" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="A choir that opens from 'mm' to 'oh' on every note. Open, quick.">
@@ -42636,7 +42745,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.52246"/>
-    <Param id="outputGain" value="-2.25"/>
+    <Param id="outputGain" value="-2.94"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -42696,6 +42805,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.9592"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Honey Vocoder Choir" category="Choirs" genre="Pop" character="Morphing" version="1"
                    description="Singers who talk in time with the song: AE-U on an LFO. Open, moves by itself.">
@@ -42896,6 +43007,8 @@
     <Param id="voiceSection" value="16"/>
     <Param id="voiceStage" value="0.99582"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Inland Symphonic Choir" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="Strings, and a choir of men and women behind them. Open, very slow.">
@@ -42928,7 +43041,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.71165"/>
     <Param id="saturation" value="1.83875"/>
-    <Param id="outputGain" value="0.4"/>
+    <Param id="outputGain" value="1.06"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -42990,6 +43103,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.98364"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Iron Bright Choir" category="Choirs" genre="Cinematic" character="Experimental" version="1"
                    description="A bright treble choir with little vibrato, on 'ue'. Sparse grains +12 semitones away take over.">
@@ -43022,7 +43137,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="2.03677"/>
-    <Param id="outputGain" value="-2.72"/>
+    <Param id="outputGain" value="-3.26"/>
     <Param id="granMix" value="0.3"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="12"/>
@@ -43090,6 +43205,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.99174"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Kingdom Halo Choir" category="Choirs" genre="Cinematic" character="Morphing" version="1"
                    description="A bright treble choir with little vibrato, on 'eh'. Warm, moves by itself.">
@@ -43122,7 +43239,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.95691"/>
-    <Param id="outputGain" value="-2.34"/>
+    <Param id="outputGain" value="-3.24"/>
     <Param id="granMix" value="0.3"/>
     <Param id="grainSize" value="0.41118"/>
     <Param id="granPitch" value="0"/>
@@ -43191,6 +43308,8 @@
     <Param id="voiceSection" value="16"/>
     <Param id="voiceStage" value="0.9893"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Kingdom Mist Choir" category="Choirs" genre="Cinematic" character="Morphing" version="1"
                    description="A large choir of women at a whisper. Hushed, moves by itself.">
@@ -43223,7 +43342,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.78365"/>
     <Param id="saturation" value="1.8325"/>
-    <Param id="outputGain" value="-1.24"/>
+    <Param id="outputGain" value="-0.81"/>
     <Param id="granMix" value="0.3"/>
     <Param id="grainSize" value="0.38947"/>
     <Param id="granPitch" value="12"/>
@@ -43291,6 +43410,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.99881"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lab Dah Stab" category="Choirs" genre="Trance" character="Experimental" version="1"
                    description="A sung stab: 'Dah'. It plays into a 15 to 20 second space.">
@@ -43323,7 +43444,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.67536"/>
-    <Param id="outputGain" value="5.22"/>
+    <Param id="outputGain" value="6"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -43406,6 +43527,8 @@
     <Param id="voiceSection" value="2"/>
     <Param id="voiceStage" value="0.99162"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Laser Hey Hit" category="Choirs" genre="Trance" character="Morphing" version="1"
                    description="A sung stab: 'Hey'. Bright, moves by itself.">
@@ -43438,7 +43561,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="2.25986"/>
-    <Param id="outputGain" value="2.99"/>
+    <Param id="outputGain" value="3.96"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -43521,6 +43644,8 @@
     <Param id="voiceSection" value="2"/>
     <Param id="voiceStage" value="0.90022"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Liftoff Choir Strings" category="Choirs" genre="Trance" character="Morphing" version="1"
                    description="Strings, and a choir of men and women behind them. Open, moves by itself.">
@@ -43553,7 +43678,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.70638"/>
-    <Param id="outputGain" value="-2.39"/>
+    <Param id="outputGain" value="-2.94"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -43622,6 +43747,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.99849"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Liftoff Wah Choir" category="Choirs" genre="Trance" character="Experimental" version="1"
                    description="A small choir that opens from 'ooh' to 'aah'. Sparse grains +12 semitones away take over.">
@@ -43654,7 +43781,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.74815"/>
-    <Param id="outputGain" value="-3.49"/>
+    <Param id="outputGain" value="-3.01"/>
     <Param id="granMix" value="0.3"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="12"/>
@@ -43723,6 +43850,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.97765"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lightyear Bah Chop" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="A sung stab: 'Bah'. Bright, instant.">
@@ -43755,7 +43884,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.71963"/>
     <Param id="saturation" value="1.35411"/>
-    <Param id="outputGain" value="4.35"/>
+    <Param id="outputGain" value="4.01"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -43823,6 +43952,8 @@
     <Param id="voiceSection" value="2"/>
     <Param id="voiceStage" value="0.86415"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lipstick Plainsong" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="Deep men's voices in two rows, on 'ooh'. Warm, very slow.">
@@ -43855,7 +43986,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.81423"/>
     <Param id="saturation" value="2.17147"/>
-    <Param id="outputGain" value="-4.93"/>
+    <Param id="outputGain" value="-5.39"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="12"/>
@@ -43907,6 +44038,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.831"/>
     <Param id="voiceNose" value="0.1131"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lounge Soft Choir" category="Choirs" genre="House" character="Morphing" version="1"
                    description="A soft small choir of women on 'ooh'. Soft, moves by itself.">
@@ -43939,7 +44072,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.92884"/>
-    <Param id="outputGain" value="-2.61"/>
+    <Param id="outputGain" value="-3.99"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -44005,6 +44138,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.75809"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lovers Choir Strings" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="Strings, and a choir of men and women behind them. Warm, a soft start.">
@@ -44091,6 +44226,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.75925"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lumen Velvet Choir" category="Choirs" genre="Ambient" character="Morphing" version="1"
                    description="A soft choir of men and women on 'ooh'. Soft, moves by itself.">
@@ -44191,6 +44328,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.95189"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Mainstage Seraphim" category="Choirs" genre="Trance" character="Morphing" version="1"
                    description="A bright treble choir with little vibrato, on 'ue'. Warm, moves by itself.">
@@ -44223,7 +44362,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7166"/>
     <Param id="saturation" value="1.85802"/>
-    <Param id="outputGain" value="-2.72"/>
+    <Param id="outputGain" value="-2.34"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -44297,6 +44436,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.90794"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Mellow Choir" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="A large choir of men on 'aah'. Bright, slow.">
@@ -44329,7 +44470,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.89915"/>
     <Param id="saturation" value="1.16166"/>
-    <Param id="outputGain" value="-2.47"/>
+    <Param id="outputGain" value="-1.87"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -44383,6 +44524,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.86745"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Mirage Choir Strings" category="Choirs" genre="Trance" character="Morphing" version="1"
                    description="Strings, and a large choir behind them. Bright, moves by itself.">
@@ -44481,6 +44624,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.99128"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Mirrorball Ghost Choir" category="Choirs" genre="House" character="Classic" version="1"
                    description="A small choir of men and women at a whisper. Hushed, slow.">
@@ -44513,7 +44658,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.14702"/>
-    <Param id="outputGain" value="-1.71"/>
+    <Param id="outputGain" value="-0.97"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -44567,6 +44712,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.73781"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Monolith Velvet Choir" category="Choirs" genre="Cinematic" character="Morphing" version="1"
                    description="A soft choir on 'ooh'. Soft, moves by itself.">
@@ -44665,6 +44812,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.98018"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Morphing Strings &amp; Choir" category="Choirs" genre="House" character="Morphing" version="1"
                    description="Strings, and a choir of men and women behind them. Warm, moves by itself.">
@@ -44697,7 +44846,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="2.05182"/>
-    <Param id="outputGain" value="-2.01"/>
+    <Param id="outputGain" value="-1.56"/>
     <Param id="granMix" value="0.3"/>
     <Param id="grainSize" value="0.35802"/>
     <Param id="granPitch" value="12"/>
@@ -44771,6 +44920,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.80537"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Moving Speaking Choir" category="Choirs" genre="Pop" character="Morphing" version="1"
                    description="Every note is a syllable: the singers open from MM to O. Bright, moves by itself.">
@@ -44914,7 +45065,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="2.43872"/>
-    <Param id="outputGain" value="0.64"/>
+    <Param id="outputGain" value="0.34"/>
     <Param id="granMix" value="0.3"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="12"/>
@@ -44999,6 +45150,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.99501"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Nebula Vocoder Choir" category="Choirs" genre="Trance" character="Unique" version="1"
                    description="Singers who talk in time with the song: AE-U on an LFO. A thin, band-passed echo answers every note.">
@@ -45128,7 +45281,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.83974"/>
     <Param id="saturation" value="2.291"/>
-    <Param id="outputGain" value="-2.87"/>
+    <Param id="outputGain" value="-2.0"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -45204,6 +45357,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.88661"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Noble Plainsong" category="Choirs" genre="House" character="Classic" version="1"
                    description="Deep men's voices in two rows, on 'ooh'. Warm, slow.">
@@ -45236,7 +45391,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="2.30597"/>
-    <Param id="outputGain" value="-2.58"/>
+    <Param id="outputGain" value="-3.62"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="12"/>
@@ -45288,6 +45443,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.80179"/>
     <Param id="voiceNose" value="0.11608"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Ocean Bright Choir" category="Choirs" genre="Ambient" character="Morphing" version="1"
                    description="A bright treble choir with little vibrato, on 'ee'. Warm, moves by itself.">
@@ -45320,7 +45477,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.85435"/>
     <Param id="saturation" value="1.41781"/>
-    <Param id="outputGain" value="-4.36"/>
+    <Param id="outputGain" value="-2.49"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -45389,6 +45546,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.95986"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Ocean Vowel Choir" category="Choirs" genre="Ambient" character="Unique" version="1"
                    description="A choir that opens from 'ooh' to 'aah' on every note. Its envelopes are bent.">
@@ -45421,7 +45580,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.75099"/>
     <Param id="saturation" value="1.12984"/>
-    <Param id="outputGain" value="-2.49"/>
+    <Param id="outputGain" value="-1.73"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -45493,6 +45652,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.99008"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Open Exhale" category="Choirs" genre="Cinematic" character="Classic" version="1"
                    description="A large choir at a whisper. Hushed, slow.">
@@ -45579,6 +45740,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.93482"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Open Mixed Choir" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="A large choir of women on 'aah'. Open, very slow.">
@@ -45611,7 +45774,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.71832"/>
     <Param id="saturation" value="1.48131"/>
-    <Param id="outputGain" value="-5.41"/>
+    <Param id="outputGain" value="-4.65"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -45673,6 +45836,8 @@
     <Param id="voiceSection" value="16"/>
     <Param id="voiceStage" value="0.92778"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Open Symphonic Choir" category="Choirs" genre="Cinematic" character="Classic" version="1"
                    description="Strings, and a large choir of men and women behind them. Open, slow.">
@@ -45759,6 +45924,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.92312"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Outpost Bass Choir" category="Choirs" genre="Cinematic" character="Morphing" version="1"
                    description="Deep men's voices in two rows, on 'ooh'. Warm, moves by itself.">
@@ -45791,7 +45958,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.81675"/>
     <Param id="saturation" value="1.67164"/>
-    <Param id="outputGain" value="-2.58"/>
+    <Param id="outputGain" value="-3.09"/>
     <Param id="granMix" value="0.3"/>
     <Param id="grainSize" value="0.44838"/>
     <Param id="granPitch" value="0"/>
@@ -45855,6 +46022,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.98559"/>
     <Param id="voiceNose" value="0.04079"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Overture Choir" category="Choirs" genre="Cinematic" character="Morphing" version="1"
                    description="A large choir of men and women on 'aah'. Open, moves by itself.">
@@ -45961,6 +46130,8 @@
     <Param id="voiceSection" value="16"/>
     <Param id="voiceStage" value="0.96326"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Overture Low Voices" category="Choirs" genre="Cinematic" character="Experimental" version="1"
                    description="A soft large choir of men and women on 'oh'. A random filter step on every sixteenth.">
@@ -45993,7 +46164,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7609"/>
     <Param id="saturation" value="1.87984"/>
-    <Param id="outputGain" value="-2.06"/>
+    <Param id="outputGain" value="-1.08"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -46084,6 +46255,8 @@
     <Param id="voiceSection" value="16"/>
     <Param id="voiceStage" value="0.98807"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Parquet Aah Choir" category="Choirs" genre="House" character="Morphing" version="1"
                    description="A choir of men and women on 'aah'. Warm, moves by itself.">
@@ -46116,7 +46289,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.79594"/>
     <Param id="saturation" value="2.40323"/>
-    <Param id="outputGain" value="-4.12"/>
+    <Param id="outputGain" value="-3.3"/>
     <Param id="granMix" value="0.28314"/>
     <Param id="grainSize" value="0.36999"/>
     <Param id="granPitch" value="12"/>
@@ -46182,6 +46355,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.79246"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Pocket Choir Strings" category="Choirs" genre="Pop" character="Experimental" version="1"
                    description="Strings, and a choir of men and women behind them. The pitch will not hold still.">
@@ -46284,6 +46459,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.8474"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Polar Bass Choir" category="Choirs" genre="Ambient" character="Morphing" version="1"
                    description="Deep men's voices in two rows, on 'ooh'. Warm, moves by itself.">
@@ -46316,7 +46493,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="2.21086"/>
-    <Param id="outputGain" value="-3.72"/>
+    <Param id="outputGain" value="-4.58"/>
     <Param id="granMix" value="0.29414"/>
     <Param id="grainSize" value="0.41485"/>
     <Param id="granPitch" value="12"/>
@@ -46380,6 +46557,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.98335"/>
     <Param id="voiceNose" value="0.11621"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Postcard Robot Choir" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="Singers who talk in time with the song: AE-U on an LFO. Open, quick.">
@@ -46568,6 +46747,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.80811"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Rare Soprano Choir" category="Choirs" genre="Cinematic" character="Unique" version="1"
                    description="A bright treble choir with little vibrato, on 'ee'. A deep phaser turns slowly through it.">
@@ -46600,7 +46781,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.58554"/>
-    <Param id="outputGain" value="1.77"/>
+    <Param id="outputGain" value="2.12"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -46660,6 +46841,8 @@
     <Param id="voiceSection" value="16"/>
     <Param id="voiceStage" value="0.92489"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Requiem Ha Shout" category="Choirs" genre="Cinematic" character="Unique" version="1"
                    description="A sung stab: 'Ha', one voice. Grains +7 semitones from the notes follow.">
@@ -46692,7 +46875,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.82616"/>
     <Param id="saturation" value="2.48477"/>
-    <Param id="outputGain" value="0.3"/>
+    <Param id="outputGain" value="0.92"/>
     <Param id="granMix" value="0.25903"/>
     <Param id="grainSize" value="0.42459"/>
     <Param id="granPitch" value="7"/>
@@ -46760,6 +46943,9 @@
     <Param id="voiceSection" value="0"/>
     <Param id="voiceStage" value="0.4906"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Rising Treble Choir" category="Choirs" genre="Ambient" character="Morphing" version="1"
                    description="A bright treble choir with little vibrato, on 'ue'. Warm, moves by itself.">
@@ -46792,7 +46978,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.46633"/>
-    <Param id="outputGain" value="-3.49"/>
+    <Param id="outputGain" value="-2.73"/>
     <Param id="granMix" value="0.28235"/>
     <Param id="grainSize" value="0.46718"/>
     <Param id="granPitch" value="12"/>
@@ -46858,6 +47044,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.94042"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Rising Velvet Choir" category="Choirs" genre="Trance" character="Morphing" version="1"
                    description="A soft choir on 'ooh'. Warm, moves by itself.">
@@ -46890,7 +47078,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.83751"/>
     <Param id="saturation" value="1.02519"/>
-    <Param id="outputGain" value="-3.44"/>
+    <Param id="outputGain" value="-2.4"/>
     <Param id="granMix" value="0.29924"/>
     <Param id="grainSize" value="0.39245"/>
     <Param id="granPitch" value="0"/>
@@ -46966,6 +47154,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.94728"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Saga Bass Choir" category="Choirs" genre="Cinematic" character="Morphing" version="1"
                    description="Deep men's voices in two rows, on 'ooh'. Soft, moves by itself.">
@@ -46998,7 +47188,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.96433"/>
-    <Param id="outputGain" value="-4.18"/>
+    <Param id="outputGain" value="-3.63"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="12"/>
@@ -47064,6 +47254,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.94865"/>
     <Param id="voiceNose" value="0.08124"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Satin Wow Hit" category="Choirs" genre="House" character="Classic" version="1"
                    description="A sung stab: 'Wow', one voice. Bright, instant.">
@@ -47156,6 +47348,9 @@
     <Param id="voiceSection" value="0"/>
     <Param id="voiceStage" value="0.43673"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Simple Bright Choir" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="A bright treble choir with little vibrato, on 'ee'. Warm, slow.">
@@ -47188,7 +47383,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.76611"/>
     <Param id="saturation" value="1.32421"/>
-    <Param id="outputGain" value="0.13"/>
+    <Param id="outputGain" value="-0.83"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -47242,6 +47437,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.81459"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Simple Hush Choir" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="A soft small choir of men and women on 'ooh'. Soft, slow.">
@@ -47274,7 +47471,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.83972"/>
     <Param id="saturation" value="1.21046"/>
-    <Param id="outputGain" value="-2.3"/>
+    <Param id="outputGain" value="-2.79"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -47328,6 +47525,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.80994"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Skyward Breath Choir" category="Choirs" genre="Trance" character="Experimental" version="1"
                    description="A small choir at a whisper. Run through the Bitcrush distortion.">
@@ -47360,7 +47559,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.72125"/>
     <Param id="saturation" value="2.07991"/>
-    <Param id="outputGain" value="-2.67"/>
+    <Param id="outputGain" value="-2.05"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="0"/>
@@ -47426,6 +47625,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.98692"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Slow Ooh Choir" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="A soft large choir on 'oh'. Warm, very slow.">
@@ -47520,6 +47721,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.96199"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Smooth Boh Shout" category="Choirs" genre="Pop" character="Unique" version="1"
                    description="A sung stab: 'Boh', falling in pitch. Its envelopes are bent.">
@@ -47552,7 +47755,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.41222"/>
-    <Param id="outputGain" value="1.68"/>
+    <Param id="outputGain" value="3.41"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -47619,6 +47822,8 @@
     <Param id="voiceSection" value="0"/>
     <Param id="voiceStage" value="0.72012"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Solar Monk Choir" category="Choirs" genre="Trance" character="Morphing" version="1"
                    description="Deep men's voices in two rows, on 'ooh'. Warm, moves by itself.">
@@ -47651,7 +47856,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.87344"/>
     <Param id="saturation" value="2.22449"/>
-    <Param id="outputGain" value="-3.92"/>
+    <Param id="outputGain" value="-2.91"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.5"/>
     <Param id="granPitch" value="12"/>
@@ -47726,6 +47931,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.93178"/>
     <Param id="voiceNose" value="0.04711"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Solstice Rhythm Choir" category="Choirs" genre="Trance" character="Morphing" version="1"
                    description="Singers who talk in time with the song: ER-A on an LFO. Open, moves by itself.">
@@ -47840,6 +48047,8 @@
     <Param id="voiceSection" value="2"/>
     <Param id="voiceStage" value="0.91492"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Solstice Seraphim" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="A bright treble choir with little vibrato, on 'eh'. Open, slow.">
@@ -47934,6 +48143,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.88088"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Static Grand Ensemble" category="Choirs" genre="Cinematic" character="Experimental" version="1"
                    description="Strings, and a large choir of men and women behind them. A random filter step on every sixteenth.">
@@ -48049,6 +48260,8 @@
     <Param id="voiceSection" value="16"/>
     <Param id="voiceStage" value="0.96381"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Static Mixed Choir" category="Choirs" genre="Trance" character="Experimental" version="1"
                    description="A large choir of men and women on 'aah'. A gate of 7 steps.">
@@ -48172,6 +48385,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.96258"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Stillness Whisper Choir" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="A small choir of men and women at a whisper. Hushed, very slow.">
@@ -48266,6 +48481,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.99889"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Strange Aah Choir" category="Choirs" genre="Pop" character="Unique" version="1"
                    description="A small choir of men and women on 'aah'. A thin, band-passed echo answers every note.">
@@ -48298,7 +48515,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.89292"/>
     <Param id="saturation" value="2.15053"/>
-    <Param id="outputGain" value="-4.18"/>
+    <Param id="outputGain" value="-3.22"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -48361,6 +48578,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.74189"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Strange Doh Stabs" category="Choirs" genre="Trance" character="Unique" version="1"
                    description="A sung stab: 'Doh', falling in pitch. Every note gets its own place.">
@@ -48490,6 +48709,8 @@
     <Param id="fxC3Rel" value="120"/>
     <Param id="fxC3Up" value="0.0"/>
     <Param id="fxC3Gain" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Stratos Mouth Choir" category="Choirs" genre="Trance" character="Unique" version="1"
                    description="Every note is a syllable: the singers open from MM to E. A deep phaser turns slowly through it.">
@@ -48624,7 +48845,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.79821"/>
     <Param id="saturation" value="2.11808"/>
-    <Param id="outputGain" value="-3.9"/>
+    <Param id="outputGain" value="-4.92"/>
     <Param id="granMix" value="0.3"/>
     <Param id="grainSize" value="0.48843"/>
     <Param id="granPitch" value="0"/>
@@ -48692,6 +48913,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.72634"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Summer Opening Choir" category="Choirs" genre="Pop" character="Unique" version="1"
                    description="A small choir that opens from 'mm' to 'aah'. The Space D chorus.">
@@ -48798,6 +49021,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.72647"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Swaying Boys Choir" category="Choirs" genre="Pop" character="Morphing" version="1"
                    description="A bright treble choir with little vibrato, on 'eh'. Warm, moves by itself.">
@@ -48906,6 +49131,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.86734"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Swing Yoy Choir" category="Choirs" genre="House" character="Classic" version="1"
                    description="Singers who talk in time with the song: Y-O on an LFO. Open, quick.">
@@ -48998,6 +49225,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.72557"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Tempest Breath Choir" category="Choirs" genre="Cinematic" character="Unique" version="1"
                    description="A choir at a whisper. Grains +7 semitones from the notes follow.">
@@ -49084,6 +49313,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.94657"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Tidal Ooh Choir" category="Choirs" genre="Trance" character="Unique" version="1"
                    description="A soft choir of men and women on 'oh'. Every note gets its own place.">
@@ -49116,7 +49347,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="2.09513"/>
-    <Param id="outputGain" value="-1.75"/>
+    <Param id="outputGain" value="-1.3"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -49187,6 +49418,8 @@
     <Param id="voiceSection" value="8"/>
     <Param id="voiceStage" value="0.9691"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="True Halo Choir" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="A bright treble choir with little vibrato, on 'ee'. Open, slow.">
@@ -49219,7 +49452,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.57969"/>
-    <Param id="outputGain" value="-3.62"/>
+    <Param id="outputGain" value="-2.7"/>
     <Param id="granMix" value="0.1"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -49273,6 +49506,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.8836"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Turning Voices" category="Choirs" genre="Pop" character="Morphing" version="1"
                    description="A small choir on 'aah'. Warm, moves by itself.">
@@ -49371,6 +49606,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.78304"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Twilight Opening Choir" category="Choirs" genre="Ambient" character="Morphing" version="1"
                    description="A small choir that opens from 'oh' to 'ae' on every note. Warm, moves by itself.">
@@ -49403,7 +49640,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.76377"/>
     <Param id="saturation" value="1.84212"/>
-    <Param id="outputGain" value="-4.73"/>
+    <Param id="outputGain" value="-3.95"/>
     <Param id="granMix" value="0.29484"/>
     <Param id="grainSize" value="0.38854"/>
     <Param id="granPitch" value="12"/>
@@ -49483,6 +49720,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.98197"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Unfolding Opening Choir" category="Choirs" genre="House" character="Morphing" version="1"
                    description="A choir that opens from 'mm' to 'oh' on every note. Bright, moves by itself.">
@@ -49595,6 +49834,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.78263"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Velvet Nah Stabs" category="Choirs" genre="House" character="Classic" version="1"
                    description="A sung stab: 'Nah'. Open, instant.">
@@ -49627,7 +49868,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.89514"/>
     <Param id="saturation" value="1.95592"/>
-    <Param id="outputGain" value="2.77"/>
+    <Param id="outputGain" value="2.47"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -49687,6 +49928,8 @@
     <Param id="voiceSection" value="0"/>
     <Param id="voiceStage" value="0.70254"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Velvet Symphonic Choir" category="Choirs" genre="House" character="Morphing" version="1"
                    description="Strings, and a choir of men and women behind them. Open, moves by itself.">
@@ -49795,6 +50038,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.74935"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Vintage Tape Choir" category="Choirs" genre="House" character="Classic" version="1"
                    description="A choir of men on 'aah'. Open, slow.">
@@ -49881,6 +50126,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.83383"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Warm Bass Choir" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="Deep men's voices in two rows, on 'ooh'. Soft, very slow.">
@@ -49965,6 +50212,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.98122"/>
     <Param id="voiceNose" value="0.04222"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Warm Choir" category="Choirs" genre="Cinematic" character="Classic" version="1"
                    description="A large choir of men on 'aah'. Warm, slow.">
@@ -50051,6 +50300,8 @@
     <Param id="voiceSection" value="16"/>
     <Param id="voiceStage" value="0.99977"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Warm Rhythm Choir" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="Singers who talk in time with the song: I-U on an LFO. Open, quick.">
@@ -50083,7 +50334,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.4042"/>
-    <Param id="outputGain" value="-2.62"/>
+    <Param id="outputGain" value="-2.02"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -50151,6 +50402,8 @@
     <Param id="voiceSection" value="4"/>
     <Param id="voiceStage" value="0.9923"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Weekend Hush Choir" category="Choirs" genre="House" character="Experimental" version="1"
                    description="A soft choir of women on 'oh'. A gate of 11 steps.">
@@ -50183,7 +50436,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="2.17005"/>
-    <Param id="outputGain" value="0.22"/>
+    <Param id="outputGain" value="-0.59"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -50269,6 +50522,8 @@
     <Param id="voiceSection" value="6"/>
     <Param id="voiceStage" value="0.83742"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Willow Boys Choir" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="A bright treble choir with little vibrato, on 'ue'. Soft, slow.">
@@ -50301,7 +50556,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="1.96439"/>
-    <Param id="outputGain" value="-5.01"/>
+    <Param id="outputGain" value="-3.31"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="12"/>
@@ -50355,6 +50610,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.95032"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Willow Choir" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="A large choir of men and women on 'aah'. Open, very slow.">
@@ -50449,6 +50706,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.93469"/>
     <Param id="voiceNose" value="0"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Winter Cloister" category="Choirs" genre="Cinematic" character="Classic" version="1"
                    description="Deep men's voices in two rows, on 'ooh'. Warm, very slow.">
@@ -111421,6 +111680,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Anthem Choir" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="Twenty singers a note, loud and open. Made for the big chord.">
@@ -111516,6 +111777,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Backing Trio" category="Choirs" genre="House" character="Classic" version="1"
                    description="Three women at one microphone, on 'ooh'.">
@@ -111548,7 +111811,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.8"/>
+    <Param id="outputGain" value="-1.22"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -111602,6 +111865,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Barbershop Four" category="Choirs" genre="Pop" character="Unique" version="1"
                    description="Four men who stand shoulder to shoulder and ring.">
@@ -111688,6 +111953,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Basement Hum" category="Choirs" genre="House" character="Morphing" version="1"
                    description="Low men's voices, lips shut, rolling with the beat.">
@@ -111720,7 +111987,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-5.58"/>
+    <Param id="outputGain" value="-4.74"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -111781,6 +112048,8 @@
     <Param id="mod3Src" value="7"/>
     <Param id="mod3Dst" value="7"/>
     <Param id="mod3Amt" value="1"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Basso Profondo" category="Choirs" genre="Cinematic" character="Unique" version="1"
                    description="Four men with the deepest throats there are. Play low.">
@@ -111890,6 +112159,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Bedroom Singer" category="Choirs" genre="Pop" character="Morphing" version="1"
                    description="One soft voice right at the microphone. Louder keys, brighter vowels.">
@@ -111922,7 +112193,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.56"/>
+    <Param id="outputGain" value="-2.66"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -111936,7 +112207,7 @@
     <Param id="vowelLfoDepth" value="0.2"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="12.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0.3"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -111988,6 +112259,9 @@
     <Param id="mod2Src" value="7"/>
     <Param id="mod2Dst" value="7"/>
     <Param id="mod2Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Before the Storm" category="Choirs" genre="Cinematic" character="Morphing" version="1"
                    description="Starts as a murmur and ends six seconds later at the top of their voices.">
@@ -112084,6 +112358,8 @@
     <Param id="mod3Src" value="7"/>
     <Param id="mod3Dst" value="7"/>
     <Param id="mod3Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Call and Answer" category="Choirs" genre="House" character="Unique" version="1"
                    description="Every note says 'yeah'. High keys answer from the right.">
@@ -112189,6 +112465,8 @@
     <Param id="mod2Src" value="7"/>
     <Param id="mod2Dst" value="7"/>
     <Param id="mod2Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Chamber Requiem" category="Choirs" genre="Cinematic" character="Classic" version="1"
                    description="A small choir singing low and dark, without any hurry.">
@@ -112221,7 +112499,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.04"/>
+    <Param id="outputGain" value="-2.35"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -112273,6 +112551,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Choir of Dawn" category="Choirs" genre="Trance" character="Morphing" version="1"
                    description="Women who turn from 'ooh' to 'aah' and back over four bars.">
@@ -112497,6 +112777,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Chorus Lift" category="Choirs" genre="Pop" character="Morphing" version="1"
                    description="Women's voices that open up over two bars, for the last chorus.">
@@ -112529,7 +112811,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.0"/>
+    <Param id="outputGain" value="-1.43"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -112592,6 +112874,8 @@
     <Param id="mod3Src" value="7"/>
     <Param id="mod3Dst" value="7"/>
     <Param id="mod3Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Church Lift" category="Choirs" genre="House" character="Morphing" version="1"
                    description="The choir gets louder and brighter for as long as you hold it.">
@@ -112624,7 +112908,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-7.2"/>
+    <Param id="outputGain" value="-7.76"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -112692,6 +112976,8 @@
     <Param id="mod4Src" value="7"/>
     <Param id="mod4Dst" value="7"/>
     <Param id="mod4Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Far Cathedral Choir" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="A soft choir at the other end of a very long church.">
@@ -112724,7 +113010,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-4.32"/>
+    <Param id="outputGain" value="-3.74"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -112776,6 +113062,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Frozen Breath" category="Choirs" genre="Ambient" character="Experimental" version="1"
                    description="A whispering choir, torn to grains a fifth above itself.">
@@ -112869,6 +113157,8 @@
     <Param id="mod3Src" value="7"/>
     <Param id="mod3Dst" value="7"/>
     <Param id="mod3Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Full Oratorio" category="Choirs" genre="Cinematic" character="Classic" version="1"
                    description="Basses, tenors, altos and sopranos, eighty strong on a chord.">
@@ -112953,6 +113243,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Glass Treble" category="Choirs" genre="Ambient" character="Unique" version="1"
                    description="Children's register. Grains of it ring an octave above.">
@@ -112985,7 +113277,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.09"/>
+    <Param id="outputGain" value="-2.23"/>
     <Param id="granMix" value="0.3"/>
     <Param id="grainSize" value="0.45"/>
     <Param id="granPitch" value="12"/>
@@ -113037,6 +113329,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Gospel Choir" category="Choirs" genre="House" character="Classic" version="1"
                    description="Men and women at full voice, close to the microphones.">
@@ -113069,7 +113363,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.04"/>
+    <Param id="outputGain" value="-2.63"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -113123,6 +113417,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Hum Along" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="A few friends humming the tune. The mod wheel opens their mouths.">
@@ -113155,7 +113451,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.08"/>
+    <Param id="outputGain" value="-2.05"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -113209,6 +113505,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="1"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Hum and Open" category="Choirs" genre="House" character="Unique" version="1"
                    description="Lips shut on the key, open an eighth later: 'mm-aah'.">
@@ -113241,7 +113539,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.2"/>
+    <Param id="outputGain" value="-0.27"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -113311,6 +113609,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="1"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Hum in the Break" category="Choirs" genre="Trance" character="Morphing" version="1"
                    description="Women humming, nearer and further away with the bars.">
@@ -113343,7 +113643,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.04"/>
+    <Param id="outputGain" value="-0.35"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -113415,6 +113715,8 @@
     <Param id="mod3Src" value="7"/>
     <Param id="mod3Dst" value="7"/>
     <Param id="mod3Amt" value="1"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Hum to Thunder" category="Choirs" genre="Cinematic" character="Experimental" version="1"
                    description="A hum that tears open into a distorted shout. The mod wheel holds it back.">
@@ -113518,6 +113820,8 @@
     <Param id="fxRvAir" value="0.0"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxELoCut" value="45"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Hummed Doorbell" category="Choirs" genre="Pop" character="Unique" version="1"
                    description="Short hums that nod down at the end, like 'mm-hm'.">
@@ -113597,7 +113901,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="8.49"/>
+    <Param id="fxCOut" value="7.64"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -113646,6 +113950,8 @@
     <Param id="mod2Src" value="7"/>
     <Param id="mod2Dst" value="7"/>
     <Param id="mod2Amt" value="1"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Humming Horizon" category="Choirs" genre="Trance" character="Morphing" version="1"
                    description="They hum. While you hold the chord their mouths open to 'aah'.">
@@ -113678,7 +113984,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.07"/>
+    <Param id="outputGain" value="-1.39"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -113751,6 +114057,8 @@
     <Param id="mod2Src" value="7"/>
     <Param id="mod2Dst" value="7"/>
     <Param id="mod2Amt" value="1"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Last Soprano" category="Choirs" genre="Cinematic" character="Experimental" version="1"
                    description="She sings into a space of twenty seconds. Leave room.">
@@ -113783,7 +114091,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-6.17"/>
+    <Param id="outputGain" value="-3.77"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -113797,7 +114105,7 @@
     <Param id="vowelLfoDepth" value="0.3"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="18.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0.3"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -113844,6 +114152,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lone Soprano" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="One woman, one breath: play a line and she joins the notes.">
@@ -113890,7 +114201,7 @@
     <Param id="vowelLfoDepth" value="0.15"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="18.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0.3"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -113937,6 +114248,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lullaby Hum" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="Two women humming a child to sleep.">
@@ -114021,6 +114335,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="1"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Sealed Lips" category="Choirs" genre="Cinematic" character="Morphing" version="1"
                    description="Nobody opens their mouth. The hum itself grows and sinks.">
@@ -114053,7 +114369,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.64"/>
+    <Param id="outputGain" value="-1.26"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -114114,6 +114430,8 @@
     <Param id="mod3Src" value="7"/>
     <Param id="mod3Dst" value="7"/>
     <Param id="mod3Amt" value="1"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Siren Pair" category="Choirs" genre="Trance" character="Experimental" version="1"
                    description="Two women far out, turning from 'ooh' to 'ee' and back with every bar.">
@@ -114216,6 +114534,8 @@
     <Param id="mod3Src" value="7"/>
     <Param id="mod3Dst" value="7"/>
     <Param id="mod3Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Six at Dusk" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="A handful of singers in an empty hall, almost to themselves.">
@@ -114248,7 +114568,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.13"/>
+    <Param id="outputGain" value="-2.73"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -114300,6 +114620,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Sliced Soloist" category="Choirs" genre="House" character="Experimental" version="1"
                    description="One voice cut up by a gate, with another vowel on every slice.">
@@ -114332,7 +114654,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.64"/>
+    <Param id="outputGain" value="-2.91"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -114427,6 +114749,9 @@
     <Param id="mod3Src" value="7"/>
     <Param id="mod3Dst" value="7"/>
     <Param id="mod3Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Soul Soloist" category="Choirs" genre="House" character="Morphing" version="1"
                    description="One singer who warms up on every long note.">
@@ -114459,7 +114784,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-8.2"/>
+    <Param id="outputGain" value="-7.51"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -114473,7 +114798,7 @@
     <Param id="vowelLfoDepth" value="0.15"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="18.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0.3"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -114536,6 +114861,9 @@
     <Param id="mod4Src" value="7"/>
     <Param id="mod4Dst" value="7"/>
     <Param id="mod4Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Stadium Choir" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="Everybody sings along: bright, wide and simple.">
@@ -114568,7 +114896,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.88"/>
+    <Param id="outputGain" value="-1.73"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -114622,6 +114950,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Sunrise Chamber Choir" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="Six singers a note, close enough to tell them apart.">
@@ -114654,7 +114984,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.1"/>
+    <Param id="outputGain" value="-1.72"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -114708,6 +115038,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Tenor Alone" category="Choirs" genre="Cinematic" character="Morphing" version="1"
                    description="One man on a dark stage. He leans into every long note.">
@@ -114740,7 +115072,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-8.23"/>
+    <Param id="outputGain" value="-7.65"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -114754,7 +115086,7 @@
     <Param id="vowelLfoDepth" value="0.15"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="18.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0.3"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -114803,6 +115135,9 @@
     <Param id="mod3Src" value="7"/>
     <Param id="mod3Dst" value="7"/>
     <Param id="mod3Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Tide of Voices" category="Choirs" genre="Ambient" character="Morphing" version="1"
                    description="The choir comes in like water and draws back again.">
@@ -114899,6 +115234,8 @@
     <Param id="mod4Src" value="7"/>
     <Param id="mod4Dst" value="7"/>
     <Param id="mod4Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Tuned Duet" category="Choirs" genre="Pop" character="Experimental" version="1"
                    description="Two singers without a flaw: no vibrato, no breath, no mercy.">
@@ -114931,7 +115268,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.3"/>
+    <Param id="outputGain" value="-2.91"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115006,6 +115343,8 @@
     <Param id="mod2Src" value="7"/>
     <Param id="mod2Dst" value="7"/>
     <Param id="mod2Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Village Hum" category="Choirs" genre="Ambient" character="Morphing" version="1"
                    description="Many people humming at once. Now and then a mouth opens.">
@@ -115038,7 +115377,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-4.34"/>
+    <Param id="outputGain" value="-3.8"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115096,6 +115435,8 @@
     <Param id="mod2Src" value="7"/>
     <Param id="mod2Dst" value="7"/>
     <Param id="mod2Amt" value="1"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Voice in the Fog" category="Choirs" genre="Ambient" character="Experimental" version="1"
                    description="One voice. The fog around her is made of what she sang.">
@@ -115142,7 +115483,7 @@
     <Param id="vowelLfoDepth" value="0.15"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="12.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0.8"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -115189,6 +115530,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="7"/>
     <Param id="mod1Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Agnus at Dusk" category="Chants" genre="Ambient" character="Morphing" version="1"
                    description="An Agnus Dei, half aloud. Every chord sings the next word.">
@@ -115287,6 +115631,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Anthem Ah" category="Chants" genre="Trance" character="Unique" version="1"
                    description="The whole choir on an open 'Ah', for as long as you hold the chord.">
@@ -115319,7 +115665,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.35"/>
+    <Param id="outputGain" value="1.74"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115380,6 +115726,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Aurrin Sunrise" category="Chants" genre="Trance" character="Unique" version="1"
                    description="'Aurrin' is the sun in Elvish. Women and men, wide open.">
@@ -115412,7 +115760,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.15"/>
+    <Param id="outputGain" value="2.2"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115473,6 +115821,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Backing Eh" category="Chants" genre="Pop" character="Classic" version="1"
                    description="Backing singers on a bright 'Eh', for as long as you hold the chord.">
@@ -115566,6 +115916,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Baritone Mise" category="Chants" genre="House" character="Classic" version="1"
                    description="One warm baritone, close to the microphone: 'Mise'. Hold the key, and he holds the note.">
@@ -115612,7 +115964,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -115657,6 +116009,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Basilica Sanctus" category="Chants" genre="Cinematic" character="Morphing" version="1"
                    description="Basses, tenors, altos and sopranos sing a Sanctus, word by word.">
@@ -115755,6 +116110,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Basso Mors" category="Chants" genre="Cinematic" character="Classic" version="1"
                    description="One bass, dark and unhurried: 'Mors'. Play low, and take your time.">
@@ -115801,7 +116158,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -115846,6 +116203,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Cantor Pace" category="Chants" genre="Ambient" character="Classic" version="1"
                    description="One chapel tenor without vibrato: 'Pace'. Hold the key, and the last vowel stays.">
@@ -115878,7 +116238,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.51"/>
+    <Param id="outputGain" value="-2.47"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -115937,6 +116297,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Chapel Ave" category="Chants" genre="Ambient" character="Classic" version="1"
                    description="One soprano without vibrato under a high ceiling: 'Ave'. Hold the key, and the last vowel stays.">
@@ -116028,6 +116391,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Compline" category="Chants" genre="Ambient" character="Morphing" version="1"
                    description="Monks at the end of the day, low and calm, a word with every key.">
@@ -116060,7 +116426,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.22"/>
+    <Param id="outputGain" value="-2.62"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116126,6 +116492,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Contralto Lacri" category="Chants" genre="Cinematic" character="Classic" version="1"
                    description="One contralto, dark and rich: 'Lacri', a tear.">
@@ -116158,7 +116526,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.4"/>
+    <Param id="outputGain" value="-0.16"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116172,7 +116540,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -116217,6 +116585,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Countertenor Lumi" category="Chants" genre="Ambient" character="Unique" version="1"
                    description="A man in head voice, light and clear: 'Lumi'. Hold the key, and he holds the note.">
@@ -116249,7 +116620,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.11"/>
+    <Param id="outputGain" value="-1.76"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116263,7 +116634,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -116308,6 +116679,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Crypt Tene" category="Chants" genre="Cinematic" character="Experimental" version="1"
                    description="A bass whose voice begins as a creak: 'Tene', the darkness. Play very low.">
@@ -116340,7 +116714,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.93"/>
+    <Param id="outputGain" value="-1.7"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116354,7 +116728,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -116399,6 +116773,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Day of Wrath" category="Chants" genre="Cinematic" character="Morphing" version="1"
                    description="The largest choir at full voice: Dies irae, one word with every chord.">
@@ -116497,6 +116874,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Diva Alle" category="Chants" genre="House" character="Unique" version="1"
                    description="A diva who takes her chest voice all the way up: 'Alle', full and weighty.">
@@ -116543,7 +116922,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -116588,6 +116967,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Domi Monks" category="Chants" genre="Trance" character="Classic" version="1"
                    description="Deep monks in the dark break: 'Domi'. Play below middle C.">
@@ -116679,6 +117061,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Dona Solo" category="Chants" genre="Pop" character="Classic" version="1"
                    description="One woman for every key, from contralto to soprano: 'Dona', natural and near.">
@@ -116872,6 +117256,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Elven Forge" category="Chants" genre="House" character="Morphing" version="1"
                    description="Words from a forge: rolled R, long K, no two alike.">
@@ -116904,7 +117290,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.88"/>
+    <Param id="outputGain" value="-1.54"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -116972,6 +117358,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Elven Lullaby" category="Chants" genre="Pop" character="Morphing" version="1"
                    description="Two men in falsetto sing a child to sleep in Elvish, a word on every key.">
@@ -117070,6 +117458,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Elven Snow" category="Chants" genre="Ambient" character="Morphing" version="1"
                    description="From the first snow to the spring in eight Elvish words, far away.">
@@ -117102,7 +117492,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.05"/>
+    <Param id="outputGain" value="-0.7"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117168,6 +117558,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Elven Wanderer" category="Chants" genre="Ambient" character="Unique" version="1"
                    description="A countertenor sings to himself on the road. Play a line: every key is the next word.">
@@ -117200,7 +117592,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.68"/>
+    <Param id="outputGain" value="-2.02"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117214,7 +117606,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -117266,6 +117658,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Falsetto Oo" category="Chants" genre="House" character="Classic" version="1"
                    description="A tenor in falsetto on 'Oo': soft, with a little air in the tone.">
@@ -117298,7 +117693,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-0.4"/>
+    <Param id="outputGain" value="0.14"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117312,7 +117707,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -117357,6 +117752,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Gathering Storm" category="Chants" genre="Cinematic" character="Morphing" version="1"
                    description="Eight hard Elvish words from the largest choir, one with every chord.">
@@ -117389,7 +117787,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.76"/>
+    <Param id="outputGain" value="-2.05"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117455,6 +117853,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Glass Ee" category="Chants" genre="Ambient" character="Experimental" version="1"
                    description="A few high voices on 'Ee'. From the second D over middle C up they whistle.">
@@ -117487,7 +117887,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-4.16"/>
+    <Param id="outputGain" value="-3.77"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117546,6 +117946,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Gloria Mainstage" category="Chants" genre="Trance" character="Morphing" version="1"
                    description="A whole choir sings a Gloria, one word with every chord.">
@@ -117578,7 +117980,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-0.85"/>
+    <Param id="outputGain" value="-0.46"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117646,6 +118048,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Head Voice Oo" category="Chants" genre="Ambient" character="Classic" version="1"
                    description="Women in head voice on 'Oo', light and far away. Hold a chord.">
@@ -117737,6 +118141,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Hero Victo" category="Chants" genre="Cinematic" character="Unique" version="1"
                    description="An opera tenor at full voice, in chest voice right to the top: 'Victo'. Hold the key for his vibrato.">
@@ -117783,7 +118189,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="12.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -117828,6 +118234,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Hosa Foursome" category="Chants" genre="Pop" character="Classic" version="1"
                    description="Two women and two men on every note: 'Hosa'.">
@@ -117860,7 +118269,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.26"/>
+    <Param id="outputGain" value="0.58"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -117921,6 +118330,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Incar Sisters" category="Chants" genre="House" character="Classic" version="1"
                    description="Four women at one microphone: 'Incar'.">
@@ -117953,7 +118364,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.13"/>
+    <Param id="outputGain" value="1.88"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118014,6 +118425,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Kyrie Club" category="Chants" genre="House" character="Morphing" version="1"
                    description="Four voices, close and dry. Every chord is the next word of a Kyrie.">
@@ -118114,6 +118527,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Latin Duet" category="Chants" genre="Pop" character="Morphing" version="1"
                    description="Two women sing your melody, a word on every key.">
@@ -118212,6 +118627,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lone Penitent" category="Chants" genre="Cinematic" character="Unique" version="1"
                    description="One baritone in an empty church. Play a line: every key is the next word.">
@@ -118244,7 +118661,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-3.69"/>
+    <Param id="outputGain" value="-3.2"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118258,7 +118675,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -118310,6 +118727,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Louhkan Under the Hill" category="Chants" genre="Cinematic" character="Experimental" version="1"
                    description="'Louhkan' is rock. Deep men below ground, with stone all around them.">
@@ -118342,7 +118762,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.61"/>
+    <Param id="outputGain" value="2.58"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118407,6 +118827,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lux et Nox" category="Chants" genre="Trance" character="Morphing" version="1"
                    description="Eight words of one syllable. Every chord strikes the next one.">
@@ -118507,6 +118929,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Machine Storm" category="Chants" genre="Trance" character="Experimental" version="1"
                    description="Eight Elvish words for a storm, from a machine that never breathes.">
@@ -118796,6 +119220,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Mezzo Lauda" category="Chants" genre="House" character="Classic" version="1"
                    description="One mezzo-soprano with a round, full voice: 'Lauda'.">
@@ -118922,7 +119348,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-0.2"/>
+    <Param id="outputGain" value="0.16"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -118981,6 +119407,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Morning Salve" category="Chants" genre="Pop" character="Unique" version="1"
                    description="Every note begins with a little creak, as in a ballad: 'Salve'.">
@@ -119072,6 +119501,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Omni Solo" category="Chants" genre="Pop" character="Classic" version="1"
                    description="One man for every key, from bass to countertenor: 'Omni'. He holds the note as long as you do.">
@@ -119104,7 +119536,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.88"/>
+    <Param id="outputGain" value="-1.91"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119118,7 +119550,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -119163,6 +119595,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Prima Donna Glori" category="Chants" genre="Cinematic" character="Classic" version="1"
                    description="An opera soprano at full voice: 'Glori'. Hold the key for her vibrato.">
@@ -119195,7 +119630,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.07"/>
+    <Param id="outputGain" value="-0.2"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119209,7 +119644,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="11.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -119254,6 +119689,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Raskor Strike" category="Chants" genre="House" character="Unique" version="1"
                    description="'Raskor' is iron in Elvish: a hard R, a hard K, and gone.">
@@ -119286,7 +119724,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.83"/>
+    <Param id="outputGain" value="1.29"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119347,6 +119785,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Regna Crowd" category="Chants" genre="Pop" character="Classic" version="1"
                    description="A stadium that knows the word: 'Regna'.">
@@ -119440,6 +119880,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Requiem for Women" category="Chants" genre="Ambient" character="Morphing" version="1"
                    description="Women in head voice sing a Requiem, word by word.">
@@ -119472,7 +119914,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.98"/>
+    <Param id="outputGain" value="-2.52"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119538,6 +119980,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Resu Anthem" category="Chants" genre="Trance" character="Classic" version="1"
                    description="Twenty singers a note call 'Resu'. Made for the big chord.">
@@ -119570,7 +120014,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.79"/>
+    <Param id="outputGain" value="1.48"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119631,6 +120075,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Short Circuit" category="Chants" genre="House" character="Experimental" version="1"
                    description="Eight Elvish syllables from a machine, crushed to a few bits.">
@@ -119769,7 +120215,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.66"/>
+    <Param id="outputGain" value="3.51"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119828,6 +120274,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Soprano Stella" category="Chants" genre="Trance" character="Classic" version="1"
                    description="One soprano, clear as glass: 'Stella'. Hold the key, and she holds the note.">
@@ -119860,7 +120308,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.3"/>
+    <Param id="outputGain" value="1.35"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -119874,7 +120322,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -119919,6 +120367,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Soul Creed" category="Chants" genre="House" character="Morphing" version="1"
                    description="A warm group sings a Creed, one word with every chord.">
@@ -120019,6 +120470,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Stella Machine" category="Chants" genre="Trance" character="Unique" version="1"
                    description="A machine says 'Stella', wide and exactly in time.">
@@ -120144,7 +120597,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-1.32"/>
+    <Param id="outputGain" value="-1.65"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -120212,6 +120665,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Tenor Fortu" category="Chants" genre="Trance" character="Classic" version="1"
                    description="One tenor, bright and firm, calls 'Fortu' over the break.">
@@ -120397,6 +120852,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Torrak Machine" category="Chants" genre="Cinematic" character="Experimental" version="1"
                    description="'Torrak', hard and buzzing, with a second voice an octave below.">
@@ -120618,7 +121075,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.4"/>
+    <Param id="outputGain" value="0.72"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -120677,6 +121134,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Vox Robot" category="Chants" genre="House" character="Unique" version="1"
                    description="A machine says 'Vox'. Always exact, always the same.">
@@ -120816,7 +121275,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -120861,6 +121320,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Backing in Colour" category="Chants" genre="Pop" character="Classic" version="1"
                    description="Backing singers for your song, a word for every note colour.">
@@ -123577,7 +124039,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="6.5"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -123622,6 +124084,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Altos at Dusk" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="A section of contraltos, soft and warm, on 'Ah'.">
@@ -123654,7 +124119,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="2.53"/>
+    <Param id="outputGain" value="2.84"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -123713,6 +124178,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Baritone Bed" category="Choirs" genre="House" character="Classic" version="1"
                    description="A handful of baritones, warm and even, on 'Oh'.">
@@ -123745,7 +124212,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.36"/>
+    <Param id="outputGain" value="0.67"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -123806,6 +124273,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Belted Ah" category="Choirs" genre="House" character="Unique" version="1"
                    description="Four women who take their chest voice all the way up, on 'Ah'.">
@@ -123899,6 +124368,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Boy Soprano" category="Choirs" genre="Cinematic" character="Classic" version="1"
                    description="One boy, a straight and clear 'Ah', alone in a large hall.">
@@ -123931,7 +124402,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="1.5"/>
+    <Param id="outputGain" value="3.02"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -123990,6 +124461,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Boys at Vespers" category="Choirs" genre="Ambient" character="Unique" version="1"
                    description="A few boys with straight, clear voices on 'Oo'.">
@@ -124081,6 +124555,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Cathedral of Voices" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="Twenty trained singers a note, men and women on every key, on a bright 'Ee'.">
@@ -124271,6 +124747,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Colossus Choir" category="Choirs" genre="Cinematic" character="Classic" version="1"
                    description="The largest choir at full voice on 'Oh', men and women on every key.">
@@ -124364,6 +124842,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Crypt Basses" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="Basses in a stone vault on a dark 'Oh'. Play below middle C.">
@@ -124455,6 +124935,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Dark Water Basses" category="Choirs" genre="Cinematic" character="Classic" version="1"
                    description="Sixteen basses on a closed 'Oo', low and wide. Play below middle C.">
@@ -124487,7 +124969,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.0"/>
+    <Param id="outputGain" value="-0.39"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -124546,6 +125028,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Doo-Wop Vowels" category="Choirs" genre="Pop" character="Morphing" version="1"
                    description="Four singers. Every chord sings the next vowel: Oo, Ah, Oh, Eh.">
@@ -124642,6 +125126,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Falsetto Stack" category="Choirs" genre="House" character="Unique" version="1"
                    description="Four tenors in falsetto on 'Ah', soft, with a little air.">
@@ -124733,6 +125219,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Halo of Countertenors" category="Choirs" genre="Trance" character="Unique" version="1"
                    description="A few countertenors on a clear 'Ee', high and far away.">
@@ -124824,6 +125312,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Last Chorus Crowd" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="A young crowd for the last chorus: men and women on a wide 'Ah'.">
@@ -124917,6 +125407,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Mezzo Trio" category="Choirs" genre="House" character="Classic" version="1"
                    description="Three mezzo-sopranos at one microphone on a round 'Oo'.">
@@ -124949,7 +125441,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.75"/>
+    <Param id="outputGain" value="1.12"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -125010,6 +125502,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Mist of Voices" category="Choirs" genre="Ambient" character="Classic" version="1"
                    description="A whole choir, half aloud and far away, on 'Oh'. It comes slowly.">
@@ -125101,6 +125595,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Northern Women" category="Choirs" genre="Cinematic" character="Unique" version="1"
                    description="Women in chest voice on a hard, bright 'Eh', as herding calls are sung.">
@@ -125192,6 +125688,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Requiem Vowels" category="Choirs" genre="Cinematic" character="Morphing" version="1"
                    description="A dark choir. Every chord sings the next vowel: Oh, Ah, Eh, Oo.">
@@ -125288,6 +125786,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Slow Vowel Drift" category="Choirs" genre="Ambient" character="Morphing" version="1"
                    description="A soft choir. Every chord sings the next vowel: Oo, Oh, Ah, Eh.">
@@ -125320,7 +125820,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.0"/>
+    <Param id="outputGain" value="0.32"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -125382,6 +125882,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Soprano over the Break" category="Choirs" genre="Trance" character="Unique" version="1"
                    description="One trained soprano holds an 'Ah' with a calm vibrato.">
@@ -125566,6 +126068,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Soul Choir Oh" category="Choirs" genre="House" character="Classic" version="1"
                    description="Men and women at full voice, close to the microphones, on 'Oh'.">
@@ -125659,6 +126163,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Straight Tone Mezzo" category="Choirs" genre="Ambient" character="Unique" version="1"
                    description="One mezzo-soprano without vibrato, far down the nave, on 'Ah'.">
@@ -125691,7 +126197,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.63"/>
+    <Param id="outputGain" value="1.37"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -125750,6 +126256,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Studio Ahs" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="Four session singers on a soft 'Ah', tight and even.">
@@ -125937,6 +126446,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Tenor Banner" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="A section of tenors, proud and open, on 'Ah'.">
@@ -126030,6 +126541,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Tenor Lament" category="Choirs" genre="Cinematic" character="Unique" version="1"
                    description="One tenor holds an 'Oh' with a warm vibrato.">
@@ -126155,7 +126668,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.85"/>
+    <Param id="outputGain" value="1.16"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -126216,6 +126729,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Vowel Tide" category="Choirs" genre="Trance" character="Morphing" version="1"
                    description="A large choir that changes its vowel with every chord: Eh, Oh, Ah, Oo.">
@@ -126312,6 +126827,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Intelligent Strings" category="Acoustic Strings" genre="Cinematic" character="Unique" version="1"
                    description="The players read every note: plucked, bounced, bowed or slurred. Its colour can choose the stroke.">

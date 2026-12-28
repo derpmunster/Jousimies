@@ -34,9 +34,9 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **Alive**, beside Vowels: no two notes of a singer are the same. It is made after recorded singers: how a note begins and lets go, how its loudness and its color drift.
 - Two more sliders for the vibrato: **Speed**, and **Build-up**, how long a held note takes to reach its full vibrato.
 - **Detail**, beside Alive: a singer alone says the words more plainly, and every voice of a choir changes color by itself.
-- Nine sounds sing the new way: Studio Ahs, Cathedral of Voices, Tenor Lament, Soprano over the Break, Dona Solo, Tenor Fortu, Mezzo Lauda, Choir of Dawn and Winter Cloister. The choirs among them use up to a third more CPU.
+- 252 presets of the categories Choirs and Chants sing the new way. Machine voices stay as they were, and so do the chants with words by note color, but for the four named below. Large choirs use about a third more CPU.
 - With Alive up, a singer alone closes the mouth at a D, a B or a G, and keeps a quick run on one vowel.
-- Snow, Backing, Elven Quartet and Solo Vowels in Colour have steadier voices, and Indie Close Violin, Indie Solo Cello and All-Round Solo Violin a little more room around them. All other sounds are as they were in 1.0.0.
+- Snow, Backing, Elven Quartet and Solo Vowels in Colour have steadier voices, and Indie Close Violin, Indie Solo Cello and All-Round Solo Violin a little more room around them. Apart from those three, all sounds outside Choirs and Chants are as they were in 1.0.0.
 
 **A keyboard in the window, and MIDI controllers**
 - **Keyboard**, beside the name, shows 88 keys under the pages in every version. The lower on a key you click, the harder it plays. Gold keys are the ones that sound, the notes of a Bowshots phrase too.

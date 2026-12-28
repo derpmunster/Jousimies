@@ -505,6 +505,8 @@ Not solved: from key to key a cluster of two is still shorter than recorded (KT 
 of ours have 10 to 20 dB less between 1.6 and 6 kHz; and a vowel after a consonant comes 40 to 100 ms later than recorded singers bring it.
 
 Which presets have it: `bring_alive` in `tools/make_presets.py`. The nine sounds the owner has approved stand there as they were heard (`HEARD_ALIVE`).
+The owner's yes to the others came on 28 December: 243 more
+choirs and chants follow the same two rules. Machines do not, nor do the chants with words by color, whose phrases were approved with the sound they had.
 After a change to who gets it, level with `--alive`. Eight keys struck twice a second, against the same sound without Alive (33 choirs and chants): choirs
 8.1 -> 10.6 % of a core in the middle and 13.4 at most, chants 4.1 -> 4.8 %.
 

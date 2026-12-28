@@ -2880,8 +2880,8 @@ HEARD_ALIVE = {
     "Winter Cloister":        dict(voiceAlive=1.0, voiceDetail=1.0),
 }
 
-# The owner has been asked whether the other choirs and chants follow (28 December). True is that yes, and then: --alive --level.
-ALIVE_FOR_ALL = False
+# The owner's yes to the other choirs and chants (28 December). After a change here: --alive --level.
+ALIVE_FOR_ALL = True
 
 def bring_alive(presets, everyone):
     """Puts Alive into the nine, and with `everyone` into every other sound the new singers sing (machines stay machines, what has Alive already stays,
