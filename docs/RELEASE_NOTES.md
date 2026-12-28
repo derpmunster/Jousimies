@@ -15,6 +15,8 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 
 ## New after 1.1.0
 
+Test builds of the next version call themselves 1.1.9.
+
 - **A new look, in three versions.** Under **Look** in the header, right of Keyboard: **Scene**, a violin maker's workshop on a winter night with northern lights behind the pad, which follow the pad and the sound; **Dark**, the navy panel you know; and **Light**, the same on paper. Dark and Light are made to be read easily: strong contrast, no pictures, and nothing told by color alone. Every control is where it was. The choice is kept for your computer and is no part of a preset or a project.
 - **Browser** (it was called Presets) is now the first page, and works as TapparSAW's does: everything from A to Z in two columns, with counts beside every category and style, a bar of letters to jump by, Recent, and arrow keys. Click a preset and you hear it (**Play on click** switches that off, and nothing sounds while a song plays). **Hear it** plays it again, and **More like this** puts the closest sounds first.
 - **What plays by itself is marked.** Bars beside a name are a trance gate, climbing steps a filter that moves in time with the song, and joined notes a phrase of Bowshots. A menu shows only those, or only the sounds you play yourself. Your own presets are marked too.
