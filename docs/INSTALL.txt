@@ -1,10 +1,10 @@
-JOUSIMIES 1.1.0 - INSTALLING ON WINDOWS
+JOUSIMIES 1.2.0 - INSTALLING ON WINDOWS
 =======================================
 
 Jousimies is freeware. There is no activation and no account, and it never
 goes online.
 
-The quick way is the installer, Jousimies-1.1.0-Windows-Installer.exe, a
+The quick way is the installer, Jousimies-1.2.0-Windows-Installer.exe, a
 download of its own beside this one. It finds your FL Studio, puts every part
 in its place and can take all of it away again.
 
@@ -90,6 +90,28 @@ PRESETS, PACKS AND YOUR OWN SOUNDS
   My presets as a pack writes all your presets into one .jbank file that
   someone else can add with Add a pack.
   Nothing is ever sent anywhere: these are plain files on your disk.
+
+
+WHAT IS NEW IN 1.2.0
+--------------------
+  Window
+    - Three looks, under Look in the header: Scene, a violin maker's
+      workshop on a winter night with northern lights behind the pad,
+      Dark, the navy panel of before, and Light, the same on paper. Dark and
+      Light are made to be read easily. Every control is where it was. The
+      choice is kept for your computer, not in your presets or songs.
+    - Browser (it was called Presets) is the first page. All presets stand
+      from A to Z, with counts beside the lists, a bar of letters and the
+      last ones you used. A click plays the sound: Play on click switches
+      that off. "More like this" puts the closest sounds first.
+    - Pictures beside the names say what plays by itself: a trance gate, a
+      filter that moves in time with the song, or a phrase of Bowshots.
+  Changes
+    - Stop in your music program stops a phrase of Bowshots too.
+    - Felt Quiet Quartet plays with a bowed string: a held note moves as a
+      player's does. It takes more CPU than before.
+
+  Songs made with 1.1.0 open as they were.
 
 
 WHAT IS NEW IN 1.1.0

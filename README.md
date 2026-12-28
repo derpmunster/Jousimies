@@ -6,13 +6,15 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 
 > *Jousi* is Finnish for "bow", and a *jousimies* is an archer.
 
-Status: **version 1.1.0**. All three engines, the trance gate, the FX suite and Bowshots
+Status: **version 1.2.0**. All three engines, the trance gate, the FX suite and Bowshots
 work, and two more engines can take the place of the first ones: **Acoustic** (bowed and plucked
 players on wooden instruments, for the string machine) and **Voices** (a choir on a stage that also
 chants, in Latin and in an Elvish of its own, for the machine's choir). With **Intelligent** on, the
 players of Acoustic read the notes: length, velocity and the color of a note choose the stroke
 ([docs/V10_STRING_NOTES.md](docs/V10_STRING_NOTES.md)). 1,275 factory presets with a
-browser, 1,273 Bowshots phrases, and a wide window drawn like a printed front panel. See
+browser, 1,273 Bowshots phrases, and a wide window in three looks: a violin
+maker's workshop on a winter night, a dark panel and a light one
+([docs/V12_LOOK_NOTES.md](docs/V12_LOOK_NOTES.md)). See
 [docs/V07_CHOIR_NOTES.md](docs/V07_CHOIR_NOTES.md) for the choir, [docs/V08_CHANT_NOTES.md](docs/V08_CHANT_NOTES.md) for its chants,
 [docs/V06_ACOUSTIC_NOTES.md](docs/V06_ACOUSTIC_NOTES.md) for the Acoustic engine,
 [docs/V06_LOOK_NOTES.md](docs/V06_LOOK_NOTES.md) for the window,
@@ -140,7 +142,7 @@ The installer takes these files from a folder `Jousimies-<version>-Windows` (the
 [build.yml](.github/workflows/build.yml) lays it out) and needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer:
 
 ```bat
-iscc /DVersion=1.1.0 installer\Jousimies.iss
+iscc /DVersion=1.2.0 installer\Jousimies.iss
 ```
 
 ### macOS (Xcode), Universal Binary (Apple Silicon + Intel)
@@ -161,7 +163,7 @@ The installer takes these files from a folder `Jousimies-<version>-Mac` (the ste
 [build.yml](.github/workflows/build.yml) lays it out) and needs nothing but Apple's command line tools:
 
 ```sh
-installer/mac/build.sh 1.1.0
+installer/mac/build.sh 1.2.0
 ```
 
 ### Tests (any OS, no JUCE needed)

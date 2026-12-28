@@ -1,4 +1,4 @@
-# Jousimies presets (1.1.0)
+# Jousimies presets (1.2.0)
 
 1,275 factory presets, all made with the synth alone (no samples): 900 for the string machine, its
 choir and the singers, 180 for the Acoustic engine, 40 more choirs, 84 that chant, 30 choirs that hold
