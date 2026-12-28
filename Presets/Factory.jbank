@@ -91038,7 +91038,7 @@
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Creeping Tremolo" category="Acoustic Strings" genre="Cinematic" character="Morphing" version="1"
-                   description="Low, shaking bows that creep towards the bridge: something is coming.">
+                   description="Low, shaking bows that creep toward the bridge: something is coming.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -98686,7 +98686,7 @@
     <Param id="mod1Amt" value="0.35"/>
   </JousimiesPreset>
   <JousimiesPreset name="Night Cello" category="Acoustic Strings" genre="House" character="Morphing" version="1"
-                   description="A late cello that keeps changing colour, with a dark echo.">
+                   description="A late cello that keeps changing color, with a dark echo.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -120863,7 +120863,7 @@
     <Param id="mod1Amt" value="0.35"/>
   </JousimiesPreset>
   <JousimiesPreset name="Backing in Colour" category="Chants" genre="Pop" character="Classic" version="1"
-                   description="Backing singers for your song, a word for every note colour.">
+                   description="Backing singers for your song, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -120977,7 +120977,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Club in Colour" category="Chants" genre="House" character="Classic" version="1"
-                   description="Four voices, close and dry, on short words, one for every note colour.">
+                   description="Four voices, close and dry, on short words, one for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -121089,7 +121089,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Convent in Colour" category="Chants" genre="Ambient" character="Unique" version="1"
-                   description="Women in head voice greet the morning star, a word for every note colour.">
+                   description="Women in head voice greet the morning star, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -121199,7 +121199,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Dawn in Colour" category="Chants" genre="Ambient" character="Classic" version="1"
-                   description="An Elvish morning, soft and wide, a word for every note colour.">
+                   description="An Elvish morning, soft and wide, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -121309,7 +121309,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Deep Vowels in Colour" category="Chants" genre="Cinematic" character="Unique" version="1"
-                   description="Men, low and broad, hold Ah, Eh, Ee, Oh and Oo, the first five note colours.">
+                   description="Men, low and broad, hold Ah, Eh, Ee, Oh and Oo, the first five note colors.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -121419,7 +121419,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Elven Children in Colour" category="Chants" genre="Pop" character="Unique" version="1"
-                   description="Children at play in Elvish, a word for every note colour.">
+                   description="Children at play in Elvish, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -121529,7 +121529,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Elven Machine in Colour" category="Chants" genre="House" character="Experimental" version="1"
-                   description="A machine that has learnt Elvish, a word for every note colour.">
+                   description="A machine that has learnt Elvish, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -121641,7 +121641,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Elven Quartet in Colour" category="Chants" genre="Pop" character="Unique" version="1"
-                   description="Four travellers sing in Elvish: a word for every note colour, a syllable for every key.">
+                   description="Four travellers sing in Elvish: a word for every note color, a syllable for every key.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -121753,7 +121753,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Feast in Colour" category="Chants" genre="Trance" character="Classic" version="1"
-                   description="Twenty singers a note celebrate, a word for every note colour.">
+                   description="Twenty singers a note celebrate, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -121865,7 +121865,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Forge in Colour" category="Chants" genre="House" character="Unique" version="1"
-                   description="Iron, stone and sparks in Elvish: a hard word for every note colour.">
+                   description="Iron, stone and sparks in Elvish: a hard word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -121977,7 +121977,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="High Vowels in Colour" category="Chants" genre="Ambient" character="Unique" version="1"
-                   description="Women in head voice hold Ah, Eh, Ee, Oh and Oo, the first five note colours.">
+                   description="Women in head voice hold Ah, Eh, Ee, Oh and Oo, the first five note colors.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -122087,7 +122087,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Hunt in Colour" category="Chants" genre="Trance" character="Classic" version="1"
-                   description="Hunters call to each other in Elvish, a word for every note colour.">
+                   description="Hunters call to each other in Elvish, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -122199,7 +122199,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Machine in Colour" category="Chants" genre="Trance" character="Experimental" version="1"
-                   description="A machine with a word for every note colour, exact and always the same.">
+                   description="A machine with a word for every note color, exact and always the same.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -122311,7 +122311,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Mass in Colour" category="Chants" genre="Cinematic" character="Classic" version="1"
-                   description="Basses, tenors, altos and sopranos sing a Mass, a word for every note colour.">
+                   description="Basses, tenors, altos and sopranos sing a Mass, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -122421,7 +122421,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Monks in Colour" category="Chants" genre="Cinematic" character="Classic" version="1"
-                   description="Monks at the end of the day, a word for every note colour. Play below middle C.">
+                   description="Monks at the end of the day, a word for every note color. Play below middle C.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -122531,7 +122531,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Quartet in Colour" category="Chants" genre="Cinematic" character="Unique" version="1"
-                   description="Four soloists sing a Mass: a singer for every note, a word for every note colour.">
+                   description="Four soloists sing a Mass: a singer for every note, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -122641,7 +122641,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Requiem in Colour" category="Chants" genre="Ambient" character="Classic" version="1"
-                   description="A requiem, half aloud, a word for every note colour.">
+                   description="A requiem, half aloud, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -122751,7 +122751,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Sisters in Colour" category="Chants" genre="House" character="Unique" version="1"
-                   description="Four women at one microphone, a word for every note colour.">
+                   description="Four women at one microphone, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -122863,7 +122863,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Snow in Colour" category="Chants" genre="Ambient" character="Unique" version="1"
-                   description="A few women, near and quiet: Elvish for the winter, a word for every note colour.">
+                   description="A few women, near and quiet: Elvish for the winter, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -122975,7 +122975,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Solo Vowels in Colour" category="Chants" genre="Pop" character="Unique" version="1"
-                   description="One singer for every note. Ah, Eh, Ee, Oh and Oo are the first five note colours.">
+                   description="One singer for every note. Ah, Eh, Ee, Oh and Oo are the first five note colors.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -123087,7 +123087,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Soul in Colour" category="Chants" genre="House" character="Classic" version="1"
-                   description="A warm group sings a Creed, a word for every note colour.">
+                   description="A warm group sings a Creed, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -123199,7 +123199,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Stadium in Colour" category="Chants" genre="Pop" character="Classic" version="1"
-                   description="A stadium that knows sixteen words, one for every note colour.">
+                   description="A stadium that knows sixteen words, one for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -123311,7 +123311,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Storm in Colour" category="Chants" genre="Cinematic" character="Classic" version="1"
-                   description="The largest choir calls up a storm in Elvish, a word for every note colour.">
+                   description="The largest choir calls up a storm in Elvish, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -123421,7 +123421,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Vowels in Colour" category="Chants" genre="Trance" character="Classic" version="1"
-                   description="The whole choir holds its vowels: Ah, Eh, Ee, Oh and Oo are the first five note colours.">
+                   description="The whole choir holds its vowels: Ah, Eh, Ee, Oh and Oo are the first five note colors.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -126314,7 +126314,7 @@
     <Param id="mod1Amt" value="0.35"/>
   </JousimiesPreset>
   <JousimiesPreset name="Intelligent Strings" category="Acoustic Strings" genre="Cinematic" character="Unique" version="1"
-                   description="The players read every note: plucked, bounced, bowed or slurred. Its colour can choose the stroke.">
+                   description="The players read every note: plucked, bounced, bowed or slurred. Its color can choose the stroke.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -126432,7 +126432,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Action Col Legno" category="Performance Strings" genre="Cinematic" character="Unique" version="1"
-                   description="The wood of the bow for action cues. Colour 2 snaps a pluck, colour 3 bounces.">
+                   description="The wood of the bow for action cues. Color 2 snaps a pluck, color 3 bounces.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -127240,7 +127240,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Ambient Harmonics" category="Performance Strings" genre="Ambient" character="Unique" version="1"
-                   description="Glassy harmonics that hang in the air. Colour 2 bows a low note under them.">
+                   description="Glassy harmonics that hang in the air. Color 2 bows a low note under them.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -127573,7 +127573,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Ambient Tremolo Shimmer" category="Performance Strings" genre="Ambient" character="Unique" version="1"
-                   description="A high shimmer of quiet tremolo. Colour 2 is glass above it.">
+                   description="A high shimmer of quiet tremolo. Color 2 is glass above it.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -128403,7 +128403,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Disco Stabs" category="Performance Strings" genre="House" character="Classic" version="1"
-                   description="Disco stabs: every note short and bright. Colour 2 holds a chord and lets it fall.">
+                   description="Disco stabs: every note short and bright. Color 2 holds a chord and lets it fall.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -129049,7 +129049,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Film Ostinato High" category="Performance Strings" genre="Cinematic" character="Classic" version="1"
-                   description="The ostinato for violins and violas. Colour 2 is staccato, colour 3 a tremolo.">
+                   description="The ostinato for violins and violas. Color 2 is staccato, color 3 a tremolo.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -129210,7 +129210,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Film Ostinato Low" category="Performance Strings" genre="Cinematic" character="Classic" version="1"
-                   description="A driving low ostinato: bounced bows, hard keys dig in. Colour 2 is staccato, colour 3 marcato.">
+                   description="A driving low ostinato: bounced bows, hard keys dig in. Color 2 is staccato, color 3 marcato.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -129531,7 +129531,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Film Suspense Tremolo" category="Performance Strings" genre="Cinematic" character="Classic" version="1"
-                   description="Tremolo near the bridge, for suspense. Colour 2 is harmonics for the top, colour 3 holds a bass.">
+                   description="Tremolo near the bridge, for suspense. Color 2 is harmonics for the top, color 3 holds a bass.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -130016,7 +130016,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="House Off-Beat Staccato" category="Performance Strings" genre="House" character="Classic" version="1"
-                   description="Tight chords for the off-beat. Colour 2 bounces lighter, for a run.">
+                   description="Tight chords for the off-beat. Color 2 bounces lighter, for a run.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -130500,7 +130500,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Indie Warm Pizzicato" category="Performance Strings" genre="Indie" character="Classic" version="1"
-                   description="A warm pluck on gut strings, left to ring. Colour 2 bows.">
+                   description="A warm pluck on gut strings, left to ring. Color 2 bows.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -130824,7 +130824,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Pop Chorus Lift" category="Performance Strings" genre="Pop" character="Classic" version="1"
-                   description="A full section for the chorus. Long notes sing, short ones are clean staccato. Colour 2 is a tremolo.">
+                   description="A full section for the chorus. Long notes sing, short ones are clean staccato. Color 2 is a tremolo.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -131148,7 +131148,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Pop Pizzicato Bounce" category="Performance Strings" genre="Pop" character="Classic" version="1"
-                   description="Plucked strings that bounce along. Colour 2 bows a long note over them.">
+                   description="Plucked strings that bounce along. Color 2 bows a long note over them.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -131634,7 +131634,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="R&amp;B Spiccato Riff" category="Performance Strings" genre="Hip-hop" character="Classic" version="1"
-                   description="Light bounced bows for a riff of sixteenths. Colour 2 bows an answer.">
+                   description="Light bounced bows for a riff of sixteenths. Color 2 bows an answer.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -131959,7 +131959,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Trailer Marcato Hits" category="Performance Strings" genre="Cinematic" character="Classic" version="1"
-                   description="Hard hits for a trailer: every chord lands and holds. Colour 2 is staccato, colour 3 a tremolo.">
+                   description="Hard hits for a trailer: every chord lands and holds. Color 2 is staccato, color 3 a tremolo.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -132118,7 +132118,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Trance Pluck Arp" category="Performance Strings" genre="Trance" character="Classic" version="1"
-                   description="A pluck for arpeggios, with an echo in time. Colour 2 is a bounced bow.">
+                   description="A pluck for arpeggios, with an echo in time. Color 2 is a bounced bow.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -132288,7 +132288,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Trance Run and Tremolo" category="Performance Strings" genre="Trance" character="Classic" version="1"
-                   description="Runs into the drop: fast notes bounce, a repeated note shakes. Colour 2 is a tremolo to hold.">
+                   description="Runs into the drop: fast notes bounce, a repeated note shakes. Color 2 is a tremolo to hold.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -132459,7 +132459,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Trap Dark Staccato" category="Performance Strings" genre="Hip-hop" character="Classic" version="1"
-                   description="Dark low stabs for trap. Every note is short, hard keys hammer. Colour 2 holds a note, colour 3 shakes.">
+                   description="Dark low stabs for trap. Every note is short, hard keys hammer. Color 2 holds a note, color 3 shakes.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>
@@ -132788,7 +132788,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Trap Tremolo Tension" category="Performance Strings" genre="Hip-hop" character="Classic" version="1"
-                   description="Shaking bows for tension. Soft keys shiver, hard keys bite. Colour 2 holds, colour 3 stabs.">
+                   description="Shaking bows for tension. Soft keys shiver, hard keys bite. Color 2 holds, color 3 stabs.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0.15"/>
     <Param id="detune" value="6.0"/>

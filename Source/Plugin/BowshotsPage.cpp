@@ -341,7 +341,7 @@ BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.get
     newSeed.setTooltip ("Flair makes its changes in new ways");
     newSeed.onClick = [this] { setParameterValue (state, ParamIDs::bowSeed, (float) juce::Random::getSystemRandom().nextInt ({ 1, 10000 })); };
     const char* const heads[] = { "Every", "Length", "Where", "Amount" };
-    const char* const does[]  = { "a run into what comes next, or chords struck again", "the same idea said another way: neighbour notes, turns, inversions, added sevenths and ninths",
+    const char* const does[]  = { "a run into what comes next, or chords struck again", "the same idea said another way: neighbor notes, turns, inversions, added sevenths and ninths",
                                   "accents, and long notes bowed again", "room to breathe, sometimes a held note instead" };
     for (int c = 0; c < 4; ++c) flair->word (1288 + 132 * c, 644, heads[c]);
     for (int i = 0; i < 4; ++i)

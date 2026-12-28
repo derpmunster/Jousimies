@@ -208,9 +208,9 @@ SynthPage::SynthPage (JousimiesProcessor& p) : processor (p), state (p.getState(
     chosenVowels = &add<Page> (kWindow);
     chosenVowels->choice (state, 40, 532, 72, vowelA, "Vowel A", "The vowel at the left end of Vowel morph");
     chosenVowels->choice (state, 120, 532, 72, vowelB, "Vowel B", "The vowel at the right end of Vowel morph");
-    chosenVowels->choice (state, 40, 584, 152, vowelEnvSrc, {}, "An envelope that moves the vowel from A towards B on every note. Envelope sets how far",
+    chosenVowels->choice (state, 40, 584, 152, vowelEnvSrc, {}, "An envelope that moves the vowel from A toward B on every note. Envelope sets how far",
                           { "No envelope", "Filter envelope", "Volume envelope", "Mod envelope" });
-    chosenVowels->knob (state, 240, 564, vowelEnvAmt, "Envelope", "How far the envelope moves the vowel. Left of the middle it goes from B back towards A");
+    chosenVowels->knob (state, 240, 564, vowelEnvAmt, "Envelope", "How far the envelope moves the vowel. Left of the middle it goes from B back toward A");
     chosenVowels->knob (state, 320, 564, vowelLfoRate, "LFO speed", "The speed of a slow drift between the two vowels");
     chosenVowels->knob (state, 400, 564, vowelLfoDepth, "LFO depth", "How far that drift goes");
     chantWords = &add<WordsView> (kWindow, processor);

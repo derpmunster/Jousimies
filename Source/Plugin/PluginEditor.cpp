@@ -223,7 +223,7 @@ public:
         print (g, "What you may do with it", kSecond, upper, title, Colours::print);
         table (kSecond, upper, 70.0f, {
             { "Use it", "for any music, also music you sell" },   { "Share it", "with anyone, as it is" },                 { "Never", "sell it, alone or with something else" } });
-        print (g, "The whole licence is in LICENSE.txt.", kSecond, line (upper, 3), body, Colours::soft);
+        print (g, "The whole license is in LICENSE.txt.", kSecond, line (upper, 3), body, Colours::soft);
 
         print (g, "Whose work is in it", kFirst, lower, title, Colours::print);
         table (kFirst, lower, 160.0f, {

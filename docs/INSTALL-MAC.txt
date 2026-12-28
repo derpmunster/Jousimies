@@ -1,4 +1,4 @@
-JOUSIMIES 1.0.0 - INSTALLING ON macOS
+JOUSIMIES 1.1.0 - INSTALLING ON macOS
 =====================================
 
 Jousimies is freeware: free for everyone, no activation, no account, and it never goes online.
@@ -7,7 +7,7 @@ One download works on both Intel and Apple Silicon Macs (macOS 10.15 or newer).
 The Mac version is built and tested automatically (the sound tests pass on macOS), but it has not
 yet been tried by hand in a host on a Mac. Please report what you find.
 
-The quick way is the installer, Jousimies-1.0.0-Mac-Installer.pkg, a download of its own beside this one.
+The quick way is the installer, Jousimies-1.1.0-Mac-Installer.pkg, a download of its own beside this one.
 It puts every part in its place, for everybody on the Mac or only for you, and what it has put in opens
 without a question. This folder is for doing it by hand.
 
@@ -17,7 +17,7 @@ THE INSTALLER
 Jousimies is free and is not sold through Apple, so macOS cannot check who made it and stops the installer
 the first time:
 
-1. Double-click Jousimies-1.0.0-Mac-Installer.pkg. macOS says that it could not check it. Click Done.
+1. Double-click Jousimies-1.1.0-Mac-Installer.pkg. macOS says that it could not check it. Click Done.
 2. Open System Settings > Privacy & Security and scroll down to Security. Beside the name of the installer,
    click Open Anyway, and confirm.
    (On macOS 14 and older there is a shorter way: Ctrl-click the installer, choose Open, then Open again.)

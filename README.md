@@ -6,11 +6,11 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 
 > *Jousi* is Finnish for "bow", and a *jousimies* is an archer.
 
-Status: **version 1.0.0**. All three engines, the trance gate, the FX suite and Bowshots
+Status: **version 1.1.0**. All three engines, the trance gate, the FX suite and Bowshots
 work, and two more engines can take the place of the first ones: **Acoustic** (bowed and plucked
 players on wooden instruments, for the string machine) and **Voices** (a choir on a stage that also
 chants, in Latin and in an Elvish of its own, for the machine's choir). With **Intelligent** on, the
-players of Acoustic read the notes: length, velocity and the colour of a note choose the stroke
+players of Acoustic read the notes: length, velocity and the color of a note choose the stroke
 ([docs/V10_STRING_NOTES.md](docs/V10_STRING_NOTES.md)). 1,275 factory presets with a
 browser, 1,273 Bowshots phrases, and a wide window drawn like a printed front panel. See
 [docs/V07_CHOIR_NOTES.md](docs/V07_CHOIR_NOTES.md) for the choir, [docs/V08_CHANT_NOTES.md](docs/V08_CHANT_NOTES.md) for its chants,
@@ -67,7 +67,7 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
                      when everything in them happens; a sound's sixteen words and which of them a note sings
                      (ChantTrims.h: how loud each word comes out, generated)
   ChantScore.h       four bars for four voices, each with a word of its own, for the piano roll
-  ChantDirections.h  what a choir director writes over each of those words: stress, pace, colour
+  ChantDirections.h  what a choir director writes over each of those words: stress, pace, color
   ChantMouth.h       the throat, mouth and nose that sing them (ChantShapes.h: how wide they are, generated)
   ChantSingers.h     who sings them: seven voice types, and the registers of the voice
   ChantRobot.h       the machine that says the same words
@@ -90,7 +90,7 @@ Source/DSP/        Host-independent engine. Plain C++20, no JUCE.
 Source/Midi/       MidiExpressionRouter: MIDI / MPE -> per-note engine calls
 Source/FL/         native FL Studio plugin (FL SDK voices -> engine NoteKeys), hosts the JUCE processor + window
 Source/Plugin/     JUCE processor, parameters, presets, and the window:
-  JousimiesLookAndFeel.h  the sheet of rules it is drawn by: colours, letters, distances, the drawn name
+  JousimiesLookAndFeel.h  the sheet of rules it is drawn by: colors, letters, distances, the drawn name
   Widgets            the controls every page is made of
   PluginEditor       header, About, computer keyboard; SynthPage with InstrumentPanel, AcousticView, ChantView
                      (the words) and EnvelopeEditor; FxPage; BowshotsPage; PresetsPage
@@ -99,7 +99,7 @@ Resources/Fonts/   Barlow Semi Condensed (SIL OFL 1.1), embedded in the plugin
 Resources/Brand/   the icon, drawn by tools/make_brand.py
 installer/         the Windows installer (Inno Setup) and, in mac/, the one for the Mac, each with a test that tries it
                    out on GitHub's machines
-Tests/             headless render + behaviour tests (no JUCE needed)
+Tests/             headless render + behavior tests (no JUCE needed)
 tools/             make_presets.py (writes the factory bank) with preset_stats.cpp (levels it),
                    make_bowshots.py (the phrase library), make_reel.py + render_reel.cpp (the demo
                    reel), port_fx.py (re-ports the TapparSAW FX), bench/ (measures the engine and
@@ -140,7 +140,7 @@ The installer takes these files from a folder `Jousimies-<version>-Windows` (the
 [build.yml](.github/workflows/build.yml) lays it out) and needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer:
 
 ```bat
-iscc /DVersion=1.0.0 installer\Jousimies.iss
+iscc /DVersion=1.1.0 installer\Jousimies.iss
 ```
 
 ### macOS (Xcode), Universal Binary (Apple Silicon + Intel)
@@ -161,7 +161,7 @@ The installer takes these files from a folder `Jousimies-<version>-Mac` (the ste
 [build.yml](.github/workflows/build.yml) lays it out) and needs nothing but Apple's command line tools:
 
 ```sh
-installer/mac/build.sh 1.0.0
+installer/mac/build.sh 1.1.0
 ```
 
 ### Tests (any OS, no JUCE needed)

@@ -379,7 +379,7 @@ EnvelopeEditor::EnvelopeEditor (JousimiesProcessor& p) : state (p.getState())
     const std::pair<const char*, const char*> words[] = {
         { "Volume",     "How a note fades in, settles and dies away" },
         { "Filter",     "How the brightness of a note moves. Amount says how far" },
-        { "Vowel",      "How the vowel of the voices moves from A towards B over a note" },
+        { "Vowel",      "How the vowel of the voices moves from A toward B over a note" },
         { "Modulation", "An envelope for anything: it is the source Mod envelope in the Modulation table" } };
     for (int i = 0; i < 4; ++i)
     {
@@ -416,7 +416,7 @@ EnvelopeEditor::EnvelopeEditor (JousimiesProcessor& p) : state (p.getState())
     extras[vowel]->word (1464, 462, "Starts at");
     extras[volume]->fine (state, time (4), ParamIDs::velSens, "Velocity", "How much softer a note sounds when its key is played softly", cell);
     extras[filter]->fine (state, time (4), ParamIDs::filterEnvAmt, "Amount", "How many octaves the envelope opens the filter", cell);
-    extras[vowel]->fine (state, time (4), ParamIDs::vowelEnvAmt, "Amount", "How far the envelope moves the vowel. Below zero it goes from B back towards A", cell);
+    extras[vowel]->fine (state, time (4), ParamIDs::vowelEnvAmt, "Amount", "How far the envelope moves the vowel. Below zero it goes from B back toward A", cell);
     extras[vowel]->fine (state, time (5), ParamIDs::vowelMorph, "Starts at", "Where the vowel stands before the envelope moves it", cell);
     extras[vowel]->choice (state, 840, 436, 112, ParamIDs::vowelEnvSrc, "Vowel follows", "Which envelope moves the vowel. The picture edits that envelope, so the filter or the volume changes with it",
                            { "Nothing", "Filter", "Volume", "Modulation" });

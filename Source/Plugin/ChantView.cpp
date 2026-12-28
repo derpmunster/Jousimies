@@ -96,7 +96,7 @@ void ChantPlace::describe()
     const auto key = processor.getNoteName (dsp::ChantVerse::kLowKeys + place), one = juce::String (place + 1);
     number = by == dsp::WordsBy::lowKeys ? (key.startsWithChar ('C') && ! key.containsChar ('#') ? key : key.trimCharactersAtEnd ("0123456789")) : one;
     const auto who = by == dsp::WordsBy::lowKeys ? "The key " + key
-                   : by == dsp::WordsBy::colour  ? (processor.hasNoteColours() ? "Notes in colour " : "Notes on MIDI channel ") + one : juce::String();
+                   : by == dsp::WordsBy::colour  ? (processor.hasNoteColours() ? "Notes in color " : "Notes on MIDI channel ") + one : juce::String();
     if (current > 0)
         setTooltip ((who.isEmpty() ? "Word " + one + " of the verse" : by == dsp::WordsBy::lowKeys ? who + " calls for this word" : who + " sing this word")
                     + ". Click it to choose another, or the " + (by == dsp::WordsBy::lowKeys ? "key" : "number") + " to hear it");
@@ -229,9 +229,9 @@ WordsView::WordsView (JousimiesProcessor& p) : processor (p)
         places[(size_t) i] = &add<ChantPlace> ({ left + (i % 4) * (width + gap), top + (i / 4) * (height + line), width, height }, p, i);
 
     choice (p.getState(), 104, 499, 148, ParamIDs::voiceWordsBy, {},
-            p.hasNoteColours() ? "Which word a note sings: the next one, the one of its colour in the piano roll, or the one a low key calls for"
+            p.hasNoteColours() ? "Which word a note sings: the next one, the one of its color in the piano roll, or the one a low key calls for"
                                : "Which word a note sings: the next one, the one of its MIDI channel (MPE rests then), or the one a low key calls for",
-            { "In turn", p.hasNoteColours() ? "By note colour" : "By MIDI channel", "By low keys" });
+            { "In turn", p.hasNoteColours() ? "By note color" : "By MIDI channel", "By low keys" });
 
     auto& sets = add<juce::ComboBox> ({ 256, 499, 66, Grid::field });
     juce::PopupMenu menu;

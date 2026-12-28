@@ -184,7 +184,7 @@ class AcousticView::Lanes : public PictureTab
 public:
     explicit Lanes (JousimiesProcessor& p) : PictureTab (p, "Notes", { ParamIDs::stringEngine, ParamIDs::acIntelligent })
     {
-        setTooltip (p.hasNoteColours() ? "How the players read the notes. The colour of a note in the piano roll chooses its stroke: here is what each colour plays"
+        setTooltip (p.hasNoteColours() ? "How the players read the notes. The color of a note in the piano roll chooses its stroke: here is what each color plays"
                                        : "How the players read the notes. The MIDI channel of a note chooses its stroke: here is what each channel plays");
     }
 
@@ -218,7 +218,7 @@ public:
           attachment (param, [this] (float v) { lane = juce::jlimit (0, last, juce::roundToInt (v)); describe(); repaint(); })
     {
         attachment.sendInitialUpdate();
-        setTitle ((processor.hasNoteColours() ? "Colour " : "MIDI channel ") + juce::String (colour + 1));
+        setTitle ((processor.hasNoteColours() ? "Color " : "MIDI channel ") + juce::String (colour + 1));
     }
 
     /** The stroke that sounds in this colour now (a dsp::AcousticArticulation), or -1. */
@@ -277,9 +277,9 @@ private:
 
     void describe()
     {
-        const auto who = (processor.hasNoteColours() ? "Notes in colour " : "Notes on MIDI channel ") + juce::String (colour + 1);
+        const auto who = (processor.hasNoteColours() ? "Notes in color " : "Notes on MIDI channel ") + juce::String (colour + 1);
         setTooltip (lane == (int) dsp::StrokeLane::automatic
-                        ? who + " are read one by one: short ones are plucked or bounced, long ones bowed, the same note fast is a tremolo. Click to give the colour one stroke"
+                        ? who + " are read one by one: short ones are plucked or bounced, long ones bowed, the same note fast is a tremolo. Click to give the color one stroke"
                         : who + " are played " + juce::String (dsp::kStrokeLaneNames[lane]).toLowerCase() + ". Their velocity and length still shape the stroke. Click to choose another");
     }
 
@@ -317,7 +317,7 @@ public:
     {
         attachment.sendInitialUpdate();
         setTitle ("Short notes");
-        setTooltip ("A colour on Auto: what a very short note is. A pluck or a bounced bow as the key says, always one of them, a staccato, or the bow as for any note (a key let go at once does not ring then)");
+        setTooltip ("A color on Auto: what a very short note is. A pluck or a bounced bow as the key says, always one of them, a staccato, or the bow as for any note (a key let go at once does not ring then)");
     }
 
     void mouseEnter (const juce::MouseEvent&) override      { repaint(); }
@@ -438,7 +438,7 @@ AcousticView::AcousticView (JousimiesProcessor& p) : processor (p), state (p.get
 {
     using namespace ParamIDs;
     articulation = &choice (state, 40, 136, 104, acArticulation, "Articulation", "How a note is played. Sustain, Marcato, Tremolo and Harmonics last as long as the key. The others have a length of their own: "
-                                                                 "there Bow is the force of the hand, and Position where it meets the string. While Intelligent is on (under Notes), every note colour has its own",
+                                                                 "there Bow is the force of the hand, and Position where it meets the string. While Intelligent is on (under Notes), every note color has its own",
                             { "Sustain", "Staccato", "Spiccato", "Marcato", "Pizzicato", "Snap", "Tremolo", "Harmonics", "Col legno" });      // (short words: the row holds five)
     choice (state, 152, 136, 124, acFrill, "Frill", "What decorates every note. Each player does it a little differently. Short strokes and plucks leave out what they are too short for",
             { "None", "Scoop", "Slide up", "Fall", "Grace below", "Grace above", "Trill half", "Trill whole", "Swell", "Fortepiano" });
@@ -477,7 +477,7 @@ AcousticView::AcousticView (JousimiesProcessor& p) : processor (p), state (p.get
 
     instrument = &add<Page> (kWindow);
     instrument->choice (state,  40, 280,  96, acInstrument, "Instrument", "Who plays. By key: basses at the bottom of the keyboard, then cellos, violas and violins. Or one of them over the whole keyboard");
-    instrument->choice (state, 144, 280, 104, acStrings,    "Strings",    "Even: one ideal string for every note. Gut, Synthetic and Steel: four strings on every instrument, each with a colour of its own, and the open ones ring along");
+    instrument->choice (state, 144, 280, 104, acStrings,    "Strings",    "Even: one ideal string for every note. Gut, Synthetic and Steel: four strings on every instrument, each with a color of its own, and the open ones ring along");
     instrument->choice (state, 256, 280,  92, acViolin,     "Violin",     "The body of the violins. Full has a strong middle and overtones that move with the vibrato, Smooth is the same but calmer, Bright cuts through a mix");
     instrument->choice (state, 356, 280,  84, acQuality,    "Quality",    "How much of the computer the players may use: up to three on a note, up to four, or up to six");
     instrument->choice (state, 256, 332,  92, acLowStrings, "Low strings", "The bodies of the violas, cellos and basses, for held notes. Full has more of the wood in it, and overtones that move with the vibrato. Smooth is calmer");
@@ -495,28 +495,28 @@ AcousticView::AcousticView (JousimiesProcessor& p) : processor (p), state (p.get
     const bool colours = p.hasNoteColours();
     notes = &add<Page> (kWindow);
     notes->lamp (state, 40, 272, acIntelligent, "Intelligent",
-                 colours ? "The players read every note. Its length, its velocity, the notes around it and its colour in the piano roll settle how it is played. Off, Articulation plays every note the same way"
+                 colours ? "The players read every note. Its length, its velocity, the notes around it and its color in the piano roll settle how it is played. Off, Articulation plays every note the same way"
                          : "The players read every note. Its length, its velocity, the notes around it and its MIDI channel settle how it is played (MPE rests then). Off, Articulation plays every note the same way");
     group = &notes->add<GroupSetting> ({ 148, 272, 168, 28 }, state);
     for (int i = 0; i < dsp::ReadingParams::kColours; ++i)
         places[(size_t) i] = &notes->add<StrokePlace> ({ 40 + (i % 4) * 101, 303 + (i / 4) * 24, 97, 22 }, p, i);
-    notes->fine (state, {  40, 399, 112, Grid::named }, acStrokeSense,  "Stroke sensitivity", "A colour on Auto: a very short note softer than this is plucked, a harder one is bounced off the string");
-    notes->fine (state, { 160, 399,  88, Grid::named }, acGlide,        "Legato glide",       "How slowly a finger slides to the next note where two notes of one colour overlap. At nothing it falls into place");
+    notes->fine (state, {  40, 399, 112, Grid::named }, acStrokeSense,  "Stroke sensitivity", "A color on Auto: a very short note softer than this is plucked, a harder one is bounced off the string");
+    notes->fine (state, { 160, 399,  88, Grid::named }, acGlide,        "Legato glide",       "How slowly a finger slides to the next note where two notes of one color overlap. At nothing it falls into place");
     notes->fine (state, { 256, 399,  88, Grid::named }, acVibratoDelay, "Vibrato delay",      "How long a note is held before its vibrato begins. Soft notes wait longer, loud ones less. Short notes get none");
     notes->fine (state, { 352, 399,  88, Grid::named }, acIntonation,   "Intonation",         "How far the players leave the tuning of a piano: leading notes and major thirds a little high, notes that settle into pitch, fast runs that stray. At Perfect none of it");
 
     // What a sound made for one job settles about Auto.
     notes->add<ShortNotes> ({ 40, 441, 112, 41 }, state);
-    notes->fine (state, { 160, 441, 88, Grid::named }, acAutoLengths, "Short up to", "A colour on Auto: how long a note may be and still be played short. Very short notes, the ones that are plucked or bounced, end at three eighths of it, and long ones begin at three times as much");
+    notes->fine (state, { 160, 441, 88, Grid::named }, acAutoLengths, "Short up to", "A color on Auto: how long a note may be and still be played short. Very short notes, the ones that are plucked or bounced, end at three eighths of it, and long ones begin at three times as much");
     notes->fine (state, { 256, 441, 88, Grid::named }, acPlainAt,     "Plain at",    "The velocity that is played plainly, neither soft nor accented. Set it to the velocity your notes usually have: FL Studio draws notes at 99");
-    notes->lamp (state, 352, 452, acAutoTremolo, "Tremolo", "A colour on Auto: one note played more than six times a second becomes a tremolo. Off, every one of them is a stroke of its own");
+    notes->lamp (state, 352, 452, acAutoTremolo, "Tremolo", "A color on Auto: one note played more than six times a second becomes a tremolo. Off, every one of them is a stroke of its own");
 
     // Seventeen bars that show what is read: into the piano roll of FL Studio, or as a MIDI file to drag into the song.
     const juce::Rectangle<int> last4 { 326, 273, 114, Grid::field };
     if (p.sendToPianoRoll)
     {
         auto& button = notes->add<WordButton> (last4, "To piano roll");
-        button.setTooltip ("Writes seventeen bars into the open pattern that show what is read: a melody, a colour for every stroke, slides, short against long notes. For 80 to 140 beats a minute");
+        button.setTooltip ("Writes seventeen bars into the open pattern that show what is read: a melody, a color for every stroke, slides, short against long notes. For 80 to 140 beats a minute");
         button.onClick = [&p] { if (p.sendToPianoRoll) p.sendToPianoRoll (p.getStrokeScore()); };
     }
     else

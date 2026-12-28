@@ -1173,6 +1173,11 @@ def clause(text, limit=48):
         text = text.rsplit(" ", 1)[0].rstrip(" ,;:.")
     return text[0].upper() + text[1:]
 
+def american(text):
+    """What people read is in US spelling (the owner, 26 December). The names of the presets stay: a song and a list of favorites find them by name."""
+    for a, b in (("olour", "olor"), ("towards", "toward"), ("entre of", "enter of"), ("grey", "gray"), ("eighbour", "eighbor"), ("avourite", "avorite")): text = text.replace(a, b)
+    return text
+
 def describe(s):
     """One or two short phrases (the owner, 0.4.1): what it is, then what sets it apart."""
     if getattr(s, "fixed_text", None): return s.fixed_text
@@ -2918,7 +2923,7 @@ def write(presets, out, trims):
         if getattr(s, "make_up", False): p["fxCOut"] += trim      # (see struck)
         else: p["outputGain"] = clamp(p["outputGain"] + trim, -24, 6)
         lines.append(f'  <JousimiesPreset name="{attr(s.name)}" category="{attr(s.category)}" genre="{s.genre}" character="{s.character}" version="1"')
-        lines.append(f'                   description="{attr(describe(s))}">')
+        lines.append(f'                   description="{attr(american(describe(s)))}">')
         for k, v in p.items():
             if k not in RANGES: raise SystemExit(f"{s.name}: unknown parameter {k}")
             lo, hi = RANGES[k]

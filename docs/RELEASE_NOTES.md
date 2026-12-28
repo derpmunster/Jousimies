@@ -2,10 +2,10 @@ Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of t
 
 ## Download and install
 
-- **Windows, the quick way:** `Jousimies-1.0.0-Windows-Installer.exe`. It finds your FL Studio and puts in the FL Studio plugin, the VST3 plugin and the standalone app, whichever you want. Close FL Studio first. Jousimies is not signed by a company, so Windows may show a blue box the first time: click More info, then Run anyway.
-- **Windows, by hand:** `Jousimies-1.0.0-Windows.zip`. Nothing has to be installed and the app runs from anywhere, also from a USB stick.
-- **Mac, the quick way:** `Jousimies-1.0.0-Mac-Installer.pkg`, for Intel and Apple Silicon: the VST3 plugin, the Audio Unit and the standalone app, whichever you want, for everybody on the Mac or only for you. macOS stops it the first time, because Jousimies is not sold through Apple: click Done, open System Settings > Privacy & Security, scroll down and click Open Anyway. What it has put in opens without a question.
-- **Mac, by hand:** `Jousimies-1.0.0-Mac.zip`, with the same three.
+- **Windows, the quick way:** `Jousimies-1.1.0-Windows-Installer.exe`. It finds your FL Studio and puts in the FL Studio plugin, the VST3 plugin and the standalone app, whichever you want. Close FL Studio first. Jousimies is not signed by a company, so Windows may show a blue box the first time: click More info, then Run anyway.
+- **Windows, by hand:** `Jousimies-1.1.0-Windows.zip`. Nothing has to be installed and the app runs from anywhere, also from a USB stick.
+- **Mac, the quick way:** `Jousimies-1.1.0-Mac-Installer.pkg`, for Intel and Apple Silicon: the VST3 plugin, the Audio Unit and the standalone app, whichever you want, for everybody on the Mac or only for you. macOS stops it the first time, because Jousimies is not sold through Apple: click Done, open System Settings > Privacy & Security, scroll down and click Open Anyway. What it has put in opens without a question.
+- **Mac, by hand:** `Jousimies-1.1.0-Mac.zip`, with the same three.
 
 The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL.txt` in the zips has the steps. On Windows by hand, in short:
 
@@ -13,9 +13,7 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **VST3:** copy `VST3\Jousimies.vst3` to `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** run `Standalone\Jousimies.exe`. It can be played from the computer keyboard.
 
-## New after 1.0.0
-
-(The next version. Its number goes here, and into the file names above, when it is built.)
+## New in 1.1.0
 
 **Bowshots for players and singers: 73 new phrases**
 - Bowshots now has 1,273 phrases. The 73 new ones are written in parts: a lead, the voices under it, a bass. Every note has a color and a length, so the players choose their stroke and the choir its word, as they do from a piano roll.
@@ -42,6 +40,9 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **Keyboard**, beside the name, shows 88 keys under the pages in every version. The lower on a key you click, the harder it plays. Gold keys are the ones that sound, the notes of a Bowshots phrase too.
 - The standalone app finds MIDI controllers by itself, also when you plug one in later. Right-click a control, choose **Link to controller** and move a knob: from then on the knob moves it.
 
+**The words in the window**
+- The window, the texts and the guide are in US English now. The names of the presets stay as they were, so your songs and your favorites find them.
+
 **Your songs**
 - Songs made with 1.0.0 open as they were. Twenty-one new parameters stand at the end of the list, so your automation stays where it belongs.
 
@@ -49,26 +50,26 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 
 **Intelligent strings: the players read the notes**
 - **One sound for every stroke.** A string player does not change instruments to pluck a note. With **Intelligent** on, on the new picture **Notes** of the Acoustic panel, every note is read before it is played: no key switches, no second preset. The sound for it is **Intelligent Strings**.
-- **The colour of a note chooses its stroke.** In FL Studio's piano roll: colour 1 reads by itself (Auto), 2 is bowed, 3 staccato, 4 spiccato, 5 pizzicato, 6 tremolo, 7 marcato, 8 harmonics, 9 snap pizzicato, 10 col legno, and 11 to 16 read by themselves again, as parts of their own. A click on a colour gives it another stroke, and FL Studio shows the names in its colour picker. In other programs the MIDI channel is the colour.
+- **The color of a note chooses its stroke.** In FL Studio's piano roll: color 1 reads by itself (Auto), 2 is bowed, 3 staccato, 4 spiccato, 5 pizzicato, 6 tremolo, 7 marcato, 8 harmonics, 9 snap pizzicato, 10 col legno, and 11 to 16 read by themselves again, as parts of their own. A click on a color gives it another stroke, and FL Studio shows the names in its color picker. In other programs the MIDI channel is the color.
 - **Auto goes by the length of the note.** Under 150 ms it is plucked by a soft key and bounced by a hard one, under 400 ms it is a staccato as long as its note, longer it is bowed, and from 1.2 s on with the whole bow, a vibrato that grows and a soft key that swells in. One pitch more than six times a second becomes a tremolo.
-- **Velocity is more than loudness, in every colour.** Up to 35 the bow is slow and over the fingerboard, with hardly a vibrato; 36 to 75 is plain; 76 to 105 is accented, with more rosin, and a staccato is hammered; from 106 the bow bites at the bridge and a pluck snaps. FL Studio's usual velocity of 78 % is already accented, unless the sound says otherwise with **Plain at**: the factory sounds that read play it plainly.
-- **One colour, one line.** Notes of a colour that overlap are slurred under one bow and the finger gets there as a finger does: 28 ms for a tone, 60 ms for a fifth, 90 ms for an octave, and **Legato glide** makes it fall at once or take twice as long. No two slides are alike, and now and then one is carried over. Notes that touch turn the bow. Detached notes go down-bow and up-bow in turn. Notes of different colours are different players: they never slide into each other and never stop each other.
-- **Slide notes and bends** move a finger along the string: thrown far it lands a shade past the place and settles, and a small slow bend widens the vibrato instead. In FL Studio a slide note bends only the notes of its own colour.
-- **On a played keyboard** nobody knows how long a note will be. It begins with the bow, and a key let go at once leaves the string ringing like a pluck (a soft key) or a bounced bow (a hard one). A true pluck there needs the colour, or the channel, that plucks.
-- **Intonation**, from Perfect over Natural to Expressive: the leading note and the major third of the key 8 and then 16 cents high, a soloist 4 and 8 over the others, a fast run up to 7.5 and 15 either way, every note beginning a little off and settling, a vibrato whose middle lies under the note, and every colour with a middle of its own.
+- **Velocity is more than loudness, in every color.** Up to 35 the bow is slow and over the fingerboard, with hardly a vibrato; 36 to 75 is plain; 76 to 105 is accented, with more rosin, and a staccato is hammered; from 106 the bow bites at the bridge and a pluck snaps. FL Studio's usual velocity of 78 % is already accented, unless the sound says otherwise with **Plain at**: the factory sounds that read play it plainly.
+- **One color, one line.** Notes of a color that overlap are slurred under one bow and the finger gets there as a finger does: 28 ms for a tone, 60 ms for a fifth, 90 ms for an octave, and **Legato glide** makes it fall at once or take twice as long. No two slides are alike, and now and then one is carried over. Notes that touch turn the bow. Detached notes go down-bow and up-bow in turn. Notes of different colors are different players: they never slide into each other and never stop each other.
+- **Slide notes and bends** move a finger along the string: thrown far it lands a shade past the place and settles, and a small slow bend widens the vibrato instead. In FL Studio a slide note bends only the notes of its own color.
+- **On a played keyboard** nobody knows how long a note will be. It begins with the bow, and a key let go at once leaves the string ringing like a pluck (a soft key) or a bounced bow (a hard one). A true pluck there needs the color, or the channel, that plucks.
+- **Intonation**, from Perfect over Natural to Expressive: the leading note and the major third of the key 8 and then 16 cents high, a soloist 4 and 8 over the others, a fast run up to 7.5 and 15 either way, every note beginning a little off and settling, a vibrato whose middle lies under the note, and every color with a middle of its own.
 - **Frills** (the Amount beside Frill): a long note after a rest slides in from below, a very soft long note high up becomes a harmonic, a very short note a step under or over a long one is its grace note, and long notes turn the bow.
 - **Stroke sensitivity**, **Vibrato delay** and **Solo to section** (from one soloist to 22 players with one control) are on the same panel.
-- **To piano roll** writes seventeen bars of test phrases into your pattern, every stroke in its colour. In other programs you drag the same bars into the song as MIDI.
+- **To piano roll** writes seventeen bars of test phrases into your pattern, every stroke in its color. In other programs you drag the same bars into the song as MIDI.
 - Mod wheel and expression (controller 11) belong to the MIDI channel they come on while Intelligent is on.
 - Not there yet, and not faked: martelé as a stroke of its own (a firm staccato stands in), the rub of a fingertip that slides, and intonation by the chord that sounds (the key is heard from what has been played).
 - With Intelligent off nothing has changed: every sound of 0.8.0 plays as it did.
 
 **Performance Strings: forty sounds, each made for one job**
 - A new category on the Presets page, by use: pop and ballad, hip-hop, trap and R&B, house, disco and trance, film, game and trailer, indie and folk, ambient and modern classical, and four ensembles by size. Load one and play: the pad stays a pad, the pizzicato plucks from the first key, the ostinato bounces.
-- Each uses two to four strokes, not all ten. Colour 1 is the job. Where a second or third colour does something, the description says what. All other colours play as colour 1.
+- Each uses two to four strokes, not all ten. Color 1 is the job. Where a second or third color does something, the description says what. All other colors play as color 1.
 - FL Studio's usual velocity plays plainly in all of them. Harder keys accent, softer keys play softly.
 - Four new controls on Notes settle this for your own sounds: **Short notes** (what a very short note is: plucked or bounced, a staccato, or bowed), **Short up to** (where short ends), **Plain at** (the velocity that plays plainly) and **Tremolo** (whether a repeated pitch shakes).
-- **Intelligent Strings**, the one sound for everything, is now set for a whole arrangement: very short notes are staccato, nothing plucks or shakes by accident, and the colours still choose every stroke.
+- **Intelligent Strings**, the one sound for everything, is now set for a whole arrangement: very short notes are staccato, nothing plucks or shakes by accident, and the colors still choose every stroke.
 - New genres on the Presets page: Hip-hop and Indie.
 - **No two notes alike.** A soloist or a quartet that reads its notes never plays a note twice the same way: the bow a hair heavier or lighter, nearer the bridge or further, the vibrato a moment sooner. It is small, and **Human** sets how much.
 - **A change of stroke is prepared.** The first tremolo after bowed notes grows out of a lighter bow, and the first short stroke or pluck after the bow begins softer. A part that comes in among others is as loud as its notes are drawn: a soft entry is written with velocity or note volume.
@@ -102,8 +103,8 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 
 **The choir chants, in Latin and in Elvish**
 - One key, one word: 96 short chants of one or two syllables. 48 are Latin: Resu, Domi, Incar, Lumi, Glori, Sanctu, Dies, Kyri, Amen, Rex, Lux and 37 more. The other 48 are Elvish, a language of our own that nobody speaks, with the hard sounds of Finnish, Estonian and Sámi and a Finnish accent: Torrak, Vihkar, Skarro, Tsarrik, Drohkan, Sielva, Aurrin, Korr and 40 more.
-- **Sixteen words in one sound, by note colour.** In FL Studio's piano roll the colour of a note chooses its word: basses on one word, sopranos on another, tenors on a long vowel, all in one pattern. A word fits the length of its note, and a slide note bends only the notes of its own colour. In other programs the MIDI channel chooses the word, or sixteen silent keys below the singers.
-- **To piano roll** writes four bars for four voices in their colours into your pattern, ready to be changed. In other programs you drag the same bars into the song as MIDI. **Sets** fill all sixteen places at once: a Mass, a requiem, a feast, the storm, the hunt, the dawn, or vowels with Amen.
+- **Sixteen words in one sound, by note color.** In FL Studio's piano roll the color of a note chooses its word: basses on one word, sopranos on another, tenors on a long vowel, all in one pattern. A word fits the length of its note, and a slide note bends only the notes of its own color. In other programs the MIDI channel chooses the word, or sixteen silent keys below the singers.
+- **To piano roll** writes four bars for four voices in their colors into your pattern, ready to be changed. In other programs you drag the same bars into the song as MIDI. **Sets** fill all sixteen places at once: a Mass, a requiem, a feast, the storm, the hunt, the dawn, or vowels with Amen.
 - **Or a verse:** every key, or every chord, sings the next word, and after four seconds of rest the verse starts again. 16 verses are there to begin with, from the Kyrie to The crown.
 - **No word is cut off.** However short the key is, its word is sung to the end. Hold each key until the next one comes, and the words go over into each other as one line: one singer, one breath, one phrase that grows and eases.
 - **Five held vowels:** Ah, Eh, Ee, Oh and Oo sound for as long as you hold the key.
@@ -117,12 +118,12 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **Robot** lets a machine say the same words: hard, buzzing, always exact and always the same.
 - **Pace** puts the second syllable where a choir would sing it, or on the beat: a 1/32 to a 1/8 after the key, in the tempo of the song. **Length** goes from clipped to long; with the knob at its top the last vowel lasts as long as the key. **Each key** sings the whole word or one syllable of it.
 - All sixteen words are at the bottom of the Voices panel, with their numbers. The ones you hear are gold, a word you choose is sung at once, and a click on its number sings it again.
-- 84 new presets in a category of their own, **Chants**, which makes 1,204: 21 for the voice types and registers, 9 choirs on one word or one vowel, 12 Latin verses, 11 in Elvish, 7 for the robot, and 24 for writing by note colour, from Mass in Colour to Elven Children in Colour.
+- 84 new presets in a category of their own, **Chants**, which makes 1,204: 21 for the voice types and registers, 9 choirs on one word or one vowel, 12 Latin verses, 11 in Elvish, 7 for the robot, and 24 for writing by note color, from Mass in Colour to Elven Children in Colour.
 - 30 more **Choirs** that hold a vowel with these voices, which makes 1,234: whole choirs, sections of one voice type, small groups, soloists and registers, and five that sing the next of four vowels with every chord. They stand beside the choirs of 0.7.0, which are as they were.
 
 **Everything else**
 - **Fuller violas, cellos and basses.** Low strings, on the Instrument half of Acoustic, chooses their wooden bodies for held notes: Smooth is what they had, Full has more of the wood in it, and overtones that move with the vibrato as a violin's do. The presets keep Smooth, as they were made with it.
-- **Legato for sections.** A switch beside it. On, a section joins the notes of a tune under one bow, as a soloist does: the next note is there at once, the one before does not ring on, and every vibrato goes on. In FL Studio every note colour is a part of its own, so a tune keeps to itself over chords; in other hosts every MIDI channel is. It is off in every preset: there every key is a new stroke, as before.
+- **Legato for sections.** A switch beside it. On, a section joins the notes of a tune under one bow, as a soloist does: the next note is there at once, the one before does not ring on, and every vibrato goes on. In FL Studio every note color is a part of its own, so a tune keeps to itself over chords; in other hosts every MIDI channel is. It is off in every preset: there every key is a new stroke, as before.
 - **Soft starts.** A knob on the same half. Turned up, a soft key swells in slowly, as a quiet note is bowed, and a loud key starts at once: recorded players differ in this more than in anything else between soft and loud. It is at nothing in every preset: there a soft key starts as quickly as a loud one, as before.
 - **Forty of the older presets are made anew:** the ones whose notes were uneven along the keyboard, whose chords were thin, or that had a near twin in the bank. They keep their names and places. A project keeps the sound it was saved with; whoever chooses one of the forty again gets the new one.
 - **A Mac installer.** It asks which parts you want and whether they are for everybody or only for you.
@@ -171,7 +172,7 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - Acoustic needs about twice the computing power of the string machine, and up to four times with the largest section on the stage. Quality on Eco makes it lighter.
 
 **A new look**
-- The whole window is drawn anew, like a printed front panel: flat navy, white print, whole words and one typeface. Gold means on, or sounding at this moment; red means careful; what is not heard at the moment is grey.
+- The whole window is drawn anew, like a printed front panel: flat navy, white print, whole words and one typeface. Gold means on, or sounding at this moment; red means careful; what is not heard at the moment is gray.
 - The preset stands in the largest letters at the top, beside the pages and the level that leaves the synth, which says "Too loud" when the limiter has to hold it back.
 - Every control answers alike: drag (with Shift eight times finer), mouse wheel, double-click for the default, a click on the number to type one. While you hold a control its value stands large over it, and a gold arc round a knob shows where modulation has it now.
 - The FX page has the way of the sound along the top, the numbers of the EQ point you have chosen, and the compressor as one table with the level of each band. The Bowshots page shows what sounds at the playhead, and the Presets page finds a sound by four short lists and a search.
@@ -192,7 +193,7 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 
 ## New in 0.4.1
 
-- **Choirs sound like voices.** The vowel filter used to behave almost like a plain lowpass, so a choir preset came out as a dark string pad. Its formants are now real peaks with gaps between them, and the dull body under them is mostly gone. With the XY pad all the way at the choir end you now hear the choir alone, with no strings under it. All 140 choir presets are revoiced on top of that: the voice leads, the string-machine ensemble is nearly off on them, and a Morphing choir no longer drifts all the way over to strings. Every preset that uses the choir layer changes a little; the 900 presets are levelled again.
+- **Choirs sound like voices.** The vowel filter used to behave almost like a plain lowpass, so a choir preset came out as a dark string pad. Its formants are now real peaks with gaps between them, and the dull body under them is mostly gone. With the XY pad all the way at the choir end you now hear the choir alone, with no strings under it. All 140 choir presets are revoiced on top of that: the voice leads, the string-machine ensemble is nearly off on them, and a Morphing choir no longer drifts all the way over to strings. Every preset that uses the choir layer changes a little; the 900 presets are leveled again.
 - **macOS build** (Intel and Apple Silicon): VST3, Audio Unit and the standalone app, in `Jousimies-0.4.1-Mac.zip`. It is the first Mac build and has been tested automatically only. The native FL Studio version is Windows only so far; in FL Studio on a Mac use the VST3.
 - The PRESETS page is easier to read: larger text everywhere, and each preset takes two lines, its name and tags on the first and a short description on the second. The descriptions are now one or two short phrases.
 - The window opens a little larger (90 % of its design size instead of 80 %). It can still be dragged to any size from its corner.
@@ -201,7 +202,7 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 
 **900 presets and a browser for them**
 - 900 factory presets: 180 each for Trance, House, Ambient, Cinematic and Pop, in nine instrument categories (Strings, Pads, Choirs, Brass, Leads, Keys & Plucks, Basses, Textures, Rhythmic). A third are Classic, a third Morphing (classic sounds that move by themselves, many through LFOs on the XY pad), a sixth Unique and a sixth Experimental. All are at the same loudness.
-- The new PRESETS page filters by category, genre, character and pack, searches names and descriptions, and keeps favourites.
+- The new PRESETS page filters by category, genre, character and pack, searches names and descriptions, and keeps favorites.
 - Save your own presets under any category, genre and character, also new ones of your own. Load a preset from a file and save one to a file anywhere.
 - Expansion packs: add a pack file (`.jbank`), or write all your own presets into one pack to give to others.
 
@@ -228,4 +229,4 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 **Projects made with 0.3**
 - Saved projects open as before. Presets are stored by value, not by name, so a project keeps its sound although the 0.3 test presets are no longer in the list. The Bowshots phrases 1 to 4 kept their numbers.
 
-Free for everyone. Licence: see `LICENSE.txt` in the zip.
+Free for everyone. License: see `LICENSE.txt` in the zip.

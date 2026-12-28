@@ -110,7 +110,7 @@ inline float widthOf (const juce::String& text, const juce::Font& font) { return
 /** A value as it is printed: with a real minus sign, a real times sign, and the sides of a pan as words. */
 inline juce::String printed (const juce::String& value)
 {
-    if (value == "C") return "Centre";
+    if (value == "C") return "Center";
     if (value.startsWith ("L ") || value.startsWith ("R ")) return (value[0] == 'L' ? "Left " : "Right ") + value.substring (2);
     auto t = value.startsWithChar ('-') ? juce::String::charToString (0x2212) + value.substring (1) : value;
     return t.endsWith (" x") ? t.dropLastCharacters (1) + juce::String::charToString (0xd7) : t;

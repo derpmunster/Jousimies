@@ -193,11 +193,11 @@ PresetsPage::PresetsPage (JousimiesProcessor& p) : presets (p.getPresetManager()
         tags[i] = &add<TagList> (place);
         tags[i]->onChange = [this] { refilter(); };
     }
-    favouritesOnly = &add<Lamp> ({ 40, 824, 10, 28 }, "Favourites only");
+    favouritesOnly = &add<Lamp> ({ 40, 824, 10, 28 }, "Favorites only");
     favouritesOnly->setSize (favouritesOnly->bestWidth(), 28);
     favouritesOnly->setTooltip ("Only the presets you gave a star");
     favouritesOnly->onClick = [this] { refilter(); };
-    button (256, 824, 96, "Show all", "Every preset: clears the lists, the search and Favourites only", [this] { showAll(); });
+    button (256, 824, 96, "Show all", "Every preset: clears the lists, the search and Favorites only", [this] { showAll(); });
 
     // ---- The list -------------------------------------------------------------------------------
     section (480, 88, 840, "Presets");
@@ -220,7 +220,7 @@ PresetsPage::PresetsPage (JousimiesProcessor& p) : presets (p.getPresetManager()
     // ---- The preset that is loaded ----------------------------------------------------------------
     section (1360, 88, 440, "This preset");
     description = &add<Paragraph> ({ 1360, 128, 440, 66 });
-    favourite = &add<Lamp> ({ 1360, 204, 10, 28 }, "Favourite");
+    favourite = &add<Lamp> ({ 1360, 204, 10, 28 }, "Favorite");
     favourite->setSize (favourite->bestWidth(), 28);
     favourite->setTooltip ("Gives this preset a star, or takes it away");
     favourite->onClick = [this] { toggleFavourite(); };
@@ -252,7 +252,7 @@ PresetsPage::PresetsPage (JousimiesProcessor& p) : presets (p.getPresetManager()
     // ---- Files and packs ------------------------------------------------------------------------------
     section (1360, 616, 440, "Files and packs");
     button (1360, 656, 212, "Load a file",     "Loads a .preset file from anywhere, without adding it to your presets", [this] { loadFromFile(); });
-    button (1588, 656, 212, "Open the folder", "Opens Documents / Jousimies, where your presets, packs and favourites are kept", []
+    button (1588, 656, 212, "Open the folder", "Opens Documents / Jousimies, where your presets, packs and favorites are kept", []
     {
         PresetManager::getUserPresetFolder().createDirectory();
         PresetManager::getPackFolder().createDirectory();
