@@ -21,14 +21,16 @@ namespace jousimies
 class EnvelopeEditor;
 class InstrumentPanel;
 class WordsView;
+class NorthernLights;
 
 /** The pad: ensemble or grains from left to right, strings or voices from bottom to top. */
 class XYPad : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     explicit XYPad (APVTS& state);
-    /** What modulation adds to both ways at this moment: the gold point stands where the sound is. */
-    void tick (float addedX, float addedY);
+    ~XYPad() override;
+    /** What modulation adds to both ways at this moment: the gold point stands where the sound is. peak: the level, for the sky. */
+    void tick (float addedX, float addedY, float peak);
     void paint (juce::Graphics&) override;
     void mouseEnter (const juce::MouseEvent&) override  { repaint(); }
     void mouseExit (const juce::MouseEvent&) override   { repaint(); }
@@ -44,6 +46,7 @@ private:
     juce::RangedAudioParameter &px, &py, &choirOn, &choirEngine, &stringEngine;
     float lastSum = -1.0f, addX = 0.0f, addY = 0.0f;
     bool held = false;
+    std::unique_ptr<NorthernLights> sky;        // behind it, in the Scene
 };
 
 /** The sixteen steps of the trance gate: drag a bar to set how loud a step is, or draw across them. */

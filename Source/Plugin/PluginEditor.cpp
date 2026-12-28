@@ -20,16 +20,18 @@ namespace
     struct NameButton : juce::Button
     {
         NameButton() : juce::Button ("About Jousimies")      { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
-        void paintButton (juce::Graphics& g, bool, bool) override { drawName (g, { 0.0f, (float) getHeight() - 3.0f }, 1.0f, Colours::print); }
+        void paintButton (juce::Graphics& g, bool, bool) override { drawName (g, { 0.0f, (float) getHeight() - 3.0f }); }
     };
 
+    /** The list of looks. */
     struct LookButton : juce::Button
     {
         LookButton() : juce::Button ("Look") {}
-        void paintButton (juce::Graphics& g, bool over, bool) override
+        void paintButton (juce::Graphics& g, bool over, bool down) override
         {
-            print (g, "Look", 8.0f, 20.0f, letters (Size::body), Colours::print);
-            chevron (g, { 52.0f, 15.0f }, 5.0f, Towards::down, over ? Colours::print : Colours::soft);
+            if (over || down) g.fillAll (Colours::raised);
+            print (g, "Look", 10.0f, (float) getHeight() * 0.5f + 6.0f, letters (Size::body), Colours::print);
+            chevron (g, { (float) getWidth() - 14.0f, (float) getHeight() * 0.5f + 1.0f }, 5.0f, Towards::down, Colours::print);
         }
     };
 
@@ -204,8 +206,9 @@ public:
 
     void paint (juce::Graphics& g) override
     {
-        g.fillAll (Colours::well);
-        drawSagittarius (g, { 100.0f, 120.0f, 560.0f, 560.0f }, Colours::panel);
+        g.fillAll (sheet());
+        g.setColour (Colours::panel);
+        g.fillPath (sagittarius ({ 100.0f, 120.0f, 560.0f, 560.0f }));
 
         const auto title = letters (Size::title, Weight::semibold), body = letters (Size::body), strong = letters (Size::body, Weight::semibold);
         const auto line = [] (float y, int i) { return y + 34.0f + 28.0f * (float) i; };
@@ -238,7 +241,8 @@ public:
         print (g, "Whose work is in it", kFirst, lower, title, Colours::print);
         table (kFirst, lower, 160.0f, {
             { "JUCE 8", "Raw Material Software" },                { "VST3 SDK", "Steinberg" },
-            { "FL Studio SDK", "Image-Line" },                    { "Barlow", "The Barlow Project Authors" } });
+            { "FL Studio SDK", "Image-Line" },                    { "Barlow", "The Barlow Project Authors" },
+            { "Uncial Antiqua", "Astigmatic" },                   { "Almendra", "Ana Sanfelippo" } });
 
         print (g, "More about it", kSecond, lower, title, Colours::print);
         print (g, "The user's guide is a PDF in the same download.", kSecond, line (lower, 0), body, Colours::soft);
@@ -276,18 +280,17 @@ private:
 //==============================================================================
 void JousimiesEditor::Canvas::paint (juce::Graphics& g)
 {
-    g.fillAll (Colours::panel);
-    if (look() == Look::scene)
+    if (! scenic())
     {
-        static const auto sky = juce::ImageFileFormat::loadFrom (art ("sky.png")), sheet = juce::ImageFileFormat::loadFrom (art ("sheet.png"));
-        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-        static const std::array<juce::Image, numPages> rooms { sheet, juce::ImageFileFormat::loadFrom (art ("sheet-fx.png")), juce::ImageFileFormat::loadFrom (art ("sheet-bowshots.png")), juce::ImageFileFormat::loadFrom (art ("sheet-presets.png")) };
-        if (page == synth) g.drawImage (sky, juce::Rectangle<float> (476.0f, 132.0f, 328.0f, 328.0f));
-        g.drawImage (rooms[(size_t) page], juce::Rectangle<float> (1840.0f, 880.0f));
+        g.fillAll (Colours::panel);
+        g.setColour (Colours::print);
+        g.fillRect (0, Grid::header - 1, kDesignWidth, 2);
         return;
     }
-    g.setColour (Colours::print);
-    g.fillRect (0, Grid::header - 1, kDesignWidth, 2);
+    rooms->draw (g, page);
+    if (getHeight() <= kDesignHeight) return;
+    g.setGradientFill ({ juce::Colour (0xff0a0706), 0.0f, (float) kDesignHeight, juce::Colour (0xff1d120b), 0.0f, (float) getHeight(), false });     // the keyboard stands on dark wood
+    g.fillRect (0, kDesignHeight, kDesignWidth, getHeight() - kDesignHeight);
 }
 
 //==============================================================================
@@ -305,6 +308,23 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     pcKeyboard = processor.isStandalone();
     if (pcKeyboard) setWantsKeyboardFocus (true);
 
+    build();
+    setResizable (true, true);
+    setSize (kDesignWidth * 9 / 10, kDesignHeight * 9 / 10);
+    showKeyboard (processor.isKeyboardShown());
+
+    timerCallback();
+    startTimerHz (30);
+    looks->addChangeListener (this);
+}
+
+void JousimiesEditor::build()
+{
+    // (in this order: what points at a page goes before it)
+    presetTitle = nullptr; meter = nullptr; keysLabel = nullptr; keyboardLamp = nullptr; controllers = nullptr; lookButton = nullptr; presetsPage = nullptr; tabs.fill (nullptr);
+    about.reset(); keyboard.reset(); header.reset();
+    for (auto& page : pages) page.reset();
+
     auto browser = std::make_unique<PresetsPage> (processor);
     presetsPage = browser.get();
     pages[synth]    = std::make_unique<SynthPage> (processor);
@@ -318,47 +338,63 @@ JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     canvas.addChildComponent (*keyboard);
     if (pcKeyboard) keyboard->setLetters (12 * (pcOctave + 1));
 
-    canvas.addAndMakeVisible (header);
-    header.setBounds (kWindow.withHeight (Grid::header));
+    header = std::make_unique<Page>();
+    canvas.addAndMakeVisible (*header);
+    header->setBounds (kWindow.withHeight (Grid::header));
     buildHeader();
     about = std::make_unique<About> ([this] { showAbout (false); });
     about->setBounds (kWindow.withTrimmedTop (Grid::header + 1));
     canvas.addChildComponent (*about);
-    showPage (synth);
+    showPage (canvas.page);
+}
 
-    setResizable (true, true);
-    setSize (kDesignWidth * 9 / 10, kDesignHeight * 9 / 10);
-    showKeyboard (processor.isKeyboardShown());
-
+void JousimiesEditor::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    releasePcKeys();
+    lnf->takeColours();
+    const bool withKeyboard = keyboard->isVisible();
+    build();
+    keyboard->setVisible (withKeyboard);
+    keyboardLamp->setToggleState (withKeyboard, juce::dontSendNotification);
+    sendLookAndFeelChange();
     timerCallback();
-    startTimerHz (30);
+    repaint();
+}
+
+void JousimiesEditor::showLooks()
+{
+    juce::PopupMenu menu;
+    static const char* const about[] = { "Scene: a workshop in a winter night", "Dark: plain and clear", "Light: plain and clear" };
+    for (int i = 0; i < 3; ++i) menu.addItem (about[i], true, (int) Looks::now() == i, [i] { juce::SharedResourcePointer<Looks>()->set ((Look) i); });
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (lookButton));
 }
 
 void JousimiesEditor::buildHeader()
 {
-    auto& name = header.add<NameButton> ({ 40, 12, 212, 44 });
+    auto& name = header->add<NameButton> ({ 40, 12, 212, 44 });
     name.setTooltip ("About Jousimies, and how its controls work");
     name.onClick = [this] { showAbout (! about->isVisible()); };
 
-    keyboardLamp = &header.add<Lamp> ({ 276, pcKeyboard ? 12 : 22, 10, 28 }, "Keyboard");
+    keyboardLamp = &header->add<Lamp> ({ 276, pcKeyboard ? 12 : 22, 10, 28 }, "Keyboard");
     keyboardLamp->setSize (keyboardLamp->bestWidth(), 28);
     keyboardLamp->setTooltip ("Shows a keyboard under the pages, to play with the mouse: the lower on a key, the harder. Keys that sound are gold");
     keyboardLamp->onClick = [this] { showKeyboard (keyboardLamp->getToggleState()); };
-    auto& lookMenu = header.add<LookButton> ({ 384, pcKeyboard ? 12 : 22, 72, 28 });
-    lookMenu.setTooltip ("How the window looks: the workshop, Dark or Light. The same for every window on this computer");
-    if (pcKeyboard) controllers = &header.add<Controllers> ({ 274, 40, 190, 24 }, processor);
+    lookButton = &header->add<LookButton> ({ 384, pcKeyboard ? 12 : 22, 76, 28 });
+    lookButton->setTooltip ("How the window looks: the workshop, or plain and clear, dark or light. It goes for every window and is no part of a preset");
+    lookButton->onClick = [this] { showLooks(); };
+    if (pcKeyboard) controllers = &header->add<Controllers> ({ 274, 40, 190, 24 }, processor);
 
-    auto& before = header.add<StepButton> ({ 472, 16, 36, 40 }, "Previous preset", Towards::left);
-    auto& after  = header.add<StepButton> ({ 508, 16, 36, 40 }, "Next preset", Towards::right);
+    auto& before = header->add<StepButton> ({ 472, 16, 36, 40 }, "Previous preset", Towards::left);
+    auto& after  = header->add<StepButton> ({ 508, 16, 36, 40 }, "Next preset", Towards::right);
     before.setTooltip ("The preset before this one, in the list of the Presets page");
     after.setTooltip ("The next preset, in the list of the Presets page");
     before.onClick = [this] { presetsPage->step (-1); };
     after.onClick  = [this] { presetsPage->step (+1); };
-    presetTitle = &header.add<PresetTitle> ({ 544, 4, 520, 66 });
+    presetTitle = &header->add<PresetTitle> ({ 544, 4, 520, 66 });
     presetTitle->setTooltip ("The preset that is loaded. A click opens the Presets page");
     presetTitle->onClick = [this] { showPage (presets); };
 
-    auto& save = header.add<WordButton> ({ 1068, 18, 62, 36 }, "Save", WordButton::Kind::plain);
+    auto& save = header->add<WordButton> ({ 1068, 18, 62, 36 }, "Save", WordButton::Kind::plain);
     save.setTooltip ("Saves the sound as a preset of your own");
     save.onClick = [this] { showPage (presets); presetsPage->startSaving(); };
 
@@ -370,7 +406,7 @@ void JousimiesEditor::buildHeader()
     int x = 1172;
     for (int i = 0; i < numPages; ++i)
     {
-        auto& tab = header.add<WordButton> ({ x, 18, 10, 36 }, words[i].first, WordButton::Kind::page, Size::title);
+        auto& tab = header->add<WordButton> ({ x, 18, 10, 36 }, words[i].first, WordButton::Kind::page, Size::title);
         tab.setSize (tab.bestWidth(), 36);
         tab.setTooltip (words[i].second);
         tab.setRadioGroupId (0x7AB5);
@@ -379,14 +415,14 @@ void JousimiesEditor::buildHeader()
         tabs[(size_t) i] = &tab;
     }
 
-    meter = &header.add<OutputMeter> ({ 1560, 8, 160, 60 });
-    auto& panic = header.add<WordButton> ({ 1750, 18, 62, 36 }, "Panic", WordButton::Kind::careful);
+    meter = &header->add<OutputMeter> ({ 1560, 8, 160, 60 });
+    auto& panic = header->add<WordButton> ({ 1750, 18, 62, 36 }, "Panic", WordButton::Kind::careful);
     panic.setTooltip ("Stops all sound at once");
     panic.onClick = [this] { processor.requestPanic(); };
 
     if (pcKeyboard)
     {
-        keysLabel = &header.add<juce::Label> ({ 1690, 46, 110, 20 });
+        keysLabel = &header->add<juce::Label> ({ 1690, 46, 110, 20 });
         keysLabel->setFont (letters (Size::small));
         keysLabel->setColour (juce::Label::textColourId, Colours::soft);
         keysLabel->setJustificationType (juce::Justification::centredRight);
@@ -470,6 +506,7 @@ void JousimiesEditor::visibilityChanged()
 
 JousimiesEditor::~JousimiesEditor()
 {
+    looks->removeChangeListener (this);
     releasePcKeys();
     keyboard.reset();
     setLookAndFeel (nullptr);
@@ -481,7 +518,8 @@ JousimiesEditor::~JousimiesEditor()
 void JousimiesEditor::showPage (int page)
 {
     showAbout (false);
-    if (look() == Look::scene && canvas.page != page) { canvas.page = page; canvas.repaint(); }
+    canvas.page = page;
+    if (scenic()) canvas.repaint();
     for (int i = 0; i < numPages; ++i)
     {
         pages[(size_t) i]->setVisible (i == page);

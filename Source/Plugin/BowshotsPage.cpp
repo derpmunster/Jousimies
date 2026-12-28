@@ -140,7 +140,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         const float w = (float) getWidth(), h = (float) getHeight(), left = 36.0f, top = 26.0f;
-        const bool paper = look() == Look::scene;              // (there the sheet of paper is part of the room)
+        const bool paper = scenic();              // (there the sheet of paper is part of the room)
         const auto small = letters (Size::small, paper ? Weight::medium : Weight::regular);
         const auto pen = paper ? Colours::penned : Colours::print, words = paper ? Colours::penned : Colours::soft, bar = paper ? pen.withAlpha (0.6f) : Colours::line, thin = paper ? pen.withAlpha (0.2f) : Colours::grid;
         if (! paper) g.fillAll (Colours::well);
@@ -309,7 +309,7 @@ BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.get
 
     // ---- Automation -----------------------------------------------------------------------------
     section (720, 452, 1080, "Automation");
-    choice (state, look() == Look::scene ? 848 : 836, 454, look() == Look::scene ? 112 : 124, bowAuto, "", "As written: a few phrases move something of the sound while they play, most do not. Off: only the notes. Your own: the four lanes below");
+    choice (state, scenic() ? 848 : 836, 454, scenic() ? 112 : 124, bowAuto, "", "As written: a few phrases move something of the sound while they play, most do not. Off: only the notes. Your own: the four lanes below");
     automation = label ({ 976, 454, 824, 28 }, Size::body, juce::Justification::centredLeft);
     lanes = &add<Page> (kWindow);
     for (int i = 0; i < dsp::kBowLanes; ++i)

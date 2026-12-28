@@ -12,6 +12,7 @@
 
     Commands, one after the other. Places are those of the 1840 x 880 design:
       preset <name>                     a factory preset
+      look <Scene|Dark|Light>           how the window looks (kept, as when a user picks it)
       set <id> <value>                  a parameter, in its own unit
       on <note> <velocity>, off <note>  a key of the MIDI keyboard
       cc <controller> <0 to 127>        a knob of a MIDI controller
@@ -89,6 +90,7 @@ struct Runner final : Timer
             const auto id = next(); const float v = number();
             if (auto* p = proc.getState().getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v)); else std::printf ("no parameter %s\n", id.toRawUTF8());
         }
+        else if (c == "look")    { const auto n = next(); for (int i = 0; i < 3; ++i) if (n == jousimies::kLookNames[i]) juce::SharedResourcePointer<jousimies::Looks>()->set ((jousimies::Look) i); }
         else if (c == "preset")  { const auto n = next(); if (! loadPreset (n)) std::printf ("no preset %s\n", n.toRawUTF8()); }
         else if (c == "size")    { const int w = next().getIntValue(); editor->setSize (w, w * editor->getHeight() / editor->getWidth()); }
         else if (c == "move")    { const float x = number(), y = number(); moveTo (x, y); }

@@ -111,10 +111,20 @@ void KeyboardView::drawKey (juce::Graphics& g, int note) const
         g.setColour (Colours::panel);
         g.fillRect (place.expanded (2.0f, 0.0f).withBottom (place.getBottom() + 2.0f));
     }
-    const auto ivory = look() == Look::light ? Colours::well : Colours::print, ink = look() == Look::light ? Colours::print : Colours::panel;
-    g.setColour (on ? Colours::gold : black ? Colours::disc : ivory);
+    const auto ivory = Colours::ivory, ink = on ? (Looks::now() == Look::light ? Colours::ivory : Colours::panel) : Colours::onIvory;
+    const auto face = on ? Colours::gold : black ? Colours::disc : ivory;
+    if (scenic())                                                // (bone and ebony, with a rounded front edge)
+    {
+        const float edge = juce::jmax (0.0f, 1.0f - 9.0f / place.getHeight());
+        juce::ColourGradient turned (black ? face.brighter (0.16f) : face.darker (0.10f), 0.0f, place.getY(), face.darker (black ? 0.4f : 0.22f), 0.0f, place.getBottom(), false);
+        turned.addColour (0.35, face);
+        turned.addColour (edge, black ? face.brighter (0.10f) : face);
+        turned.addColour (juce::jmin (0.999f, edge + 0.004f), black ? face.brighter (0.35f) : face.darker (0.10f));
+        g.setGradientFill (turned);
+    }
+    else g.setColour (face);
     g.fillRect (place);
-    if (look() == Look::light && ! black) { g.setColour (Colours::line); g.drawRect (place.expanded (0.8f, 0.0f), 1.2f); }
+    if (Looks::now() == Look::light && ! black) { g.setColour (Colours::line); g.drawRect (place.expanded (0.8f, 0.0f), 1.2f); }
 
     const auto font = letters (Size::small, Weight::medium);
     static const char* const typed = "ZSXDCVGBHNJM";

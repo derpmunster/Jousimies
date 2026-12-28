@@ -82,7 +82,7 @@ public:
     //==============================================================================
     void paint (juce::Graphics& g) override
     {
-        g.fillAll (Colours::well);
+        if (! scenic()) g.fillAll (Colours::well);              // (in the Scene its ground is in the picture: it is drawn often)
         const auto small = letters (Size::small);
         if (shown < 0)
         {

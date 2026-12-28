@@ -4,6 +4,7 @@
   ==============================================================================
 */
 #include "SynthPage.h"
+#include "Sky.h"
 #include "EnvelopeEditor.h"
 #include "InstrumentPanel.h"
 #include "ChantView.h"
@@ -22,12 +23,16 @@ XYPad::XYPad (APVTS& s)
     : px (*s.getParameter (ParamIDs::xyX)), py (*s.getParameter (ParamIDs::xyY)), choirOn (*s.getParameter (ParamIDs::choirOn)),
       choirEngine (*s.getParameter (ParamIDs::choirEngine)), stringEngine (*s.getParameter (ParamIDs::stringEngine))
 {
+    if (scenic()) sky = std::make_unique<NorthernLights>();
     setTitle ("Pad");
     setTooltip ("Left: the sound through the ensemble effect. Right: through the grains. Bottom: the strings. Top: the voices, once Voices or the classic choir is on. Double-click for the middle");
 }
 
-void XYPad::tick (float addedX, float addedY)
+XYPad::~XYPad() = default;
+
+void XYPad::tick (float addedX, float addedY, float peak)
 {
+    if (sky != nullptr && sky->tick (juce::jlimit (0.0f, 1.0f, px.getValue() + addedX), juce::jlimit (0.0f, 1.0f, py.getValue() + addedY), peak)) repaint (field().withHeight ((float) NorthernLights::kReach).getSmallestIntegerContainer());
     const float sum = px.getValue() + py.getValue() * 3.0f + choirOn.getValue() * 5.0f + choirEngine.getValue() * 7.0f + stringEngine.getValue() * 11.0f
                       + addedX * 13.0f + addedY * 17.0f;
     if (std::abs (sum - lastSum) < 1.0e-4f) return;
@@ -40,25 +45,16 @@ void XYPad::tick (float addedX, float addedY)
 void XYPad::paint (juce::Graphics& g)
 {
     const auto r = field();
-    if (look() != Look::scene) { g.setColour (Colours::well); g.fillRect (r); }
-    g.setColour ((isMouseOver() ? Colours::soft : Colours::line).withAlpha (look() == Look::scene ? 0.0f : 1.0f));
+    if (sky != nullptr) sky->draw (g, r.getPosition()); else { g.setColour (Colours::well); g.fillRect (r); }
+    g.setColour ((isMouseOver() ? Colours::soft : Colours::line).withAlpha (scenic() ? 0.0f : 1.0f));
     g.fillRect (r.getCentreX() - 0.6f, r.getY(), 1.2f, r.getHeight());
     g.fillRect (r.getX(), r.getCentreY() - 0.6f, r.getWidth(), 1.2f);
 
     const bool voices = isOn (choirEngine), choir = isOn (choirOn);
     const auto name = letters (Size::body, Weight::semibold), side = letters (Size::small, Weight::medium);
     print (g, voices || ! choir ? "Voices" : "Classic choir", r.getCentreX(), r.getY() - 22.0f, name,
-           voices || choir ? Colours::print : Colours::print.withAlpha (kDimmed), Align::centre);
+           voices || choir ? Colours::print : Colours::print.withAlpha (dimming()), Align::centre);
     print (g, isOn (stringEngine) ? "Acoustic" : "Strings", r.getCentreX(), r.getBottom() + 19.0f, name, Colours::print, Align::centre);
-    if (look() == Look::scene)                                              // a shade behind the two words, so that they read on the brightest northern lights
-        for (const float x : { r.getX() + 38.0f, r.getRight() - 35.0f })
-        {
-            const juce::Graphics::ScopedSaveState keep (g);
-            g.addTransform (juce::AffineTransform::scale (1.0f, 0.36f).translated (x, r.getCentreY() - 13.0f));
-            const auto shade = juce::Colour (0xff050c18);
-            juce::ColourGradient fade (shade.withAlpha (0.5f), 0.0f, 0.0f, shade.withAlpha (0.0f), 58.0f, 0.0f, true);
-            fade.addColour (0.5, shade.withAlpha (0.46f)); fade.addColour (0.75, shade.withAlpha (0.2f)); g.setGradientFill (fade); g.fillEllipse (-58.0f, -58.0f, 116.0f, 116.0f);
-        }
     print (g, "Ensemble", r.getX() + 10.0f, r.getCentreY() - 8.0f, side, Colours::print);
     print (g, "Granular", r.getRight() - 10.0f, r.getCentreY() - 8.0f, side, Colours::print, Align::right);
 
@@ -360,7 +356,7 @@ void SynthPage::timerCallback()
     {
         const bool locked = state.getRawParameterValue (ParamIDs::lfoSync (i))->load() > 0.5f;
         lfoSpeed[(size_t) i]->setDimmed (locked);
-        lfoDivision[(size_t) i]->setAlpha (locked ? 1.0f : kDimmed);
+        lfoDivision[(size_t) i]->setAlpha (locked ? 1.0f : dimming());
     }
 
     for (int i = 0; i < dsp::kNumModSlots; ++i)
@@ -392,7 +388,7 @@ void SynthPage::showModulation()
     show (*ensemble,  added (dsp::ModDest::ensembleMix));
     show (*volume,    20.0f * std::log10 (juce::jmax (1.0e-3f, 1.0f + added (dsp::ModDest::volume))));
     vowelMorph->setNow (sounding ? processor.getVowelMorph() : valueOf (vowelMorph->getParameter()));
-    pad->tick (added (dsp::ModDest::xyX), added (dsp::ModDest::xyY));
+    pad->tick (added (dsp::ModDest::xyX), added (dsp::ModDest::xyY), processor.takePadPeak());
 }
 
 void SynthPage::applyGatePattern (int index)

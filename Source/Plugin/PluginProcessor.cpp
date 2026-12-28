@@ -250,6 +250,7 @@ void JousimiesProcessor::finishBlock (const float* left, const float* right, int
     }
     scopeWrite.store (w, std::memory_order_release);
     if (peak > outputPeak.load()) outputPeak.store (peak);
+    if (peak > padPeak.load()) padPeak.store (peak);
 }
 
 void JousimiesProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)

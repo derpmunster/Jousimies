@@ -201,7 +201,7 @@ public:
         const float w = (all.getWidth() - 7.0f * gap) / 8.0f, h = (all.getHeight() - gap) * 0.5f;
         for (int i = 0; i < dsp::ReadingParams::kColours; ++i)
         {
-            g.setColour (Colours::note (i).withMultipliedAlpha (on ? 1.0f : kDimmed));
+            g.setColour (Colours::note (i).withMultipliedAlpha (on ? 1.0f : dimming()));
             g.fillRect (juce::Rectangle<float> (all.getX() + (float) (i % 8) * (w + gap), all.getY() + (float) (i / 8) * (h + gap), w, h));
         }
     }

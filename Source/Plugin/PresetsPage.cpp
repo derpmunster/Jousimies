@@ -184,8 +184,9 @@ PresetsPage::PresetsPage (JousimiesProcessor& p) : presets (p.getPresetManager()
     };
 
     // ---- What to show -------------------------------------------------------------------------
-    const std::tuple<const char*, juce::Rectangle<int>> parts[] = { { "Category", { 40, 124, 184, 684 } }, { "Genre", { 256, 124, 184, 168 } },
-                                                                    { "Character", { 256, 352, 184, 140 } }, { "Pack", { 256, 552, 184, 256 } } };
+    const bool hung = scenic();                                 // (there the lower part of the wall has instruments on it: a longer list is scrolled)
+    const std::tuple<const char*, juce::Rectangle<int>> parts[] = { { "Category", { 40, 124, 184, hung ? 392 : 684 } }, { "Genre", { 256, 124, 184, 168 } },
+                                                                    { "Character", { 256, 352, 184, 140 } }, { "Pack", { 256, 552, 184, hung ? 84 : 256 } } };
     for (size_t i = 0; i < tags.size(); ++i)
     {
         const auto& [name, place] = parts[i];
@@ -334,7 +335,7 @@ void PresetsPage::showCurrent()
     origin->setVisible (! isOwn);
     favourite->setToggleState (p != nullptr && presets.isFavourite (*p), juce::dontSendNotification);
     favourite->setEnabled (p != nullptr);
-    favourite->setAlpha (p != nullptr ? 1.0f : kDimmed);
+    favourite->setAlpha (p != nullptr ? 1.0f : dimming());
     deleteButton->setVisible (isOwn);
     deleteButton->setButtonText ("Delete");
     deleteButton->setToggleState (false, juce::dontSendNotification);
