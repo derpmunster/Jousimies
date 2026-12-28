@@ -2884,12 +2884,13 @@ HEARD_ALIVE = {
 ALIVE_FOR_ALL = False
 
 def bring_alive(presets, everyone):
-    """Puts Alive into the nine, and with `everyone` into every other sound the new singers sing (machines stay machines, and what has Alive already stays)."""
+    """Puts Alive into the nine, and with `everyone` into every other sound the new singers sing (machines stay machines, what has Alive already stays,
+    and so do the chants with words by color: the owner approved their Bowshots phrases with the sound they have)."""
     left = set(HEARD_ALIVE)
     for s in presets:
         p = s.p
         if s.name in HEARD_ALIVE: s.set(**HEARD_ALIVE[s.name]); left.discard(s.name)
-        elif everyone and p.get("choirEngine") and p.get("voiceModel") and s.category in ("Choirs", CHANT_CATEGORY) and not p.get("voiceRobot") and not p.get("voiceAlive"):
+        elif everyone and p.get("choirEngine") and p.get("voiceModel") and s.category in ("Choirs", CHANT_CATEGORY) and not p.get("voiceRobot") and not p.get("voiceAlive") and not p.get("voiceWordsBy"):
             alone = p.get("voiceSingers", 4) <= 1 and p.get("voiceSection", 0) <= 0
             s.set(voiceAlive=1.0, voiceDetail=1.0, **(dict(voiceVibBuild=.7, choirVibrato=min(p.get("choirVibrato", 8.0), 5.0)) if alone else {}))
         else: continue
