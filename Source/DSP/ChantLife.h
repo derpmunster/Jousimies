@@ -303,6 +303,8 @@ public:
         clear();
     }
     void clear() noexcept { for (int s = 0; s < kSplits; ++s) for (int i = 0; i < Four::kSize; ++i) { low[s][i] = 0.0f; now[s][i] = to[s][i] = 0.0f; at[s][i] = at2[s][i] = kShades[s] * normal(); } }
+    /** Nothing sounds: what the filters still hold of the last note is not let out into the next one (a tick at its beginning). */
+    void rest() noexcept { for (auto& split : low) for (float& l : split) l = 0.0f; }
     void go (float dt, float amount, int samples) noexcept
     {
         const float far = 1.0f - std::exp (-dt / kShadesFor), wide = std::sqrt (far * (2.0f - far)), soft = 1.0f - std::exp (-dt / 0.05f);

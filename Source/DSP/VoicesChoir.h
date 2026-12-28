@@ -258,6 +258,7 @@ public:
     void hardReset() noexcept
     {
         for (auto& q : rows) q.clear();
+        for (auto& s : shades) s.rest();
         block = live = turn = ahead.due = 0;
         crowd = 0.0f;
         wasLevel = 0.0f;
