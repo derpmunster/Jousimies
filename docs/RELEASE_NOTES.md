@@ -34,7 +34,11 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **Detail**, beside Alive: a singer alone says the words more plainly, and every voice of a choir changes color by itself.
 - 252 presets of the categories Choirs and Chants sing the new way. Machine voices stay as they were, and so do the chants with words by note color, but for the four named below. Large choirs use about a third more CPU.
 - With Alive up, a singer alone closes the mouth at a D, a B or a G, and keeps a quick run on one vowel.
-- Snow, Backing, Elven Quartet and Solo Vowels in Colour have steadier voices, and Indie Close Violin, Indie Solo Cello and All-Round Solo Violin a little more room around them. Apart from those three, all sounds outside Choirs and Chants are as they were in 1.0.0.
+- Snow, Backing, Elven Quartet and Solo Vowels in Colour have steadier voices, and Indie Close Violin, Indie Solo Cello and All-Round Solo Violin a little more room around them. Apart from those three and the held strings below, all sounds outside Choirs and Chants are as they were in 1.0.0.
+
+**Lighter strings**
+- The bowed players of Acoustic take less CPU while they hold a note: the Performance Strings 13 % less in all, the Acoustic Strings about 10 %, the heaviest pad, Ambient Slow Swell, 22 % less.
+- 160 held string sounds are another take of the same players by it, as from one playing to the next: the level and the tone are the same, the small chance movements are not. Short strokes, the bowed string and every other sound keep each sample.
 
 **A keyboard in the window, and MIDI controllers**
 - **Keyboard**, beside the name, shows 88 keys under the pages in every version. The lower on a key you click, the harder it plays. Gold keys are the ones that sound, the notes of a Bowshots phrase too.

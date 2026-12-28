@@ -86,7 +86,7 @@ PRESETS, PACKS AND YOUR OWN SOUNDS
 
 
 WHAT IS NEW IN 1.1.0
------------------------
+--------------------
   Bowshots
     - 73 new phrases, 1,273 in all: nine for Intelligent Strings, one for
       each of the forty Performance Strings and one for each of the 24
@@ -107,6 +107,9 @@ WHAT IS NEW IN 1.1.0
       about a third more CPU.
     - Vibrato has a Speed, and a Build-up: how long a held note takes to
       reach its full vibrato.
+  Acoustic strings
+    - Held notes take 10 to 13 % less CPU, and up to 22 % for the heaviest
+      pad. Their players are another take of the same sound.
   Window
     - Keyboard, beside the name, shows 88 keys under the pages.
   Standalone
