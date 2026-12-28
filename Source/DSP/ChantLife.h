@@ -98,6 +98,12 @@ public:
         rings    = woman ? kRings[1] : kRings[0];
         lets     = clampf ((woman ? kLets[1] : kLets[0]) * std::exp2 (1.2f * normal()), 0.012f, 0.2f);
     }
+    /** Nothing sounds: what the filters still hold of the last note is not let out into the next one (a tick at its beginning). */
+    void rest() noexcept
+    {
+        for (int r = 0; r < kRows; ++r) for (int i = 0; i < Four::kSize; ++i) s1[r][i] = s2[r][i] = 0.0f;
+        ground1 = ground2 = 0.0f;
+    }
     /** A voice that comes in out of silence: whatever was pressing already, it is there within a few milliseconds and not from one sample to the next. */
     void comesIn() noexcept { entry = 0.0f; }
     void stepBack() noexcept { aside = 0.0f; }

@@ -8685,6 +8685,32 @@ int main (int argc, char** argv)
         check (steepest < -50.0, "Alive: a voice that comes in after a rest does not click");
         check (ticks < -40.0, "Alive: neither does a choir, where another word has just gone on from there");
 
+        // Somebody alone goes on to another key while the first one still sounds: the new mouth starts from silence, and nothing of what rings in the
+        // other one's filters is in it. (A step between two samples: a fourth difference that stands alone, against the loudest within 4 ms on either side.)
+        double alone = 0.0;
+        for (const char* name : { "Elven Quartet in Colour", "Solo Vowels in Colour" })
+        {
+            std::vector<std::array<double, 3>> line;
+            for (int k = 0; k < 14; ++k) line.push_back ({ 0.2 + 0.41 * k, 0.41 + 0.013 * (1 + k % 5), 57.0 + (k * 5) % 12 });
+            const auto x = oneLine (dry (name, 1.0f), line, 6.4, false);
+            constexpr int kPiece = 12;
+            std::vector<double> steps (x.size() / kPiece, 1.0e-9);
+            float loud = 1.0e-9f;
+            for (size_t i = 4; i < steps.size() * kPiece; ++i)
+            {
+                loud = std::max (loud, std::abs (x[i]));
+                steps[i / kPiece] = std::max (steps[i / kPiece], (double) std::abs (x[i] - 4.0f * x[i - 1] + 6.0f * x[i - 2] - 4.0f * x[i - 3] + x[i - 4]));
+            }
+            for (size_t i = 16; i + 16 < steps.size(); ++i)
+            {
+                double around = 1.0e-9;
+                for (size_t k = 3; k <= 16; ++k) around = std::max ({ around, steps[i - k], steps[i + k] });
+                if (steps[i] > 2.0e-3 * loud) alone = std::max (alone, steps[i] / around);
+            }
+        }
+        std::printf ("  a soloist who goes on while the last key still sounds: the sharpest step is %.1f times what is around it\n", alone);
+        check (alone < 8.0, "Alive: somebody alone goes on to the next key without a click");
+
         // A word on a key that is held sounds until the key goes up, and quick notes share one: no hole under a held key.
         auto words = dry ("Dona Solo", 1.0f);
         words.layers.voiceChantLength = 1.0f;

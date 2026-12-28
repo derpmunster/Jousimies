@@ -259,6 +259,7 @@ public:
     {
         for (auto& q : rows) q.clear();
         for (auto& s : shades) s.rest();
+        life.rest();
         block = live = turn = ahead.due = 0;
         crowd = 0.0f;
         wasLevel = 0.0f;
@@ -424,6 +425,7 @@ public:
         swellsOn = before.swellsNow;
         life = before.life;
         lives = before.lives;
+        if (&before != this) life.rest();      // (this mouth starts from silence: what still rings in the filters is the other one's, and dies away there)
     }
     /** Somebody comes in who goes on from this note while its key is still down (keys that overlap): one who sings alone gives way for a
         moment, so that it is one voice that goes there and not two. If the key stays down it was a second singer after all. */
