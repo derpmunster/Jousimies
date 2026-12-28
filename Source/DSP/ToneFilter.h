@@ -22,6 +22,7 @@
 #pragma once
 
 #include "DspUtils.h"
+#include "Four.h"
 
 namespace jousimies::dsp
 {
@@ -56,8 +57,8 @@ inline float filterLift (int type, float standsAt, float noteHz) noexcept
 class ToneCurve
 {
 public:
-    /** What one stage of one channel remembers. */
-    struct State { float a = 0.0f, b = 0.0f; };
+    /** What one stage remembers, of one channel (float) or of four side by side (Four). */
+    template <typename X> struct State { X a { 0.0f }, b { 0.0f }; };
 
     void reset() noexcept { primed = false; }
 
@@ -87,16 +88,19 @@ public:
 
     int stages() const noexcept { return type == (int) FilterType::lowpass24 ? 2 : 1; }
 
-    /** Sample i of this block in one channel, whose states are state[0] and, for 24 dB, state[apart]. */
-    float process (float x, State* state, int i, int apart = 1) const noexcept
+    /** Sample i of this block. state: one for every stage. */
+    template <typename X>
+    X process (X x, State<X>* state, int i) const noexcept
     {
+        const X two (2.0f), ring (k[0]);
         for (int s = 0; s < stages(); ++s)
         {
-            State& z = state[s * apart];
-            const float v3 = x - z.b, v1 = a1[s][i] * z.a + a2[s][i] * v3, v2 = z.b + a2[s][i] * z.a + a3[s][i] * v3;
-            z.a = 2.0f * v1 - z.a;
-            z.b = 2.0f * v2 - z.b;
-            x = isLowpass (type) ? v2 : type == (int) FilterType::bandpass ? k[0] * v1 : type == (int) FilterType::highpass ? x - k[0] * v1 - v2 : x - k[0] * v1;
+            auto& z = state[s];
+            const X c1 (a1[s][i]), c2 (a2[s][i]), c3 (a3[s][i]);
+            const X v3 = x - z.b, v1 = c1 * z.a + c2 * v3, v2 = z.b + c2 * z.a + c3 * v3;
+            z.a = two * v1 - z.a;
+            z.b = two * v2 - z.b;
+            x = isLowpass (type) ? v2 : type == (int) FilterType::bandpass ? ring * v1 : type == (int) FilterType::highpass ? x - ring * v1 - v2 : x - ring * v1;
         }
         return x;
     }
@@ -126,7 +130,7 @@ public:
         float noteHz = 261.6f;
     };
 
-    void prepare (float sampleRate) noexcept { sr = sampleRate; rest(); }
+    void prepare (float sampleRate) noexcept { sr = sampleRate; shelfStep = 1.0f - std::exp (-kTwoPi * kShelfHz / sr); rest(); }
 
     /** A new note on a voice that was silent. */
     void rest() noexcept { wet = 0.0f; fresh = true; hush = 1.0f; clear(); }
@@ -183,23 +187,21 @@ public:
         return true;
     }
 
-    struct Lane { ToneCurve::State state[2]; float low = 0.0f; };
+    struct Row { ToneCurve::State<Four> state[2]; Four low { 0.0f }; };
     static constexpr int kRowsMost = 21;        // (ChoirBus: 8 rows and those close by; the three buses of the Acoustic engine: 12)
 
     /** Four channels of a row, one behind the other for every sample, in place. */
     void process (int row, float* x, int n) noexcept
     {
-        const float a = 1.0f - std::exp (-kTwoPi * kShelfHz / sr);
-        for (int c = 0; c < kLanes; ++c)
+        static_assert (kLanes == Four::kSize);
+        Row& mine = rows[row];
+        const Four a (shelfStep);
+        for (int i = 0; i < n; ++i)
         {
-            Lane& lane = lanes[row][c];
-            for (int i = 0; i < n; ++i)
-            {
-                const float dry = x[i * kLanes + c];
-                lane.low += a * (dry - lane.low);
-                const float f = curve.process (dry + shelves[i] * (dry - lane.low), lane.state, i) * gains[i];
-                x[i * kLanes + c] = dry + wets[i] * (f - dry);
-            }
+            const Four dry = Four::from (x + i * kLanes);
+            mine.low = mine.low + a * (dry - mine.low);
+            const Four f = curve.process (dry + Four (shelves[i]) * (dry - mine.low), mine.state, i) * Four (gains[i]);
+            (dry + Four (wets[i]) * (f - dry)).to (x + i * kLanes);
         }
     }
 
@@ -220,15 +222,15 @@ private:
     static constexpr float kTop = 4000.0f;       // Hz, where it closes from
     static constexpr float kShelfHz = 2000.0f, kBrighter = 9.0f;     // above it a voice gets so many dB more with Cutoff at the right end
 
-    void clear() noexcept { for (auto& row : lanes) for (auto& lane : row) lane = {}; curve.reset(); primed = false; }
+    void clear() noexcept { for (auto& row : rows) row = Row(); curve.reset(); primed = false; }
 
-    float sr = 48000.0f;
+    float sr = 48000.0f, shelfStep = 0.23f;
     int   type = 0;
     float wet = 0.0f, wetFrom = 0.0f, hush = 1.0f, hushFrom = 1.0f, shelfNow = 0.0f, liftNow = 1.0f;
     bool  fresh = true, primed = false;
     ToneCurve curve;
     float shelves[kControlBlock] = {}, wets[kControlBlock] = {}, gains[kControlBlock] = {};
-    Lane  lanes[kRowsMost][kLanes];
+    Row   rows[kRowsMost];
 };
 
 } // namespace jousimies::dsp

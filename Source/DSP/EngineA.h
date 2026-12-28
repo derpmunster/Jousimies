@@ -322,7 +322,7 @@ public:
             float x = saws * sawGain + sub.process() * subGain;
             x *= 0.3f;                              // keep the ladder's tanh in its soft region
             body += bodyStep;
-            float y = (ladder ? filter.process (x) : tone.process (fastTanh (x), &toneState[0], i)) * 1.6f * env * body;
+            float y = (ladder ? filter.process (x) : tone.process (fastTanh (x), toneState[0], i)) * 1.6f * env * body;
             if (typeStep != 0.0f) { typeGain = clampf (typeGain + typeStep, 0.0f, 1.0f); y *= typeGain; }
 
             outL[i] += y * m.gainL;
@@ -336,7 +336,7 @@ public:
                 const float v3 = saws - choirZ2, v1 = a1 * choirZ1 + a2 * v3, v2 = choirZ2 + a2 * choirZ1 + a3 * v3;
                 choirZ1 = 2.0f * v1 - choirZ1;
                 choirZ2 = 2.0f * v2 - choirZ2;
-                float c = (lowpass ? v2 : tone.process (saws, &toneState[1], i) * sawLift) * 0.5f * env * levelWander;
+                float c = (lowpass ? v2 : tone.process (saws, toneState[1], i) * sawLift) * 0.5f * env * levelWander;
                 if (typeStep != 0.0f) c *= typeGain;
                 choirL[i] += c * m.gainL;
                 choirR[i] += c * m.gainR;
@@ -382,10 +382,10 @@ private:
     LadderFilter filter;
     // Every other Type: its curve, what the strings and the classic choir's saws remember of it, which one sounds, and its fade
     ToneCurve tone;
-    ToneCurve::State toneState[2];
+    ToneCurve::State<float> toneState[2][2];
     int   typeNow = -1;
     float typeGain = 1.0f;
-    void clearTone() noexcept { tone.reset(); toneState[0] = toneState[1] = {}; }
+    void clearTone() noexcept { tone.reset(); for (auto& part : toneState) for (auto& s : part) s = {}; }
     AdsrEnvelope ampEnv, filtEnv;
     Random rng;
 };
