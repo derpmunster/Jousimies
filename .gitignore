@@ -12,3 +12,5 @@
 .DS_Store
 Thumbs.db
 __pycache__/
+# sound the tests render, wherever they were started
+*.wav
