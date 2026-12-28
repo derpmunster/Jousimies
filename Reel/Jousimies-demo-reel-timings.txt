@@ -1,17 +1,15 @@
-Jousimies demo reel: 15 factory presets, 2:11
-Every sound is the synth itself. The knobs named below move while it plays.
+Jousimies demo reel: 19 factory presets, 2:02
+Every sound is the synth itself, with no samples.
 
-0:00  Day of Wrath  (Chants, Cinematic, Morphing): One syllable for every key: the old Dies irae, the men alone and then the whole choir.
-0:08  Mass in Colour  (Chants, Cinematic, Classic): The color of a note chooses its word, so four voices sing four different words at once, in one pattern.
-0:20  Storm in Colour  (Chants, Cinematic, Classic): Elvish, a language made for Jousimies, with rolled R and hard K: men and women against each other.
-0:28  Machine Storm  (Chants, Trance, Experimental): A robot answers with the same storm words.
-0:32  Basilica Sanctus  (Chants, Cinematic, Morphing): A word with every chord; Singers and Section turn two voices into a whole choir.
-0:40  Full String Orchestra  (Acoustic Strings, Cinematic, Classic): Players with bows, on a stage; Bow goes from light to hard.
-0:48  Orchestral Pizzicato  (Acoustic Strings, Cinematic, Classic): The finger moves from the fingerboard to the bridge.
-0:56  Pop Staccato  (Acoustic Strings, Pop, Classic): Every bar is played another way: staccato, pizzicato, col legno, tremolo.
-1:04  Violins over Machine  (Acoustic Strings, Trance, Classic): Machine brings the string machine in under the players.
-1:12  Solina Strings 77  (Strings, Pop, Classic): The string machine alone; the filter opens.
-1:20  Chorus Mellow Pad  (Pads, Pop, Classic): A held chord moves without a new key: every note glides by itself, and pressure gives only the top one vibrato.
-1:28  Glass Pad  (Pads, Ambient, Classic): The XY pad goes from the ensemble to the grains.
-1:36  Ruin Progression  (Rhythmic, Cinematic, Classic): One held key, Bowshots plays the phrase; Swell rises.
-1:44  Feast in Colour, Full String Orchestra, Orchestral Pizzicato, Solina Strings 77, Classic Dirty Bass: All together: five of them at once, and the choir has the last word.
+0:00  Indie Solo Cello: One cello, alone, with the theme.
+0:08  Felt Quiet Quartet: A muted quartet: every bow and every string is worked out, nothing is recorded.
+0:17  Dona Solo, Film Sul Tasto Bed: A voice that is alive: no two notes are sung alike.
+0:26  Quartet in Colour: The color of a note chooses its word, so four soloists sing four words at once.
+0:35  Film Legato Violins, Film Ostinato Low: Violins that slur, over bows that bounce.
+0:44  Intelligent Strings: One held key, and Bowshots plays a whole arrangement in parts.
+0:53  Folk Fiddle Slides, Indie Warm Pizzicato: A fiddle that reads its notes: every stroke and every slide is its own choice.
+1:02  Disco Stabs, Disco Lush Section, Classic Dirty Bass: Short bows, a high line that glides, and a synth bass under them.
+1:11  Glass Pad: The pad goes from the ensemble to the grains, and the northern lights break into sparks.
+1:19  Trance Pluck Arp, Breakdown Pad Strings: Plucks with an echo in time; the mod wheel opens the strings behind them.
+1:28  Trailer Marcato Hits: Every bow at once.
+1:33  Indie Solo Cello, All-Round Full Section, Cathedral of Voices, Trance Pluck Arp, Film Ostinato Low: All together: five of them at once, from the lone cello's theme to a last chord in major.
