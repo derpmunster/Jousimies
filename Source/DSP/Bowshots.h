@@ -440,7 +440,7 @@ public:
     void requestDeck (int d) noexcept { deckAsk = std::clamp (d, 0, 2); }
     int  getDeck() const noexcept     { return run.deck; }
 
-    /** Forget all keys and end every note (all-notes-off, Bowshots switched off). */
+    /** Forget all keys and end every note (all-notes-off, the song has stopped). */
     void stopAll (Events& ev, int& count) noexcept { release (ev, count); heldCount = 0; run.running = false; run.deck = kDeckStop; run.kept = -1; }
 
     //==============================================================================

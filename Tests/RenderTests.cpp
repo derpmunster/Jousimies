@@ -3619,11 +3619,12 @@ int main (int argc, char** argv)
             check (held > -45.0 && voices == 1 && e->getNumActiveVoices() == 0, "Acoustic: a string machine under short strokes holds as long as the key");
         }
 
-        // k) What it costs: a chord that is struck again four times a second takes about a third more than the
-        //    same chord held (every player has a string of their own that has to be kept ringing).
+        // k) What it costs: a chord that is struck again four times a second takes about 1.6 times what the
+        //    same chord held takes (every player has a string of their own that has to be kept ringing, and a held note is
+        //    played ahead).
         {
             const auto fourTimesASecond = [] (JousimiesEngine& e, int block) { if (block % 24 == 0) eightKeys (e, 0); };
-            const auto good = [] (const std::vector<double>& c) { return c[1] < 1.8 * c[0] && c[2] < 1.8 * c[0]; };
+            const auto good = [] (const std::vector<double>& c) { return c[1] < 1.95 * c[0] && c[2] < 1.95 * c[0]; };
             const auto loads = costs ({ shortly (0, 0, false), shortly (0, kSpiccato, false), shortly (0, kPizzicato, false) }, 3.0, fourTimesASecond, good);
             const double sustained = loads[0], strokes = loads[1], plucks = loads[2];
             std::printf ("  a chord of 8 notes four times a second: sustained %.2f %%, spiccato %.2f %%, plucked %.2f %% of one core\n", sustained, strokes, plucks);

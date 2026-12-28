@@ -278,11 +278,11 @@ BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.get
     section (720, 88, 1080);
     lamp (state, 720, 92, bowOn, "Bowshots", "On: a key you hold plays the phrase in that key's chord, and letting go stops it. Off: the keys play the synth", Size::title);
     hold = &add<Page> (kWindow);
-    hold->lamp (state, 856, 93, bowLatch, "Hold", "The phrase plays on after you let go, until the next chord, or Stop");
+    hold->lamp (state, 856, 93, bowLatch, "Hold", "The phrase plays on after you let go, until the next chord, Stop, or until the song stops");
     status = label ({ 1160, 94, 640, 28 }, Size::body, juce::Justification::centredRight);
 
     // Play, Pause and Stop try a phrase out without a key, whether Bowshots is on or off.
-    play  = button (720, 128, 72, "Play",  "Tries the phrase out without a key, whether Bowshots is on or off: in the last chord you played, the chosen key or A, until Stop",
+    play  = button (720, 128, 72, "Play",  "Tries the phrase out without a key, whether Bowshots is on or off: in the last chord you played, the chosen key or A, until Stop or until the song stops",
                     [this] { processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckPlay); });
     pause = button (800, 128, 72, "Pause", "Stops the sound and keeps the place: Play goes on from there",
                     [this] { processor.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckPause); });
