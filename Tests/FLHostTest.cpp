@@ -273,16 +273,19 @@ int main (int argc, char** argv)
 #endif
     if (! make) { std::printf ("CreatePlugInstance is not exported\n"); return 2; }
     using Count = int (*) (int); using Write = bool (*) (TFruityPlug*); using WindowKey = bool (*) (TFruityPlug*, int, float, bool);
+    using WindowPage = void (*) (TFruityPlug*, int);
 #ifdef _WIN32
     auto safetyNets = (Count) GetProcAddress (lib, "JousimiesSafetyNetCount");
     auto writeFourBars = (Write) GetProcAddress (lib, "JousimiesWriteFourBars");
     auto writeStrokeBars = (Write) GetProcAddress (lib, "JousimiesWriteStrokeBars");
     auto windowKey = (WindowKey) GetProcAddress (lib, "JousimiesWindowKey");
+    auto windowPage = (WindowPage) GetProcAddress (lib, "JousimiesWindowPage");
 #else
     auto safetyNets = (Count) dlsym (lib, "JousimiesSafetyNetCount");
     auto writeFourBars = (Write) dlsym (lib, "JousimiesWriteFourBars");
     auto writeStrokeBars = (Write) dlsym (lib, "JousimiesWriteStrokeBars");
     auto windowKey = (WindowKey) dlsym (lib, "JousimiesWindowKey");
+    auto windowPage = (WindowPage) dlsym (lib, "JousimiesWindowPage");
 #endif
 
     Host host {};
@@ -809,6 +812,9 @@ int main (int argc, char** argv)
         render (400);
     }
 
+    check (windowPage != nullptr, "the page the window opens on can be set");
+    if (windowPage != nullptr) windowPage (plug, 0);   // the Synth page and its knobs, for 8b: a new window opens on the Browser
+
 #ifdef _WIN32
     // 8) the window inside a parent, as FL's plugin frame holds it
     HWND parent = nullptr;
@@ -831,27 +837,11 @@ int main (int argc, char** argv)
         if (ok)
         {
             const HWND w = (HWND) plug->EditorHandle;
-            // The window opens on the Browser: the Synth tab first. A build machine's screen is narrower than the window, and
-            // a place outside the screen takes no click: the frame moves aside for this one, and back again.
-            const int tabX = (int) (r.right * 1315 / 1840), tabY = (int) (r.bottom * 36 / 880);
-            const auto openSynthPage = [&]
-            {
-                SetWindowPos (parent, HWND_TOPMOST, 300 - tabX, 0, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
-                pump (200);
-                const std::string other = inFrontOf (w, tabX, tabY);
-                PostMessageA (w, WM_MOUSEMOVE, 0, MAKELPARAM (tabX, tabY));
-                PostMessageA (w, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM (tabX, tabY));
-                PostMessageA (w, WM_LBUTTONUP, 0, MAKELPARAM (tabX, tabY));
-                pump (300);
-                SetWindowPos (parent, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
-                pump (200);
-                return other;
-            };
             const int y = (int) (r.bottom * 175 / 880);   // the row of large knobs on the SYNTH page (the window is designed at 1840 x 880)
             std::string covered = "?";
             for (int tries = 0; tries < 3 && menuAsked == 0 && ! covered.empty(); ++tries)
             {
-                covered = openSynthPage();
+                covered.clear();
                 for (int x = (int) (r.right * 400 / 1840); x < (int) (r.right * 1400 / 1840) && menuAsked == 0; x += std::max (4, (int) (r.right / 150)))
                 {
                     SetWindowPos (parent, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);

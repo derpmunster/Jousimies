@@ -477,6 +477,9 @@ public:
     void pressKey (int note, float velocity)                                 { if (velocity > 0.0f) proc->pressKey (note, velocity); else proc->releaseKey (note); }
     bool isKeySounding (int note) const                                      { return proc->isKeySounding (note); }
 
+    /** The page a window opens on. */
+    void openWindowOn (int page)                                             { proc->setWindowPage (page); }
+
 private:
     using Lock = std::lock_guard<std::recursive_mutex>;
 
@@ -685,6 +688,17 @@ extern "C" __attribute__ ((visibility ("default"))) bool JousimiesWindowKey (TFr
     auto* p = static_cast<FLPlugin*> (plugin);
     if (! onlyAsk) p->pressKey (note, velocity);
     return p->isKeySounding (note);
+}
+
+// The page the window opens on (0 Synth, 1 FX, 2 Bowshots, 3 Browser), for the stand-in host: a button of JUCE's takes no
+// click that is only posted to the window while the real mouse is elsewhere.
+#if JUCE_WINDOWS
+extern "C" __declspec (dllexport) void JousimiesWindowPage (TFruityPlug* plugin, int page)
+#else
+extern "C" __attribute__ ((visibility ("default"))) void JousimiesWindowPage (TFruityPlug* plugin, int page)
+#endif
+{
+    static_cast<FLPlugin*> (plugin)->openWindowOn (page);
 }
 
 #if JUCE_WINDOWS
