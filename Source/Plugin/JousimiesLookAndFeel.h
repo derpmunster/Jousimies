@@ -72,7 +72,7 @@ inline constexpr juce::uint32 kPalettes[][17] = {
     { 0xff003471, 0xff002453, 0xff002d63, 0xff1c5298, 0xffffffff, 0xffc3d2e8, 0xff5b85b7, 0xff0f3f78, 0xff0b3f80, 0xff4f87cf, 0xffffd400, 0xffff6a62, 0xffa3121a, 0xff001d44, 0xffffffff, 0xffffffff, 0xff003471 },
     { 0xffe8edf4, 0xfff9fbfd, 0xffdde5ef, 0xffb6cbe8, 0xff071f42, 0xff2a4266, 0xff5f7da3, 0xffc6d3e3, 0xffbfd3ec, 0xff5d84ba, 0xffb86400, 0xffc4141b, 0xffffc4bd, 0xff0c2b57, 0xffffffff, 0xfff9fbfd, 0xff071f42 } };
 /** What is left of the strength of a thing that is not heard at the moment. */
-inline constexpr float kDimming[] = { 0.76f, 0.80f, 0.86f };
+inline constexpr float kDimming[] = { 0.79f, 0.80f, 0.86f };
 
 inline Palette paletteOf (Look look)
 {

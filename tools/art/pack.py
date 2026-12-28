@@ -21,7 +21,7 @@ def well(im, x, y, w, h): im.alpha_composite(Image.new('RGBA', (w * 2, h * 2), (
 def shade(im):
     """The dark behind the words Ensemble and Granular, so that they read on the brightest lights."""
     y, x = np.mgrid[0:656, 0:656] / 2. + .25; a = 0
-    for cx in (38, 293): a = np.maximum(a, np.interp(np.hypot(x - cx, (y - 151) / .36) / 58, [0, .5, .75, 1], [.5, .46, .2, 0]))
+    for cx in (38, 289): a = np.maximum(a, np.interp(np.hypot(x - cx, (y - 151) / .42) / 58, [0, .5, .75, 1], [.67, .63, .28, 0]))
     m = np.zeros((656, 656, 4), np.uint8); m[..., :3] = 5, 12, 24; m[..., 3] = a * 255 + .5; im.alpha_composite(Image.fromarray(m))
 def jpeg(im, name): im.convert('RGB').save(out / name, quality=91, subsampling=0, optimize=True, progressive=False)
 F = (952, 264, 952 + 656, 264 + 656)                                     # the field of the pad on a sheet

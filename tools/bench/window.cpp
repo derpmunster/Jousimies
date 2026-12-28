@@ -14,6 +14,8 @@
       preset <name>                     a factory preset
       look <Scene|Dark|Light>           how the window looks (kept, as when a user picks it)
       set <id> <value>                  a parameter, in its own unit
+      glide <id> <value> <ms>           the same, moved there while the next commands run
+      sound <file.wav>                  keeps what is played from here on, and says at what time of the day it began (to go with a film of the screen)
       on <note> <velocity>, off <note>  a key of the MIDI keyboard
       cc <controller> <0 to 127>        a knob of a MIDI controller
       channel <1 to 16>                 on which channel the next ones are: the word they sing, where the words go by colour
@@ -26,6 +28,7 @@
       tip                               the tool tip of what the mouse is on
       type <text>, key <name>           the computer keyboard ("return", "escape", "page up" ...)
       wait <ms>
+      opened                            how long the window took to open and to be drawn for the first time
       load <ms>                         what drawing costs over that time, in per cent of a core
       shot <file.png> <scale> [x y w h] a picture of the window or of a part of it, with open menus and tool tips
   ==============================================================================
@@ -33,6 +36,7 @@
 #include "Plugin/PluginProcessor.h"
 #include "Plugin/PluginEditor.h"
 #include <ctime>
+#include <juce_audio_formats/juce_audio_formats.h>
 #include <dlfcn.h>
 
 using namespace juce;
@@ -54,9 +58,15 @@ struct Runner final : Timer
         proc.prepareToPlay (48000.0, 480);
         if (SystemStats::getEnvironmentVariable ("JOUSIMIES_IN_FL", {}).isNotEmpty())
             proc.sendToPianoRoll = [] (const std::vector<jousimies::dsp::BowMidiEvent>&) { return true; };
+        const double began = Time::getMillisecondCounterHiRes();
         editor.reset (proc.createEditor());
         editor->setBounds (0, 0, 1840, 880);
         editor->setVisible (true);
+        if (args.contains ("opened"))
+        {
+            (void) editor->createComponentSnapshot (editor->getLocalBounds());
+            opened = Time::getMillisecondCounterHiRes() - began;
+        }
         editor->addToDesktop (0);
         Desktop::setMousePosition ({ 1990, 1090 });            // out of the way
         startTimer (10);
@@ -66,6 +76,12 @@ struct Runner final : Timer
     {
         const double now = Time::getMillisecondCounterHiRes();
         if (last < 0) last = now;
+        for (size_t i = 0; i < glides.size();)
+        {
+            const auto g = glides[i]; const float u = (float) jlimit (0.0, 1.0, (now - g.start) / g.length);
+            g.p->setValueNotifyingHost (g.from + (g.to - g.from) * u * u * (3.0f - 2.0f * u));
+            if (u >= 1.0f) glides.erase (glides.begin() + (long) i); else ++i;
+        }
         const double before = threadSeconds();
         last = jmax (last, now - 200.0);                       // too slow a build for real time: leave some of the sound out
         while (last < now) { render(); last += 10.0; }
@@ -89,6 +105,17 @@ struct Runner final : Timer
         {
             const auto id = next(); const float v = number();
             if (auto* p = proc.getState().getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v)); else std::printf ("no parameter %s\n", id.toRawUTF8());
+        }
+        else if (c == "glide")
+        {
+            const auto id = next(); const float v = number(), ms = number();
+            if (auto* p = proc.getState().getParameter (id)) glides.push_back ({ p, p->getValue(), p->convertTo0to1 (v), now, (double) ms }); else std::printf ("no parameter %s\n", id.toRawUTF8());
+        }
+        else if (c == "opened") std::printf ("opened and drawn once in %.0f ms\n", opened);
+        else if (c == "sound")
+        {
+            wav.reset (WavAudioFormat().createWriterFor (new FileOutputStream (File (next())), 48000.0, 2, 16, {}, 0));
+            std::printf ("sound from %.3f\n", (double) Time::currentTimeMillis() * 0.001); std::fflush (stdout);
         }
         else if (c == "look")    { const auto n = next(); for (int i = 0; i < 3; ++i) if (n == jousimies::kLookNames[i]) juce::SharedResourcePointer<jousimies::Looks>()->set ((jousimies::Look) i); }
         else if (c == "preset")  { const auto n = next(); if (! loadPreset (n)) std::printf ("no preset %s\n", n.toRawUTF8()); }
@@ -192,11 +219,19 @@ struct Runner final : Timer
         return false;
     }
 
-    void render() { AudioBuffer<float> b (2, 480); b.clear(); proc.processBlock (b, midi); midi.clear(); }
+    void render()
+    {
+        AudioBuffer<float> b (2, 480); b.clear(); proc.processBlock (b, midi); midi.clear();
+        if (wav != nullptr) wav->writeFromAudioSampleBuffer (b, 0, 480);
+    }
+
+    struct Glide { AudioProcessorParameter* p; float from, to; double start, length; };
+    std::vector<Glide> glides;
+    std::unique_ptr<AudioFormatWriter> wav;
 
     StringArray args;
     int at = 0;
-    double last = -1.0, until = 0.0, engineSeconds = 0.0, engineStart = 0.0, loadStart = -1.0, loadMs = 0.0;
+    double last = -1.0, until = 0.0, engineSeconds = 0.0, engineStart = 0.0, loadStart = -1.0, loadMs = 0.0, opened = 0.0;
     std::vector<std::function<void()>> pending;                // the rest of a click, one step at a time
     ComponentPeer* heldBy = nullptr;
     TooltipWindow* tips = nullptr;                             // (it is off the window while it shows nothing)

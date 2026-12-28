@@ -44,6 +44,11 @@ Third-party components
     SIL Open Font License 1.1: Copyright 2017 The Barlow Project Authors
     (https://github.com/jpt/barlow). The licence text is in
     Resources/Fonts/OFL-Barlow.txt and is reproduced at the end of this file.
+  * The fonts Uncial Antiqua and Almendra (Bold), embedded unchanged under the
+    same license, whose texts are in Resources/Fonts/OFL-UncialAntiqua.txt and
+    OFL-Almendra.txt:
+    Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+    Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra'
   * The colours are inspired by those of the Finnish ice hockey team Jukurit.
     No team name, logo or artwork is used; Jousimies is not affiliated with
     or endorsed by the team.
