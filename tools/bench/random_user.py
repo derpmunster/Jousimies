@@ -24,7 +24,7 @@ for name, value in re.findall(r'<Param id="(\w+)" value="([-\d.]+)"', bank):    
     reach[name] = (min(low, float(value)), max(high, float(value)))
 MOVES_THE_PAGE = ["fxE1On", "fxE2On", "fxE3On", "fxEOn", "stringEngine", "choirEngine", "vowelEnvSrc", "bowOn", "bowFlair", "acArticulation"]
 
-TABS = [("1209", "36"), ("1272", "36"), ("1355", "36"), ("1459", "36")]
+TABS = [("1213", "36"), ("1286", "36"), ("1376", "36"), ("1490", "36")]
 OPENS_FILES = [(1550, 120, 260, 44), (1550, 515, 135, 45), (1350, 645, 460, 85)]   # x, y, width, height: Bowshots, then Presets
 KEYS = ["return", "escape", "tab", "cursor up", "cursor down", "cursor left", "cursor right", "page up", "page down",
         "home", "end", "backspace", "delete", "ctrl+A", "spacebar"]
@@ -61,7 +61,7 @@ ACTIONS = [(30, lambda: ["click", *place()]), (12, drag), (8, lambda: ["double",
            (6, lambda: ["click", *rng.choice(TABS)]), (6, lambda: ["key", rng.choice(KEYS)]), (4, lambda: ["type", rng.choice(TYPED)]),
            (4, automation), (6, note_on), (5, lambda: ["off", held.pop(0)] if held else note_on()), (2, lambda: ["preset", rng.choice(presets)]),
            (2, lambda: ["size", rng.choice(["1104", "1400", "1656", "1840", "1990"])]), (2, lambda: ["move", *place(), "tip"]),
-           (3, lambda: ["wait", str(rng.randint(20, 200))])]
+           (1, lambda: ["look", rng.choice(["Scene", "Dark", "Light"])]), (3, lambda: ["wait", str(rng.randint(20, 200))])]
 
 commands = []
 for action in rng.choices([do for _, do in ACTIONS], [often for often, _ in ACTIONS], k=options.actions):
