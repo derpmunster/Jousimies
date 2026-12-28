@@ -662,6 +662,7 @@ public:
         ppq = std::isfinite (ppqAtBlockStart) ? ppqAtBlockStart : 0.0;   // (and a place in the song that is none is its beginning)
         if (isPlaying && ! playing) chantTurns.beginVerse();
         if (playing && ! isPlaying) songStopped();
+        if (isPlaying) stopTrying();
         playing = isPlaying;
     }
     /** The song has stopped, and so does the player of Bowshots, whatever plays it: Play, a chord kept by Hold, or a key that is
@@ -670,8 +671,33 @@ public:
     void songStopped() noexcept
     {
         playing = false;
+        stopTrying();
         stopPhrase();
     }
+    /** Holds up to four keys for a while, for whoever looks through presets in the window. They are the engine's own: a
+        host neither sees nor records them. They end by themselves, on Stop and on Panic, and as soon as a song plays. */
+    void tryKeys (const int* notes, int count, float seconds) noexcept
+    {
+        stopTrying();
+        if (playing || count <= 0 || ! (seconds > 0.0f)) return;
+        if (getNumActiveVoices() == 0) freeBeats = 0.0;
+        tried = std::min (seconds, 60.0f);
+        triedCount = std::min (count, kMostTried);
+        for (int i = 0; i < triedCount; ++i)
+        {
+            if (targets.bowshots.on) bowshots.keyDown (kTryKey - i, notes[i], 0.8f, false);
+            else                     startVoice (kTryKey - i, notes[i], 0.8f, {});
+        }
+    }
+    void stopTrying() noexcept
+    {
+        for (int i = 0; i < triedCount; ++i)                                    // (the phrase may have been switched on or off meanwhile)
+            if (! bowshots.keyUp (kTryKey - i, false)) releaseVoice (kTryKey - i, 0.5f);
+        triedCount = 0;
+        tried = 0.0f;
+    }
+    bool isTrying() const noexcept { return triedCount > 0; }
+
     void stopPhrase() noexcept
     {
         int count = 0;
@@ -789,6 +815,8 @@ private:
     }
 
     static constexpr NoteKey kHearKey = -2;             // (the key of a word that is only to be heard: no host has such a one)
+    static constexpr int     kMostTried = 4;
+    static constexpr NoteKey kTryKey  = -3;             // (and those of tryKeys, downwards from here)
     static constexpr float   kHears   = 1.2f;           // and how long it is held
 
     /** own: what it sings, where that is settled already. */
@@ -1234,6 +1262,8 @@ public:
     void panic() noexcept
     {
         bowshots.reset();
+        triedCount = 0;
+        tried = 0.0f;
         effects.flush();
         fxExtras.reset();
         for (auto& v : voices) v.kill();
@@ -1319,6 +1349,7 @@ public:
             auto startClean = [&] { recover(); std::fill (l, l + n, 0.0f); std::fill (r, r + n, 0.0f); };
 
             if (heard > 0.0f && (heard -= dt) <= 0.0f) releaseVoice (kHearKey, 0.5f);
+            if (tried > 0.0f && (tried -= dt) <= 0.0f) stopTrying();
 
             // ---- Global modulation -----------------------------------------------
             GlobalModState g;
@@ -2025,6 +2056,8 @@ private:
     ChantTurns chantTurns;
     int  phraseColour = -1;                  // the colour of the notes of a Bowshots phrase (see NoteExpression)
     int  lastNote = 0;                       // the key that was played last (0: none yet) ..
+    int   triedCount = 0;                    // how many keys tryKeys holds, and for how much longer
+    float tried = 0.0f;
     float heard = 0.0f;                      // .. and for how much longer a word is held that sounds on it, only to be heard (see hearWord)
     bool linesOpen = false;                                                  // a chord has been struck, and who sings which note of it is not settled yet
     float lineCost[kNumVoices + 1][kNumVoices + 1] = {};                    // (see settleLines)

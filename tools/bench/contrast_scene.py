@@ -16,10 +16,10 @@ off = float(re.search(r"kDimming\[\] = \{ ([\d.]+)f", (repo / "Source/Plugin/Jou
 lin = lambda v: np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4); lum = lambda a: lin(a) @ np.array([.2126, .7152, .0722])
 load = lambda p: np.asarray(Image.open(p).convert('RGB').resize((1840, 880), Image.LANCZOS)) / 255.
 soft = np.array([0xc9, 0xd3, 0xe2]) / 255; ink = np.array([0xf6, 0xee, 0xdd]) / 255
-pages = {'synth': 1210, 'fx': 1285, 'bowshots': 1375, 'presets': 1490}
+pages = {'presets': 1220, 'synth': 1315, 'fx': 1385, 'bowshots': 1470}
 cmd = ['look', 'Scene', 'preset', 'Full String Orchestra', 'wait', '300']
 for n, x in pages.items(): cmd += ['click', x, '36', 'move', '1140', '874', 'wait', '900', 'shot', out / f'{n}.png', '1']
-cmd += ['click', '1210', '36', 'on', '57', '1', 'on', '64', '1', 'on', '69', '1']
+cmd += ['click', '1315', '36', 'on', '57', '1', 'on', '64', '1', 'on', '69', '1']
 for x in (0, .5, 1):
     for y in (0, .4, 1): cmd += ['set', 'xyX', x, 'set', 'xyY', y, 'wait', '900', 'shot', out / f'pad{x}{y}.png', '1']
 subprocess.run([str(tool)] + [str(c) for c in cmd], check=True, stdout=subprocess.DEVNULL)

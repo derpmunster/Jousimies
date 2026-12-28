@@ -24,7 +24,7 @@ for name, value in re.findall(r'<Param id="(\w+)" value="([-\d.]+)"', bank):    
     reach[name] = (min(low, float(value)), max(high, float(value)))
 MOVES_THE_PAGE = ["fxE1On", "fxE2On", "fxE3On", "fxEOn", "stringEngine", "choirEngine", "vowelEnvSrc", "bowOn", "bowFlair", "acArticulation"]
 
-TABS = [("1213", "36"), ("1286", "36"), ("1376", "36"), ("1490", "36")]
+TABS = [("1220", "36"), ("1315", "36"), ("1385", "36"), ("1470", "36")]
 OPENS_FILES = [(1550, 120, 260, 44), (1550, 515, 135, 45), (1350, 645, 460, 85)]   # x, y, width, height: Bowshots, then Presets
 KEYS = ["return", "escape", "tab", "cursor up", "cursor down", "cursor left", "cursor right", "page up", "page down",
         "home", "end", "backspace", "delete", "ctrl+A", "spacebar"]

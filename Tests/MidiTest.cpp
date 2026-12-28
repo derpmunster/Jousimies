@@ -18,6 +18,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "../Source/Plugin/PluginProcessor.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <limits>
@@ -582,6 +583,66 @@ int main()
         p.play (0.1, { on (1, 57) }); go (0.5);
         check (synth.getBowshotsPosition() >= 0.0f, "a key pressed after that plays the phrase");
         synth.setPlayHead (nullptr);
+    }
+
+    // 11) A preset that is tried in the Browser, and what the Browser says of the presets
+    {
+        Player p;
+        auto& synth = p.get();
+        struct Song : juce::AudioPlayHead
+        {
+            juce::Optional<PositionInfo> getPosition() const override { PositionInfo i; i.setBpm (120.0); i.setPpqPosition (at); i.setIsPlaying (runs); return i; }
+            double at = 0.0; bool runs = false;
+        } song;
+        synth.setPlayHead (&song);
+        p.set (ids::ampRelease, 0.05f);
+        const auto quiet = [&] { p.play (1.0); return synth.getNumActiveVoices() == 0 && ! synth.isTrying(); };
+
+        synth.tryKeys ({ 60 }, 1.0f);                           // a beat: half a second
+        p.play (0.3);
+        check (synth.isTrying() && synth.getNumActiveVoices() == 1 && ! synth.isAnyKeyDown(), "a preset that is tried plays a note, and no key counts as held");
+        check (quiet(), "which ends by itself");
+        synth.tryKeys ({ 48, 55, 60, 63 }, 100.0f);
+        p.play (0.3);
+        const int four = synth.getNumActiveVoices();
+        synth.tryKeys ({});
+        check (four == 4 && quiet(), "a chord is let go when asked");
+        synth.tryKeys ({ 60 }, 100.0f); p.play (0.2);
+        synth.requestPanic();
+        check (quiet(), "Panic ends it");
+        synth.tryKeys ({ 60 }, 100.0f); p.play (0.2);
+        song.runs = true; p.play (0.1);
+        check (! synth.isTrying(), "it ends when the song starts");
+        synth.tryKeys ({ 60 }, 4.0f);
+        check (quiet(), "and nothing is tried while the song plays");
+        song.runs = false; p.play (0.1);
+
+        p.set (ids::bowOn, 1.0f); p.set (ids::bowLatch, 1.0f);
+        synth.tryKeys ({ 57 }, 4.0f); p.play (1.0);
+        const bool phrase = synth.getBowshotsPosition() >= 0.0f;
+        p.play (4.0);
+        check (phrase && ! synth.isTrying() && synth.getBowshotsPosition() < 0.0f, "a phrase that is tried ends too, even with Hold on");
+        synth.tryKeys ({ 57 }, 100.0f); p.play (0.5);
+        p.set (ids::bowOn, 0.0f); p.play (0.1);
+        synth.tryKeys ({}); p.play (4.0);
+        check (synth.getNumActiveVoices() == 0 && synth.getBowshotsPosition() < 0.0f, "also when the next preset has no phrase");
+        synth.setPlayHead (nullptr);
+
+        using Plays = jousimies::PresetManager::Plays;
+        auto& presets = synth.getPresetManager();
+        int count[(int) Plays::count] {}, wrong = 0;
+        for (int i = 0; i < presets.getPresets().size(); ++i)
+        {
+            const auto& one = presets.getPresets().getReference (i);
+            ++count[(int) one.plays];
+            presets.loadPreset (i);
+            const auto on = [&] (const char* id) { return synth.getState().getRawParameterValue (id)->load() > 0.5f; };
+            if ((one.plays == Plays::phrase) != on (ids::bowOn) || (one.plays == Plays::gate) != (on (ids::gateOn) && ! on (ids::bowOn))) ++wrong;
+        }
+        std::printf ("      %d played, %d gates, %d filter patterns, %d phrases\n", count[0], count[1], count[2], count[3]);
+        check (wrong == 0 && count[1] > 0 && count[3] > 0, "every preset that plays by itself has the mark of what it does");
+        const auto far = presets.distancesFrom (0);
+        check (far[0] == 0.0f && *std::min_element (far.begin() + 1, far.end()) > 0.0f, "More like this: nothing is closer to a preset than itself");
     }
 
     std::printf ("\n%s\n", bad == 0 ? "ALL MIDI CHECKS PASSED" : "SOME MIDI CHECKS FAILED");

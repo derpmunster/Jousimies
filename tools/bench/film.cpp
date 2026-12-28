@@ -263,6 +263,7 @@ struct Film final : Timer
             if (seg.start != start || (shot.first && ! windows.empty())) continue;
             auto w = std::make_unique<Window>();
             w->player = std::make_unique<Player> (seg);
+            w->player->proc.setWindowPage (0);                       // the Synth page: a new window opens on the Browser
             w->editor.reset (w->player->proc.createEditor());
             w->editor->setBounds (0, 0, 1840, 880);
             w->editor->setVisible (true);

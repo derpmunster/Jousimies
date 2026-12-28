@@ -48,7 +48,7 @@ namespace
     };
 }
 
-/** The preset that is loaded, the largest words in the window. A click opens the PRESETS page. */
+/** The preset that is loaded, the largest words in the window. A click opens the Browser. */
 class JousimiesEditor::PresetTitle : public juce::Button
 {
 public:
@@ -347,7 +347,7 @@ void JousimiesEditor::build()
     about = std::make_unique<About> ([this] { showAbout (false); });
     about->setBounds (kWindow.withTrimmedTop (Grid::header + 1));
     canvas.addChildComponent (*about);
-    showPage (canvas.page);
+    showPage (processor.getWindowPage());
 }
 
 void JousimiesEditor::changeListenerCallback (juce::ChangeBroadcaster*)
@@ -388,12 +388,12 @@ void JousimiesEditor::buildHeader()
 
     auto& before = header->add<StepButton> ({ 472, 16, 36, 40 }, "Previous preset", Towards::left);
     auto& after  = header->add<StepButton> ({ 508, 16, 36, 40 }, "Next preset", Towards::right);
-    before.setTooltip ("The preset before this one, in the list of the Presets page");
-    after.setTooltip ("The next preset, in the list of the Presets page");
+    before.setTooltip ("The preset before this one, in the list of the Browser");
+    after.setTooltip ("The next preset, in the list of the Browser");
     before.onClick = [this] { presetsPage->step (-1); };
     after.onClick  = [this] { presetsPage->step (+1); };
     presetTitle = &header->add<PresetTitle> ({ 544, 4, 520, 66 });
-    presetTitle->setTooltip ("The preset that is loaded. A click opens the Presets page");
+    presetTitle->setTooltip ("The preset that is loaded. A click opens the Browser");
     presetTitle->onClick = [this] { showPage (presets); };
 
     auto& save = header->add<WordButton> ({ 1068, 18, 62, 36 }, "Save", WordButton::Kind::plain);
@@ -404,9 +404,9 @@ void JousimiesEditor::buildHeader()
         { "Synth",    "The sound: instrument, tone, envelopes and what moves them" },
         { "FX",       "Distortion, phaser, chorus, delay, reverb, equaliser and compressor, in any order" },
         { "Bowshots", "Phrases in the key you hold, in time with the song" },
-        { "Presets",  "Every preset by category, genre and character, your own, and packs" } };
+        { "Browser",  "Every preset: find one, hear it, load it, and save your own" } };
     int x = 1172;
-    for (int i = 0; i < numPages; ++i)
+    for (const int i : { (int) presets, (int) synth, (int) fx, (int) bowshots })          // (the Browser stands first, where the work begins)
     {
         auto& tab = header->add<WordButton> ({ x, 18, 10, 36 }, words[i].first, WordButton::Kind::page, Size::title);
         tab.setSize (tab.bestWidth(), 36);
@@ -521,6 +521,7 @@ void JousimiesEditor::showPage (int page)
 {
     showAbout (false);
     canvas.page = page;
+    processor.setWindowPage (page);
     if (scenic()) canvas.repaint();
     for (int i = 0; i < numPages; ++i)
     {
