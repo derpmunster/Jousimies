@@ -1222,3 +1222,31 @@ A host asks for as many samples at a time as it likes. A note that is played ahe
 and render test 39 holds it: a chord held and let go, and a note that falls and one that trills, are the same samples
 in blocks of 5, 23, 100, 256 or of changing length as in control blocks, and a stroke or the bowed string that takes a
 note over in the middle of the store leaves no step.
+
+## A quartet that droned
+
+After 1.0 the owner heard in Felt Quiet Quartet "an insect-like monotonous drone" and asked for more of a human
+player in the sound itself. `tools/bench/scores/players/drone.py` measures what a held note does: it takes the held
+notes (0.8 s and longer) of the four players of the recorded quartet, lets a sound of the plugin play the same notes
+one after another, and compares the middles of the notes.
+
+| A held note, in the middle of all notes | The four players | The sound as it was | With the bowed string |
+| --- | --- | --- | --- |
+| Its overtones move against each other by | 1.7 to 3.1 dB | 0.3 dB | 1.3 dB |
+| Its brightness moves by | 45 to 200 cents | 13 cents | 88 cents |
+| Vibrato: wide, and fast | 8 to 15 cents, 5.2 to 5.4 a second | 2 cents, 5.5 | 6.5 cents, 5.2 |
+| The pitch wanders by | 0.8 to 1.2 cents | 0.2 cents | 1.3 cents |
+| What is not tone, 1 to 5 kHz | -15 to -27 dB | -25 dB | -28.5 dB |
+| The level over the note | rises 6 to 10 dB until three quarters, then falls 2 to 4 | rises 13 dB to the end, every note alike | rises 11 dB, most of it in the first half |
+
+On the drawn wave the overtones of a held note stand still against each other, whatever the note does as a whole:
+that is the drone. Movement and Texture at 100 % and Human at 80 % bring them to 0.5 dB, no further. The bowed string
+moves them, because there every overtone comes out of the same string slipping under the bow. So the four players of
+this sound now play on it (`acAlive` 1, Texture 0), with Vibrato at 50 %, Vibrato delay at its shortest, Rosin 30 %
+and Soft starts 25 % instead of 50. The string plays a vibrato a little faster than the knob says (`kAliveRate`), so
+the knob stands at 3.8 Hz, which is heard as 5.2 a second, the speed of the recorded quartet in a slow movement. The
+trim was set by hand so that its phrase is as loud as before; no other sound was levelled again.
+
+It costs more: eight keys held take 15 % of one processor core instead of 9. Not done: a player's note falls by 2 to
+4 dB at its end, and here it does not. That course is the bow arm of the written test pieces (`bowArm`) and is not in
+the plugin.
