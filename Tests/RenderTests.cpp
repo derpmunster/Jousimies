@@ -8669,8 +8669,21 @@ int main (int argc, char** argv)
                 steepest = std::max (steepest, 20.0 * std::log10 (jump / loud + 1.0e-9));
             }
         }
+        // (a choir went on from one key to the next, and its first place in the engine is free: whoever starts there next has nothing of what stood in its filters)
+        double ticks = -100.0;
+        for (const char* name : { "Backing in Colour", "Snow in Colour" })
+        {
+            const auto x = oneLine (dry (name, 1.0f), { { 0.2, 0.6, 60 }, { 0.8, 0.6, 62 }, { 2.6, 0.5, 60 } }, 3.4, true);
+            float jump = 0.0f, loud = 1.0e-9f;
+            const size_t from = (size_t) (2.6 * 48000.0) + 1;
+            for (size_t i = from; i < from + 144; ++i)  jump = std::max (jump, std::abs (x[i] - x[i - 1]));
+            for (size_t i = from; i < from + 9600; ++i) loud = std::max (loud, std::abs (x[i]));
+            std::printf ("  %s, a word after a rest: %.1f dB\n", name, 20.0 * std::log10 (jump / loud + 1.0e-9));
+            ticks = std::max (ticks, 20.0 * std::log10 (jump / loud + 1.0e-9));
+        }
         std::printf ("  a note after a rest: in its first 2 ms the largest step is %.1f dB under its loudest sample\n", -steepest);
         check (steepest < -50.0, "Alive: a voice that comes in after a rest does not click");
+        check (ticks < -40.0, "Alive: neither does a choir, where another word has just gone on from there");
 
         // A word on a key that is held sounds until the key goes up, and quick notes share one: no hole under a held key.
         auto words = dry ("Dona Solo", 1.0f);

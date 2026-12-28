@@ -18,6 +18,7 @@
 #include "../Midi/MidiExpressionRouter.h"
 #include "Parameters.h"
 #include "PresetManager.h"
+#include "ControllerMap.h"
 
 namespace jousimies
 {
@@ -59,9 +60,32 @@ public:
     juce::AudioProcessorValueTreeState& getState() noexcept     { return apvts; }
     PresetManager& getPresetManager() noexcept                  { return presetManager; }
 
-    /** Notes played on the computer's keyboard in the standalone app (see the editor). */
-    juce::MidiKeyboardState& getKeyboardState() noexcept        { return keyboardState; }
     bool isStandalone() const noexcept                          { return wrapperType == wrapperType_Standalone; }
+
+    // ---- The keyboard in the window --------------------------------------------------
+    /** Notes played in the window, with the mouse or (standalone app) on the computer's keyboard. Message thread. */
+    void pressKey (int note, float velocity) noexcept;
+    void releaseKey (int note) noexcept;
+    /** The keys that are down or sound at this moment, those of a Bowshots phrase too (any thread). */
+    bool isKeySounding (int note) const noexcept                { return ((keysDown[(size_t) note >> 5].load() | keysHeard[(size_t) note >> 5].load()) >> (note & 31) & 1u) != 0; }
+    /** For wrappers that own their voices: a key of theirs went down or up. */
+    void showKey (int note, bool isDown) noexcept;
+    /** Set by a wrapper whose host plays such notes itself, so that it can record them (FL Studio). A velocity of 0 lets go. */
+    std::function<void (int note, float velocity)> playThroughHost;
+    /** Whether the window shows its keyboard: kept with the project, not with a preset. */
+    bool isKeyboardShown() const noexcept                       { return keyboardShown.load(); }
+    void setKeyboardShown (bool shouldBeShown) noexcept         { keyboardShown.store (shouldBeShown); }
+
+    // ---- MIDI controllers (standalone app; in a host they are the host's) ------------
+    /** What links their knobs to controls, or nullptr in a host. */
+    ControllerMap* getControllerMap() noexcept                  { return controllers.get(); }
+    /** Another number after every message that has come in from outside (any thread). */
+    uint32_t getMidiCount() const noexcept                      { return midiCount.load(); }
+    /** The controllers that are plugged in, whether each is listened to, and whether it could be opened (Windows lends one
+        to a single program at a time). Set by the app, like the switch for one of them. Message thread. */
+    struct ControllerPort { juce::String id, name; bool wanted = false, open = false; };
+    std::function<std::vector<ControllerPort>()> getControllerPorts;
+    std::function<void (const juce::String& id, bool listen)> setControllerPort;
 
     /** Thread-safe: requested from the UI, executed on the audio thread. */
     void requestPanic() noexcept                                { panicRequested.store (true); }
@@ -151,7 +175,7 @@ public:
 
 private:
     juce::AudioProcessorValueTreeState apvts;
-    juce::MidiKeyboardState keyboardState;
+    std::unique_ptr<ControllerMap> controllers;
     ParameterReader params;
     PresetManager presetManager;
 
@@ -169,10 +193,21 @@ private:
     std::atomic<uint32_t> fxOrder { dsp::fx::packOrder (dsp::fx::kFxDefault) };
     bool snapParameters = true;
 
+    // A key of the window: how often it has been pressed (from bit 8 on), whether it is down (bit 7), how hard (bits 0 to 6).
+    // So a press that is over before the next block is played all the same, and nothing hangs or piles up while no block comes.
+    std::array<std::atomic<uint32_t>, 128> windowKeys {};
+    std::array<uint32_t, 128> windowPresses {};                 // audio thread: the presses that have been played ..
+    std::array<bool, 128> windowPlays {};                       // .. and which of them still are
+    std::array<std::atomic<uint32_t>, 4> keysDown {}, keysHeard {};
+    std::atomic<bool> keyboardShown { false };
+    std::atomic<uint32_t> midiCount { 0 };
+
     std::array<float, kScopeSize> scope {};
     std::atomic<int> scopeWrite { 0 };
 
     void startBlock (double bpm, double ppq, bool isPlaying) noexcept;
+    void playWindowKeys() noexcept;
+    void handleMidi (const juce::MidiMessage&) noexcept;
     void finishBlock (const float* left, const float* right, int numSamples) noexcept;
     void syncFxOrderFromState();
     void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override;

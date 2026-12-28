@@ -51,8 +51,13 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
 
 3) STANDALONE APP
 -----------------
-  "Standalone\Jousimies.exe" runs on its own. Choose the MIDI input and audio
-  output under Options. No installation needed: it can live on a USB stick.
+  "Standalone\Jousimies.exe" runs on its own. Choose the audio output under
+  Options. No installation needed: it can live on a USB stick.
+
+  MIDI controllers are found by themselves, also when you plug one in later.
+  The line under "Keyboard" at the top shows them, and a click on it switches
+  each on or off. To move a control with a knob of yours, right-click the
+  control, choose "Link to controller" and move the knob.
 
   You can play it from the computer keyboard, laid out like FL Studio's
   typing keyboard:
@@ -78,6 +83,33 @@ PRESETS, PACKS AND YOUR OWN SOUNDS
   My presets as a pack writes all your presets into one .jbank file that
   someone else can add with Add a pack.
   Nothing is ever sent anywhere: these are plain files on your disk.
+
+
+WHAT IS NEW AFTER 1.0.0
+-----------------------
+  Bowshots
+    - 73 new phrases, 1,273 in all: nine for Intelligent Strings, one for
+      each of the forty Performance Strings and one for each of the 24
+      chants with words by note color. They are written in parts, and every
+      note chooses its stroke or its word by its color. Load one of those
+      sounds, and its phrase is chosen already: switch Bowshots on.
+    - New roles in the list, Players and Singers, and new genres, Pop, Folk
+      and Ambient.
+    - Automation: a phrase can move the cutoff, the pan, the bow and more
+      while it plays. Eight phrases have some, and the list says so. "As
+      written" plays it, "Off" plays only the notes, "Your own" gives you
+      four lanes.
+  Voices
+    - Alive (beside Vowels): no two notes of a singer are the same.
+    - Vibrato has a Speed, and a Build-up: how long a held note takes to
+      reach its full vibrato.
+  Window
+    - Keyboard, beside the name, shows 88 keys under the pages.
+  Standalone
+    - MIDI controllers are found by themselves, and a knob of yours can move
+      any control: right-click it and choose "Link to controller".
+
+  Songs made with 1.0.0 open as they were.
 
 
 WHAT IS NEW IN 1.0.0
