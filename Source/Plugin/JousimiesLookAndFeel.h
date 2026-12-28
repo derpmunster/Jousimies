@@ -6,13 +6,26 @@
     and distance is named here by the job it does, and nothing in the window sets
     one of its own.
 
-    The idea is a printed front panel, like those of the string machines of the
-    1970s: one flat sheet of navy with white print on it. Nothing imitates metal,
-    wood, screws or light: no gradients, shadows, glow or rounded frames.
+    There are three looks, and one of them is on in every window (Looks):
 
-      navy    the panel. A darker one lies under graphs, lists and choices, a
-              lighter one under what is shown or picked
-      white   everything that is printed: words, scales, pointers, curves
+      Scene   a violin maker's workshop in a northern winter night: a rendered room for
+              each page, and behind the pad the northern lights, which follow it and the
+              sound. The one it comes with
+      Dark    a printed front panel, flat navy with white print (the look up to 1.1)
+      Light   the same on paper
+
+    Dark and Light are for clarity: every word has a contrast of 7 to 1 with what is
+    behind it, a word that is switched off 4.5 to 1, and a line that means something
+    3 to 1 (tools/bench/contrast.py checks it). What is on or picked is never told by
+    its colour alone: a lamp is filled when it is on and hollow when it is off, and what
+    is picked has a bar beside it or under it.
+
+    What the colours are for:
+
+      panel   the ground everything stands on
+      well    under graphs, lists and choices
+      raised  what is shown or picked, or pointed at
+      print   everything that is printed: words, scales, curves
       gold    only what is on, or sounding at this moment
       red     only what calls for care: too loud, delete, panic
 
@@ -21,13 +34,14 @@
     of the legend that says how the strings play each colour, so that it can be
     read against the piano roll at a glance.
 
-    The colours are inspired by those of the Liiga team Jukurit. Only the colours:
-    no team artwork is used anywhere.
+    The colours of Dark are inspired by those of the Liiga team Jukurit. Only the
+    colours: no team artwork is used anywhere.
 
     Letters: Barlow Semi Condensed (SIL Open Font License 1.1, Resources/Fonts/
     OFL-Barlow.txt), embedded so the window looks the same on every computer, in
-    four sizes and three weights, with figures of equal width. The name is drawn
-    lettering of its own: one stroke width, every open end cut at 45 degrees.
+    four sizes and three weights, with figures of equal width. The name is set in
+    Uncial Antiqua in every look; in the Scene the name of the preset is too, and the
+    titles are in Almendra (both SIL Open Font License 1.1).
   ==============================================================================
 */
 #pragma once
@@ -38,24 +52,69 @@
 namespace jousimies
 {
 
+/** How the window looks. The numbers are not stored, the names are. */
+enum class Look { scene = 0, dark, light };
+inline constexpr const char* kLookNames[] = { "Scene", "Dark", "Light" };
+
+/** Every colour of a look, by the job it does. */
+struct Palette
+{
+    juce::Colour panel, well, stripe, raised,                   // the ground, under graphs and lists, every other row, what is picked
+                 print, soft,                                   // names and curves; values and second words
+                 line, grid, area, bar,                         // hairlines, in a graph, under a curve, bars that can be dragged
+                 gold, red, careful,                            // on, or sounding now; careful, and what is behind the words of it
+                 disc, pointer,                                 // the face of a knob (and a black key), and what points on it
+                 ivory, onIvory;                                // the white keys, and what is printed on them
+};
+inline constexpr juce::uint32 kPalettes[][17] = {
+    // panel      well        stripe      raised      print       soft        line        grid        area        bar         gold        red         careful     disc        pointer     ivory       onIvory
+    { 0xff0f2340, 0xb0060d18, 0x66060d18, 0xff7c4318, 0xfff6eedd, 0xffc9d3e2, 0xff8397b5, 0xff1d3150, 0xa0315f86, 0xff3a5f8c, 0xffffc042, 0xffe0484a, 0xffa81f24, 0xff131114, 0xfff3e7cb, 0xfff1e6cd, 0xff1c1512 },
+    { 0xff003471, 0xff002453, 0xff002d63, 0xff1c5298, 0xffffffff, 0xffc3d2e8, 0xff5b85b7, 0xff0f3f78, 0xff0b3f80, 0xff4f87cf, 0xffffd400, 0xffff6a62, 0xffa3121a, 0xff001d44, 0xffffffff, 0xffffffff, 0xff003471 },
+    { 0xffe8edf4, 0xfff9fbfd, 0xffdde5ef, 0xffb6cbe8, 0xff071f42, 0xff2a4266, 0xff5f7da3, 0xffc6d3e3, 0xffbfd3ec, 0xff5d84ba, 0xffb86400, 0xffc4141b, 0xffffc4bd, 0xff0c2b57, 0xffffffff, 0xfff9fbfd, 0xff071f42 } };
+/** What is left of the strength of a thing that is not heard at the moment. */
+inline constexpr float kDimming[] = { 0.79f, 0.80f, 0.86f };
+
+inline Palette paletteOf (Look look)
+{
+    const auto& c = kPalettes[(int) look]; const auto at = [&c] (int i) { return juce::Colour (c[i]); };
+    return { at (0), at (1), at (2), at (3), at (4), at (5), at (6), at (7), at (8), at (9), at (10), at (11), at (12), at (13), at (14), at (15), at (16) };
+}
+
+/** Which look is on: one for the whole computer, kept beside the user's presets, and in no preset or project. Every window
+    listens and builds itself anew when it changes. */
+class Looks : public juce::ChangeBroadcaster
+{
+public:
+    Looks()                                                    { const auto kept = file().loadFileAsString().trim(); for (int i = 0; i < 3; ++i) if (kept == kLookNames[i]) use ((Look) i); }
+    static Look now() noexcept                                 { return look; }
+    void set (Look wanted)
+    {
+        if (wanted == look) return;
+        use (wanted);
+        if (file().getParentDirectory().createDirectory()) file().replaceWithText (kLookNames[(int) wanted]);
+        sendChangeMessage();
+    }
+    static const Palette& colours() noexcept                   { return palette; }
+
+private:
+    static void use (Look l)                                   { look = l; palette = paletteOf (l); }
+    static juce::File file()                                   { return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Jousimies/Look.txt"); }
+    inline static Look look = Look::scene;
+    inline static Palette palette = paletteOf (Look::scene);   // (message thread only, as all drawing is)
+};
+inline bool scenic() noexcept                                  { return Looks::now() == Look::scene; }
+inline float dimming() noexcept                                { return kDimming[(int) Looks::now()]; }
+
+/** The colours of the look that is on. */
 namespace Colours
 {
-    // The sheet
-    inline const juce::Colour panel   { 0xff003471 };   // the front panel
-    inline const juce::Colour well    { 0xff002453 };   // under graphs, lists and choices
-    inline const juce::Colour stripe  { 0xff002d63 };   // every other row of a table
-    inline const juce::Colour raised  { 0xff1c5298 };   // what is shown or picked, and what the mouse points at
-    inline const juce::Colour disc    { 0xff001d44 };   // the face of a knob
-    // The print
-    inline const juce::Colour print   { 0xffffffff };   // names, pointers, curves
-    inline const juce::Colour soft    { 0xffc3d2e8 };   // values and second words
-    inline const juce::Colour line    { 0xff5b85b7 };   // hairlines
-    inline const juce::Colour grid    { 0xff0f3f78 };   // the lines of a graph
-    inline const juce::Colour area    { 0xff0b3f80 };   // under a curve
-    inline const juce::Colour bar     { 0xff2a5fa3 };   // bars that can be dragged
-    // The signals
-    inline const juce::Colour gold    { 0xffffd400 };   // on, or sounding now
-    inline const juce::Colour red     { 0xffed1d24 };   // careful
+    #define JOUSIMIES_COLOUR(name) inline const juce::Colour& name = Looks::colours().name;
+    JOUSIMIES_COLOUR (panel)  JOUSIMIES_COLOUR (well)    JOUSIMIES_COLOUR (stripe) JOUSIMIES_COLOUR (raised)  JOUSIMIES_COLOUR (print)   JOUSIMIES_COLOUR (soft)
+    JOUSIMIES_COLOUR (line)   JOUSIMIES_COLOUR (grid)    JOUSIMIES_COLOUR (area)   JOUSIMIES_COLOUR (bar)     JOUSIMIES_COLOUR (gold)    JOUSIMIES_COLOUR (red)
+    JOUSIMIES_COLOUR (careful) JOUSIMIES_COLOUR (disc)   JOUSIMIES_COLOUR (pointer) JOUSIMIES_COLOUR (ivory)  JOUSIMIES_COLOUR (onIvory)
+    #undef JOUSIMIES_COLOUR
+
+    inline const juce::Colour paper { 0xffbfa98a }, penned { 0xff0c1630 };   // the sheet a phrase is written on in the Scene, and its ink
 
     /** The note colours of FL Studio's piano roll, first to sixteenth, for the swatches of a legend. FL Studio hands no table
         of them to a plugin, and its user can change them (they are kept with its theme), so these are a likeness of the ones
@@ -78,6 +137,67 @@ namespace Grid
     inline constexpr float hair = 1.5f;                 // the lines that are printed
 }
 
+//==============================================================================
+/** The rooms of the Scene, one for each page, shared while any window is open. The knobs are in the picture, at the places the
+    pages give them (tools/art/shop.py), but for those of the instrument panel, which has other ones on every tab: their faces
+    are drawn by the knobs themselves. Only what the screen needs is kept: the pictures are twice as large as the design. */
+class Rooms
+{
+public:
+    enum Which { synth = 0, fx, bowshots, presets, count };
+
+    /** Draws one, so that its left upper corner is that of the design. Drawing it is copying, but for the first time at a size. */
+    void draw (juce::Graphics& g, int which)
+    {
+        const float scale = g.getInternalContext().getPhysicalPixelScaleFactor();
+        const auto index = (size_t) juce::jlimit (0, (int) count - 1, which);
+        fit (rooms[index], 1840.0f, 880.0f, scale, [&] { return unpacked ((int) index); });
+        copy (g, rooms[index], {}, scale);
+    }
+
+    /** The face of the knob whose middle is there on the design, if it is one of the instrument panel. (The others are in the picture of their room.) */
+    void drawKnob (juce::Graphics& g, juce::Point<int> middle, juce::Point<float> to)
+    {
+        if (! faces.contains (middle) || (middle.y != 304 && middle.y != 408)) return;
+        if (knobs.isNull()) knobs = juce::ImageFileFormat::loadFrom (BinaryData::knobs_png, (size_t) BinaryData::knobs_pngSize);
+        const juce::Graphics::ScopedSaveState keep (g);
+        const auto cell = juce::Rectangle<float> (72.0f, 96.0f).withCentre (to);
+        g.reduceClipRegion (cell.getSmallestIntegerContainer());
+        g.setOpacity (1.0f);
+        g.setImageResamplingQuality (juce::Graphics::mediumResamplingQuality);
+        g.drawImageTransformed (knobs, juce::AffineTransform::scale (0.5f).translated (to - (middle - faces.getPosition()).toFloat()));
+    }
+
+    /** Copies a picture that is as large as the screen needs it to a place of the design. */
+    static void copy (juce::Graphics& g, const juce::Image& image, juce::Point<float> at, float scale)
+    {
+        g.setOpacity (1.0f);
+        g.setImageResamplingQuality (juce::Graphics::lowResamplingQuality);       // (its pixels are those of the screen: they are copied, to the nearest one, and not mixed)
+        g.drawImageTransformed (image, juce::AffineTransform::scale (1.0f / scale).translated (at));
+    }
+    template <typename Source> static bool fit (juce::Image& image, float width, float height, float scale, Source&& source)
+    {
+        const int w = juce::roundToInt (width * scale), h = juce::roundToInt (height * scale);
+        if (image.getWidth() == w && image.getHeight() == h) return false;
+        image = source().rescaled (w, h, juce::Graphics::highResamplingQuality);
+        return true;
+    }
+
+private:
+    const juce::Image& unpacked (int which)                     // (the last one stays, for a window that is being pulled larger)
+    {
+        if (which == last && ! picture.isNull()) return picture;
+        const std::pair<const char*, int> files[count] = { { BinaryData::synth_jpg, BinaryData::synth_jpgSize },       { BinaryData::fx_jpg, BinaryData::fx_jpgSize },
+                                                           { BinaryData::bowshots_jpg, BinaryData::bowshots_jpgSize }, { BinaryData::presets_jpg, BinaryData::presets_jpgSize } };
+        last = which;
+        return picture = juce::ImageFileFormat::loadFrom (files[which].first, (size_t) files[which].second);
+    }
+    inline static const juce::Rectangle<int> faces { 40, 260, 400, 192 };        // where they are on the Synth page
+    std::array<juce::Image, count> rooms;
+    juce::Image picture, knobs;
+    int last = -1;
+};
+
 enum class Size   { small = 0, body, title, name };     // 15, 17, 22 and 40 units
 enum class Weight { regular = 0, medium, semibold };
 
@@ -89,20 +209,25 @@ struct Typefaces
     std::array<juce::Typeface::Ptr, 3> faces { load (BinaryData::BarlowSemiCondensedRegular_ttf,  BinaryData::BarlowSemiCondensedRegular_ttfSize),
                                                load (BinaryData::BarlowSemiCondensedMedium_ttf,   BinaryData::BarlowSemiCondensedMedium_ttfSize),
                                                load (BinaryData::BarlowSemiCondensedSemiBold_ttf, BinaryData::BarlowSemiCondensedSemiBold_ttfSize) };
-    std::vector<juce::Font> fonts;      // size by size, three weights each
+    juce::Typeface::Ptr title { load (BinaryData::AlmendraBold_ttf, BinaryData::AlmendraBold_ttfSize) }, name { load (BinaryData::UncialAntiquaRegular_ttf, BinaryData::UncialAntiquaRegular_ttfSize) };
+    std::vector<juce::Font> plain, scene;      // size by size, three weights each
 
     Typefaces()
     {
+        const auto make = [] (const juce::Typeface::Ptr& face, float em) { return juce::Font (juce::FontOptions (face).withPointHeight (em).withFeatureEnabled (juce::FontFeatureTag ("tnum"))); };   // (figures of equal width)
         for (const float em : { 15.0f, 17.0f, 22.0f, 40.0f })
-            for (auto& face : faces)
-                fonts.emplace_back (juce::FontOptions (face).withPointHeight (em).withFeatureEnabled (juce::FontFeatureTag ("tnum")));   // (figures of equal width)
+            for (auto& f : faces)
+            {
+                plain.push_back (make (f, em));
+                scene.push_back (em > 30.0f ? make (name, 36.0f) : em > 20.0f ? make (title, 23.0f) : make (f, em));
+            }
     }
 };
 
 inline juce::Font letters (Size size, Weight weight = Weight::regular)
 {
     juce::SharedResourcePointer<Typefaces> t;
-    return t->fonts[(size_t) size * 3 + (size_t) weight];
+    return (scenic() ? t->scene : t->plain)[(size_t) size * 3 + (size_t) weight];
 }
 
 inline float widthOf (const juce::String& text, const juce::Font& font) { return juce::GlyphArrangement::getStringWidth (font, text); }
@@ -118,6 +243,9 @@ inline juce::String printed (const juce::String& value)
 
 /** A number of things: 1,080. */
 inline juce::String counted (int n) { return n < 1000 ? juce::String (n) : juce::String (n / 1000) + "," + juce::String (n % 1000).paddedLeft ('0', 3); }
+
+/** The ground of what lies over everything else, a menu or a page of words: in the Scene the wells let the room through, this does not. */
+inline juce::Colour sheet() { return Colours::well.withAlpha (1.0f); }
 
 enum class Align { left, centre, right };
 
@@ -139,6 +267,15 @@ inline void hairline (juce::Graphics& g, float x0, float x1, float y, juce::Colo
     g.fillRect (x0, y - Grid::hair * 0.5f, x1 - x0, Grid::hair);
 }
 
+/** What is picked: a fill, and in the plain looks a bar too, so that it never depends on color alone. */
+inline void picked (juce::Graphics& g, juce::Rectangle<int> r, bool upright = false)
+{
+    g.setColour (Colours::raised); g.fillRect (r);
+    if (scenic()) return;
+    g.setColour (Colours::print);
+    g.fillRect (upright ? r.removeFromLeft (4) : r.removeFromBottom (3));
+}
+
 /** An open angle: a list that opens (pointing down), a step back (left) or on (right). */
 enum class Towards { down, left, right, up };
 inline void chevron (juce::Graphics& g, juce::Point<float> at, float half, Towards towards, juce::Colour colour, float thickness = 1.8f)
@@ -156,60 +293,48 @@ inline void chevron (juce::Graphics& g, juce::Point<float> at, float half, Towar
 inline void lamp (juce::Graphics& g, juce::Point<float> at, bool on, bool pointedAt, float radius = 7.0f)
 {
     const auto r = juce::Rectangle<float> (radius * 2.0f, radius * 2.0f).withCentre (at);
-    if (on) { g.setColour (Colours::gold); g.fillEllipse (r); return; }
+    if (on)
+    {
+        if (scenic()) { g.setGradientFill (juce::ColourGradient (Colours::gold.withAlpha (0.6f), at, Colours::gold.withAlpha (0.0f), at.translated (radius * 1.75f, 0.0f), true)); g.fillEllipse (r.expanded (radius * 1.2f)); }
+        g.setColour (Colours::gold); g.fillEllipse (r);
+        if (Looks::now() == Look::light) { g.setColour (Colours::print); g.drawEllipse (r.reduced (0.9f), 1.8f); }
+        return;
+    }
     g.setColour (pointedAt ? Colours::print : Colours::soft);
     g.drawEllipse (r.reduced (0.9f), 1.8f);
 }
 
 /** The Sagittarius sign ("jousimies" is Finnish for the archer): an arrow pointing up and right, with a bar across the shaft. */
-inline void drawSagittarius (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour colour)
+inline juce::Path sagittarius (juce::Rectangle<float> r)
 {
     const auto at = [r] (float u, float v) { return juce::Point<float> (r.getX() + u * r.getWidth(), r.getY() + v * r.getHeight()); };
     juce::Path p;
     p.startNewSubPath (at (0.08f, 0.92f)); p.lineTo (at (0.90f, 0.10f));                                   // shaft
     p.startNewSubPath (at (0.44f, 0.08f)); p.lineTo (at (0.92f, 0.08f)); p.lineTo (at (0.92f, 0.56f));   // head
     p.startNewSubPath (at (0.20f, 0.48f)); p.lineTo (at (0.52f, 0.80f));                                   // the bar across
-    g.setColour (colour);
-    g.strokePath (p, juce::PathStrokeType (r.getWidth() * 0.142f, juce::PathStrokeType::mitered, juce::PathStrokeType::butt));
+    juce::Path outline;
+    juce::PathStrokeType (r.getWidth() * 0.142f, juce::PathStrokeType::mitered, juce::PathStrokeType::butt).createStrokedPath (outline, p);
+    return outline;
 }
 
-/** The name, 210 units wide and 39 high at scale 1, standing on its baseline. */
-inline void drawName (juce::Graphics& g, juce::Point<float> baselineLeft, float scale, juce::Colour colour)
+/** The name in the uncial letters that Jousimies and Vaskikas share, and the archer's sign after it, standing on its baseline: 212 units wide. In the Scene it is inlaid in bone. */
+inline void drawName (juce::Graphics& g, juce::Point<float> baselineLeft)
 {
     static const juce::Path name = []
     {
-        juce::Path p;
-        const auto stem = [&p] (float x, float top)      { p.startNewSubPath (x, top); p.lineTo (x, 0.0f); };
-        const auto arc  = [&p] (float x, float y, float r, float from, float to, bool isStart = false)      // in quarters of a turn from 12 o'clock
-        {
-            p.addCentredArc (x, y, r, r, 0.0f, from * juce::MathConstants<float>::halfPi, to * juce::MathConstants<float>::halfPi, isStart);
-        };
-        const auto letterS = [&] (float x)
-        {
-            arc (x + 3.95f, -18.05f, 5.05f, 0.5f, 0.0f, true);
-            arc (x,         -18.05f, 5.05f, 4.0f, 2.0f);
-            arc (x + 3.95f,  -7.95f, 5.05f, 0.0f, 2.0f);
-            arc (x,          -7.95f, 5.05f, 2.0f, 2.5f);
-        };
-        p.startNewSubPath (14.4f, -36.0f);   arc (6.2f, -11.1f, 8.2f, 1.0f, 2.5f);                                                                     // J
-        arc (32.8f, -14.9f, 8.2f, 3.0f, 5.0f, true);   arc (32.8f, -11.1f, 8.2f, 1.0f, 3.0f);   p.closeSubPath();                                     // o
-        p.startNewSubPath (51.6f, -26.0f);   arc (59.8f, -11.1f, 8.2f, 3.0f, 1.0f);   stem (68.0f, -26.0f);                                            // u
-        letterS (83.25f);
-        stem (102.6f, -26.0f);                                                                                                                        // i
-        stem (114.4f, -26.0f);                                                                                                                        // m
-        for (const float x : { 121.6f, 136.0f }) { arc (x, -15.9f, 7.2f, 3.0f, 5.0f, true); p.lineTo (x + 7.2f, 0.0f); }
-        stem (154.8f, -26.0f);                                                                                                                        // i
-        p.startNewSubPath (165.4f, -12.6f);  p.lineTo (181.8f, -12.6f);   arc (173.6f, -14.9f, 8.2f, 1.0f, -1.0f);   arc (173.6f, -11.1f, 8.2f, 3.0f, 1.5f);   // e
-        letterS (196.45f);
-
-        juce::Path outline;
-        juce::PathStrokeType (5.8f, juce::PathStrokeType::mitered, juce::PathStrokeType::butt).createStrokedPath (outline, p, {}, 8.0f);
-        for (const float x : { 102.6f, 154.8f }) outline.addQuadrilateral (x, -38.4f, x + 4.7f, -33.7f, x, -29.0f, x - 4.7f, -33.7f);           // the points
-        outline.applyTransform (juce::AffineTransform::translation (1.65f, 0.0f));                                                            // (the J ends left of its curve)
-        return outline;
+        juce::SharedResourcePointer<Typefaces> t;
+        juce::GlyphArrangement a; a.addLineOfText (juce::Font (juce::FontOptions (t->name).withPointHeight (37.0f)), "Jousimies", 0.0f, 0.0f);
+        juce::Path p; a.createPath (p);
+        p.addPath (sagittarius ({ 196.0f, -23.5f, 15.0f, 15.0f }));           // the archer's sign, a little raised, as a maker's mark
+        return p;
     }();
-    g.setColour (colour);
-    g.fillPath (name, juce::AffineTransform::scale (scale).translated (baselineLeft));
+    const auto to = juce::AffineTransform::translation (baselineLeft.x + 2.0f, baselineLeft.y - 6.0f);
+    if (! scenic()) { g.setColour (Colours::print); g.fillPath (name, to); return; }
+    g.setColour (juce::Colours::black.withAlpha (0.55f));                    g.fillPath (name, to.translated (-0.7f, -1.1f));
+    g.setColour (juce::Colour (0xffd9a766).withAlpha (0.35f));               g.fillPath (name, to.translated (0.6f, 1.0f));
+    juce::ColourGradient bone (juce::Colour (0xfffbf3df), 0.0f, baselineLeft.y - 36.0f, juce::Colour (0xffcdbb96), 0.0f, baselineLeft.y, false);
+    bone.addColour (0.55, juce::Colour (0xffeadfc4));
+    g.setGradientFill (bone);                                                 g.fillPath (name, to);
 }
 
 //==============================================================================
@@ -217,15 +342,18 @@ inline void drawName (juce::Graphics& g, juce::Point<float> baselineLeft, float 
 class JousimiesLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
-    JousimiesLookAndFeel()
-        : LookAndFeel_V4 (ColourScheme (Colours::panel, Colours::well, Colours::well, Colours::line, Colours::print, Colours::raised, Colours::print, Colours::raised, Colours::print))
+    JousimiesLookAndFeel()                                             { takeColours(); }
+
+    /** Takes the colours of the look that is on. */
+    void takeColours()
     {
+        setColourScheme ({ Colours::panel, Colours::well, Colours::well, Colours::line, Colours::print, Colours::raised, Colours::print, Colours::raised, Colours::print });
         const auto none = juce::Colours::transparentBlack;
         const std::pair<int, juce::Colour> colours[] = {
             { juce::ResizableWindow::backgroundColourId, Colours::panel },         { juce::Label::textColourId, Colours::print },
             { juce::ComboBox::backgroundColourId, Colours::well },                 { juce::ComboBox::outlineColourId, none },
             { juce::ComboBox::focusedOutlineColourId, none },                      { juce::ComboBox::textColourId, Colours::print },
-            { juce::ComboBox::arrowColourId, Colours::soft },                      { juce::PopupMenu::backgroundColourId, Colours::well },
+            { juce::ComboBox::arrowColourId, Colours::soft },                      { juce::PopupMenu::backgroundColourId, sheet() },
             { juce::PopupMenu::textColourId, Colours::print },                     { juce::PopupMenu::headerTextColourId, Colours::soft },
             { juce::PopupMenu::highlightedBackgroundColourId, Colours::raised },   { juce::PopupMenu::highlightedTextColourId, Colours::print },
             { juce::TextButton::buttonColourId, Colours::well },                   { juce::TextButton::buttonOnColourId, Colours::raised },
@@ -284,6 +412,11 @@ public:
             chevron (g, { (float) width - (inTable ? 10.0f : 14.0f), (float) height * 0.5f }, inTable ? 4.0f : 5.0f, Towards::down, lit ? Colours::print : Colours::soft);
     }
     juce::Font getComboBoxFont (juce::ComboBox& box) override          { return letters (isBare (box) ? Size::small : Size::body); }
+    void drawComboBoxTextWhenNothingSelected (juce::Graphics& g, juce::ComboBox& box, juce::Label& label) override
+    {
+        g.setColour (Colours::soft); g.setFont (getComboBoxFont (box));     // (JUCE prints it at half strength, too pale to read)
+        g.drawText (box.getTextWhenNothingSelected(), getLabelBorderSize (label).subtractedFrom (label.getLocalBounds()), label.getJustificationType());
+    }
     void positionComboBoxText (juce::ComboBox& box, juce::Label& label) override
     {
         label.setBorderSize ({ 0, 8, 0, 0 });
@@ -306,7 +439,7 @@ public:
     int  getPopupMenuBorderSize() override                             { return 8; }
     void drawPopupMenuBackground (juce::Graphics& g, int width, int height) override
     {
-        g.fillAll (Colours::well);
+        g.fillAll (sheet());
         g.setColour (Colours::line);
         g.drawRect (0, 0, width, height, 1);
     }
@@ -333,7 +466,7 @@ public:
     }
     void drawPopupMenuUpDownArrow (juce::Graphics& g, int width, int height, bool up) override
     {
-        g.setColour (Colours::well);
+        g.setColour (sheet());
         g.fillRect (1, 0, width - 2, height);
         chevron (g, { (float) width * 0.5f, (float) height * 0.5f }, 5.0f, up ? Towards::up : Towards::down, Colours::print);
     }
@@ -389,10 +522,10 @@ public:
     // The window of the standalone app and of its audio settings.
     void drawDocumentWindowTitleBar (juce::DocumentWindow& window, juce::Graphics& g, int w, int h, int, int, const juce::Image*, bool) override
     {
-        g.fillAll (Colours::well);
+        g.fillAll (sheet());
         print (g, window.getName(), (float) w * 0.5f, (float) h * 0.5f + 5.0f, letters (Size::small, Weight::medium), window.isActiveWindow() ? Colours::print : Colours::soft, Align::centre);
     }
-    void fillResizableWindowBackground (juce::Graphics& g, int, int, const juce::BorderSize<int>&, juce::ResizableWindow&) override { g.fillAll (Colours::well); }
+    void fillResizableWindowBackground (juce::Graphics& g, int, int, const juce::BorderSize<int>&, juce::ResizableWindow&) override { g.fillAll (sheet()); }
     void drawResizableFrame (juce::Graphics&, int, int, const juce::BorderSize<int>&) override {}
 
     juce::Button* createDocumentWindowButton (int type) override
@@ -403,7 +536,7 @@ public:
             void paintButton (juce::Graphics& g, bool over, bool down) override
             {
                 const bool closes = type == juce::DocumentWindow::closeButton;
-                g.fillAll (! (over || down) ? Colours::well : closes ? Colours::red : Colours::raised);
+                g.fillAll (! (over || down) ? sheet() : closes ? Colours::careful : Colours::raised);
                 g.setColour (Colours::print);
                 const auto r = getLocalBounds().toFloat().withSizeKeepingCentre (10.0f, 10.0f);
                 if (type == juce::DocumentWindow::minimiseButton) g.drawLine (r.getX(), r.getCentreY(), r.getRight(), r.getCentreY(), Grid::hair);

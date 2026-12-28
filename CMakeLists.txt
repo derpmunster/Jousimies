@@ -86,12 +86,19 @@ if (JOUSIMIES_BUILD_PLUGIN)
 
     # The factory presets: one bank, written by tools/make_presets.py
     set (JOUSIMIES_PRESET_FILES "${CMAKE_CURRENT_SOURCE_DIR}/Presets/Factory.jbank")
-    # Fonts: Barlow Semi Condensed (SIL Open Font License 1.1, Resources/Fonts/OFL-Barlow.txt)
+    # Fonts: Barlow Semi Condensed, Uncial Antiqua, Almendra (SIL Open Font License 1.1, Resources/Fonts/OFL-*.txt)
     set (JOUSIMIES_FONT_FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/BarlowSemiCondensed-Regular.ttf"
         "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/BarlowSemiCondensed-Medium.ttf"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/BarlowSemiCondensed-SemiBold.ttf")
-    juce_add_binary_data (JousimiesData SOURCES ${JOUSIMIES_PRESET_FILES} ${JOUSIMIES_FONT_FILES})
+        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/BarlowSemiCondensed-SemiBold.ttf"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/UncialAntiqua-Regular.ttf"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/Almendra-Bold.ttf")
+    # The pictures of the Scene, made by tools/art (docs/V12_LOOK_NOTES.md)
+    set (JOUSIMIES_ART_FILES "")
+    foreach (picture synth.jpg fx.jpg bowshots.jpg presets.jpg sky.jpg front.png knobs.png)
+        list (APPEND JOUSIMIES_ART_FILES "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Art/${picture}")
+    endforeach()
+    juce_add_binary_data (JousimiesData SOURCES ${JOUSIMIES_PRESET_FILES} ${JOUSIMIES_FONT_FILES} ${JOUSIMIES_ART_FILES})
 
     target_sources (Jousimies PRIVATE
         Source/Plugin/PluginProcessor.cpp

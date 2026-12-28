@@ -49,7 +49,8 @@ private:
     void paintItem (juce::Graphics& g, int item, float width, float height, bool isCurrent, bool) override
     {
         const float y = height * 0.5f + 6.0f;
-        print (g, items[item], 8.0f, y, letters (Size::body, isCurrent ? Weight::semibold : Weight::regular), Colours::print, Align::left, width - 60.0f);
+        print (g, items[item], 8.0f, y, letters (Size::body, isCurrent ? Weight::semibold : Weight::regular), Colours::print, Align::left,
+               width - 24.0f - widthOf (counted (counts[(size_t) item]), letters (Size::small)));
         print (g, counted (counts[(size_t) item]), width - 8.0f, y, letters (Size::small), isCurrent ? Colours::print : Colours::soft, Align::right);
     }
 
@@ -184,8 +185,9 @@ PresetsPage::PresetsPage (JousimiesProcessor& p) : presets (p.getPresetManager()
     };
 
     // ---- What to show -------------------------------------------------------------------------
-    const std::tuple<const char*, juce::Rectangle<int>> parts[] = { { "Category", { 40, 124, 184, 684 } }, { "Genre", { 256, 124, 184, 168 } },
-                                                                    { "Character", { 256, 352, 184, 140 } }, { "Pack", { 256, 552, 184, 256 } } };
+    const bool hung = scenic();                                 // (there the lower part of the wall has instruments on it: a longer list is scrolled)
+    const std::tuple<const char*, juce::Rectangle<int>> parts[] = { { "Category", { 40, 124, 184, hung ? 392 : 684 } }, { "Genre", { 256, 124, 184, 168 } },
+                                                                    { "Character", { 256, 352, 184, 140 } }, { "Pack", { 256, 552, 184, hung ? 84 : 256 } } };
     for (size_t i = 0; i < tags.size(); ++i)
     {
         const auto& [name, place] = parts[i];
@@ -334,7 +336,7 @@ void PresetsPage::showCurrent()
     origin->setVisible (! isOwn);
     favourite->setToggleState (p != nullptr && presets.isFavourite (*p), juce::dontSendNotification);
     favourite->setEnabled (p != nullptr);
-    favourite->setAlpha (p != nullptr ? 1.0f : kDimmed);
+    favourite->setAlpha (p != nullptr ? 1.0f : dimming());
     deleteButton->setVisible (isOwn);
     deleteButton->setButtonText ("Delete");
     deleteButton->setToggleState (false, juce::dontSendNotification);

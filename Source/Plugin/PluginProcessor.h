@@ -94,6 +94,7 @@ public:
     float getVowelMorph() const noexcept                        { return vowelMorph.load(); }
     /** The highest peak of the output since this was last asked (1.0 is 0 dB). */
     float takeOutputPeak() noexcept                             { return outputPeak.exchange (0.0f); }
+    float takePadPeak() noexcept                                { return padPeak.exchange (0.0f); }        // the same for the sky behind the pad
 
     // ---- Bowshots ------------------------------------------------------------------
     /** Play / Pause / Stop with no key held (0 stop, 1 play, 2 pause). */
@@ -186,7 +187,7 @@ private:
 
     std::atomic<bool> panicRequested { false }, verseBegins { false };
     std::atomic<int>  activeVoices { 0 }, gateStep { 0 };
-    std::atomic<float> vowelMorph { 0.5f }, outputPeak { 0.0f };
+    std::atomic<float> vowelMorph { 0.5f }, outputPeak { 0.0f }, padPeak { 0.0f };
     std::atomic<int>  bowDeckRequest { -1 }, bowDeck { 0 }, bowRootPc { 9 }, bowMinor { -1 }, bowPass { -1 }, wordToHear { -1 };
     std::atomic<float> bowPosition { -1.0f };
     std::atomic<double> hostBpm { 120.0 };

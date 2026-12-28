@@ -15,6 +15,7 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 
 ## New after 1.1.0
 
+- **A new look, in three versions.** Under **Look** in the header, right of Keyboard: **Scene**, a violin maker's workshop on a winter night with northern lights behind the pad, which follow the pad and the sound; **Dark**, the navy panel you know; and **Light**, the same on paper. Dark and Light are made to be read easily: strong contrast, no pictures, and nothing told by color alone. Every control is where it was. The choice is kept for your computer and is no part of a preset or a project.
 - **Felt Quiet Quartet:** its four players now play on the bowed string. A held note is no longer an even drone: its overtones and its brightness move as a player's do, and the vibrato is wider and slower. It takes more CPU than before, about 15 % of a core for eight held keys instead of 9.
 
 ## New in 1.1.0

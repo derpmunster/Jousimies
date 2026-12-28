@@ -4,7 +4,8 @@
 
     The window. Everything is laid out on a canvas of 1840 x 880 units that is
     scaled as a whole, so the window is freely resizable and stays crisp on every
-    screen (all drawing is vector).
+    screen (all drawing is vector, but for the rooms of the Scene, which are twice as
+    large as the design).
 
     The header is on every page: the name, the preset, the four pages (Synth, FX,
     Bowshots, Presets), the level that leaves the synth, and Panic. Under the pages
@@ -22,7 +23,7 @@ namespace jousimies
 class PresetsPage;
 class KeyboardView;
 
-class JousimiesEditor : public juce::AudioProcessorEditor, private juce::Timer
+class JousimiesEditor : public juce::AudioProcessorEditor, private juce::Timer, private juce::ChangeListener
 {
 public:
     explicit JousimiesEditor (JousimiesProcessor&);
@@ -48,13 +49,19 @@ private:
     {
         Canvas()                                 { setComponentID (kCanvasID); setOpaque (true); }
         void paint (juce::Graphics&) override;
+        juce::SharedResourcePointer<Rooms> rooms;
+        int page = 0;                            // which room of the Scene
     };
     class PresetTitle;
     class OutputMeter;
     class Controllers;
     class About;
 
+    /** Makes everything in the window, in the look that is on. */
+    void build();
     void buildHeader();
+    void changeListenerCallback (juce::ChangeBroadcaster*) override;      // another look has been chosen, here or in another window
+    void showLooks();
     void showPage (int page);
     void showAbout (bool shouldBeShown);
     /** Makes room for the keyboard, or takes it away. The scale stays, unless the screen is too low for it. */
@@ -65,17 +72,19 @@ private:
 
     JousimiesProcessor& processor;
     APVTS& state;
+    juce::SharedResourcePointer<Looks> looks;               // (first: the others take their colours from it)
     juce::SharedResourcePointer<JousimiesLookAndFeel> lnf;   // one for all open windows; also the default, so menus and tool tips match
     Canvas canvas;
     std::array<std::unique_ptr<juce::Component>, numPages> pages;
     PresetsPage* presetsPage = nullptr;
 
-    Page header;
+    std::unique_ptr<Page> header;
     PresetTitle* presetTitle = nullptr;
     OutputMeter* meter = nullptr;
     std::array<WordButton*, numPages> tabs {};
     juce::Label* keysLabel = nullptr;            // standalone: where the computer keyboard starts
     Lamp* keyboardLamp = nullptr;
+    juce::Button* lookButton = nullptr;
     Controllers* controllers = nullptr;          // standalone: the MIDI controllers
     std::unique_ptr<KeyboardView> keyboard;
     float scaleBefore = 0.0f, scaleSince = 0.0f; // where the keyboard has made the window smaller: from what, to what

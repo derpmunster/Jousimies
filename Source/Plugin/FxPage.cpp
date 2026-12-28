@@ -288,7 +288,7 @@ public:
     {
         const float w = (float) getWidth(), h = (float) getHeight();
         const auto small = letters (Size::small);
-        g.fillAll (Colours::well);
+        if (! scenic()) g.fillAll (Colours::well);              // (in the Scene its ground is in the picture: it is drawn often)
 
         juce::Path sound;                                      // the spectrum
         sound.startNewSubPath (0.0f, h);

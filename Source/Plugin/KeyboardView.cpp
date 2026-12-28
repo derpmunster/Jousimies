@@ -111,8 +111,20 @@ void KeyboardView::drawKey (juce::Graphics& g, int note) const
         g.setColour (Colours::panel);
         g.fillRect (place.expanded (2.0f, 0.0f).withBottom (place.getBottom() + 2.0f));
     }
-    g.setColour (on ? Colours::gold : black ? Colours::disc : Colours::print);
+    const auto ivory = Colours::ivory, ink = on ? (Looks::now() == Look::light ? Colours::ivory : Colours::panel) : Colours::onIvory;
+    const auto face = on ? Colours::gold : black ? Colours::disc : ivory;
+    if (scenic())                                                // (bone and ebony, with a rounded front edge)
+    {
+        const float edge = juce::jmax (0.0f, 1.0f - 9.0f / place.getHeight());
+        juce::ColourGradient turned (black ? face.brighter (0.16f) : face.darker (0.10f), 0.0f, place.getY(), face.darker (black ? 0.4f : 0.22f), 0.0f, place.getBottom(), false);
+        turned.addColour (0.35, face);
+        turned.addColour (edge, black ? face.brighter (0.10f) : face);
+        turned.addColour (juce::jmin (0.999f, edge + 0.004f), black ? face.brighter (0.35f) : face.darker (0.10f));
+        g.setGradientFill (turned);
+    }
+    else g.setColour (face);
     g.fillRect (place);
+    if (Looks::now() == Look::light && ! black) { g.setColour (Colours::line); g.drawRect (place.expanded (0.8f, 0.0f), 1.2f); }
 
     const auto font = letters (Size::small, Weight::medium);
     static const char* const typed = "ZSXDCVGBHNJM";
@@ -121,9 +133,9 @@ void KeyboardView::drawKey (juce::Graphics& g, int note) const
     if (step >= 0 && step < 29)
     {
         const auto letter = juce::String::charToString ((juce::juce_wchar) (step < 12 ? typed[step] : above[step - 12]));
-        print (g, letter, place.getCentreX(), place.getBottom() - (black ? 8.0f : 26.0f), font, black && ! on ? Colours::print : Colours::panel, Align::centre);
+        print (g, letter, place.getCentreX(), place.getBottom() - (black ? 8.0f : 26.0f), font, black && ! on ? Colours::pointer : ink, Align::centre);
     }
-    if (note % 12 == 0) print (g, processor.getNoteName (note), place.getCentreX(), place.getBottom() - 8.0f, font, Colours::panel, Align::centre);
+    if (note % 12 == 0) print (g, processor.getNoteName (note), place.getCentreX(), place.getBottom() - 8.0f, font, ink, Align::centre);
 }
 
 void KeyboardView::paint (juce::Graphics& g)

@@ -49,9 +49,6 @@ juce::String inWords (const juce::String& name);
 inline constexpr const char* kCanvasID = "canvas";
 juce::Component* canvasOf (juce::Component& control);
 
-/** How much is left of the print on what is not heard at the moment. */
-inline constexpr float kDimmed = 0.5f;
-
 /** The value of what is held, large, on a paper label that lies over everything else. */
 class ValueLabel : public juce::Component
 {
@@ -106,7 +103,7 @@ protected:
     int   steps() const;                                        // how many places it can have, or 0 when it moves freely
     bool  isActive() const                                      { return held || editor != nullptr || (isMouseOver (true) && isEnabled()); }
     bool  isTyping() const noexcept                             { return editor != nullptr; }
-    juce::Colour ink (juce::Colour c) const                     { return dimmed ? c.withMultipliedAlpha (kDimmed) : c; }
+    juce::Colour ink (juce::Colour c) const                     { return dimmed ? c.withMultipliedAlpha (dimming()) : c; }
 
     const juce::String name;
 
@@ -128,7 +125,7 @@ private:
 };
 
 //==============================================================================
-/** A flat disc with a white pointer, its scale printed round it, its name and its value under it. */
+/** A flat disc with a pale pointer (in the Scene a turned knob of ebony, which is in the picture), its scale printed round it, its name and its value under it. */
 class Knob : public ValueControl
 {
 public:
@@ -152,6 +149,7 @@ private:
     const Rank rank;
     juce::Path scale;
     float added = 0.0f;
+    juce::SharedResourcePointer<Rooms> rooms;   // (they have the faces of the instrument panel's knobs)
 };
 
 /** A value on a hairline. row: name at the left, value at the right. stacked: the value under its name.

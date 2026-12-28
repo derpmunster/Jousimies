@@ -389,6 +389,7 @@ void Knob::paint (juce::Graphics& g)
     const juce::Point<float> middle ((float) s.width * 0.5f, (float) s.middle);
     const bool active = isActive();
 
+    if (auto* canvas = scenic() ? canvasOf (*this) : nullptr) rooms->drawKnob (g, canvas->getLocalPoint (this, middle).roundToInt(), middle);
     g.setColour (ink (Colours::print));
     g.fillPath (scale);
     if (std::abs (added) > 0.0f)
@@ -399,9 +400,13 @@ void Knob::paint (juce::Graphics& g)
         g.setColour (Colours::gold);
         g.strokePath (arc, juce::PathStrokeType (s.ringWidth));
     }
-    g.setColour (ink (active ? Colours::raised : Colours::disc));
-    g.fillEllipse (juce::Rectangle<float> (s.disc * 2.0f, s.disc * 2.0f).withCentre (middle));
-    g.setColour (ink (Colours::print));
+    if (! scenic())
+    {
+        g.setColour (ink (Colours::disc));
+        g.fillEllipse (juce::Rectangle<float> (s.disc * 2.0f, s.disc * 2.0f).withCentre (middle));
+        if (Looks::now() == Look::dark) { g.setColour (ink (Colours::line)); g.drawEllipse (juce::Rectangle<float> (s.disc * 2.0f, s.disc * 2.0f).withCentre (middle).reduced (0.7f), 1.4f); }
+    }
+    g.setColour (ink (Colours::pointer));
     g.drawLine ({ middle.getPointOnCircumference (s.pointerIn, angleOf (place())), middle.getPointOnCircumference (s.pointerOut, angleOf (place())) }, s.pointerWidth);
 
     if (! g.clipRegionIntersects ({ 0, s.middle + (int) s.scaleOut + 2, s.width, s.height })) return;       // only the arc has moved
@@ -526,12 +531,12 @@ void WordButton::paintButton (juce::Graphics& g, bool over, bool down)
 {
     const bool shown = getToggleState();
     const auto under = ! isEnabled() ? juce::Colours::transparentBlack
-                       : kind == Kind::careful && (over || down || shown) ? Colours::red
+                       : kind == Kind::careful && (over || down || shown) ? Colours::careful
                        : shown ? Colours::raised
                        : over || down ? (kind == Kind::page ? Colours::well : Colours::raised)
                        : kind == Kind::field ? Colours::well : juce::Colours::transparentBlack;
-    g.setColour (under);
-    g.fillRect (getLocalBounds());
+    if (shown && isEnabled() && kind != Kind::careful) picked (g, getLocalBounds());
+    else { g.setColour (under); g.fillRect (getLocalBounds()); }
     const auto font = letters (size, shown ? Weight::semibold : Weight::medium);
     const float w = (float) getWidth(), x = align == Align::left ? 10.0f : align == Align::right ? w - 10.0f : w * 0.5f;
     print (g, getButtonText(), x, (float) getHeight() * 0.5f + font.getHeightInPoints() * 0.35f, font,
@@ -750,6 +755,7 @@ void RowList::paintListBoxItem (int row, juce::Graphics& g, int width, int heigh
     {
         g.setColour (hasField ? Colours::raised : isPointedAt ? Colours::raised.withAlpha (0.55f) : Colours::stripe);
         g.fillRect (0, 0, width, height);
+        if (hasField && ! scenic()) { g.setColour (Colours::print); g.fillRect (0, 0, 4, height); }
     }
     paintItem (g, item, (float) width, (float) height, isCurrent, isPointedAt);
 }
@@ -772,12 +778,12 @@ void Page::paint (juce::Graphics& g)
     for (auto& s : sections)
     {
         if (! g.clipRegionIntersects ({ s.x, s.y - 2, s.width, 36 })) continue;
-        hairline (g, (float) s.x, (float) (s.x + s.width), (float) s.y, Colours::print);
+        if (! scenic()) hairline (g, (float) s.x, (float) (s.x + s.width), (float) s.y, Colours::print);
         print (g, s.name, (float) s.x, (float) s.y + 25.0f, letters (Size::title, Weight::semibold), Colours::print, Align::left, (float) s.width);
     }
     for (auto& w : words)
         if (g.clipRegionIntersects (w.area))
-            print (g, w.text, w.at.x, w.at.y, w.font, dimmed ? w.colour.withMultipliedAlpha (kDimmed) : w.colour, w.align);
+            print (g, w.text, w.at.x, w.at.y, w.font, dimmed ? w.colour.withMultipliedAlpha (dimming()) : w.colour, w.align);
 }
 
 void Page::nameSection (int which, const juce::String& name)
@@ -807,7 +813,7 @@ void grey (juce::Component& c, bool shouldBeGrey)
 {
     if (auto* value = dynamic_cast<ValueControl*> (&c))  value->setDimmed (shouldBeGrey);
     else if (auto* page = dynamic_cast<Page*> (&c))      page->setDimmed (shouldBeGrey);
-    else                                                  c.setAlpha (shouldBeGrey ? kDimmed : 1.0f);
+    else                                                  c.setAlpha (shouldBeGrey ? dimming() : 1.0f);
 }
 
 Knob& Page::knob (APVTS& state, int x, int y, const juce::String& paramID, const juce::String& name, const juce::String& tip, Knob::Rank rank)
