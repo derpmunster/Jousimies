@@ -6511,7 +6511,7 @@ int main (int argc, char** argv)
                 ++genres[bank[i].genre]; robots += p.layers.voiceRobot ? 1 : 0; syllables += p.layers.voiceChantKeys;
                 all = all && bank[i].category == "Chants" && words.size() == 16 && std::set<int> (words.begin(), words.end()).size() == 16
                           && p.layers.voiceWordsBy == (int) WordsBy::colour && p.layers.voiceChantLength == 1.0f && p.bowshots.on == 0 && ! p.gate.on
-                          && bank[i].text.find ("\"fxDlOn\" value=\"1\"") == std::string::npos && bank[i].text.find ("note colour") != std::string::npos;
+                          && bank[i].text.find ("\"fxDlOn\" value=\"1\"") == std::string::npos && bank[i].text.find ("note color") != std::string::npos;
                 if (words[0] == vowels[0]) { ++held; all = all && std::equal (vowels.begin(), vowels.end(), words.begin()); }
                 else
                 {
