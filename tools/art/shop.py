@@ -222,10 +222,9 @@ if room != 'synth':
 else:
     beam(); boards(.22, 4.52, -4.85, -.70, 5); window(); slate(); bench(); bow()
     slab(8.36, 18.26, -2.64, -.62, .1, .2, M['wall'], .02, .006, .4)
-    for k in KN[:-10]: knob(*k)
-    before = set(bpy.data.objects)
-    for k in KN[-10:]: knob(*k)                                                                       # those of the instrument panel are drawn by the window, each where a tab has one
-    if 'plain' in sys.argv: [bpy.data.objects.remove(o) for o in set(bpy.data.objects) - before]
+    for k in KN:
+        before = set(bpy.data.objects); knob(*k)
+        if 'plain' in sys.argv and k[1] < 450 and k[2] in (304, 408, 564): [bpy.data.objects.remove(o) for o in set(bpy.data.objects) - before]      # these are drawn by the window: other knobs, or none, have their places at times
     bare = 'bare' in sys.argv                                                                              # the window with an empty sill: lamp and violin are drawn (pad.py)
     if bare: light('POINT', (5.20, .40, BOT + .72), '#ffa044', 62 * P['lamp'], .06)
     else: oil_lamp(5.20, .42, BOT + .0, .98); violin((7.50, .52, BOT + .01), .00262, tilt=.10, lean=-.10, turn=-.25)
@@ -245,5 +244,5 @@ S.render.engine = 'CYCLES'; S.cycles.samples = samples; S.cycles.use_denoising =
 S.render.film_transparent = True; S.render.image_settings.color_mode = 'RGBA'
 S.render.resolution_x = int(1840 * scale); S.render.resolution_y = int(880 * scale); S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = P['exp']
 if bare and room == 'synth': S.render.use_border = True; S.render.border_min_x, S.render.border_max_x, S.render.border_min_y, S.render.border_max_y = 440 / 1840, 850 / 1840, 1 - 500 / 880, 1 - 80 / 880
-if 'plain' in sys.argv: S.render.use_border = True; S.render.border_min_x, S.render.border_max_x, S.render.border_min_y, S.render.border_max_y = 16 / 1840, 470 / 1840, 1 - 500 / 880, 1 - 240 / 880
+if 'plain' in sys.argv: S.render.use_border = True; S.render.border_min_x, S.render.border_max_x, S.render.border_min_y, S.render.border_max_y = 16 / 1840, 470 / 1840, 1 - 640 / 880, 1 - 240 / 880
 S.render.filepath = out; S.render.image_settings.file_format = 'PNG'; bpy.ops.render.render(write_still=True)

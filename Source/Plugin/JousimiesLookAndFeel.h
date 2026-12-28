@@ -139,8 +139,8 @@ namespace Grid
 
 //==============================================================================
 /** The rooms of the Scene, one for each page, shared while any window is open. The knobs are in the picture, at the places the
-    pages give them (tools/art/shop.py), but for those of the instrument panel, which has other ones on every tab: their faces
-    are drawn by the knobs themselves. Only what the screen needs is kept: the pictures are twice as large as the design. */
+    pages give them (tools/art/shop.py), but for those of the instrument panel, which has other ones on every tab, and those of
+    Vowels, where the words of a chant are at times: their faces are drawn by the knobs themselves. Only what the screen needs is kept: the pictures are twice as large as the design. */
 class Rooms
 {
 public:
@@ -155,17 +155,19 @@ public:
         copy (g, rooms[index], {}, scale);
     }
 
-    /** The face of the knob whose middle is there on the design, if it is one of the instrument panel. (The others are in the picture of their room.) */
+    /** The face of the knob whose middle is there on the design, if it is one of the instrument panel or of Vowels. (The others are in the picture of their room.) */
     void drawKnob (juce::Graphics& g, juce::Point<int> middle, juce::Point<float> to)
     {
-        if (! faces.contains (middle) || (middle.y != 304 && middle.y != 408)) return;
+        const bool vowels = middle.y == 564 && middle.x >= 240;
+        if (middle.x > 400 || ! (vowels || middle.y == 304 || middle.y == 408)) return;
+        const juce::Point<int> corner (40, vowels ? 516 - 192 : 260);             // where the left upper corner of the picture would be on the page
         if (knobs.isNull()) knobs = juce::ImageFileFormat::loadFrom (BinaryData::knobs_png, (size_t) BinaryData::knobs_pngSize);
         const juce::Graphics::ScopedSaveState keep (g);
         const auto cell = juce::Rectangle<float> (72.0f, 96.0f).withCentre (to);
         g.reduceClipRegion (cell.getSmallestIntegerContainer());
         g.setOpacity (1.0f);
         g.setImageResamplingQuality (juce::Graphics::mediumResamplingQuality);
-        g.drawImageTransformed (knobs, juce::AffineTransform::scale (0.5f).translated (to - (middle - faces.getPosition()).toFloat()));
+        g.drawImageTransformed (knobs, juce::AffineTransform::scale (0.5f).translated (to - (middle - corner).toFloat()));
     }
 
     /** Copies a picture that is as large as the screen needs it to a place of the design. */
@@ -192,7 +194,6 @@ private:
         last = which;
         return picture = juce::ImageFileFormat::loadFrom (files[which].first, (size_t) files[which].second);
     }
-    inline static const juce::Rectangle<int> faces { 40, 260, 400, 192 };        // where they are on the Synth page
     std::array<juce::Image, count> rooms;
     juce::Image picture, knobs;
     int last = -1;
