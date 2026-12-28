@@ -12,11 +12,15 @@ name: build
 on:
   push:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: The Mac that builds (macos-26-intel where GitHub has no Apple Silicon one free; the packages are for both either way)
+        default: macos-latest
 permissions:
   contents: write
   actions: read          # (to fetch the packages of a finished build)
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
   release:
@@ -116,7 +120,7 @@ jobs:
   mac:
     needs: release
     if: ${{ !cancelled() && needs.release.outputs.built != 'true' }}
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
       - name: Configure
