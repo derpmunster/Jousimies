@@ -62,6 +62,16 @@ Indie Solo Cello, All-Round Solo Violin).
   The other targets, and pan and volume in a MIDI file, stay in the plugin.
 - Not tried in FL Studio itself: the ranges of pan, Mod X and Mod Y in notes written into the piano roll are taken from its headers.
 
+## The song stops, the phrase stops
+
+After 1.1.0, on the owner's word (28 December, for all their synths): Stop in the host stops the player too, and nothing brings it back but a key or Play on the page. Until then the player lost the song and went on by itself.
+
+- `setTransport` notices that the song has stopped (VST3, Audio Unit) and calls `songStopped`. FL Studio says so itself (`FPD_SetPlaying` 0, taken at once, also while the song stands still).
+- `FPD_Flush`, with which FL empties the delays, used to silence the voices while the player went on with its next note: a short silence, and the phrase was back. It ends the phrase now (`stopPhrase`).
+- All keys are let go, also one that is still down: the notes of a piano roll are released after the Stop, and with Hold on such a release would have kept the chord for good.
+- What is not touched: Play while the song stands still, a phrase under way when the song starts, and the standalone app, which has no song.
+- MIDI test 10 and FL host test 5s.
+
 ## Checked
 Render test 38 holds the automation. Render test 37: strokes, words and loudness are those of the same notes drawn by hand. All 1,275 sounds and all 1,200 older
 phrases are unchanged. Two phrases are traditional or in the public domain: Soldier's Joy, and Canon in Turn after Pachelbel.

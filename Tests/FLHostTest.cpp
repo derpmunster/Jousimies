@@ -42,6 +42,8 @@
 static TFruityPlug* plug = nullptr;
 static int keyNote = -1, keyVelocity = -1, keysAsked = 0;   // the last note that the plugin's own keyboard has asked FL to play
 static int kills = 0, changes = 0, hints = 0, dirtyCalls = 0, resized = 0, menuAsked = 0, menuParam = -1;
+static double songAt = 0;       // where the song is, in beats; it moves while songRuns
+static bool songRuns = false;
 static bool deafHost = false;   // a host that is told a note is over and never answers
 static std::vector<intptr_t> killedTags;
 static std::vector<TNoteParams> written; static bool emptiesFirst = false;   // what the plugin has put into the piano roll last, and whether it wanted it empty first
@@ -52,7 +54,7 @@ struct Host final : TFruityPlugHost
 {
     intptr_t _stdcall Dispatcher (TPluginTag, intptr_t id, intptr_t index, intptr_t value) override
     {
-        if (id == FHD_GetMixingTime && index == 0) { ((TFPTime*) value)->t = 0; ((TFPTime*) value)->t2 = 0; }
+        if (id == FHD_GetMixingTime && index == 0) { ((TFPTime*) value)->t = songAt; ((TFPTime*) value)->t2 = 0; }
         if (id == FHD_SetDirty) ++dirtyCalls;
         if (id == FHD_EditorResized) ++resized;
         if (id == FHD_NoteOnOff) { keyNote = (int) (index & 0xFFFF); keyVelocity = (int) value; ++keysAsked; }
@@ -176,6 +178,7 @@ static void render (int blocks, void (*each) (int) = nullptr)
         int n = 256;
         plug->Gen_Render ((PWAV32FS) buf, n);
         for (auto& f : buf) { outL.push_back (f[0]); outR.push_back (f[1]); }
+        if (songRuns) songAt += 256.0 / kRate * 2.0;      // (120 beats a minute)
     }
 }
 
@@ -480,6 +483,45 @@ int main (int argc, char** argv)
         const size_t after = outL.size();
         render (200);
         check (energy (outL, after, outL.size()) < 1e-4, "switching Bowshots off ends it");
+    }
+
+    // 5s) Stop in FL Studio stops the phrase as well, and nothing brings it back: not the key whose release comes after the Stop,
+    //     not Hold, and not the emptied delays (FPD_Flush), after which the phrase used to go on with its next note
+    {
+        const auto soundsAfter = [] { render (600); const size_t from = outL.size(); render (400); return energy (outL, from, outL.size()); };
+        const auto stopped = [&] (const char* what, bool holds, bool letGoFirst, bool inSong, bool empties)
+        {
+            setp ("Bowshots", 1); setp ("Bowshots Hold", holds ? 1.0f : 0.0f);
+            const int k0 = kills;
+            if (inSong) { plug->Dispatcher (FPD_SetPlaying, 0, 1); songAt = 0; songRuns = true; }
+            on (5, 4800);
+            render (200);
+            if (letGoFirst) { off (5); render (100); }
+            const size_t from = outL.size();
+            render (300);
+            const double before = energy (outL, from, outL.size());
+            if (inSong || ! empties) plug->Dispatcher (FPD_SetPlaying, 0, 0);
+            songRuns = false;
+            if (empties) plug->Dispatcher (FPD_Flush, 0, 0);
+            if (! letGoFirst) off (5);
+            const double after = soundsAfter();
+            std::printf ("      %s: %.4f before Stop, %.6f after\n", what, before, after);
+            check (before > 1e-2 && after < 1e-4, what);
+            check (kills == k0 + 1, "and the key goes back to FL");
+        };
+        stopped ("Stop ends a phrase that Hold keeps",                        true,  true,  true,  false);
+        stopped ("Stop ends it with the key still down, let go afterwards",    true,  false, true,  false);
+        stopped ("Stop ends it when FL empties the delays too",                true,  true,  true,  true);
+        stopped ("Stop ends it while the song stands still",                   true,  true,  false, false);
+        stopped ("and so does an emptying of the delays by itself",            true,  true,  false, true);
+
+        const size_t from = outL.size();
+        on (5, 4800);
+        render (300);
+        check (energy (outL, from, outL.size()) > 1e-2, "a key pressed after Stop plays the phrase again");
+        off (5);
+        setp ("Bowshots", 0); setp ("Bowshots Hold", 0);
+        render (1500);
     }
 
     // 5a) Words by note colour: the choir sings a held vowel for each of three colours. A is full around 1 kHz, E (as in "see") has next

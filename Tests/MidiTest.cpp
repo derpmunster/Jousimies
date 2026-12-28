@@ -523,6 +523,67 @@ int main()
         check (! again.takes (controller (3, 74, 5)) && again.sourceOf (ids::cutoff).isEmpty(), "a link that is removed is gone");
     }
 
+    // 10) The song stops: so does the player of Bowshots, and it does not start again by itself
+    {
+        struct Song : juce::AudioPlayHead
+        {
+            bool runs = false; double at = 0.0;
+            juce::Optional<PositionInfo> getPosition() const override
+            {
+                PositionInfo info;
+                info.setBpm (120.0); info.setPpqPosition (at); info.setIsPlaying (runs);
+                return info;
+            }
+        } song;
+        Player p;
+        auto& synth = p.get();
+        synth.setPlayHead (&song);
+        const auto go = [&] (double seconds)
+        {
+            const double block = (double) kBlock / kRate;
+            for (double t = 0.0; t < seconds; t += block) { p.play (block); if (song.runs) song.at += block * 2.0; }
+        };
+        const auto quietAfter = [&]
+        {
+            song.runs = false;
+            go (0.1);
+            const bool ended = synth.getBowshotsPosition() < 0.0f && synth.getBowshotsDeck() == dsp::BowshotsPlayer::kDeckStop;
+            go (6.0);
+            return ended && synth.getBowshotsPosition() < 0.0f && synth.getNumActiveVoices() == 0;
+        };
+
+        // Play on the page, with Bowshots off
+        song.runs = true;
+        synth.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckPlay);
+        go (2.0);
+        const bool played = synth.getBowshotsPosition() >= 0.0f;
+        check (played && quietAfter(), "a phrase tried out with Play stops with the song and stays silent");
+        song.runs = true; go (2.0);
+        check (synth.getBowshotsPosition() < 0.0f && synth.getNumActiveVoices() == 0, "and the next start of the song does not bring it back");
+        song.runs = false; go (0.1);
+        synth.requestBowshotsDeck (dsp::BowshotsPlayer::kDeckPlay);
+        go (2.0);
+        check (synth.getBowshotsPosition() >= 0.0f, "Play tries a phrase out while the song stands still, as before");
+        song.runs = true; go (1.0);
+        check (synth.getBowshotsPosition() >= 0.0f, "and the phrase goes on when the song starts");
+        check (quietAfter(), "until the song stops");
+
+        // A chord kept by Hold, and a key that is still down
+        p.set (ids::bowOn, 1.0f); p.set (ids::bowLatch, 1.0f);
+        song.runs = true;
+        p.play (0.1, { on (1, 57) }); go (1.0); p.play (0.1, { off (1, 57) }); go (1.0);
+        const bool held = synth.getBowshotsPosition() >= 0.0f;
+        check (held && quietAfter(), "a chord kept by Hold is let go when the song stops");
+        song.runs = true;
+        p.play (0.1, { on (1, 57) }); go (1.0);
+        song.runs = false; go (0.1);
+        p.play (0.1, { off (1, 57) }); go (6.0);
+        check (synth.getBowshotsPosition() < 0.0f && synth.getNumActiveVoices() == 0, "a key let go after the song has stopped does not leave its phrase behind");
+        p.play (0.1, { on (1, 57) }); go (0.5);
+        check (synth.getBowshotsPosition() >= 0.0f, "a key pressed after that plays the phrase");
+        synth.setPlayHead (nullptr);
+    }
+
     std::printf ("\n%s\n", bad == 0 ? "ALL MIDI CHECKS PASSED" : "SOME MIDI CHECKS FAILED");
     return bad == 0 ? 0 : 1;
 }

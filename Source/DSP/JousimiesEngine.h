@@ -661,7 +661,22 @@ public:
         bpm = (float) std::min (999.0, std::max (20.0, bpmIn));          // (a tempo that is no number is 20 here)
         ppq = std::isfinite (ppqAtBlockStart) ? ppqAtBlockStart : 0.0;   // (and a place in the song that is none is its beginning)
         if (isPlaying && ! playing) chantTurns.beginVerse();
+        if (playing && ! isPlaying) songStopped();
         playing = isPlaying;
+    }
+    /** The song has stopped, and so does the player of Bowshots, whatever plays it: Play, a chord kept by Hold, or a key that is
+        still down (its release may come after this). It does not start again by itself, only with a key or with Play. A host that
+        says so itself calls this at once; setTransport notices it too. */
+    void songStopped() noexcept
+    {
+        playing = false;
+        stopPhrase();
+    }
+    void stopPhrase() noexcept
+    {
+        int count = 0;
+        bowshots.stopAll (bowEvents, count);
+        performBowEvents (count);
     }
     /** Another sound has been chosen: its verse begins with the first word. */
     void beginVerse() noexcept { chantTurns.beginVerse(); }
@@ -1201,8 +1216,7 @@ private:
 public:
     void allNotesOff() noexcept
     {
-        int count = 0;
-        bowshots.stopAll (bowEvents, count);
+        stopPhrase();
         for (auto& v : voices) if (v.isHeld()) v.release();
     }
 

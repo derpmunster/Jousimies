@@ -15,6 +15,7 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 
 ## New after 1.1.0
 
+- **Stop stops the phrase:** pressing Stop in FL Studio, or in any other host, now also stops the player of Bowshots, whether Play, a chord kept by Hold or a held key was playing it. It does not start again by itself: press a key or Play. Before, the phrase went on after the song had stopped.
 - **Felt Quiet Quartet:** its four players now play on the bowed string. A held note is no longer an even drone: its overtones and its brightness move as a player's do, and the vibrato is wider and slower. It takes more CPU than before, about 15 % of a core for eight held keys instead of 9.
 
 ## New in 1.1.0
