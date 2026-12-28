@@ -13,6 +13,10 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **VST3:** copy `VST3\Jousimies.vst3` to `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** run `Standalone\Jousimies.exe`. It can be played from the computer keyboard.
 
+## New after 1.1.0
+
+- **Felt Quiet Quartet:** its four players now play on the bowed string. A held note is no longer an even drone: its overtones and its brightness move as a player's do, and the vibrato is wider and slower. It takes more CPU than before, about 15 % of a core for eight held keys instead of 9.
+
 ## New in 1.1.0
 
 **Bowshots for players and singers: 73 new phrases**
