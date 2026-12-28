@@ -40,10 +40,8 @@ void XYPad::tick (float addedX, float addedY)
 void XYPad::paint (juce::Graphics& g)
 {
     const auto r = field();
-    g.setColour (Colours::well);
-    g.fillRect (r);
-    drawSagittarius (g, juce::Rectangle<float> (240.0f, 240.0f).withCentre (r.getCentre()), Colours::panel);
-    g.setColour (isMouseOver() ? Colours::soft : Colours::line);
+    if (look() != Look::scene) { g.setColour (Colours::well); g.fillRect (r); }
+    g.setColour ((isMouseOver() ? Colours::soft : Colours::line).withAlpha (look() == Look::scene ? 0.0f : 1.0f));
     g.fillRect (r.getCentreX() - 0.6f, r.getY(), 1.2f, r.getHeight());
     g.fillRect (r.getX(), r.getCentreY() - 0.6f, r.getWidth(), 1.2f);
 

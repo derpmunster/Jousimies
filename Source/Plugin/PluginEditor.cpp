@@ -23,6 +23,16 @@ namespace
         void paintButton (juce::Graphics& g, bool, bool) override { drawName (g, { 0.0f, (float) getHeight() - 3.0f }, 1.0f, Colours::print); }
     };
 
+    struct LookButton : juce::Button
+    {
+        LookButton() : juce::Button ("Look") {}
+        void paintButton (juce::Graphics& g, bool over, bool) override
+        {
+            print (g, "Look", 8.0f, 20.0f, letters (Size::body), Colours::print);
+            chevron (g, { 52.0f, 15.0f }, 5.0f, Towards::down, over ? Colours::print : Colours::soft);
+        }
+    };
+
     /** To the preset before this one, or the one after it. */
     struct StepButton : juce::Button
     {
@@ -267,6 +277,14 @@ private:
 void JousimiesEditor::Canvas::paint (juce::Graphics& g)
 {
     g.fillAll (Colours::panel);
+    if (look() == Look::scene)
+    {
+        static const auto sky = juce::ImageFileFormat::loadFrom (art ("sky.png")), sheet = juce::ImageFileFormat::loadFrom (art ("sheet.png"));
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.drawImage (sky, juce::Rectangle<float> (476.0f, 132.0f, 328.0f, 328.0f));
+        g.drawImage (sheet, juce::Rectangle<float> (1840.0f, 880.0f));
+        return;
+    }
     g.setColour (Colours::print);
     g.fillRect (0, Grid::header - 1, kDesignWidth, 2);
 }
@@ -325,6 +343,8 @@ void JousimiesEditor::buildHeader()
     keyboardLamp->setSize (keyboardLamp->bestWidth(), 28);
     keyboardLamp->setTooltip ("Shows a keyboard under the pages, to play with the mouse: the lower on a key, the harder. Keys that sound are gold");
     keyboardLamp->onClick = [this] { showKeyboard (keyboardLamp->getToggleState()); };
+    auto& lookMenu = header.add<LookButton> ({ 384, pcKeyboard ? 12 : 22, 72, 28 });
+    lookMenu.setTooltip ("How the window looks: the workshop, Dark or Light. The same for every window on this computer");
     if (pcKeyboard) controllers = &header.add<Controllers> ({ 274, 40, 190, 24 }, processor);
 
     auto& before = header.add<StepButton> ({ 472, 16, 36, 40 }, "Previous preset", Towards::left);

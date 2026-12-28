@@ -37,7 +37,7 @@ void InstrumentTab::set (bool isShown, bool isOn)
 void InstrumentTab::paint (juce::Graphics& g)
 {
     const bool over = isMouseOver(), overLamp = over && getMouseXYRelative().x < lampRoom;
-    if (shown || over) g.fillAll (shown ? Colours::raised : Colours::well);
+    if (shown) picked (g, getLocalBounds()); else if (over) g.fillAll (Colours::well);
     const float y = (float) getHeight() * 0.5f;
     lamp (g, { 17.0f, y }, on, overLamp);
     print (g, word, (float) lampRoom + 2.0f, y + 7.7f, letters (Size::title, shown ? Weight::semibold : Weight::medium), shown || over ? Colours::print : Colours::soft);

@@ -51,7 +51,7 @@ protected:
 
     void paintFrame (juce::Graphics& g, const juce::String& second) const
     {
-        g.fillAll (shown ? Colours::raised : isMouseOver() ? Colours::bar.withAlpha (0.5f) : Colours::well);
+        if (shown) picked (g, getLocalBounds()); else g.fillAll (isMouseOver() ? Colours::bar.withAlpha (0.5f) : Colours::well);
         print (g, name, 10.0f, 20.0f, letters (Size::body, shown ? Weight::semibold : Weight::medium), shown ? Colours::print : Colours::soft);
         print (g, second, (float) getWidth() - 10.0f, 20.0f, letters (Size::small), shown ? Colours::print : Colours::soft, Align::right);
     }

@@ -38,24 +38,45 @@
 namespace jousimies
 {
 
+/** Trial of the three looks: JOUSIMIES_LOOK is scene, dark or light, JOUSIMIES_ART a folder with sheet.png, sky.png, title.ttf and name.ttf. */
+enum class Look { scene, dark, light };
+inline juce::String fromEnvironment (const char* n) { return juce::SystemStats::getEnvironmentVariable (n, {}); }
+inline Look look() { static const Look l = fromEnvironment ("JOUSIMIES_LOOK") == "scene" ? Look::scene : fromEnvironment ("JOUSIMIES_LOOK") == "light" ? Look::light : Look::dark; return l; }
+inline juce::File art (const char* n) { return juce::File (fromEnvironment ("JOUSIMIES_ART")).getChildFile (n); }
+
 namespace Colours
 {
     // The sheet
-    inline const juce::Colour panel   { 0xff003471 };   // the front panel
-    inline const juce::Colour well    { 0xff002453 };   // under graphs, lists and choices
-    inline const juce::Colour stripe  { 0xff002d63 };   // every other row of a table
-    inline const juce::Colour raised  { 0xff1c5298 };   // what is shown or picked, and what the mouse points at
-    inline const juce::Colour disc    { 0xff001d44 };   // the face of a knob
+    inline juce::Colour panel   { 0xff003471 };   // the front panel
+    inline juce::Colour well    { 0xff002453 };   // under graphs, lists and choices
+    inline juce::Colour stripe  { 0xff002d63 };   // every other row of a table
+    inline juce::Colour raised  { 0xff1c5298 };   // what is shown or picked, and what the mouse points at
+    inline juce::Colour disc    { 0xff001d44 };   // the face of a knob
     // The print
-    inline const juce::Colour print   { 0xffffffff };   // names, pointers, curves
-    inline const juce::Colour soft    { 0xffc3d2e8 };   // values and second words
-    inline const juce::Colour line    { 0xff5b85b7 };   // hairlines
-    inline const juce::Colour grid    { 0xff0f3f78 };   // the lines of a graph
-    inline const juce::Colour area    { 0xff0b3f80 };   // under a curve
-    inline const juce::Colour bar     { 0xff2a5fa3 };   // bars that can be dragged
+    inline juce::Colour print   { 0xffffffff };   // names, pointers, curves
+    inline juce::Colour soft    { 0xffc3d2e8 };   // values and second words
+    inline juce::Colour line    { 0xff5b85b7 };   // hairlines
+    inline juce::Colour grid    { 0xff0f3f78 };   // the lines of a graph
+    inline juce::Colour area    { 0xff0b3f80 };   // under a curve
+    inline juce::Colour bar     { 0xff2a5fa3 };   // bars that can be dragged
     // The signals
-    inline const juce::Colour gold    { 0xffffd400 };   // on, or sounding now
-    inline const juce::Colour red     { 0xffed1d24 };   // careful
+    inline juce::Colour gold    { 0xffffd400 };   // on, or sounding now
+    inline juce::Colour red     { 0xffed1d24 };   // careful
+    inline juce::Colour pointer { 0xffffffff };   // on the face of a knob
+
+    inline const bool chosen = []
+    {
+        const auto set = [] (std::initializer_list<std::pair<juce::Colour*, juce::uint32>> all) { for (auto& [c, v] : all) *c = juce::Colour (v); };
+        if (look() == Look::scene)
+            set ({ { &panel, 0xff0f2340 }, { &well, 0xb0060d18 }, { &stripe, 0x66060d18 }, { &raised, 0xff7c4318 }, { &disc, 0xff131114 }, { &print, 0xfff6eedd }, { &soft, 0xffc9d3e2 }, { &line, 0xff8397b5 },
+                   { &grid, 0xff1d3150 }, { &area, 0xa0315f86 }, { &bar, 0xff3a5f8c }, { &gold, 0xffffc042 }, { &red, 0xffc2282c }, { &pointer, 0xfff3e7cb } });
+        if (look() == Look::dark)                                           // (0.7.0's front panel, with bars and red a little lighter)
+            set ({ { &bar, 0xff4f87cf }, { &red, 0xffff6a62 } });
+        if (look() == Look::light)
+            set ({ { &panel, 0xffe8edf4 }, { &well, 0xfff9fbfd }, { &stripe, 0xffdde5ef }, { &raised, 0xffb6cbe8 }, { &disc, 0xff0c2b57 }, { &print, 0xff071f42 }, { &soft, 0xff2a4266 }, { &line, 0xff5f7da3 },
+                   { &grid, 0xffc6d3e3 }, { &area, 0xffbfd3ec }, { &bar, 0xff5d84ba }, { &gold, 0xffb86400 }, { &red, 0xffc4141b }, { &pointer, 0xffffffff } });
+        return true;
+    }();
 
     /** The note colours of FL Studio's piano roll, first to sixteenth, for the swatches of a legend. FL Studio hands no table
         of them to a plugin, and its user can change them (they are kept with its theme), so these are a likeness of the ones
@@ -91,11 +112,19 @@ struct Typefaces
                                                load (BinaryData::BarlowSemiCondensedSemiBold_ttf, BinaryData::BarlowSemiCondensedSemiBold_ttfSize) };
     std::vector<juce::Font> fonts;      // size by size, three weights each
 
+    static juce::Typeface::Ptr own (const char* n, juce::Typeface::Ptr otherwise)
+    {
+        juce::MemoryBlock t;
+        return look() == Look::scene && art (n).loadFileAsData (t) ? juce::Typeface::createSystemTypefaceFor (t.getData(), t.getSize()) : otherwise;
+    }
+    juce::Typeface::Ptr nameFace { [] { juce::MemoryBlock t; return art ("name.ttf").loadFileAsData (t) ? juce::Typeface::createSystemTypefaceFor (t.getData(), t.getSize()) : juce::Typeface::Ptr(); }() };
+
     Typefaces()
     {
         for (const float em : { 15.0f, 17.0f, 22.0f, 40.0f })
-            for (auto& face : faces)
-                fonts.emplace_back (juce::FontOptions (face).withPointHeight (em).withFeatureEnabled (juce::FontFeatureTag ("tnum")));   // (figures of equal width)
+            for (auto& f : faces)
+              if (const auto face = em > 30.0f ? own ("name.ttf", f) : em > 20.0f ? own ("title.ttf", f) : f)
+                fonts.emplace_back (juce::FontOptions (face).withPointHeight (em > 30.0f && look() == Look::scene ? 36.0f : em > 20.0f && em < 30.0f && look() == Look::scene ? 23.0f : em).withFeatureEnabled (juce::FontFeatureTag ("tnum")));   // (figures of equal width)
     }
 };
 
@@ -139,6 +168,15 @@ inline void hairline (juce::Graphics& g, float x0, float x1, float y, juce::Colo
     g.fillRect (x0, y - Grid::hair * 0.5f, x1 - x0, Grid::hair);
 }
 
+/** What is picked: a fill, and in the plain looks a bar too, so that it never depends on color alone. */
+inline void picked (juce::Graphics& g, juce::Rectangle<int> r, bool upright = false)
+{
+    g.setColour (Colours::raised); g.fillRect (r);
+    if (look() == Look::scene) return;
+    g.setColour (Colours::print);
+    g.fillRect (upright ? r.removeFromLeft (4) : r.removeFromBottom (3));
+}
+
 /** An open angle: a list that opens (pointing down), a step back (left) or on (right). */
 enum class Towards { down, left, right, up };
 inline void chevron (juce::Graphics& g, juce::Point<float> at, float half, Towards towards, juce::Colour colour, float thickness = 1.8f)
@@ -156,7 +194,13 @@ inline void chevron (juce::Graphics& g, juce::Point<float> at, float half, Towar
 inline void lamp (juce::Graphics& g, juce::Point<float> at, bool on, bool pointedAt, float radius = 7.0f)
 {
     const auto r = juce::Rectangle<float> (radius * 2.0f, radius * 2.0f).withCentre (at);
-    if (on) { g.setColour (Colours::gold); g.fillEllipse (r); return; }
+    if (on)
+    {
+        if (look() == Look::scene) { g.setGradientFill (juce::ColourGradient (Colours::gold.withAlpha (0.45f), at, Colours::gold.withAlpha (0.0f), at.translated (radius * 2.2f, 0.0f), true)); g.fillEllipse (r.expanded (radius * 1.2f)); }
+        g.setColour (Colours::gold); g.fillEllipse (r);
+        if (look() == Look::light) { g.setColour (Colours::print); g.drawEllipse (r.reduced (0.9f), 1.8f); }
+        return;
+    }
     g.setColour (pointedAt ? Colours::print : Colours::soft);
     g.drawEllipse (r.reduced (0.9f), 1.8f);
 }
@@ -208,6 +252,23 @@ inline void drawName (juce::Graphics& g, juce::Point<float> baselineLeft, float 
         outline.applyTransform (juce::AffineTransform::translation (1.65f, 0.0f));                                                            // (the J ends left of its curve)
         return outline;
     }();
+    juce::SharedResourcePointer<Typefaces> t;
+    if (t->nameFace != nullptr)                                             // the uncial letters both plugins share, inlaid in bone
+    {
+        const juce::Font f (juce::FontOptions (t->nameFace).withPointHeight (37.0f * scale));
+        juce::GlyphArrangement a; a.addLineOfText (f, "Jousimies", 0.0f, 0.0f);
+        juce::Path p; a.createPath (p);
+        const auto to = juce::AffineTransform::translation (baselineLeft.x + 2.0f, baselineLeft.y - 6.0f * scale);
+        if (look() == Look::scene)
+        {
+            g.setColour (juce::Colours::black.withAlpha (0.55f)); g.fillPath (p, to.translated (-0.7f, -1.1f));
+            g.setColour (juce::Colour (0xffd9a766).withAlpha (0.35f)); g.fillPath (p, to.translated (0.6f, 1.0f));
+            juce::ColourGradient bone (juce::Colour (0xfffbf3df), 0.0f, baselineLeft.y - 36.0f, juce::Colour (0xffcdbb96), 0.0f, baselineLeft.y, false);
+            bone.addColour (0.55, juce::Colour (0xffeadfc4)); g.setGradientFill (bone); g.fillPath (p, to);
+        }
+        else { g.setColour (colour); g.fillPath (p, to); }
+        return;
+    }
     g.setColour (colour);
     g.fillPath (name, juce::AffineTransform::scale (scale).translated (baselineLeft));
 }
@@ -284,6 +345,11 @@ public:
             chevron (g, { (float) width - (inTable ? 10.0f : 14.0f), (float) height * 0.5f }, inTable ? 4.0f : 5.0f, Towards::down, lit ? Colours::print : Colours::soft);
     }
     juce::Font getComboBoxFont (juce::ComboBox& box) override          { return letters (isBare (box) ? Size::small : Size::body); }
+    void drawComboBoxTextWhenNothingSelected (juce::Graphics& g, juce::ComboBox& box, juce::Label& label) override
+    {
+        g.setColour (Colours::soft); g.setFont (getComboBoxFont (box));     // (JUCE prints it at half strength, too pale to read)
+        g.drawText (box.getTextWhenNothingSelected(), getLabelBorderSize (label).subtractedFrom (label.getLocalBounds()), label.getJustificationType());
+    }
     void positionComboBoxText (juce::ComboBox& box, juce::Label& label) override
     {
         label.setBorderSize ({ 0, 8, 0, 0 });

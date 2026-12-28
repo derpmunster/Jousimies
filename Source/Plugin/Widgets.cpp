@@ -399,9 +399,13 @@ void Knob::paint (juce::Graphics& g)
         g.setColour (Colours::gold);
         g.strokePath (arc, juce::PathStrokeType (s.ringWidth));
     }
-    g.setColour (ink (active ? Colours::raised : Colours::disc));
-    g.fillEllipse (juce::Rectangle<float> (s.disc * 2.0f, s.disc * 2.0f).withCentre (middle));
-    g.setColour (ink (Colours::print));
+    if (look() != Look::scene)
+    {
+        g.setColour (ink (Colours::disc));
+        g.fillEllipse (juce::Rectangle<float> (s.disc * 2.0f, s.disc * 2.0f).withCentre (middle));
+        if (look() == Look::dark) { g.setColour (ink (Colours::line)); g.drawEllipse (juce::Rectangle<float> (s.disc * 2.0f, s.disc * 2.0f).withCentre (middle).reduced (0.7f), 1.4f); }
+    }
+    g.setColour (ink (Colours::pointer));
     g.drawLine ({ middle.getPointOnCircumference (s.pointerIn, angleOf (place())), middle.getPointOnCircumference (s.pointerOut, angleOf (place())) }, s.pointerWidth);
 
     if (! g.clipRegionIntersects ({ 0, s.middle + (int) s.scaleOut + 2, s.width, s.height })) return;       // only the arc has moved
@@ -530,8 +534,8 @@ void WordButton::paintButton (juce::Graphics& g, bool over, bool down)
                        : shown ? Colours::raised
                        : over || down ? (kind == Kind::page ? Colours::well : Colours::raised)
                        : kind == Kind::field ? Colours::well : juce::Colours::transparentBlack;
-    g.setColour (under);
-    g.fillRect (getLocalBounds());
+    if (shown && kind == Kind::page) picked (g, getLocalBounds());
+    else { g.setColour (under); g.fillRect (getLocalBounds()); }
     const auto font = letters (size, shown ? Weight::semibold : Weight::medium);
     const float w = (float) getWidth(), x = align == Align::left ? 10.0f : align == Align::right ? w - 10.0f : w * 0.5f;
     print (g, getButtonText(), x, (float) getHeight() * 0.5f + font.getHeightInPoints() * 0.35f, font,
@@ -772,7 +776,7 @@ void Page::paint (juce::Graphics& g)
     for (auto& s : sections)
     {
         if (! g.clipRegionIntersects ({ s.x, s.y - 2, s.width, 36 })) continue;
-        hairline (g, (float) s.x, (float) (s.x + s.width), (float) s.y, Colours::print);
+        if (look() != Look::scene) hairline (g, (float) s.x, (float) (s.x + s.width), (float) s.y, Colours::print);
         print (g, s.name, (float) s.x, (float) s.y + 25.0f, letters (Size::title, Weight::semibold), Colours::print, Align::left, (float) s.width);
     }
     for (auto& w : words)

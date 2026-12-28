@@ -50,7 +50,7 @@ inline constexpr const char* kCanvasID = "canvas";
 juce::Component* canvasOf (juce::Component& control);
 
 /** How much is left of the print on what is not heard at the moment. */
-inline constexpr float kDimmed = 0.5f;
+inline const float kDimmed = look() == Look::light ? 0.78f : look() == Look::dark ? 0.70f : 0.72f;
 
 /** The value of what is held, large, on a paper label that lies over everything else. */
 class ValueLabel : public juce::Component
