@@ -1415,6 +1415,8 @@ public:
         done = false;
         live = 0;
         block = 0;
+        store.left = 0;
+        sits = false;
     }
 
     /** A note starts. fresh = the voice was silent (not a new stroke on a note that still sounds). */
@@ -1550,15 +1552,148 @@ public:
         return joined;
     }
 
+    /** How far a held note is played ahead of the engine, at the most: four control blocks at once (see render). And
+        for how many seconds after it has begun, and after its key has gone up, it is two. */
+    static constexpr int   kSpan  = 4 * kControlBlock;
+    static constexpr float kQuick = 0.1f;
+
     /** Adds n (<= kControlBlock) samples into the bus of the note's instrument.
         pitchIn: fractional MIDI note with the note's bend, without any vibrato (each player has their own).
         level: the note's volume envelope now (the bow's speed; the ramp from the last call is made here).
         A note that starts itself (startsItself) wants one without an attack.
         brightHz: where the Cutoff knob, the filter envelope, velocity and the note's own modulation
         have the filter: here it is how bright the bow may get.
-        released: the key is up, so the bow has left the string and the note rings out. */
+        released: the key is up, so the bow has left the string and the note rings out.
+
+        What a bow does on a held note moves slowly: where it is on its hair, how it presses, where the hand's vibrato
+        is. All of that is worked out once for four control blocks (kSpan samples), which are played into a store of the
+        note's own and handed out from there; what is left of them comes first the next time. Where more happens it is
+        two blocks: in the first kQuick seconds of a note, as long after its key has gone up (the bow leaves the string),
+        and all along a note whose pitch has an ornament. So a held note hears what it is told (its pitch, its level, the key going
+        up) up to three control blocks later than a short one. Chance is still drawn once per control block and in the
+        same order (see play), so a note is the same take of itself as when every block was worked out alone. The short
+        strokes, a marcato and the bowed string (Alive) are worked out block by block as ever: they have things in them
+        that are over within a few thousandths of a second. */
     void render (const AcousticParams& p, float pitchIn, float level, float brightHz, float velocity01,
                  float pressure, float timbre, bool released, float gainL, float gainR, AcousticBus& bus, StrokeBus& strokes, SectionBus& desks, int n) noexcept
+    {
+        upFor = released ? std::min (upFor + n, 1 << 24) : 0;
+        int at = 0;
+        if (store.left > 0)
+        {
+            at = std::min (n, store.left);
+            pour (bus, desks, 0, at);
+            if (at == n)
+            {
+                // (a soloist who sits on a chair of the stage keeps it, see SectionChairs)
+                if (sits && ! released && p.chairs != nullptr) p.chairs->stay (chair);
+                return;
+            }
+        }
+        const int  way   = block == 0 ? p.articulation : how;
+        const bool ahead = p.alive <= 0.0f && ! hasItsString (way) && way != (int) AcousticArticulation::marcato;
+        if (ahead)
+        {
+            // (an ornament of the pitch moves all along: a swell and a fortepiano are shapes of the level, and slow)
+            const bool moves = frill != 0 && frill != (int) AcousticFrill::swell && frill != (int) AcousticFrill::fortepiano;
+            const bool quick = block == 0 || seconds < kQuick || (released && (float) upFor < kQuick * sr) || moves;
+            play (p, pitchIn, level, brightHz, velocity01, pressure, timbre, released, gainL, gainR, bus, strokes, desks, quick ? 2 * kControlBlock : kSpan, &store);
+            if (store.left > 0) pour (bus, desks, at, n - at);
+        }
+        else if (at == 0) play (p, pitchIn, level, brightHz, velocity01, pressure, timbre, released, gainL, gainR, bus, strokes, desks, n, nullptr);
+        else
+        {
+            // (the block began with what was left in the store: the rest of it is played apart and put behind that)
+            AcousticBus b; StrokeBus s; SectionBus d;
+            b.begin(); s.begin(); d.begin();
+            play (p, pitchIn, level, brightHz, velocity01, pressure, timbre, released, gainL, gainR, b, s, d, n - at, nullptr);
+            for (int f = 0; f < AcousticBus::kFamilies; ++f)
+            {
+                if (b.used[f])
+                {
+                    bus.open (f);
+                    for (int k = 0; k < n - at; ++k)
+                    {
+                        bus.l[f][at + k] += b.l[f][k];         bus.r[f][at + k] += b.r[f][k];
+                        bus.overL[f][at + k] += b.overL[f][k]; bus.overR[f][at + k] += b.overR[f][k];
+                    }
+                }
+                if (s.used[f])
+                {
+                    strokes.open (f);
+                    for (int k = 0; k < n - at; ++k)
+                    {
+                        strokes.l[f][at + k] += s.l[f][k];       strokes.r[f][at + k] += s.r[f][k];
+                        strokes.airL[f][at + k] += s.airL[f][k]; strokes.airR[f][at + k] += s.airR[f][k];
+                    }
+                }
+                if (d.used[f])
+                {
+                    desks.open (f);
+                    for (int k = 0; k < n - at; ++k)
+                        for (int i = 0; i < SectionBus::kDesks; ++i) desks.x[f][at + k][i] += d.x[f][k][i];
+                }
+            }
+        }
+    }
+
+private:
+    /** What a held note has played ahead (see render): for the two instruments that may share it, what goes into
+        their buses and to their desks, and what was heard in every sample (the note's own sound, and what of it
+        came from every desk), for a stroke that takes the string over in the middle of it. */
+    struct Ahead
+    {
+        float l[2][kSpan], r[2][kSpan], overL[2][kSpan], overR[2][kSpan];
+        float desk[2][kSpan][SectionBus::kDesks];
+        float out[kSpan][2];
+        int   lower = 0, at = 0, left = 0;
+        bool  to[2] = { false, false }, over[2] = { false, false }, desks[2] = { false, false };
+    };
+
+    /** Hands n samples of what was played ahead to the engine, from the place k on in its block. */
+    void pour (AcousticBus& bus, SectionBus& desks, int k, int n) noexcept
+    {
+        const int from = store.at;
+        const auto add = [n] (float* to, const float* what) noexcept
+        {
+            int j = 0;
+            for (; j + Four::kSize <= n; j += Four::kSize) (Four::from (to + j) + Four::from (what + j)).to (to + j);
+            for (; j < n; ++j) to[j] += what[j];
+        };
+        for (int f = 0; f < 2; ++f)
+        {
+            const int family = store.lower + f;
+            if (store.to[f])
+            {
+                bus.open (family);
+                add (bus.l[family] + k, store.l[f] + from);
+                add (bus.r[family] + k, store.r[f] + from);
+                if (store.over[f])
+                {
+                    add (bus.overL[family] + k, store.overL[f] + from);
+                    add (bus.overR[family] + k, store.overR[f] + from);
+                }
+            }
+            if (store.desks[f])
+            {
+                desks.open (family);
+                for (int j = 0; j < n; ++j)
+                    (Four::from (desks.x[family][k + j]) + Four::from (store.desk[f][from + j])).to (desks.x[family][k + j]);
+            }
+        }
+        // (what was heard last: a stroke that takes the string over lets it fade from there)
+        const int last = from + n - 1;
+        lastOut[0] = store.out[last][0]; lastOut[1] = store.out[last][1];
+        if (store.desks[0] || store.desks[1])
+            for (int d = 0; d < SectionBus::kDesks; ++d)
+                deskLast[d] = (store.desks[0] ? store.desk[0][last][d] : 0.0f) + (store.desks[1] ? store.desk[1][last][d] : 0.0f);
+        store.at += n; store.left -= n;
+    }
+
+    /** Works n samples of the note out and adds them into the buses, or, where ahead is given, puts them into that
+        store (n is two or four control blocks then, all at once, with the chance of each). */
+    void play (const AcousticParams& p, float pitchIn, float level, float brightHz, float velocity01,
+               float pressure, float timbre, bool released, float gainL, float gainR, AcousticBus& bus, StrokeBus& strokes, SectionBus& desks, int n, Ahead* ahead) noexcept
     {
         const float dt = (float) n / sr;
         seconds += dt;
@@ -1566,6 +1701,14 @@ public:
         const int  ownTurn = block % kOwnTurns;
         ++block;
         if (n != rates.n) rates.set (n, dt);
+        // Several control blocks at once: chance is drawn for each of them as ever, at the pace of one block (odds), and
+        // everything else is worked out once for all of them.
+        const int   blocks  = ahead != nullptr && n > kControlBlock ? n / kControlBlock : 1;
+        const bool  several = blocks > 1;
+        const int   oddsN   = several ? kControlBlock : n;
+        const float oddsDt  = several ? dt / (float) blocks : dt;
+        if (several && chance.n != oddsN) chance.set (oddsN, oddsDt);
+        Rates& odds = several ? chance : rates;
 
         // How the note is played is settled when it starts, and so is its ornament.
         const int before = how;
@@ -1833,7 +1976,7 @@ public:
         // strings, and a listener hears 5): up to 2 cents on the thickest strings and 0.5 on the
         // thinnest, slow and smoothed three times over like the wander below. Never from cycle to
         // cycle: that is a rattle. Slower still on low notes, whose overtones stand close together.
-        if (jittery && (rates.jitterN != n || std::abs (f0 - rates.jitterF0) > 0.03f * rates.jitterF0)) rates.setJitter (n, dt, f0);
+        if (jittery && (odds.jitterN != oddsN || std::abs (f0 - odds.jitterF0) > 0.03f * odds.jitterF0)) odds.setJitter (oddsN, oddsDt, f0);
 
         // Where the players sit: a fixed chair for each, spread over the stage by Spread.
         const float width = std::min (1.0f, clampf (p.spread, 0.0f, 1.0f) * 1.5f);
@@ -1866,7 +2009,7 @@ public:
             return;
         }
 
-        float inc[kMaxPlayers], ampStep[kMaxPlayers], aStep[kMaxPlayers], betaStep[kMaxPlayers], comb[kMaxPlayers], heavy[kMaxPlayers][4];
+        float inc[kMaxPlayers], incStep[kMaxPlayers], ampStep[kMaxPlayers], aStep[kMaxPlayers], betaStep[kMaxPlayers], comb[kMaxPlayers], heavy[kMaxPlayers][4];
         float surfStep[kMaxPlayers], fingers[kMaxPlayers], leaves[kMaxPlayers];
         bool  soft[kMaxPlayers];
         float noiseTarget[2] = { 0.0f, 0.0f }, crowd = 0.0f, landing = 0.0f;
@@ -1888,20 +2031,57 @@ public:
 
         if (first && byItself && ! isAgain && count > 1) strokeGain *= deal (count, f0Now, human, wanders, 0.15f);
 
-        for (int i = 0; i < run; ++i)
+        // What chance does to a player in one control block. Every kind of it has a generator of its own and is
+        // drawn player after player, so it may all be drawn ahead of what the players then do with it.
+        const auto dealt = [&] (Player& s) noexcept
         {
-            auto& s = players[(size_t) i];
-            const float drift = s.drift.next();
+            s.drifted = s.drift.next();
             // Life: nobody holds a bow dead still. Pitch and level wander a little, slower than 12 Hz.
             // Slow on purpose, and smoothed three times over: whatever of this movement is faster than
             // a few tens of Hz is no longer life, it is a noise beside every overtone of the note
             // (measured: one smoothing left it only 29 dB under the tone, three leave nothing to find).
-            s.wanderPitch[0] += rates.wanderA * (rng.nextBipolar() - s.wanderPitch[0]);
-            s.wanderPitch[1] += rates.wanderA * (s.wanderPitch[0] - s.wanderPitch[1]);
-            s.wanderPitch[2] += rates.wanderA * (s.wanderPitch[1] - s.wanderPitch[2]);
-            s.wanderLevel[0] += rates.wanderA * (rng.nextBipolar() - s.wanderLevel[0]);
-            s.wanderLevel[1] += rates.wanderA * (s.wanderLevel[0] - s.wanderLevel[1]);
-            s.wanderLevel[2] += rates.wanderA * (s.wanderLevel[1] - s.wanderLevel[2]);
+            s.wanderPitch[0] += odds.wanderA * (rng.nextBipolar() - s.wanderPitch[0]);
+            s.wanderPitch[1] += odds.wanderA * (s.wanderPitch[0] - s.wanderPitch[1]);
+            s.wanderPitch[2] += odds.wanderA * (s.wanderPitch[1] - s.wanderPitch[2]);
+            s.wanderLevel[0] += odds.wanderA * (rng.nextBipolar() - s.wanderLevel[0]);
+            s.wanderLevel[1] += odds.wanderA * (s.wanderLevel[0] - s.wanderLevel[1]);
+            s.wanderLevel[2] += odds.wanderA * (s.wanderLevel[1] - s.wanderLevel[2]);
+            // (a soloist's vibrato never keeps its speed for long, see below)
+            if (habit > 0.0f)
+            {
+                s.vibLife[0] += odds.lifeA * (rng4.nextBipolar() - s.vibLife[0]);
+                s.vibLife[1] += odds.lifeA * (s.vibLife[0] - s.vibLife[1]);
+            }
+            // (the tone's own grain, see above)
+            if (jittery)
+            {
+                s.jitter[0] += odds.jitterA * (rng3.nextBipolar() - s.jitter[0]);
+                s.jitter[1] += odds.jitterA * (s.jitter[0] - s.jitter[1]);
+                s.jitter[2] += odds.jitterA * (s.jitter[1] - s.jitter[2]);
+            }
+            // (the grain of the rosin, see below)
+            if (grainy)
+            {
+                s.grain[0] += odds.grainA * (rng3.nextBipolar() - s.grain[0]);
+                s.grain[1] += odds.grainA * (s.grain[0] - s.grain[1]);
+            }
+        };
+        // Several blocks at once: the chance of the first, the hiss of the first (it has the generator of the players'
+        // wander, and comes between them), the chance of the second, and so on. So every generator gives what it gave
+        // when the blocks were worked out one after the other, and what the players do is where it was at the end of them.
+        const bool hissSoon = (clampf (p.rosin, 0.0f, 1.0f) > 0.0f && bowContact > 0.0f) || noiseNow[0] != 0.0f || noiseNow[1] != 0.0f;
+        float hissDrawn[2 * (kSpan - kControlBlock)];
+        int   drawn = 0;
+        for (int b = 0; b < blocks; ++b)
+        {
+            for (int i = 0; i < run; ++i) dealt (players[(size_t) i]);
+            if (hissSoon && b + 1 < blocks) for (int k = 0; k < 2 * kControlBlock; ++k) hissDrawn[drawn++] = rng.nextBipolar();
+        }
+
+        for (int i = 0; i < run; ++i)
+        {
+            auto& s = players[(size_t) i];
+            const float drift = s.drifted;
 
             // A player who joins or leaves while the note sounds (the Players knob, the quality
             // mode) fades in or out over a hundredth of a second.
@@ -1924,13 +2104,7 @@ public:
             // there are. It starts a moment into the note and grows.
             // (A soloist's vibrato never keeps its speed for long: it drifts by a quarter of a Hz
             // either way, over a second or two.)
-            float life = 0.0f;
-            if (habit > 0.0f)
-            {
-                s.vibLife[0] += rates.lifeA * (rng4.nextBipolar() - s.vibLife[0]);
-                s.vibLife[1] += rates.lifeA * (s.vibLife[0] - s.vibLife[1]);
-                life = 0.25f * s.vibLife[1] * rates.lifeUnit * habits;
-            }
+            const float life = habit > 0.0f ? 0.25f * s.vibLife[1] * odds.lifeUnit * habits : 0.0f;
             // (A soloist's hand is a little slower than a desk player's: 5 to 5.5 times a second on a violin, as measured.)
             const float rate = (vibHz * (1.0f - 0.14f * alone) + vibWidth * s.vibRate * human + life) * p.vibratoRate * (1.0f + 0.05f * drift * apart) * (1.0f + alive * (kAliveRate + kAliveUneven * 0.35f * s.aliveSlow[1] * rates.aliveUnit + kAliveUneven * 0.35f * s.aliveWay[1] * rates.wayUnit));
             s.vibPhase += rate * dt;
@@ -2089,7 +2263,7 @@ public:
             // bow, nothing at a natural one. A hard start runs long for its first few cycles (strike).
             float cents = (count > 1 ? s.tuning * human * 10.0f : 0.0f)
                         + drift * human * 3.0f * wanders
-                        + s.wanderPitch[2] * rates.wanderUnit * wanders
+                        + s.wanderPitch[2] * odds.wanderUnit * wanders
                         + vibrato * vibShape
                         - s.startCents * s.starting * (1.0f - 0.5f * alone)               // (a soloist's finger is surer)
                         - 2.0f * turn;
@@ -2105,13 +2279,7 @@ public:
             // (a note that is read: the hand rolls back from the note and up to it again, so the vibrato's middle lies under it)
             if (p.vibUnder > 0.0f && vibCents > 0.0f)
                 cents -= std::min (p.vibUnder, 0.6667f * vibCents * std::max (0.0f, 1.0f + 0.4667f * s.vibDepth * human)) * fadeIn * fadeIn * vibShape;
-            if (jittery)
-            {
-                s.jitter[0] += rates.jitterA * (rng3.nextBipolar() - s.jitter[0]);
-                s.jitter[1] += rates.jitterA * (s.jitter[0] - s.jitter[1]);
-                s.jitter[2] += rates.jitterA * (s.jitter[1] - s.jitter[2]);
-                cents += s.jitter[2] * (rates.jitterUnit * (0.5f + 1.5f * s.thick) * texed);
-            }
+            if (jittery) cents += s.jitter[2] * (odds.jitterUnit * (0.5f + 1.5f * s.thick) * texed);
             // (stopped high on a thick string a note gives twice as much: see s.high)
             if (flattened)      cents -= flatCents * move * clampf ((bowOwn - 0.6f) * 2.5f, 0.0f, 1.0f) * (1.0f + s.high);
             if (s.biteLeft > 0) cents -= s.biteCents * (float) s.biteLeft / (float) s.biteTotal;
@@ -2131,6 +2299,9 @@ public:
                 leaves[i] *= 1.0f - kAliveTurnBehind * alive * (1.0f - x * x * (3.0f - 2.0f * x));
             }
             inc[i] = std::min (0.45f, fingers[i] * (1.0f + bent + 0.5f * bent * bent) / sr);
+            // (several blocks at once: the pitch goes there evenly, as the level does)
+            incStep[i] = several && ! first && s.inc > 0.0f ? (inc[i] - s.inc) / (float) n : 0.0f;
+            if (incStep[i] == 0.0f) s.inc = inc[i];
 
             // The bow's place on the string. Where the bow sits, the string cannot swing freely:
             // the overtones that would have a still point there are held back. A second copy of the
@@ -2221,7 +2392,7 @@ public:
             s.onset += ((since >= 0.0f ? 1.0f : 0.0f) - s.onset) * onsetA;
             float ampTarget = s.onset * s.present * (1.0f - s.changeDip * turn) * combNorm
                                   * (byItself && count == 1 ? 1.0f : 1.0f + 0.115f * s.levelDb * human + 0.04f * swayed)      // (a short note has a level of its own, see startAnew)
-                                  * (1.0f + 0.029f * s.wanderLevel[2] * rates.wanderUnit)
+                                  * (1.0f + 0.029f * s.wanderLevel[2] * odds.wanderUnit)
                                   * (1.0f - 0.08f * drift * apart)
                                   * (1.0f - 0.115f * lean + 0.122f * lead * move * follow * apart * (1.0f - habit) + 0.059f * trem * light)
                                   * (1.0f + 0.1151f * bloomDb + 0.00663f * bloomDb * bloomDb)                  // (dB as a gain, near enough for 3 dB)
@@ -2268,9 +2439,7 @@ public:
                 // by 2 dB up and down, slower than 25 Hz, every player's own. And it follows the
                 // bow: more with its speed, and more where a hard bow sits near the bridge and the
                 // width of the hair makes the string slip unevenly.
-                s.grain[0] += rates.grainA * (rng3.nextBipolar() - s.grain[0]);
-                s.grain[1] += rates.grainA * (s.grain[0] - s.grain[1]);
-                colour += 0.16609640f * (s.grain[1] * rates.grainUnit * tex - 0.115f * tex * tex            // (dB as a power of two; the second term keeps the average where it was)
+                colour += 0.16609640f * (s.grain[1] * odds.grainUnit * tex - 0.115f * tex * tex            // (dB as a power of two; the second term keeps the average where it was)
                                          + nearDb * clampf ((bowOwn - 0.55f) * 2.2f, 0.0f, 1.0f) * clampf ((posOwn - 0.5f) * 2.0f, 0.0f, 1.0f));
                 fast = 1.0f + (hurry - 1.0f) * texed;
             }
@@ -2322,7 +2491,7 @@ public:
         const float hissHz = rosinHz * (1.0f + 0.25f * plainNote) / (1.0f + 1.5f * landing);
         if (std::abs (hissHz - noiseHz) > 1.0f) { noiseHz = hissHz; for (auto& b : noiseBand) b.set (sr, hissHz, 0.7f); }
         for (int c = 0; c < 2; ++c) noiseStep[c] = (noiseTarget[c] * hissLevel - noiseNow[c]) / (float) n;
-        const bool hissing = hissLevel > 0.0f || noiseNow[0] != 0.0f || noiseNow[1] != 0.0f;
+        const bool hissing = several ? hissSoon : hissLevel > 0.0f || noiseNow[0] != 0.0f || noiseNow[1] != 0.0f;
 
         // ---- The instrument's bus (two of them where one instrument hands over to the next) ----
         // Every box makes some notes much louder than others (a note that sits on one of its
@@ -2346,10 +2515,13 @@ public:
         const float waStep = (waTarget - waNow) / (float) n, wbStep = (wbTarget - wbNow) / (float) n;
         const float glStep = (gainL - glNow) / (float) n,    grStep = (gainR - grNow) / (float) n;
         const bool  toA = waTarget > 1.0e-4f || waNow > 1.0e-4f, toB = wbTarget > 1.0e-4f || wbNow > 1.0e-4f;
-        if (toA) bus.open (lower);
-        if (toB) bus.open (lower + 1);
-        float* al = bus.l[lower];     float* ar = bus.r[lower];
-        float* bl = bus.l[lower + 1]; float* br = bus.r[lower + 1];
+        if (ahead == nullptr)
+        {
+            if (toA) bus.open (lower);
+            if (toB) bus.open (lower + 1);
+        }
+        float* al = ahead != nullptr ? ahead->l[0] : bus.l[lower];     float* ar = ahead != nullptr ? ahead->r[0] : bus.r[lower];
+        float* bl = ahead != nullptr ? ahead->l[1] : bus.l[lower + 1]; float* br = ahead != nullptr ? ahead->r[1] : bus.r[lower + 1];
 
         // What of the note goes round the small resonances of its box: its overtones. A note's
         // fundamental is its loudness and its place on the stage, and both would sway with every
@@ -2367,14 +2539,24 @@ public:
             overA3 = g * overA2;
         }
         if (! over) for (auto& z : overZ) z = 0.0f;
-        float* aol = bus.overL[lower];     float* aor = bus.overR[lower];
-        float* bol = bus.overL[lower + 1]; float* bor = bus.overR[lower + 1];
+        float* aol = ahead != nullptr ? ahead->overL[0] : bus.overL[lower];     float* aor = ahead != nullptr ? ahead->overR[0] : bus.overR[lower];
+        float* bol = ahead != nullptr ? ahead->overL[1] : bus.overL[lower + 1]; float* bor = ahead != nullptr ? ahead->overR[1] : bus.overR[lower + 1];
+        if (ahead != nullptr)
+        {
+            ahead->lower = lower; ahead->at = 0; ahead->left = n;
+            ahead->to[0] = toA; ahead->to[1] = toB; ahead->over[0] = overA; ahead->over[1] = overB;
+            ahead->desks[0] = ahead->desks[1] = false;
+            if (toA) { std::fill (al, al + n, 0.0f); std::fill (ar, ar + n, 0.0f); }
+            if (toB) { std::fill (bl, bl + n, 0.0f); std::fill (br, br + n, 0.0f); }
+            if (overA) { std::fill (aol, aol + n, 0.0f); std::fill (aor, aor + n, 0.0f); }
+            if (overB) { std::fill (bol, bol + n, 0.0f); std::fill (bor, bor + n, 0.0f); }
+        }
 
         // The desks: what they play in this block, all of the note's level in it. A desk in front has the
         // hiss of its bows too; one player alone sits at the first two desks as a soloist (in the middle), or
         // in the chair of a quartet.
         static_assert (SectionBus::kDesks == Four::kSize);
-        float seats[kControlBlock][SectionBus::kDesks];
+        float seats[kSpan][SectionBus::kDesks];
         float deskOf[kMaxPlayers][SectionBus::kDesks], hissOf[2][SectionBus::kDesks];
         float closeNow = 1.0f, closeStep = 0.0f, farNow = 0.0f, farStep = 0.0f;
         if (onDesks)
@@ -2383,10 +2565,12 @@ public:
             for (auto& row : deskOf) for (auto& v : row) v = 0.0f;
             for (auto& row : hissOf) for (auto& v : row) v = 0.0f;
         }
+        sits = false;
         if (staged)
         {
             constexpr float kHalf = 0.70710678f;
             if (first) chair = count == 1 && alone <= 0.0f && p.chairs != nullptr ? p.chairs->take (pitchIn) : -1;
+            sits = chair >= 0 && count == 1;
             if (chair >= 0 && count == 1)
             {
                 if (! released) p.chairs->stay (chair);
@@ -2561,7 +2745,7 @@ public:
             for (int i = 0; i < run; ++i)
             {
                 auto& s = players[(size_t) i];
-                const float d = inc[i];
+                const float d = s.inc += incStep[i];
                 // The string's pull on the bridge is a sawtooth: it follows the bow, then snaps
                 // back. Minus its shifted copy (see the bow's place above); both band-limited.
                 float v;
@@ -2605,8 +2789,10 @@ public:
             {
                 noiseNow[0] += noiseStep[0];
                 noiseNow[1] += noiseStep[1];
-                const float nl = noiseBand[0].process (rng.nextBipolar());
-                const float nr = noiseBand[1].process (rng.nextBipolar());
+                // (drawn already for all but the last of several blocks, see above)
+                const int   h  = 2 * k;
+                const float nl = noiseBand[0].process (h < drawn ? hissDrawn[h] : rng.nextBipolar());
+                const float nr = noiseBand[1].process (h < drawn ? hissDrawn[h + 1] : rng.nextBipolar());
                 left  += nl * noiseNow[0];
                 right += nr * noiseNow[1];
                 if (staged) seat = seat + (nl * noiseNow[0] * Four::from (hissOf[0]) + nr * noiseNow[1] * Four::from (hissOf[1]));
@@ -2624,6 +2810,7 @@ public:
             float outL = left * g * glNow + 1.0e-18f, outR = right * g * grNow + 1.0e-18f;
             if (fading) { fade[0] *= fadeFall; fade[1] *= fadeFall; outL += fade[0]; outR += fade[1]; }
             if (k == n - 1) { lastOut[0] = outL; lastOut[1] = outR; }
+            if (ahead != nullptr) { ahead->out[k][0] = outL; ahead->out[k][1] = outR; }
             if (toA) { al[k] += outL * waNow; ar[k] += outR * waNow; }
             if (toB) { bl[k] += outL * wbNow; br[k] += outR * wbNow; }
             if (over)
@@ -2681,8 +2868,9 @@ public:
                 float& now = which == 0 ? daNow : dbNow;
                 if (to > 1.0e-4f || now > 1.0e-4f)
                 {
-                    desks.open (lower + which);
-                    auto* out = desks.x[lower + which];
+                    if (ahead == nullptr) desks.open (lower + which);
+                    auto* out = ahead != nullptr ? ahead->desk[which] : desks.x[lower + which];
+                    if (ahead != nullptr) { ahead->desks[which] = true; for (int k = 0; k < n; ++k) std::fill (out[k], out[k] + SectionBus::kDesks, 0.0f); }
                     const float step = (to - now) / (float) n;
                     float w = now, gl = glNow - glStep * (float) n, gr = grNow - grStep * (float) n;
                     float sits[2][SectionBus::kDesks];                       // (1 for the desks on the left, 1 for those on the right)
@@ -2702,6 +2890,7 @@ public:
         for (auto& z : overZ) if (std::abs (z) < 1.0e-15f) z = 0.0f;      // (a note that fades must end at nothing)
     }
 
+public:
     /** Where a note sits among the instruments: 0 basses, 1 cellos, 2 violas, 3 violins. By key
         the basses play below C2, the cellos from C2, the violas from G3, the violins from D4,
         handing over across five semitones. (Middle C is C4 here, MIDI note 60.) */
@@ -2770,6 +2959,7 @@ private:
         AnalogDrift drift;
         float phase = 0.0f, beta = 1.0f / 12.0f, lp1 = 0.0f, lp2 = 0.0f, a = 0.0f, amp = 0.0f, onset = 0.0f, present = 0.0f;
         float vibPhase = 0.0f, starting = 1.0f, panL = 1.0f, panR = 1.0f;
+        float inc = 0.0f, drifted = 0.0f;      // how far the wave goes in a sample now, and where the slow drift of this player stands
         float wanderPitch[3] = { 0.0f, 0.0f, 0.0f }, wanderLevel[3] = { 0.0f, 0.0f, 0.0f };
         // what the instrument sends from another part of its box (Alive): how far behind the string it is, in cycles, and what moves that
         std::array<float, kOwnBands> ownSlow {}, ownFast {}, ownSin {}, ownCos {}, ownGain {}, ownStep {}, ownG {}, ownA {}, ownK {};      // (alive: see kOwnDb)
@@ -4072,7 +4262,10 @@ private:
     // 10 to 19 cents apart, which is heard as a wrong note.
     static constexpr float kStringTurns = 0.014f, kStringGains = 1.4f, kStringWeights = 0.3f, kStringRests = 0.32f, kStringMoves = 0.0015f, kStringStrays = 0.6f;
     static constexpr float kStringHeavy = 2.0f, kStringHeavyHz = 1500.0f, kStringAir = 0.7f, kStringAirHz = 4500.0f, kAliveSets = 9.0f, kAliveSetsMany = 0.35f, kAliveSetsMost = 1.2f, kAliveSetsAlone = 0.4f, kAliveGrows = 0.5f;
-    Rates rates;
+    Rates rates, chance;            // chance: the pace of what is drawn once per control block, where several are played at once
+    Ahead store;
+    bool  sits = false;             // one player alone has a chair on the stage (see SectionChairs)
+    int   upFor = 0;                // for how many samples the key has been up
     std::array<Player, kMaxPlayers> players;
     std::array<BowedStrings, (size_t) (kMaxPlayers + 3) / 4> bowed;
     SvfBandpass noiseBand[2];

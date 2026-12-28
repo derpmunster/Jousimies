@@ -224,8 +224,8 @@ public:
         return sum;
     }
 
-    /** Adds n (<= kControlBlock) samples to the desks. (No branches in the loops over a row: four players are worked
-        out in one go, see Four.) */
+    /** Adds n samples to the desks: one control block, or several at once behind a held note (AcousticNote::render). (No
+        branches in the loops over a row: four players are worked out in one go, see Four.) */
     void render (const Moment& m, float (*desks)[kDesks], int n) noexcept
     {
         if (m.dt != controlDt)
@@ -236,7 +236,8 @@ public:
         }
         const int count = std::clamp (m.count, 0, kMost), playersNow = std::max (live, count);
         // Nobody holds a bow dead still: one after the other they get somewhere new to drift to, every quarter
-        // of a second or so.
+        // of a second or so. (One of them in every control block, so one for each where several are played at once.)
+        for (int blocks = std::max (1, n / kControlBlock); blocks > 0; --blocks)
         {
             const int k = turn++ & (kMost - 1), i = k % kRow;
             auto& q = rows[k / kRow];
@@ -272,7 +273,7 @@ public:
 
             // What stays as it is for this block, and what moves: four players and four more.
             constexpr int kHalves = kRow / Four::kSize;
-            Four inc[kHalves], inv[kHalves], a[kHalves], beta[kHalves], ampStep[kHalves];
+            Four inc[kHalves], inv[kHalves], incStep[kHalves], invStep[kHalves], a[kHalves], beta[kHalves], ampStep[kHalves];
             Four place[kHalves], z1[kHalves], z2[kHalves], amps[kHalves];
             for (int h = 0; h < kHalves; ++h)
             {
@@ -293,8 +294,15 @@ public:
                 const Four in = between (least, (since - of (q.delay)) * (1.0f / 0.35f), 1.0f);
                 const Four cents = of (q.tune) * m.human + 5.0f * m.wanders * m.human * drift2 + sine * in * in * (3.0f - 2.0f * in) * m.vibCents * of (q.depth);
                 const Four bent  = cents * 5.7762265e-4f;
-                inc[h] = between (0.0f, of (hzOf) * over * (1.0f + bent + 0.5f * bent * bent), 0.45f);
-                inv[h] = 1.0f / inc[h];
+                // (several blocks at once: the pitch goes to where it is at their end evenly; in one block it is there at once)
+                const Four incTo = between (0.0f, of (hzOf) * over * (1.0f + bent + 0.5f * bent * bent), 0.45f);
+                float incFrom[Four::kSize];
+                incTo.to (incFrom);
+                if (n > kControlBlock && ! m.first)
+                    for (int k = 0; k < Four::kSize; ++k) if (q.inc[i + k] > 0.0f) incFrom[k] = q.inc[i + k];
+                incTo.to (q.inc + i);
+                inc[h] = Four::from (incFrom);  incStep[h] = (incTo - inc[h]) * step;
+                inv[h] = 1.0f / inc[h];         invStep[h] = (1.0f / incTo - inv[h]) * step;
                 // (in from the moment they set in: within a thousandth of a second, so that nobody has to ask)
                 const Four onset = of (q.onset) + onsetA * (between (0.0f, since * 1000.0f, 1.0f) - of (q.onset)), wanted = of (wantedOf);
                 const Four present = wanted + stays * (of (q.present) - wanted);
@@ -323,6 +331,8 @@ public:
                 {
                     // The string's pull on the bridge, less its copy shifted by the bow's place (as in
                     // AcousticNote): two sawtooths, their corners rounded off against aliases.
+                    inc[h] = inc[h] + incStep[h];
+                    inv[h] = inv[h] + invStep[h];
                     Four t = place[h] + inc[h];
                     t = t - whole (t);
                     place[h] = t;
@@ -368,8 +378,9 @@ private:
         // who they are on this note: their pitch (cents), the speed, depth and start of their vibrato, when they come
         // in, how firm their bow is, how much louder or softer they are
         float tune[kRow] = {}, rate[kRow] = {}, depth[kRow] = {}, delay[kRow] = {}, entry[kRow] = {}, firm[kRow] = {}, own[kRow] = {};
-        // what moves: the wave, the vibrato, the two low-passes, the level, how far the stroke has set in, who is there
-        float phase[kRow] = {}, vib[kRow] = {}, lp1[kRow] = {}, lp2[kRow] = {}, amp[kRow] = {}, onset[kRow] = {}, present[kRow] = {};
+        // what moves: the wave, the vibrato, the two low-passes, the level, how far the stroke has set in, who is there,
+        // how far the wave goes in a sample
+        float phase[kRow] = {}, vib[kRow] = {}, lp1[kRow] = {}, lp2[kRow] = {}, amp[kRow] = {}, onset[kRow] = {}, present[kRow] = {}, inc[kRow] = {};
         // where pitch and level drift to, where they are, and how long until there is somewhere new to go
         float to[kRow] = {}, drift1[kRow] = {}, drift2[kRow] = {}, toLevel[kRow] = {}, level[kRow] = {};
         // alive: the tone of this stroke, where it drifts to and where it is
