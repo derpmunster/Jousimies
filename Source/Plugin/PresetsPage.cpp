@@ -49,7 +49,8 @@ private:
     void paintItem (juce::Graphics& g, int item, float width, float height, bool isCurrent, bool) override
     {
         const float y = height * 0.5f + 6.0f;
-        print (g, items[item], 8.0f, y, letters (Size::body, isCurrent ? Weight::semibold : Weight::regular), Colours::print, Align::left, width - 60.0f);
+        print (g, items[item], 8.0f, y, letters (Size::body, isCurrent ? Weight::semibold : Weight::regular), Colours::print, Align::left,
+               width - 24.0f - widthOf (counted (counts[(size_t) item]), letters (Size::small)));
         print (g, counted (counts[(size_t) item]), width - 8.0f, y, letters (Size::small), isCurrent ? Colours::print : Colours::soft, Align::right);
     }
 
