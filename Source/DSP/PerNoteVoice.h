@@ -93,6 +93,8 @@ public:
         engine.prepare (sr, index);
         singers.prepare (sr, index);
         choir.prepare (sr, index);
+        singersTone.prepare (sr);
+        playersTone.prepare (sr);
         robot.prepare (sr);
         choirSings = byRobot = false;
         players.prepare (sr, index);
@@ -151,6 +153,7 @@ public:
         choirFresh  = (! engine.isActive() && ! chantOut) || ! choirSings;
         choirStarts = true;                          // (who sings is settled in the first block)
         players.start (! engine.isActive() && ! playersOut);
+        if (! engine.isActive() && ! playersOut && ! chantOut) { singersTone.rest(); playersTone.rest(); }
         if (! engine.isActive())
         {
             // Fresh voice: jump smoothers to the initial values so the note
@@ -246,6 +249,7 @@ public:
         const bool newBow = turns || before.note == note || velocity > before.velocity + 0.15f;
         const auto how = players.goOnFrom (before.players, newBow, legato);
         carriedOn = true;
+        playersTone = before.playersTone;
         engine.goOnFrom (before.engine, how == AcousticNote::Joined::slurred ? (desk ? leans : 1.0f) : desk ? std::min (leans, 0.6f) : 0.6f);
         joining = 0.0f;
         before.handedOn = true;
@@ -266,6 +270,7 @@ public:
         choirSings  = true;
         choir.goOnFrom (before.choir, (float) (note - before.note));
         engine.goOnFrom (before.engine, 1.0f);
+        singersTone = before.singersTone;
         joining = 0.0f;
         before.sungOn = true;
     }
@@ -344,6 +349,7 @@ public:
         chantCall.lefts = before.choir.leaves (chantCall.left);
         chantCall.place = before.chantCall.place;
         choir.takeOver (before.choir);
+        singersTone = before.singersTone;
         before.chantOut = false;
         sungFrom = nullptr;
     }
@@ -602,10 +608,12 @@ public:
             // routed to the cutoff say how bright the bow may get.
             float plainPitch = (float) note + ep.masterTuneSemis + bend + mod[(size_t) ModDest::pitch];
             if (reading.reads) plainPitch += readTo;
-            const float brightHz   = a.cutoffHz * std::exp2 (a.keyTrack * (plainPitch - 60.0f) * (1.0f / 12.0f)
+            const float cutoffNow  = a.cutoffHz * std::exp2 (a.keyTrack * (plainPitch - 60.0f) * (1.0f / 12.0f)
                                                              + engine.getFilterEnvLevel() * a.filterEnvOctaves
                                                              + velocity * a.velocityToCutoff * a.velocitySens
                                                              + m.cutoffOctaves);
+            // (A low-pass is the bow itself. The other kinds of filter stand behind a bow that is as bright as it gets.)
+            const float brightHz   = isLowpass (a.filterType) ? cutoffNow : 16000.0f;
             // How long the note rings when the bow has left is its string's doing: Release is the
             // ring of an even string, and the players say how this note's compares (with a core
             // chosen a note high up its string rings shorter, the open bottom string and steel
@@ -739,8 +747,18 @@ public:
                 for (int i = 0; i < n; ++i) playersEnv.process();
                 level = playersEnv.getLevel();
             }
-            players.render (own, plainPitch, level, brightHz, velocity, pressure, timbre, ! held,
-                            m.gainL * acousticGain, m.gainR * acousticGain, *ab, *sb, *db, n);
+            // (home at the cutoff: a low-pass rests, and what plays goes straight to its bus)
+            if (playersTone.setBlock (askOf (a, m, plainPitch, false), n))
+            {
+                AcousticBus boxes;
+                StrokeBus strokes;
+                SectionBus desks;
+                players.render (own, plainPitch, level, brightHz, velocity, pressure, timbre, ! held,
+                                m.gainL * acousticGain, m.gainR * acousticGain, boxes, strokes, desks, n);
+                filterPlayers (boxes, strokes, desks, *ab, *sb, *db, n);
+            }
+            else players.render (own, plainPitch, level, brightHz, velocity, pressure, timbre, ! held,
+                                 m.gainL * acousticGain, m.gainR * acousticGain, *ab, *sb, *db, n);
             playersOut = byItself && playersEnv.isActive() && ! players.isOver();
             // (nothing else plays in this note, and the players are done: it is over, key or no key)
             if ((byItself ? ! playersOut : players.isOver()) && ! machinePlays && ! sung) engine.hardReset();
@@ -787,6 +805,73 @@ public:
 private:
     /** The Voices engine: the note's singers, or the choir's. Who takes a note is settled when it starts. */
     void sing (const VoicesParams& vp, const EngineAParams& p, const VoiceModulation& m, float vowelEnv, float* outL, float* outR, ChoirBus* bus, int n) noexcept
+    {
+        if (! singersTone.setBlock (askOf (p, m, m.pitchNote, true), n)) { singDry (vp, p, m, vowelEnv, outL, outR, bus, n); return; }
+        // Cutoff has left the place where the preset has it, or Type is not a low-pass: every note goes through a filter of its own.
+        float l[kControlBlock] = {}, r[kControlBlock] = {};
+        ChoirBus stage;
+        singDry (vp, p, m, vowelEnv, l, r, bus != nullptr ? &stage : nullptr, n);
+        singersTone.process (0, l, r, nullptr, nullptr, n);
+        for (int i = 0; i < n; ++i) { outL[i] += l[i]; outR[i] += r[i]; }
+        if (bus == nullptr) return;
+        static_assert (ChoirBus::kPlaces == NoteFilter::kLanes && 1 + ChoirBus::kParts * ChoirBus::kRisers <= NoteFilter::kRowsMost);
+        for (int part = 0; part < ChoirBus::kParts; ++part)
+            for (int riser = 0; riser < ChoirBus::kRisers; ++riser)
+            {
+                if (! stage.used[part][riser]) continue;
+                float* x = stage.x[part][riser];
+                singersTone.process (1 + part * ChoirBus::kRisers + riser, x, n);
+                float* to = bus->open (part, riser);
+                for (int i = 0; i < n * ChoirBus::kPlaces; ++i) to[i] += x[i];
+            }
+    }
+
+    /** What the filter of a note is asked for. ofSingers: with the place where the preset has Cutoff (the players of the Acoustic
+        engine follow Cutoff with their bows). */
+    NoteFilter::Ask askOf (const EngineAParams& p, const VoiceModulation& m, float pitch, bool ofSingers) const noexcept
+    {
+        NoteFilter::Ask ask;
+        ask.type      = p.filterType;
+        ask.cutoffHz  = p.cutoffHz;
+        ask.homeHz    = ofSingers ? p.cutoffHomeHz : 0.0f;
+        ask.resonance = p.resonance;
+        ask.octaves   = m.cutoffOctaves + p.keyTrack * (pitch - 60.0f) * (1.0f / 12.0f);
+        ask.envelope  = engine.getFilterEnvLevel();
+        ask.envelopeOctaves = p.filterEnvOctaves;
+        ask.velocity  = velocity;
+        ask.velocityOctaves = p.velocityToCutoff * p.velocitySens;
+        ask.noteHz    = midiNoteToHz (pitch);
+        return ask;
+    }
+
+    /** The players of one note, through its filter, to where everybody plays. */
+    void filterPlayers (AcousticBus& a, StrokeBus& s, SectionBus& d, AcousticBus& toA, StrokeBus& toS, SectionBus& toD, int n) noexcept
+    {
+        const auto add = [n] (const float* from, float* to) { for (int i = 0; i < n; ++i) to[i] += from[i]; };
+        for (int f = 0; f < AcousticBus::kFamilies; ++f)
+        {
+            if (a.used[f])
+            {
+                playersTone.process (f, a.l[f], a.r[f], a.overL[f], a.overR[f], n);
+                toA.open (f);
+                add (a.l[f], toA.l[f]);  add (a.r[f], toA.r[f]);  add (a.overL[f], toA.overL[f]);  add (a.overR[f], toA.overR[f]);
+            }
+            if (s.used[f])
+            {
+                playersTone.process (4 + f, s.l[f], s.r[f], s.airL[f], s.airR[f], n);
+                toS.open (f);
+                add (s.l[f], toS.l[f]);  add (s.r[f], toS.r[f]);  add (s.airL[f], toS.airL[f]);  add (s.airR[f], toS.airR[f]);
+            }
+            if (d.used[f])
+            {
+                playersTone.process (8 + f, d.x[f][0], n);
+                toD.open (f);
+                for (int i = 0; i < n; ++i) for (int k = 0; k < SectionBus::kDesks; ++k) toD.x[f][i][k] += d.x[f][i][k];
+            }
+        }
+    }
+
+    void singDry (const VoicesParams& vp, const EngineAParams& p, const VoiceModulation& m, float vowelEnv, float* outL, float* outR, ChoirBus* bus, int n) noexcept
     {
         if (choirStarts)
         {
@@ -840,6 +925,7 @@ private:
     ChantCall chantCall;               // see callChant
     const PerNoteVoice* sungFrom = nullptr;
     AcousticNote players;
+    NoteFilter singersTone, playersTone;     // Cutoff and Type for whoever has no filter of their own
     AdsrEnvelope playersEnv;           // the volume of a note that starts itself (see render)
     int   articulation = 0, frill = 0; // AcousticArticulation and AcousticFrill of this note
     bool  settled = true;              // false until the first block of a note has settled how it is played

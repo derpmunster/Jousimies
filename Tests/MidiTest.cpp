@@ -645,6 +645,37 @@ int main()
         check (far[0] == 0.0f && *std::min_element (far.begin() + 1, far.end()) > 0.0f, "More like this: nothing is closer to a preset than itself");
     }
 
+    // 12) Where a preset has Cutoff (its home, dsp::NoteFilter) is kept with projects and presets, and one from before 1.3.0 gets it from its Cutoff
+    {
+        Player p;
+        auto& synth = p.synth;
+        const auto home = [&synth] { return (double) synth.getState().state.getProperty (jousimies::PresetManager::kCutoffHome, -1.0); };
+        const auto cutoff = [&synth] { return (double) synth.getState().getRawParameterValue (ids::cutoff)->load(); };
+        auto& presets = synth.getPresetManager();
+        for (int i = 0; i < presets.getPresets().size(); ++i) if (presets.getPresets().getReference (i).name == "Soul Choir Oh") presets.loadPreset (i);
+        check (std::abs (home() - 12000.0) < 1.0 && std::abs (cutoff() - 12000.0) < 1.0, "a preset is at home where it has Cutoff");
+        p.set (ids::cutoff, 700.0f);
+        juce::MemoryBlock project, older;
+        synth.getStateInformation (project);
+        const auto file = juce::File::createTempFile (".preset");
+        const bool saved = presets.savePresetFile (file, { "Dark Oh", "User", {}, {}, {} });
+        if (auto xml = juce::AudioProcessor::getXmlFromBinary (project.getData(), (int) project.getSize()))
+        {
+            xml->removeAttribute (jousimies::PresetManager::kCutoffHome);
+            juce::AudioProcessor::copyXmlToBinary (*xml, older);
+        }
+        presets.loadPreset (0);
+        const bool elsewhere = std::abs (home() - 12000.0) > 1.0;
+        synth.setStateInformation (project.getData(), (int) project.getSize());
+        check (elsewhere && std::abs (home() - 12000.0) < 1.0 && std::abs (cutoff() - 700.0) < 1.0, "a project comes back with Cutoff turned, and knows where it was");
+        presets.loadPreset (0);
+        check (saved && presets.loadPresetFile (file) && std::abs (home() - 12000.0) < 1.0 && std::abs (cutoff() - 700.0) < 1.0, "so does a preset that was saved with Cutoff turned");
+        presets.loadPreset (0);
+        synth.setStateInformation (older.getData(), (int) older.getSize());
+        check (std::abs (home() - cutoff()) < 1.0 && std::abs (cutoff() - 700.0) < 1.0, "a project of 1.2.0 is at home where it has Cutoff, so that it sounds as it did");
+        file.deleteFile();
+    }
+
     std::printf ("\n%s\n", bad == 0 ? "ALL MIDI CHECKS PASSED" : "SOME MIDI CHECKS FAILED");
     return bad == 0 ? 0 : 1;
 }

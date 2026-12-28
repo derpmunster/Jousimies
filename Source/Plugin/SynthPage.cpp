@@ -195,7 +195,7 @@ SynthPage::SynthPage (JousimiesProcessor& p) : processor (p), state (p.getState(
 
     knob (state, 900, 146, ampAttack, "Attack", "How long a note takes to reach its full volume", main);
     knob (state, 1020, 146, ampRelease, "Release", "How long a note rings on after its key is let go", main);
-    cutoff     = &knob (state, 1140, 146, ParamIDs::cutoff, "Cutoff", "How bright the sound is. The gold arc shows where the envelope, the key and your playing take it", main);
+    cutoff     = &knob (state, 1140, 146, ParamIDs::cutoff, "Cutoff", "How bright the sound is, players and singers too. The gold arc shows where the envelope, the key and your playing take it", main);
     ensemble   = &knob (state, 1260, 146, ensMix, "Ensemble", "How much of the ensemble effect is heard, the slow shimmer of the string machines of the 1970s", main);
     granular   = &knob (state, 1380, 146, granMix, "Granular", "How much of a cloud of grains, cut from the sound itself, is heard around it. The left side of the pad fades it out", main);
     drift      = &knob (state, 1500, 146, ParamIDs::drift, "Drift", "How far the oscillators wander, each by itself, as old analog ones do", main);
@@ -235,6 +235,7 @@ SynthPage::SynthPage (JousimiesProcessor& p) : processor (p), state (p.getState(
     knob (state, 1000, 564, granSpread, "Drift", "How far back in time the grains are taken from");
 
     section (1080, 496, 240, "Filter");
+    choice (state, 1184, 500, 136, filterType, {}, "What the filter leaves: what lies below the cutoff (low-pass, steep or gentle), around it, above it, or all but a notch there");
     resonance = &knob (state, 1120, 564, ParamIDs::resonance, "Resonance", "How much the filter rings at its cutoff");
     knob (state, 1200, 564, keyTrack, "Key follow", "How much further the filter opens for higher notes");
     knob (state, 1280, 564, filterEnvAmt, "Envelope", "How many octaves the filter envelope opens the filter");

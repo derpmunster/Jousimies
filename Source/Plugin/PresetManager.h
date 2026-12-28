@@ -57,6 +57,12 @@ public:
     const juce::Array<Preset>& getPresets() const noexcept { return presets; }
     void refresh();
 
+    /** Not a parameter, but kept with every sound and project: where the preset had Cutoff before anyone turned it. The
+        singers have no filter as long as it is there (dsp::NoteFilter). */
+    static constexpr const char* kCutoffHome = "cutoffHome";
+    /** A frequency from a file: 0 for one that is no number or no sound. */
+    static float soundHertz (double hz) noexcept { return std::isfinite (hz) && hz >= 20.0 && hz <= 20000.0 ? (float) hz : 0.0f; }
+
     bool loadPreset (int index);
     std::function<void()> onLoaded;               // another sound has been chosen (message thread)
     bool loadPresetFromXml (const juce::XmlElement& xml);

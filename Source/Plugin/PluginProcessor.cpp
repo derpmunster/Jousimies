@@ -53,6 +53,8 @@ void JousimiesProcessor::valueTreePropertyChanged (juce::ValueTree& tree, const 
 {
     if (tree == apvts.state && property == juce::Identifier (kFxOrderProperty))
         syncFxOrderFromState();
+    if (tree == apvts.state && property == juce::Identifier (kCutoffHomeProperty))
+        cutoffHome.store (PresetManager::soundHertz ((double) tree.getProperty (property)));
 }
 
 void JousimiesProcessor::copySpectrumInput (float* dest, int n) const noexcept
@@ -92,6 +94,7 @@ void JousimiesProcessor::startBlock (double bpm, double ppq, bool isPlaying) noe
     // ---- Parameters ----------------------------------------------------------------
     params.read (engineParams);
     engineParams.fx.order = fxOrder.load();
+    engineParams.engineA.cutoffHomeHz = cutoffHome.load();
     engine.setParameters (engineParams, snapParameters);
     snapParameters = false;
     // (where the MIDI channel of a note says which word it sings, or how Intelligent strings play it, the channels have
@@ -395,6 +398,14 @@ void JousimiesProcessor::setStateInformation (const void* data, int sizeInBytes)
 
             apvts.replaceState (stored);
             syncFxOrderFromState();
+
+            // Where the preset had Cutoff. A project of 1.2.0 or before says nothing of it: its singers never heard the
+            // knob, so it is where the project has it, and everything sounds as it did.
+            float home = PresetManager::soundHertz ((double) stored.getProperty (kCutoffHomeProperty, 0.0));
+            if (home <= 0.0f)
+                home = PresetManager::soundHertz ((double) stored.getChildWithProperty ("id", ParamIDs::cutoff).getProperty ("value", 0.0));
+            apvts.state.setProperty (kCutoffHomeProperty, home, nullptr);
+            cutoffHome.store (home);
 
             // APVTS skips a parameter whose stored value equals its current *denormalised*
             // value. A bool set to e.g. 0.3 reads as "off" and so would keep its raw 0.3.

@@ -551,6 +551,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     // What Alive leaves out (ChantLife.h, Chants.h): how plainly a singer alone says the words, and how much a choir's voices change color by themselves.
     addFloat (voiceDetail, "Voices Detail", Range (0.0f, 1.0f), 0.0f, percent());
 
+    // What kind of filter Cutoff turns (ToneFilter.h)
+    {
+        juce::StringArray kinds;
+        for (auto* n : dsp::kFilterTypeNames) kinds.add (n);
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { filterType, 1 }, "Filter Type", kinds, 0));
+    }
+
     return { p.begin(), p.end() };
 }
 
@@ -609,7 +616,7 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acAlive = get (s, ParamIDs::acAlive);               acFallAfter = get (s, ParamIDs::acFallAfter);
     acFrillSpeed = get (s, ParamIDs::acFrillSpeed);     voiceAlive = get (s, ParamIDs::voiceAlive);
     voiceVibSpeed = get (s, ParamIDs::voiceVibSpeed);   voiceVibBuild = get (s, ParamIDs::voiceVibBuild);
-    voiceDetail = get (s, ParamIDs::voiceDetail);
+    voiceDetail = get (s, ParamIDs::voiceDetail);   filterType = get (s, ParamIDs::filterType);
     for (size_t i = 0; i < acLane.size(); ++i) acLane[i] = get (s, ParamIDs::acLaneAt ((int) i));
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
@@ -712,6 +719,7 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     a.driftAmount      = drift->load();
     a.cutoffHz         = cutoff->load();
     a.resonance        = resonance->load();
+    a.filterType       = juce::jlimit (0, (int) dsp::FilterType::count - 1, juce::roundToInt (filterType->load()));
     a.keyTrack         = keyTrack->load();
     a.filterEnvOctaves = filterEnvAmt->load();
     a.filtAttack       = fAttack->load();

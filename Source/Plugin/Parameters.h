@@ -222,6 +222,7 @@ namespace ParamIDs
     inline constexpr auto voiceVibSpeed    = "voiceVibSpeed";
     inline constexpr auto voiceVibBuild    = "voiceVibBuild";
     inline constexpr auto voiceDetail      = "voiceDetail";
+    inline constexpr auto filterType       = "filterType";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -274,7 +275,7 @@ private:
                        *voiceChant, *voiceChantPace, *voiceChantLength, *voiceChantKeys, *voiceRobot, *voiceType, *voiceRegister, *voiceWordsBy,
                        *acIntelligent, *acStrokeSense, *acGlide, *acVibratoDelay, *acIntonation,
                        *acAutoShort, *acAutoLengths, *acAutoTremolo, *acPlainAt, *acBody, *acTremoloDepth, *acAlive, *acFallAfter, *acFrillSpeed,
-                       *voiceAlive, *voiceVibSpeed, *voiceVibBuild, *voiceDetail;
+                       *voiceAlive, *voiceVibSpeed, *voiceVibBuild, *voiceDetail, *filterType;
     std::array<std::atomic<float>*, dsp::ReadingParams::kColours> acLane {};
     std::array<std::atomic<float>*, dsp::ChantVerse::kMost - 1> voiceVerse {};
     std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};

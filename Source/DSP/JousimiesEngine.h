@@ -604,7 +604,7 @@ public:
         lfos[0].prepare (0x1F01u);
         lfos[1].prepare (0x1F02u);
 
-        for (auto* s : { &sCutoff, &sRes, &sSaw, &sSub, &sDetune, &sDrift, &sFenv, &sOutGain,
+        for (auto* s : { &sCutoff, &sHome, &sRes, &sSaw, &sSub, &sDetune, &sDrift, &sFenv, &sOutGain,
                          &sStrings, &sChoir, &sGranSend, &sAir, &sMorph, &sChoirTone,
                          &sSection, &sBow, &sBody, &sSize, &sBright, &sStringVib,
                          &sVoiceBreath, &sVoiceSize, &sVoiceEffort, &sVoiceMouth, &sVoiceStage, &sVoiceNose,
@@ -1476,6 +1476,7 @@ public:
             // ---- Engine A: voices --------------------------------------------------
             EngineAParams a = targets.engineA;
             a.cutoffHz         = std::exp2 (sCutoff.next());   // smoothed in log domain
+            a.cutoffHomeHz     = std::exp2 (sHome.next());
             a.resonance        = sRes.next();
             a.sawLevel         = sSaw.next();
             a.subLevel         = sSub.next();
@@ -1963,7 +1964,7 @@ private:
         const auto& a = targets.engineA;
         const auto& L = targets.layers;
         const std::pair<LinearSmoother*, float> pairs[] = {
-            { &sCutoff, std::log2 (std::max (20.0f, a.cutoffHz)) }, { &sRes, a.resonance }, { &sSaw, a.sawLevel },
+            { &sCutoff, std::log2 (std::max (20.0f, a.cutoffHz)) }, { &sHome, std::log2 (std::max (20.0f, a.cutoffHomeHz > 0.0f ? a.cutoffHomeHz : a.cutoffHz)) }, { &sRes, a.resonance }, { &sSaw, a.sawLevel },
             { &sSub, a.subLevel }, { &sDetune, a.detuneCents }, { &sDrift, a.driftAmount },
             { &sFenv, a.filterEnvOctaves }, { &sOutGain, dbToGain (targets.master.outputGainDb) },
             { &sAir, L.choirAir }, { &sMorph, L.vowelMorph }, { &sChoirTone, L.choirToneHz },
@@ -2077,7 +2078,7 @@ private:
     int recoveries = 0;
     bool faultForTest = false, sungBefore = false;
 
-    LinearSmoother sCutoff, sRes, sSaw, sSub, sDetune, sDrift, sFenv, sOutGain,
+    LinearSmoother sCutoff, sHome, sRes, sSaw, sSub, sDetune, sDrift, sFenv, sOutGain,
                    sStrings, sChoir, sGranSend, sAir, sMorph, sChoirTone,
                    sSection, sBow, sBody, sSize, sBright, sStringVib,
                    sVoiceBreath, sVoiceSize, sVoiceEffort, sVoiceMouth, sVoiceStage, sVoiceNose,

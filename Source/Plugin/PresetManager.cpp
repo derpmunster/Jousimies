@@ -276,6 +276,13 @@ bool PresetManager::loadPresetFromXml (const juce::XmlElement& xml)
     for (auto* child : xml.getChildWithTagNameIterator ("Param"))
         values[child->getStringAttribute ("id")] = child->getDoubleAttribute ("value");
 
+    // (a preset that was saved with Cutoff turned says where it was before; any other one has it there)
+    {
+        float home = soundHertz (xml.getDoubleAttribute (kCutoffHome, 0.0));
+        if (const auto cutoff = values.find ("cutoff"); home <= 0.0f && cutoff != values.end()) home = soundHertz (cutoff->second);
+        apvts.state.setProperty (kCutoffHome, home, nullptr);
+    }
+
     for (auto* param : apvts.processor.getParameters())
     {
         auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (param);
@@ -307,6 +314,7 @@ std::unique_ptr<juce::XmlElement> PresetManager::createPresetXml (const Info& in
     if (info.character.isNotEmpty())   xml->setAttribute ("character", info.character);
     if (info.description.isNotEmpty()) xml->setAttribute ("description", info.description);
     xml->setAttribute ("version", 1);
+    if (const float home = soundHertz ((double) apvts.state.getProperty (kCutoffHome, 0.0)); home > 0.0f) xml->setAttribute (kCutoffHome, home);
     xml->setAttribute ("fxOrder", (int) apvts.state.getProperty ("fxOrder", (int) dsp::fx::packOrder (dsp::fx::kFxDefault)));
 
     for (auto* param : apvts.processor.getParameters())

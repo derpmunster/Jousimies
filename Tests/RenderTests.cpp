@@ -9178,6 +9178,117 @@ int main (int argc, char** argv)
         check (same, "Played ahead: held and let go, a note is the same samples however the host cuts its blocks");
     }
 
+    // 40) Cutoff and Type for everybody: the singers and the players of the Acoustic engine have no filter of their own, and go through
+    //     one when Cutoff leaves the place where the preset has it, or when Type is not a low-pass (ToneFilter.h)
+    if (section ("40", "Cutoff and the filter types, for strings, singers and players"))
+    {
+        const auto& bank = factoryBank();
+        struct Take { std::vector<float> l, r; int restarts = 0; };
+        // One chord, and halfway through it something may happen.
+        const auto play = [&] (const char* name, std::map<std::string, float> sets, const std::function<void (EngineParameters&)>& halfway = {}, float velocity = 0.8f)
+        {
+            Take t;
+            for (const auto& b : bank)
+            {
+                if (b.name != name) continue;
+                auto v = presets::valuesOf (b.text);
+                v["cutoffHome"] = v["cutoff"]; v["bowOn"] = 0.0f; v["drift"] = 0.0f; v["fxDlOn"] = 0.0f; v["fxRvOn"] = 0.0f;
+                for (const auto& [id, to] : sets) v[id] = to;
+                auto p = presets::parametersFromValues (v, presets::fxOrderOf (b.text));
+                auto e = std::make_unique<JousimiesEngine>();
+                e->prepare (kSampleRate); e->setParameters (p, true);
+                const int n = 1600;                                                // (a thirtieth of a second)
+                t.l.assign ((size_t) n * 72, 0.0f); t.r = t.l;
+                for (int i = 0; i < 72; ++i)
+                {
+                    if (i == 1)  for (int k : { 55, 62, 67 }) e->noteOn ((NoteKey) k, k, velocity);
+                    if (i == 36 && halfway) { halfway (p); e->setParameters (p); }
+                    if (i == 60) for (int k : { 55, 62, 67 }) e->noteOff ((NoteKey) k);
+                    e->render (t.l.data() + i * n, t.r.data() + i * n, n);
+                }
+                t.restarts = e->getRecoveryCount();
+                return t;
+            }
+            check (false, std::string ("Filter: there is a preset called ") + name);
+            t.l.assign (72 * 1600, 0.0f); t.r = t.l;
+            return t;
+        };
+        // What there is under and over a frequency while the chord is held, in dB (24 dB per octave).
+        const auto split = [] (const Take& t, double hz, bool over, size_t from = 24)
+        {
+            const double a = 1.0 - std::exp (-kTwoPi * hz / kSampleRate);
+            double z[4] = {}, sum = 0.0; int count = 0;
+            for (size_t i = from * 1600; i < 58 * 1600; ++i)
+            {
+                double y = t.l[i] + t.r[i];
+                for (double& low : z) { low += a * (y - low); y = over ? y - low : low; }
+                sum += y * y; ++count;
+            }
+            return 10.0 * std::log10 (sum / count + 1e-14);
+        };
+        const auto step = [] (const Take& t) { float most = 0.0f; for (size_t i = 1; i < t.l.size(); ++i) most = std::max ({ most, std::abs (t.l[i] - t.l[i - 1]), std::abs (t.r[i] - t.r[i - 1]) }); return most; };
+        // (the string machine beneath a choir fades out over the first hundredths of a second, and it does follow Cutoff: that is a rounding)
+        const auto same = [] (const Take& a, const Take& b) { for (size_t i = 0; i < a.l.size(); ++i) if (std::abs (a.l[i] - b.l[i]) > 1.0e-5f || std::abs (a.r[i] - b.r[i]) > 1.0e-5f) return false; return true; };
+        const auto well = [] (const Take& t) { for (size_t i = 0; i < t.l.size(); ++i) if (! std::isfinite (t.l[i]) || ! std::isfinite (t.r[i]) || std::abs (t.l[i]) > 1.0f) return false; return t.restarts == 0; };
+
+        // a) singers: a choir, a chant, the machine that speaks, and singers of 0.6.0
+        const std::pair<const char*, std::map<std::string, float>> sung[] = {
+            { "Soul Choir Oh", {} }, { "Agnus at Dusk", {} }, { "Agnus at Dusk", { { "voiceRobot", 1.0f } } },
+            { "Soul Choir Oh", { { "voiceModel", 0.0f }, { "voiceSection", 0.0f }, { "voiceStage", 0.0f }, { "voiceNose", 0.0f } } } };
+        const char* who[] = { "a choir", "a chant", "the robot", "singers of 0.6.0" };
+        for (int i = 0; i < 4; ++i)
+        {
+            const auto& [name, sets] = sung[i];
+            const auto with = [&, &name = name, &sets = sets] (std::map<std::string, float> more, const std::function<void (EngineParameters&)>& halfway = {}) { auto all = sets; for (auto& [k, v] : more) all[k] = v; return play (name, all, halfway); };
+            const auto home = with ({}), nudged = with ({ { "cutoff", 11990.0f }, { "cutoffHome", 12000.0f } }), at12 = with ({ { "cutoff", 12000.0f }, { "cutoffHome", 12000.0f } });
+            const auto down = with ({ { "cutoffHome", 12000.0f }, { "cutoff", 1500.0f } }), least = with ({ { "cutoffHome", 12000.0f }, { "cutoff", 40.0f } }), up = with ({ { "cutoffHome", 12000.0f }, { "cutoff", 18000.0f } });
+            const auto env = with ({ { "cutoffHome", 12000.0f }, { "cutoff", 1500.0f }, { "filterEnvAmt", 4.0f }, { "fAttack", 0.001f }, { "fDecay", 0.05f }, { "fSustain", 0.0f } });
+            const size_t from = i == 2 ? 2 : 24;                     // (the machine has said its word by then)
+            const double top = split (at12, 2500.0, true, from);
+            std::printf ("  %-17s over 2.5 kHz: %.1f dB at home, %+.1f with Cutoff at 1.5 kHz, %+.1f at 40 Hz, %+.1f at 18 kHz, %+.1f with an envelope that has fallen; all of it %+.1f dB at 40 Hz\n", who[i], top,
+                         split (down, 2500.0, true, from) - top, split (least, 2500.0, true, from) - top, split (up, 2500.0, true, from) - top, split (env, 2500.0, true, from) - top, split (least, 20000.0, false, from) - split (at12, 20000.0, false, from));
+            check (same (home, at12) && same (at12, nudged), std::string ("Filter: ") + who[i] + " with Cutoff where the preset has it: not a sample goes through a filter");
+            check (split (down, 2500.0, true, from) < top - 6.0 && split (least, 2500.0, true, from) < split (down, 2500.0, true, from) - 3.0 && split (up, 2500.0, true, from) > top + 2.0, std::string ("Filter: Cutoff makes ") + who[i] + " darker and brighter");
+            check (split (env, 2500.0, true, from) < split (down, 2500.0, true, from) - 2.0, std::string ("Filter: and the filter envelope is heard on ") + who[i]);
+            check (split (least, 20000.0, false, from) > split (at12, 20000.0, false, from) - 24.0, std::string ("Filter: with Cutoff at its left end ") + who[i] + " can still be heard");
+        }
+
+        // b) every Type does what it says, on the string machine, the classic choir, singers and players
+        const std::pair<const char*, std::map<std::string, float>> all[] = {
+            { "Solina Strings 77", {} }, { "Solina Strings 77", { { "choirOn", 1.0f }, { "choirEngine", 0.0f }, { "xyY", 1.0f } } }, { "Soul Choir Oh", {} }, { "Airy Harmonics", { { "acArticulation", 0.0f }, { "acMachine", 0.0f } } } };
+        const char* layer[] = { "the string machine", "the classic choir", "singers", "acoustic players" };
+        for (int i = 0; i < 4; ++i)
+        {
+            const auto with = [&] (int type, float hz) { auto v = all[i].second; v["filterType"] = (float) type; v["cutoff"] = hz; v["cutoffHome"] = 12000.0f; v["resonance"] = 0.08f; v["filterEnvAmt"] = 0.0f; v["keyTrack"] = 0.0f; return play (all[i].first, v); };
+            const auto steep = with (0, 800.0f), gentle = with (1, 800.0f), band = with (2, 1000.0f), high = with (3, 1500.0f), notch = with (4, 400.0f), open = with (0, 12000.0f);
+            // (how much more there is over 2.5 kHz than under 300 Hz)
+            const auto tilt = [&] (const Take& t) { return split (t, 2500.0, true) - split (t, 300.0, false); };
+            std::printf ("  %-19s treble against bass: open %.1f dB, 24 dB %.1f, 12 dB %.1f, band-pass %.1f, high-pass %.1f, notch %.1f\n", layer[i], tilt (open), tilt (steep), tilt (gentle), tilt (band), tilt (high), tilt (notch));
+            check (well (steep) && well (gentle) && well (band) && well (high) && well (notch), std::string ("Filter types: ") + layer[i] + " stay whole with each of them");
+            check (tilt (steep) < tilt (open) - 3.0 && (i == 1 || i == 3 ? tilt (gentle) < tilt (open) - 3.0 : tilt (gentle) > tilt (steep) + 1.0), std::string ("Filter types: the low-passes darken ") + layer[i] + (i == 1 || i == 3 ? "" : ", the gentle one less"));
+            check (tilt (high) > tilt (open) + 6.0 && tilt (band) > tilt (open) + 1.0 && ! same (notch, open), std::string ("Filter types: high-pass, band-pass and notch work on ") + layer[i]);
+        }
+
+        // c) turned, or chosen, while a chord sounds: no click
+        bool quiet = true;
+        for (int i = 0; i < 4; ++i)
+        {
+            const auto at = [&] (int type, float hz) { auto v = all[i].second; v["cutoffHome"] = 12000.0f; v["cutoff"] = hz; v["filterType"] = (float) type; return v; };
+            const float before[2] = { step (play (all[i].first, at (0, 12000.0f))), step (play (all[i].first, at (3, 12000.0f))) };
+            for (int type = 0; type < (int) FilterType::count; ++type)
+            {
+                const float after = step (play (all[i].first, at (type, 2000.0f)));
+                for (int from = 0; from < 2; ++from)
+                {
+                    const auto turned = play (all[i].first, at (from * 3, 12000.0f), [&] (EngineParameters& p) { p.engineA.filterType = type; p.engineA.cutoffHz = 2000.0f; });
+                    const float most = std::max (before[from], after);
+                    if (step (turned) > 1.6f * most || ! well (turned)) { quiet = false; std::printf ("  %s, from type %d to %d: a step of %.4f, else %.4f\n", layer[i], from * 3, type, step (turned), most); }
+                }
+            }
+        }
+        check (quiet, "Filter types: Cutoff and Type can be turned while a chord sounds, without a click");
+    }
+
     std::printf ("\n%s (%d failure%s)\n", failures > 0 ? "TESTS FAILED" : chosen.empty() ? "ALL TESTS PASSED" : "THE CHOSEN SECTIONS PASSED", failures, failures == 1 ? "" : "s");
     return failures == 0 ? 0 : 1;
 }
