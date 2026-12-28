@@ -64,7 +64,7 @@ namespace Colours
     inline juce::Colour red     { 0xffed1d24 };   // careful
     inline juce::Colour pointer { 0xffffffff };   // on the face of a knob
 
-    inline const juce::Colour paper { 0xffa8936c }, penned { 0xff14203c };   // the sheet a phrase is written on in the scene, and its ink
+    inline const juce::Colour paper { 0xffbfa98a }, penned { 0xff0c1630 };   // the sheet a phrase is written on in the scene, and its ink
 
     inline const bool chosen = []
     {
