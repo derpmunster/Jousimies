@@ -534,7 +534,7 @@ void WordButton::paintButton (juce::Graphics& g, bool over, bool down)
                        : shown ? Colours::raised
                        : over || down ? (kind == Kind::page ? Colours::well : Colours::raised)
                        : kind == Kind::field ? Colours::well : juce::Colours::transparentBlack;
-    if (shown && kind == Kind::page) picked (g, getLocalBounds());
+    if (shown && isEnabled() && kind != Kind::careful) picked (g, getLocalBounds());
     else { g.setColour (under); g.fillRect (getLocalBounds()); }
     const auto font = letters (size, shown ? Weight::semibold : Weight::medium);
     const float w = (float) getWidth(), x = align == Align::left ? 10.0f : align == Align::right ? w - 10.0f : w * 0.5f;
@@ -754,6 +754,7 @@ void RowList::paintListBoxItem (int row, juce::Graphics& g, int width, int heigh
     {
         g.setColour (hasField ? Colours::raised : isPointedAt ? Colours::raised.withAlpha (0.55f) : Colours::stripe);
         g.fillRect (0, 0, width, height);
+        if (hasField && look() != Look::scene) { g.setColour (Colours::print); g.fillRect (0, 0, 4, height); }
     }
     paintItem (g, item, (float) width, (float) height, isCurrent, isPointedAt);
 }

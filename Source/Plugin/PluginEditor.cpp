@@ -281,8 +281,9 @@ void JousimiesEditor::Canvas::paint (juce::Graphics& g)
     {
         static const auto sky = juce::ImageFileFormat::loadFrom (art ("sky.png")), sheet = juce::ImageFileFormat::loadFrom (art ("sheet.png"));
         g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-        g.drawImage (sky, juce::Rectangle<float> (476.0f, 132.0f, 328.0f, 328.0f));
-        g.drawImage (sheet, juce::Rectangle<float> (1840.0f, 880.0f));
+        static const std::array<juce::Image, numPages> rooms { sheet, juce::ImageFileFormat::loadFrom (art ("sheet-fx.png")), juce::ImageFileFormat::loadFrom (art ("sheet-bowshots.png")), juce::ImageFileFormat::loadFrom (art ("sheet-presets.png")) };
+        if (page == synth) g.drawImage (sky, juce::Rectangle<float> (476.0f, 132.0f, 328.0f, 328.0f));
+        g.drawImage (rooms[(size_t) page], juce::Rectangle<float> (1840.0f, 880.0f));
         return;
     }
     g.setColour (Colours::print);
@@ -480,6 +481,7 @@ JousimiesEditor::~JousimiesEditor()
 void JousimiesEditor::showPage (int page)
 {
     showAbout (false);
+    if (look() == Look::scene && canvas.page != page) { canvas.page = page; canvas.repaint(); }
     for (int i = 0; i < numPages; ++i)
     {
         pages[(size_t) i]->setVisible (i == page);

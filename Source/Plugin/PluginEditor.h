@@ -46,6 +46,7 @@ private:
     enum PageIndex { synth = 0, fx, bowshots, presets, numPages };
     struct Canvas : juce::Component
     {
+        int page = 0;                            // which room is behind it
         Canvas()                                 { setComponentID (kCanvasID); setOpaque (true); }
         void paint (juce::Graphics&) override;
     };

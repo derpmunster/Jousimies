@@ -140,8 +140,10 @@ public:
     void paint (juce::Graphics& g) override
     {
         const float w = (float) getWidth(), h = (float) getHeight(), left = 36.0f, top = 26.0f;
-        const auto small = letters (Size::small);
-        g.fillAll (Colours::well);
+        const bool paper = look() == Look::scene;              // (there the sheet of paper is part of the room)
+        const auto small = letters (Size::small, paper ? Weight::medium : Weight::regular);
+        const auto pen = paper ? Colours::penned : Colours::print, words = paper ? Colours::penned : Colours::soft, bar = paper ? pen.withAlpha (0.6f) : Colours::line, thin = paper ? pen.withAlpha (0.2f) : Colours::grid;
+        if (! paper) g.fillAll (Colours::well);
 
         int lo = 127, hi = 0;
         for (auto& n : notes) { lo = std::min (lo, n.note); hi = std::max (hi, n.note); }
@@ -156,24 +158,25 @@ public:
         for (int k = lo; k <= hi; ++k)
             if (k % 12 == 0)
             {
-                g.setColour (Colours::grid);
+                g.setColour (thin);
                 g.fillRect (left, std::round (yOf (k) + row), w - left, 1.0f);
-                print (g, "C" + juce::String (k / 12 - 1), 8.0f, yOf (k) + row * 0.5f + 5.0f, small, Colours::soft);
+                print (g, "C" + juce::String (k / 12 - 1), 8.0f, yOf (k) + row * 0.5f + 5.0f, small, words);
             }
         for (int b = 0; b < (int) std::ceil (beats); ++b)
         {
             const float x = std::round (xOf (b));
-            g.setColour (b % 4 == 0 ? Colours::line : Colours::grid);
+            g.setColour (b % 4 == 0 ? bar : thin);
             g.fillRect (x, b % 4 == 0 ? 0.0f : top, 1.0f, h);
-            if (b % 4 == 0) print (g, juce::String (b / 4 + 1), x + 7.0f, 18.0f, small, Colours::soft);
+            if (b % 4 == 0) print (g, juce::String (b / 4 + 1), x + 7.0f, 18.0f, small, words);
         }
 
         for (auto& n : notes)
         {
             const float x0 = xOf (n.at) + 1.0f, x1 = std::max (x0 + 3.0f, xOf (n.at + n.len));
             const bool sounds = position >= (float) n.at && position < (float) (n.at + n.len);
-            g.setColour (sounds ? Colours::gold : Colours::well.interpolatedWith (Colours::print, 0.35f + 0.65f * n.vel));
+            g.setColour (sounds ? Colours::gold : (paper ? Colours::paper : Colours::well).interpolatedWith (pen, 0.35f + 0.65f * n.vel));
             g.fillRect (x0, yOf (n.note) + 0.5f, x1 - x0, std::max (2.0f, row - 1.0f));
+            if (paper && sounds) { g.setColour (pen); g.drawRect (x0, yOf (n.note) + 0.5f, x1 - x0, std::max (2.0f, row - 1.0f), 1.2f); }
         }
         for (int i = 0; i < dsp::kBowLanes; ++i)      // the movements that run with the song (one over each note is not drawn)
         {
@@ -187,12 +190,12 @@ public:
                 const float y = middle - reach * dsp::bowLaneAt (last, i, lastPass * beats + std::min (beat, beats - 0.001), {}) / scale;
                 if (x <= left) line.startNewSubPath (x, y); else line.lineTo (x, y);
             }
-            g.setColour (Colours::soft);
+            g.setColour (words);
             g.strokePath (line, juce::PathStrokeType (1.5f));
         }
         if (position >= 0.0f)
         {
-            g.setColour (Colours::gold);
+            g.setColour (paper ? Colours::raised : Colours::gold);
             g.fillRect (xOf (position) - 1.0f, 0.0f, 2.0f, h);
         }
     }
@@ -306,7 +309,7 @@ BowshotsPage::BowshotsPage (JousimiesProcessor& p) : processor (p), state (p.get
 
     // ---- Automation -----------------------------------------------------------------------------
     section (720, 452, 1080, "Automation");
-    choice (state, 836, 454, 124, bowAuto, "", "As written: a few phrases move something of the sound while they play, most do not. Off: only the notes. Your own: the four lanes below");
+    choice (state, look() == Look::scene ? 848 : 836, 454, look() == Look::scene ? 112 : 124, bowAuto, "", "As written: a few phrases move something of the sound while they play, most do not. Off: only the notes. Your own: the four lanes below");
     automation = label ({ 976, 454, 824, 28 }, Size::body, juce::Justification::centredLeft);
     lanes = &add<Page> (kWindow);
     for (int i = 0; i < dsp::kBowLanes; ++i)
