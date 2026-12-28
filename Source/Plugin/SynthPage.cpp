@@ -50,6 +50,15 @@ void XYPad::paint (juce::Graphics& g)
     print (g, voices || ! choir ? "Voices" : "Classic choir", r.getCentreX(), r.getY() - 22.0f, name,
            voices || choir ? Colours::print : Colours::print.withAlpha (kDimmed), Align::centre);
     print (g, isOn (stringEngine) ? "Acoustic" : "Strings", r.getCentreX(), r.getBottom() + 19.0f, name, Colours::print, Align::centre);
+    if (look() == Look::scene)                                              // a shade behind the two words, so that they read on the brightest northern lights
+        for (const float x : { r.getX() + 38.0f, r.getRight() - 35.0f })
+        {
+            const juce::Graphics::ScopedSaveState keep (g);
+            g.addTransform (juce::AffineTransform::scale (1.0f, 0.36f).translated (x, r.getCentreY() - 13.0f));
+            const auto shade = juce::Colour (0xff050c18);
+            juce::ColourGradient fade (shade.withAlpha (0.5f), 0.0f, 0.0f, shade.withAlpha (0.0f), 58.0f, 0.0f, true);
+            fade.addColour (0.5, shade.withAlpha (0.46f)); fade.addColour (0.75, shade.withAlpha (0.2f)); g.setGradientFill (fade); g.fillEllipse (-58.0f, -58.0f, 116.0f, 116.0f);
+        }
     print (g, "Ensemble", r.getX() + 10.0f, r.getCentreY() - 8.0f, side, Colours::print);
     print (g, "Granular", r.getRight() - 10.0f, r.getCentreY() - 8.0f, side, Colours::print, Align::right);
 
