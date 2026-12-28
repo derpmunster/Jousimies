@@ -548,6 +548,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         }
     }
 
+    // What Alive leaves out (ChantLife.h, Chants.h): how plainly a singer alone says the words, and how much a choir's voices change color by themselves.
+    addFloat (voiceDetail, "Voices Detail", Range (0.0f, 1.0f), 0.0f, percent());
+
     return { p.begin(), p.end() };
 }
 
@@ -606,6 +609,7 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acAlive = get (s, ParamIDs::acAlive);               acFallAfter = get (s, ParamIDs::acFallAfter);
     acFrillSpeed = get (s, ParamIDs::acFrillSpeed);     voiceAlive = get (s, ParamIDs::voiceAlive);
     voiceVibSpeed = get (s, ParamIDs::voiceVibSpeed);   voiceVibBuild = get (s, ParamIDs::voiceVibBuild);
+    voiceDetail = get (s, ParamIDs::voiceDetail);
     for (size_t i = 0; i < acLane.size(); ++i) acLane[i] = get (s, ParamIDs::acLaneAt ((int) i));
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
@@ -813,6 +817,7 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.voiceAlive      = voiceAlive->load();
     L.voiceVibSpeed   = std::abs (voiceVibSpeed->load() - 1.0f) < 1.0e-3f ? 1.0f : voiceVibSpeed->load();      // (the way through the host rounds it)
     L.voiceVibBuild   = voiceVibBuild->load();
+    L.voiceDetail     = voiceDetail->load();
     L.acLength        = acLength->load();
     L.acKnock         = acKnock->load();
     L.acSection       = juce::jlimit (0, dsp::SectionPlayers::kMost, choice (acSection));

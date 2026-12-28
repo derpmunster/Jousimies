@@ -480,17 +480,18 @@ What Alive also does for a singer alone:
 - **The lowest overtone of a woman** (`ChantLife::standsOn`): on an open vowel around A4 ours was 17 to 22 dB under the second, a recorded
   soprano's was the strongest of all. That was the nasal sound. Now it is 6 to 10 dB under it (one note still 17), and the treble falls with the voice.
 
-### Words and choirs set against recordings again (28 December, engine only)
+### Words and choirs set against recordings again (28 December)
 
-Two amounts without a parameter, both at nothing, waiting for the owner's ear. With them at nothing the five approved sounds and all 1,275 presets are
-sample-equal. They do nothing without Alive.
+Two things under one control, `voiceDetail` ("Detail", beside Alive, the last parameter): what it does depends on who sings. At nothing not a sample is
+different, and it does nothing without Alive. It is not part of Alive itself, because five sounds and the phrases of Bowshots were approved without it. The
+owner chose the new version of all four clips made with it (Tenor Fortu, Mezzo Lauda, Choir of Dawn, Winter Cloister).
 
-- `voiceDiction` (`ChantCall::diction`, somebody alone). `tools/bench/singers/words.py` sets every cluster between two vowels of "Locus iste" against
+- Somebody alone says the words more plainly (`ChantCall::diction`). `tools/bench/singers/words.py` sets every cluster between two vowels of "Locus iste" against
   sixteen recorded singers. Hisses, the colors of the vowels and vowel to vowel were near already. Two things were not: a T, a K, a P and an F were over
   too soon, and an M, an N and an L sank too far. Silent or nearly so (10 dB under the vowel), recorded / before / now: F 155 / 80 / 115 ms, K 122 / 80 / 110,
   PR 132 / 70 / 88, NS 155 / 95 / 112, KR 158 / 58 / 80. At an N ours is 10 dB or more under the vowel for 55 ms, not 72 (recorded: never, but their
   neighbors are in the microphone); inside a word it sinks by 5 dB, not 11.
-- `voiceShades` (`ChantShades`, choirs). Why the older vowel choirs hardly gained: Alive moved the whole treble of a voice like a tone knob. Bands next to
+- Every voice of a choir changes color by itself, band by band (`ChantShades`). Why the older vowel choirs hardly gained: Alive moved the whole treble of a voice like a tone knob. Bands next to
   each other at 4 kHz went together (correlation .8), in recorded sections they hardly do (.3). Now seven bands of each of the four in front move by
   themselves. Told apart from recorded sections, without Alive / Alive / now: vowel choirs, men 88 / 88 / 83 %, women 88 / 85 / 81; held vowels of the
   chants, men 92 / 80 / 79, women 85 / 84 / 85 (one recorded section against the others: 75 and 71). The figures swing by two or three from run to run,
@@ -502,3 +503,12 @@ Where every key sings a syllable, only joined notes under .19 s run on one vowel
 
 Not solved: from key to key a cluster of two is still shorter than recorded (KT 80 of 175 ms), because nobody can begin it before the key; the N and the L
 of ours have 10 to 20 dB less between 1.6 and 6 kHz; and a vowel after a consonant comes 40 to 100 ms later than recorded singers bring it.
+
+Which presets have it: `bring_alive` in `tools/make_presets.py`. The nine sounds the owner has approved stand there as they were heard (`HEARD_ALIVE`).
+After a change to who gets it, level with `--alive`. Eight keys struck twice a second, against the same sound without Alive (33 choirs and chants): choirs
+8.1 -> 10.6 % of a core in the middle and 13.4 at most, chants 4.1 -> 4.8 %.
+
+Clicks: a singer who holds a vowel and goes on to the next key on the same breath (`ChoirNote::goOnFrom`, Lone Soprano and six others) left the life of
+the voice behind, filters and all, and the new note began with a step, up to 8 dB under the peak. It takes them along now (render test 36). Left: where a
+line goes from a woman to a man their places on the stage change from one sample to the next, 34 to 43 dB under the peak and only now and then. That is
+older than Alive, and curing it would change approved choirs.

@@ -50533,6 +50533,8 @@
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.98797"/>
     <Param id="voiceNose" value="0.06745"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Afterhours Riff Brass" category="Brass" genre="House" character="Morphing" version="1"
                    description="Punchy synth brass for stabs and riffs. Warm, moves by itself.">
@@ -112303,7 +112305,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="-2.38"/>
+    <Param id="outputGain" value="-1.67"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -112375,6 +112377,8 @@
     <Param id="mod3Src" value="7"/>
     <Param id="mod3Dst" value="7"/>
     <Param id="mod3Amt" value="0.5"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Chorale in Sixteenths" category="Choirs" genre="Trance" character="Unique" version="1"
                    description="A whole choir through the trance gate.">
@@ -116721,7 +116725,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="6.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -116749,7 +116753,7 @@
     <Param id="voiceStage" value="0.2"/>
     <Param id="voiceNose" value="0"/>
     <Param id="voiceChantPace" value="0"/>
-    <Param id="voiceChantLength" value="0.85"/>
+    <Param id="voiceChantLength" value="1"/>
     <Param id="voiceChantKeys" value="0"/>
     <Param id="voiceType" value="0"/>
     <Param id="voiceRegister" value="0"/>
@@ -116766,6 +116770,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Elven Dawn" category="Chants" genre="Trance" character="Morphing" version="1"
                    description="Eight Elvish words about the morning, one with every chord.">
@@ -118836,7 +118842,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -118881,6 +118887,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Mixed Voice Bene" category="Chants" genre="Pop" character="Unique" version="1"
                    description="Neither chest nor head: a tenor sings 'Bene' in the even mixed voice of a pop song.">
@@ -120235,7 +120244,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.4"/>
+    <Param id="outputGain" value="0.72"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -120249,7 +120258,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="8.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -120294,6 +120303,9 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
+    <Param id="voiceDetail" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Titan Oh" category="Chants" genre="Cinematic" character="Classic" version="1"
                    description="Twenty men on a broad 'Oh', for as long as you hold the chord.">
@@ -124162,6 +124174,7 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Club Vowels" category="Choirs" genre="House" character="Morphing" version="1"
                    description="Four singers, close and dry. Every chord sings the next vowel: Ee, Oh, Ah, Oo.">
@@ -125401,7 +125414,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.8"/>
+    <Param id="outputGain" value="1.5"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -125415,7 +125428,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="4.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -125460,6 +125473,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Sopranos of the Sunrise" category="Choirs" genre="Trance" character="Classic" version="1"
                    description="A section of sopranos on a bright 'Ah'. Play above middle C.">
@@ -125767,7 +125782,7 @@
     <Param id="vibratoRate" value="5.0"/>
     <Param id="spread" value="0.8"/>
     <Param id="saturation" value="0"/>
-    <Param id="outputGain" value="0.73"/>
+    <Param id="outputGain" value="-0.11"/>
     <Param id="granMix" value="0"/>
     <Param id="grainSize" value="0.35"/>
     <Param id="granPitch" value="-12"/>
@@ -125828,6 +125843,7 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
   </JousimiesPreset>
   <JousimiesPreset name="Studio Oohs" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="Four session singers on 'Oo', with a little air in the tone.">
@@ -126060,7 +126076,7 @@
     <Param id="vowelLfoDepth" value="0"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="6.0"/>
+    <Param id="choirVibrato" value="5.0"/>
     <Param id="xyX" value="0"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -126105,6 +126121,8 @@
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.35"/>
+    <Param id="voiceAlive" value="1"/>
+    <Param id="voiceVibBuild" value="0.7"/>
   </JousimiesPreset>
   <JousimiesPreset name="Tenors in the Mix" category="Choirs" genre="Pop" character="Classic" version="1"
                    description="Four tenors in a mixed voice on 'Eh', made to sit behind a lead.">

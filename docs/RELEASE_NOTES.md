@@ -33,6 +33,8 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 **Voices**
 - **Alive**, beside Vowels: no two notes of a singer are the same. It is made after recorded singers: how a note begins and lets go, how its loudness and its color drift.
 - Two more sliders for the vibrato: **Speed**, and **Build-up**, how long a held note takes to reach its full vibrato.
+- **Detail**, beside Alive: a singer alone says the words more plainly, and every voice of a choir changes color by itself.
+- Nine sounds sing the new way: Studio Ahs, Cathedral of Voices, Tenor Lament, Soprano over the Break, Dona Solo, Tenor Fortu, Mezzo Lauda, Choir of Dawn and Winter Cloister. The choirs among them use up to a third more CPU.
 - With Alive up, a singer alone closes the mouth at a D, a B or a G, and keeps a quick run on one vowel.
 - Snow, Backing, Elven Quartet and Solo Vowels in Colour have steadier voices, and Indie Close Violin, Indie Solo Cello and All-Round Solo Violin a little more room around them. All other sounds are as they were in 1.0.0.
 
@@ -41,7 +43,7 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - The standalone app finds MIDI controllers by itself, also when you plug one in later. Right-click a control, choose **Link to controller** and move a knob: from then on the knob moves it.
 
 **Your songs**
-- Songs made with 1.0.0 open as they were. Twenty new parameters stand at the end of the list, so your automation stays where it belongs.
+- Songs made with 1.0.0 open as they were. Twenty-one new parameters stand at the end of the list, so your automation stays where it belongs.
 
 ## New in 1.0.0
 

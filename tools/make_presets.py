@@ -5,7 +5,8 @@
     python3 tools/make_presets.py Presets --level TOOL    # ... and level it: TOOL is the built
                                                           # tools/preset_stats.cpp (see its header);
                                                           # --only "Acoustic Strings" levels one category,
-                                                          # --last 30 only the last thirty of the bank
+                                                          # --last 30 only the last thirty of the bank,
+                                                          # --alive only the choirs and chants that bring_alive changes
     python3 tools/make_presets.py Presets --list FILE     # ... and list the Acoustic Strings: where each
                                                           # one starts and what was moved from there
 
@@ -97,7 +98,7 @@ RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cu
     acIntelligent=(0, 1), acStrokeSense=(0, 1), acGlide=(0, 1), acVibratoDelay=(.15, .6), acIntonation=(0, 1),
     acAutoShort=(0, 15), acAutoLengths=(0, 1), acAutoTremolo=(0, 1), acPlainAt=(.2, .95),
     acBody=(0, 1), acTremoloDepth=(0, 1), acAlive=(0, 1), acFallAfter=(0, .8), acFrillSpeed=(0, 1),
-    voiceAlive=(0, 1), voiceVibSpeed=(.5, 2), voiceVibBuild=(0, 2), bowAuto=(0, 2),
+    voiceAlive=(0, 1), voiceVibSpeed=(.5, 2), voiceVibBuild=(0, 2), voiceDetail=(0, 1), bowAuto=(0, 2),
     **{f"bowL{n}{k}": r for n in range(1, 5) for k, r in dict(To=(0, 11), Shape=(0, 5), Over=(0, 5), Amt=(-1, 1)).items()})
 for _i in range(1, 17): RANGES[f"acLane{_i}"] = (0, 31)
 for _e in ("amp", "f", "mod"):
@@ -2864,6 +2865,37 @@ def make_anew(presets):
         for change in changes: change(s)
         s.anew = weak
 
+# The singers of 1.0 with what was fitted to recorded ones since (ChantLife.h): no two notes alike, words said more plainly, voices that change color by
+# themselves. The owner chose it by ear for nine sounds, each as it stands in HEARD_ALIVE; the others follow the same two rules.
+APPROVED_ALONE = dict(voiceAlive=1.0, voiceVibBuild=.7, choirVibrato=5.0)
+HEARD_ALIVE = {
+    "Studio Ahs":             dict(voiceAlive=1.0),
+    "Cathedral of Voices":    dict(voiceAlive=1.0),
+    "Tenor Lament":           APPROVED_ALONE,
+    "Soprano over the Break": APPROVED_ALONE,
+    "Dona Solo":              dict(APPROVED_ALONE, choirVibrato=6.0, voiceChantLength=1.0),
+    "Tenor Fortu":            dict(APPROVED_ALONE, voiceDetail=1.0),
+    "Mezzo Lauda":            dict(APPROVED_ALONE, voiceDetail=1.0),
+    "Choir of Dawn":          dict(voiceAlive=1.0, voiceDetail=1.0),
+    "Winter Cloister":        dict(voiceAlive=1.0, voiceDetail=1.0),
+}
+
+# The owner has been asked whether the other choirs and chants follow (28 December). True is that yes, and then: --alive --level.
+ALIVE_FOR_ALL = False
+
+def bring_alive(presets, everyone):
+    """Puts Alive into the nine, and with `everyone` into every other sound the new singers sing (machines stay machines, and what has Alive already stays)."""
+    left = set(HEARD_ALIVE)
+    for s in presets:
+        p = s.p
+        if s.name in HEARD_ALIVE: s.set(**HEARD_ALIVE[s.name]); left.discard(s.name)
+        elif everyone and p.get("choirEngine") and p.get("voiceModel") and s.category in ("Choirs", CHANT_CATEGORY) and not p.get("voiceRobot") and not p.get("voiceAlive"):
+            alone = p.get("voiceSingers", 4) <= 1 and p.get("voiceSection", 0) <= 0
+            s.set(voiceAlive=1.0, voiceDetail=1.0, **(dict(voiceVibBuild=.7, choirVibrato=min(p.get("choirVibrato", 8.0), 5.0)) if alone else {}))
+        else: continue
+        s.alive = True
+    if left: raise SystemExit(f"approved sounds that are not there: {', '.join(left)}")
+
 # A preset that got another name stays where it stood under its first one.
 WAS_CALLED = {"Boundless Pizzicato Loop": "Loose Pizzicato Loop"}
 
@@ -2907,6 +2939,7 @@ def main():
     presets += build_performance({s.name for s in presets})
     make_anew(presets)
     give_phrases(presets)
+    bring_alive(presets, everyone=ALIVE_FOR_ALL)
     os.makedirs(out, exist_ok=True)
     write(presets, out, trims)
     from collections import Counter
@@ -2923,6 +2956,7 @@ def main():
         only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
         some = [s for s in presets if only in (None, s.category)]
         if "--last" in sys.argv: some = sorted(presets, key=in_the_bank)[-int(sys.argv[sys.argv.index("--last") + 1]):]
+        if "--alive" in sys.argv: some = [s for s in presets if getattr(s, "alive", False)]
         kept = {s.name for s in presets}
         short = {s.name for s in presets if getattr(s, "make_up", False)}
         for round_ in range(3):

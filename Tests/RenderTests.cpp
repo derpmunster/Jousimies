@@ -8688,7 +8688,7 @@ int main (int argc, char** argv)
         // Somebody alone goes on to another key while the first one still sounds: the new mouth starts from silence, and nothing of what rings in the
         // other one's filters is in it. (A step between two samples: a fourth difference that stands alone, against the loudest within 4 ms on either side.)
         double alone = 0.0;
-        for (const char* name : { "Elven Quartet in Colour", "Solo Vowels in Colour" })
+        for (const char* name : { "Elven Quartet in Colour", "Solo Vowels in Colour", "Lone Soprano", "Lullaby Hum", "Siren Pair" })
         {
             std::vector<std::array<double, 3>> line;
             for (int k = 0; k < 14; ++k) line.push_back ({ 0.2 + 0.41 * k, 0.41 + 0.013 * (1 + k % 5), 57.0 + (k * 5) % 12 });
@@ -8749,13 +8749,13 @@ int main (int argc, char** argv)
             check (least > -14.0, "Alive: a quick run is not cut into pieces");
         }
 
-        // Said plainly (voiceDiction, which nothing turns on yet): an N between two vowels sinks less, and a K before a T is silent for longer. And a choir whose
-        // bands move by themselves (voiceShades) is as loud as before. Without Alive neither does anything.
+        // Said plainly (Detail, voiceDetail): an N between two vowels sinks less, and a K before a T is silent for longer. And a choir whose
+        // bands move by themselves (the same Detail) is as loud as before. Without Alive neither does anything.
         {
             const auto lowest = [&] (int chant, float diction, double& quietFor)
             {
                 auto p = dry ("Mezzo Lauda", 1.0f);
-                std::fill (std::begin (p.layers.voiceVerse), std::end (p.layers.voiceVerse), 0); p.layers.voiceChant = chant; p.layers.voiceChantLength = 1.0f; p.layers.voiceDiction = diction;
+                std::fill (std::begin (p.layers.voiceVerse), std::end (p.layers.voiceVerse), 0); p.layers.voiceChant = chant; p.layers.voiceChantLength = 1.0f; p.layers.voiceDetail = diction;
                 const auto x = oneLine (p, { { 0.2, 1.4, 64 } }, 2.0, true);
                 std::vector<double> dB;
                 for (size_t i = 9600 + 4800; i + 720 < 9600 + 48000; i += 240) { double e = 0.0; for (size_t k = i; k < i + 720; ++k) e += (double) x[k] * x[k]; dB.push_back (10.0 * std::log10 (e / 720.0 + 1.0e-12)); }
@@ -8769,7 +8769,7 @@ int main (int argc, char** argv)
             std::printf ("  Bene: the N sinks by %.0f dB, said plainly by %.0f. Noctu: silent for %.0f ms, plainly for %.0f\n", -n0, -n1, 1000.0 * k0, 1000.0 * k1);
             check (n1 > n0 + 2.0 && k1 > k0 + 0.02 && k1 < 0.25, "Diction: an N sings on, and a K and a T take their time");
 
-            const auto choir = [&] (float alive, float shades) { auto p = dry ("Choir of Dawn", alive); p.layers.voiceShades = shades; return oneLine (p, { { 0.2, 2.6, 64 }, { 0.2, 2.6, 69 } }, 3.2, false); };
+            const auto choir = [&] (float alive, float shades) { auto p = dry ("Choir of Dawn", alive); p.layers.voiceDetail = shades; return oneLine (p, { { 0.2, 2.6, 64 }, { 0.2, 2.6, 69 } }, 3.2, false); };
             const auto loud = [] (const std::vector<float>& x) { double e = 0.0; bool ok = true; for (float v : x) { e += (double) v * v; ok = ok && std::isfinite (v); } return ok ? 10.0 * std::log10 (e / (double) x.size() + 1.0e-12) : 99.0; };
             const auto off = choir (0.0f, 0.0f), alive = choir (1.0f, 0.0f), own = choir (1.0f, 1.0f);
             std::printf ("  a choir: %.1f dB, alive %.1f, every band by itself %.1f\n", loud (off), loud (alive), loud (own));

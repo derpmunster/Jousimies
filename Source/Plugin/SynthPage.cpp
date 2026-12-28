@@ -215,12 +215,13 @@ SynthPage::SynthPage (JousimiesProcessor& p) : processor (p), state (p.getState(
     chosenVowels->knob (state, 400, 564, vowelLfoDepth, "LFO depth", "How far that drift goes");
     chantWords = &add<WordsView> (kWindow, processor);
     vowels->fine (state, { 456, 532, 68, Grid::named }, choirVibrato, "Vibrato", "How deep the vibrato of the voices is");
-    vowels->fine (state, { 456, 584, 68, Grid::named }, choirAir, "Air", "Breathy air above the voices");
-    vowels->fine (state, { 534, 584, 68, Grid::named }, choirTone, "Tone", "How bright the voices are");
+    vowels->fine (state, { 456, 584, 46, Grid::named }, choirAir, "Air", "Breathy air above the voices");
+    vowels->fine (state, { 512, 584, 58, Grid::named }, choirTone, "Tone", "How bright the voices are");
     singing = &add<Page> (kWindow);
     singing->fine (state, { 534, 532, 68, Grid::named }, voiceVibSpeed, "Speed", "How fast the vibrato of the singers is, against what each of them does by nature: from half as fast to twice as fast");
     singing->fine (state, { 612, 532, 68, Grid::named }, voiceVibBuild, "Build-up", "How long the vibrato of a note takes to grow to its full depth. At the left end every singer does it in a way of their own");
-    singing->fine (state, { 612, 584, 68, Grid::named }, voiceAlive, "Alive", "How much every note is one of its own: the way it begins, swells, colors and goes on to the next. It is heard most in a singer alone");
+    singing->fine (state, { 634, 584, 46, Grid::named }, voiceDetail, "Detail", "With Alive up: how plainly somebody who sings alone says the words, and how much each voice of a choir changes color by itself");
+    singing->fine (state, { 580, 584, 44, Grid::named }, voiceAlive, "Alive", "How much every note is one of its own: the way it begins, swells, colors and goes on to the next. It is heard most in a singer alone");
     auto& choir = lamp (state, 0, 500, choirOn, "Classic choir", "The choir of the string machine, sung over the strings. While Voices is on, its singers take the choir's place");
     choir.setTopLeftPosition (680 - choir.getWidth(), 500);
 

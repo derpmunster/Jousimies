@@ -101,6 +101,9 @@ WHAT IS NEW AFTER 1.0.0
       four lanes.
   Voices
     - Alive (beside Vowels): no two notes of a singer are the same.
+    - Detail (beside Alive): a singer alone says the words more plainly,
+      and every voice of a choir changes color by itself.
+    - Nine choirs and soloists sing the new way.
     - Vibrato has a Speed, and a Build-up: how long a held note takes to
       reach its full vibrato.
   Window

@@ -453,6 +453,9 @@ public:
         for (auto& q : rows) for (int i = 0; i < kFour; ++i) q.burst[i] = q.burstTo[i] = q.hissing[i] = 0.0f;
         glide = semitonesAway;
         swellsOn = before.swellsNow;
+        life = before.life;                    // (the voice sounds on in the middle of a wave: what colors it has to go on with it, filters and all)
+        lives = before.lives;
+        shades = before.shades;
         seconds = releasedAt = 0.0f;
         block = 0;
         joined = true;
