@@ -196,7 +196,7 @@ inline void lamp (juce::Graphics& g, juce::Point<float> at, bool on, bool pointe
     const auto r = juce::Rectangle<float> (radius * 2.0f, radius * 2.0f).withCentre (at);
     if (on)
     {
-        if (look() == Look::scene) { g.setGradientFill (juce::ColourGradient (Colours::gold.withAlpha (0.45f), at, Colours::gold.withAlpha (0.0f), at.translated (radius * 2.2f, 0.0f), true)); g.fillEllipse (r.expanded (radius * 1.2f)); }
+        if (look() == Look::scene) { g.setGradientFill (juce::ColourGradient (Colours::gold.withAlpha (0.6f), at, Colours::gold.withAlpha (0.0f), at.translated (radius * 1.75f, 0.0f), true)); g.fillEllipse (r.expanded (radius * 1.2f)); }
         g.setColour (Colours::gold); g.fillEllipse (r);
         if (look() == Look::light) { g.setColour (Colours::print); g.drawEllipse (r.reduced (0.9f), 1.8f); }
         return;
