@@ -2681,8 +2681,11 @@ PERFORMANCE = [
      reads(short=S_BOW, plain=.86, acPlayers=6, acSection=16, acStage=.95, acSoftStarts=1.0, acPosition=.3, acVibrato=.35),
      bowed(1.2, 3.0), more(spread=.95), hall(.5, 6.5, 1.0), low(70, 1)),
     ("Felt Quiet Quartet", "Ambient", "Classic", "solo violin", "A muted quartet, as quiet as felt. Nothing is ever short.",
-     reads(short=S_BOW, plain=.9, acInstrument=ORCHESTRA, acPlayers=1, acStage=.5, acMute=.45, acPosition=.34, acBow=.42, acVibrato=.25, acRosin=.6, acIntonation=.6, acSoftStarts=.5),
-     bowed(.2, .9), more(cutoff=7000), hall(.3, 3.0, .8), low(80, 1)),
+     # (four soloists on the bowed string: on the drawn wave the overtones of a held note stood still against each other,
+     # a drone. The vibrato is as wide and as slow as a recorded quartet's in a slow movement, and a note swells half as far)
+     reads(short=S_BOW, plain=.9, acInstrument=ORCHESTRA, acPlayers=1, acStage=.5, acMute=.45, acPosition=.34, acBow=.42, acVibrato=.5, acVibratoDelay=.15,
+           acRosin=.3, acIntonation=.6, acSoftStarts=.25, acAlive=1, acTexture=0),
+     bowed(.2, .9), more(cutoff=7000, vibratoRate=3.8), hall(.3, 3.0, .8), low(80, 1)),
     ("Ambient Tremolo Shimmer", "Ambient", "Unique", "violins", "A high shimmer of quiet tremolo. Colour 2 is glass above it.",
      reads(L_TREMOLO, (L_HARMONICS,), plain=.9, acInstrument=VIOLINS, acPlayers=6, acSection=12, acStage=.95, acPosition=.7, acBow=.35),
      bowed(.8, 2.5), more(spread=.95), hall(.5, 6.0, 1.0, .5, .3), echo(DL4D, .45, .2), low(200, 1)),

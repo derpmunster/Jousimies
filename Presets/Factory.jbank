@@ -129109,7 +129109,7 @@
     <Param id="atCutoff" value="1.0"/>
     <Param id="atVibrato" value="10"/>
     <Param id="timbreCutoff" value="0.5"/>
-    <Param id="vibratoRate" value="5.0"/>
+    <Param id="vibratoRate" value="3.8"/>
     <Param id="spread" value="0.7"/>
     <Param id="saturation" value="0"/>
     <Param id="outputGain" value="0.0"/>
@@ -129153,11 +129153,11 @@
     <Param id="acPlayers" value="1"/>
     <Param id="acBow" value="0.42"/>
     <Param id="acPosition" value="0.34"/>
-    <Param id="acVibrato" value="0.25"/>
+    <Param id="acVibrato" value="0.5"/>
     <Param id="acHuman" value="0.5"/>
     <Param id="acSize" value="0.0"/>
     <Param id="acMute" value="0.45"/>
-    <Param id="acRosin" value="0.6"/>
+    <Param id="acRosin" value="0.3"/>
     <Param id="acMachine" value="0"/>
     <Param id="acArticulation" value="0"/>
     <Param id="acFrill" value="0"/>
@@ -129165,7 +129165,7 @@
     <Param id="acInstrument" value="0"/>
     <Param id="acQuality" value="1"/>
     <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
+    <Param id="acTexture" value="0"/>
     <Param id="acStrings" value="0"/>
     <Param id="acViolin" value="0"/>
     <Param id="acSolo" value="0"/>
@@ -129181,10 +129181,10 @@
     <Param id="acPlainAt" value="0.9"/>
     <Param id="acStrokeSense" value="0.5"/>
     <Param id="acGlide" value="0.5"/>
-    <Param id="acVibratoDelay" value="0.4"/>
+    <Param id="acVibratoDelay" value="0.15"/>
     <Param id="acIntonation" value="0.6"/>
     <Param id="acLowStrings" value="1"/>
-    <Param id="acSoftStarts" value="0.5"/>
+    <Param id="acSoftStarts" value="0.25"/>
     <Param id="acLane1" value="0"/>
     <Param id="acLane2" value="0"/>
     <Param id="acLane3" value="0"/>
@@ -129201,6 +129201,7 @@
     <Param id="acLane14" value="0"/>
     <Param id="acLane15" value="0"/>
     <Param id="acLane16" value="0"/>
+    <Param id="acAlive" value="1"/>
     <Param id="ampCurveR" value="-0.3"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.3"/>
@@ -129217,7 +129218,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="5.09"/>
+    <Param id="fxCOut" value="1.69"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
