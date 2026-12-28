@@ -732,6 +732,13 @@ public:
     void setNoteTimbre    (NoteKey key, float value01) noexcept   { forKey (key, [=] (PerNoteVoice& v) { v.setTimbre (value01); }); }
     void setNotePan       (NoteKey key, float panBipolar) noexcept { forKey (key, [=] (PerNoteVoice& v) { v.setPan (panBipolar); }); }
     void setNoteVolume    (NoteKey key, float gain) noexcept      { forKey (key, [=] (PerNoteVoice& v) { v.setVolume (gain); }); }
+    /** How a held note is bowed at this moment, as in a phrase in parts (moveBowNotes): dB under its level, and how much of the vibrato it has. */
+    void setNoteBowed     (NoteKey key, float dB, float vibrato) noexcept
+    {
+        PerNoteVoice::Moves to; to.levelDb = dB; to.vibrato = vibrato; to.mod[(size_t) ModDest::cutoff] = 0.04f * dB;
+        to.mod[(size_t) ModDest::bowPressure] = to.mod[(size_t) ModDest::bowPosition] = 0.012f * dB;
+        forKey (key, [&] (PerNoteVoice& v) { v.setMoves (to); });
+    }
 
 private:
     template <typename Fn> void forKey (NoteKey key, Fn&& fn) noexcept

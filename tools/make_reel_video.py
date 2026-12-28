@@ -12,26 +12,23 @@ import os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-POSTER = 17.5                                                       # seconds
-LEFT, WORDS, PANEL, KNOBS = "0 86 1190", "20 470 672", "20 84 672", "800 80 1020"        # where the camera is: x, y, width (a third as high)
-def knob(column, row): return f"{40 + 80 * column} {270 + 105 * row} 80 {104 - 2 * row}"             # one of the ten of the instrument
+POSTER = 14.0                                                       # seconds
+BENCH, PANEL = "0 84 1190", "20 84 700"                              # where the camera is: x, y, width (a third as high)
 
 # Every part: its name (nothing: the preset's), what it says, and how it is filmed (see tools/bench/film.cpp)
 SHOTS = [
-    ("", "One syllable for every key: the men alone, then the whole choir", "cam 0 -400 0 2640", "cam .5 -400 0 2640", "cam 2.2 0 126 1530", "spot 2.4 7.8 32 188 208 80"),
-    ("", "The color of a note chooses its word: four voices sing four words at once", "cam 0 0 126 1530", "cam 2.8 0 126 1530", f"cam 4 {WORDS}", "spot 4 11.8 36 498 408 134"),
-    ("", "Elvish, a language made for Jousimies, with rolled R and hard K", f"cam 0 {PANEL}", f"cam 3 {PANEL}", f"cam 4 {WORDS}", "spot 4 7.8 36 498 408 134"),
-    ("", "A robot answers with the same words", f"cam 0 {PANEL}", "spot .1 2.2 164 186 72 26"),
-    ("", "Singers and Section turn two voices into a whole choir", f"cam 0 {LEFT}", f"spot .3 7.6 {knob(0, 0)}", f"spot .3 7.6 {knob(2, 1)}"),
-    ("", "Players with bows, on a stage; Bow goes from light to hard", f"cam 0 {LEFT}", f"spot .3 7.2 {knob(1, 0)}"),
-    ("", "The finger moves from the fingerboard to the bridge", f"cam 0 {LEFT}", f"spot .3 7.2 {knob(2, 0)}"),
-    ("", "Every bar another way: staccato, pizzicato, col legno, tremolo", "cam 0 20 84 846", "spot .3 7.6 36 134 112 50"),
-    ("", "Machine brings the string machine in under the players", "click 256 228", f"cam 0 {LEFT}", f"spot .3 7.2 {knob(2, 1)}"),
-    ("", "The string machine alone; the filter opens", f"cam 0 {KNOBS}", "spot .3 7.2 1090 88 100 160"),
-    ("", "A held chord moves without a new key: every note glides by itself", "cam 0 0 0 1840", "cam 1 0 0 1840", f"cam 3 {LEFT}"),
-    ("", "The XY pad goes from the ensemble to the grains", f"cam 0 {LEFT}", "spot .3 7.2 472 84 336 400"),
-    ("", "One held key, and Bowshots plays the phrase; Swell rises", "click 1355 35", "cam 0 680 84 1200", "cam 3.4 680 84 1200", "cam 4.6 690 570 840", "spot 4.4 7.6 880 690 80 130"),
-    ("All together", "Five of them at once, and the choir has the last word", "end 20.4"),
+    ("", "One cello, alone, with the theme", "cam 0 0 0 1840", "cam 1 0 0 1840", f"cam 4.5 {BENCH}"),
+    ("", "A muted quartet: every bow and every string is worked out, nothing is recorded", f"cam 0 {BENCH}"),
+    ("", "A voice that is alive: no two notes are sung alike", "first", f"cam 0 {BENCH}", "cam 1.5 0 300 1100", "cam 4 0 300 1100", "spot 4 8.2 574 580 122 52"),
+    ("", "The color of a note chooses its word: four soloists sing four words at once", "cam 0 0 300 1000", "spot .4 8 32 494 432 136"),
+    ("Violins over cellos", "Long bows that slur, short bows that bounce"),
+    ("", "One held key, and Bowshots plays a whole arrangement in parts", "click 1376 36", "cam 0 0 0 1840", "cam 1 0 0 1840", "cam 3 680 84 1160"),
+    ("", "It reads the notes: every stroke and every slide is its own choice", "first", f"cam 0 {BENCH}", "spot .4 4.5 36 268 408 212"),
+    ("Strings for the dance floor", "Short bows, a high line that glides, and a synth bass under them"),
+    ("", "The pad goes toward the grains, and the northern lights break into sparks", f"cam 0 {BENCH}", "spot .3 8.4 464 84 372 396"),
+    ("Plucks and a breakdown", "An echo in time, and the mod wheel opens the strings behind it"),
+    ("", "Every bow at once", f"cam 0 {BENCH}", "cam 4.4 0 0 1840"),
+    ("All together", "Five of them at once, and a last chord in major", "end 22.8"),
 ]
 
 tool, script, sound, out = sys.argv[1:5]

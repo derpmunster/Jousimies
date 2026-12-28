@@ -13,7 +13,8 @@
       seg <start> <length> <ring> <bpm> |<preset name>     a new segment
       level <dB>                                           louder or softer than the others (0 if not said)
       set <id> <value>                                     a parameter before it starts
-      note <t> <length> <key> <velocity> [<colour>]        the colour from 0 to 15, as in FL Studio's piano roll
+      note <t> <length> <key> <velocity> [<colour> [<arm> <pan>]]   the colour from 0 to 15, as in FL Studio's piano roll; how a held
+                                                           note swells (BowTouch::arm) and where it sits, -100..100
       ramp <id> <t0> <t1> <v0> <v1> <ratio>                a knob moves (ratio 1: evenly in ratio, as for Hz)
       wheel <t0> <t1> <v0> <v1>                            the mod wheel
       bend <note> <t0> <t1> <st0> <st1>                    one note's own pitch (the note's number, from 0)
@@ -34,7 +35,7 @@ namespace
 constexpr double kRate = 48000.0;
 constexpr int kBlock = 128;
 
-struct Note  { double t, len; int key; float vel; int colour = -1; };
+struct Note  { double t, len; int key; float vel; int colour = -1, arm = 0; float pan = 0; };
 struct Ramp  { std::string id; double t0, t1; float v0, v1; bool ratio; int note; };   // id: a parameter, "wheel", "bend" or "press"
 struct Segment
 {
@@ -102,10 +103,16 @@ bool renderSegment (Segment& s, const std::vector<presets::BankPreset>& bank)
                 if (nt.colour >= 0) { x.colour = nt.colour; x.lasts = (float) nt.len; }     // (FL Studio tells both)
                 for (const auto& rp : s.ramps)      // a bend that is already under way when the note starts
                     if (rp.id == "bend" && rp.note == (int) i && t >= rp.t0) x.pitchBendSemis = rampValue (rp, t);
+                x.pan = 0.01f * nt.pan;
                 e.noteOn ((NoteKey) (1 + i), nt.key, nt.vel, x);
                 state[i] = 1;
             }
             else if (state[i] == 1 && t >= nt.t + nt.len) { e.noteOff ((NoteKey) (1 + i)); state[i] = 2; }
+            if (state[i] == 1 && nt.arm != 0)
+            {
+                const float at = (float) std::clamp ((t - nt.t) / nt.len, 0.0, 1.0);
+                e.setNoteBowed ((NoteKey) (1 + i), bowArmAt ((uint8_t) nt.arm, at), 0.45f + 0.85f * std::min (1.0f, 1.25f * at));
+            }
         }
 
         e.setTransport (s.bpm, t * s.bpm / 60.0, true);
@@ -170,7 +177,7 @@ int main (int argc, char** argv)
         else if (segments.empty()) continue;
         else if (word == "level") in >> segments.back().level;
         else if (word == "set")   { std::string id; float v; in >> id >> v; segments.back().sets[id] = v; }
-        else if (word == "note")  { Note n; in >> n.t >> n.len >> n.key >> n.vel; if (! (in >> n.colour)) n.colour = -1; segments.back().notes.push_back (n); }
+        else if (word == "note")  { Note n; in >> n.t >> n.len >> n.key >> n.vel; if (! (in >> n.colour)) n.colour = -1; else if (! (in >> n.arm >> n.pan)) n.arm = 0; segments.back().notes.push_back (n); }
         else if (word == "ramp")  { Ramp r; int ratio; in >> r.id >> r.t0 >> r.t1 >> r.v0 >> r.v1 >> ratio; r.ratio = ratio != 0; r.note = -1; segments.back().ramps.push_back (r); }
         else if (word == "wheel") { Ramp r; r.id = "wheel"; in >> r.t0 >> r.t1 >> r.v0 >> r.v1; r.ratio = false; r.note = -1; segments.back().ramps.push_back (r); }
         else if (word == "bend" || word == "press") { Ramp r; r.id = word; in >> r.note >> r.t0 >> r.t1 >> r.v0 >> r.v1; r.ratio = false; segments.back().ramps.push_back (r); }

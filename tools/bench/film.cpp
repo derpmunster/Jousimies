@@ -18,6 +18,7 @@
       cam <t> <x> <y> <width>               where the camera is; it moves gently from one to the next
       spot <t0> <t1> <x> <y> <w> <h>        what to look at: the rest of the window steps back (several at a time will do)
       end <t>                               the closing card
+      first                                 only the first sound's window is filmed; the others are heard, and seen on the keyboard
     A part of several sounds is filmed as one strip of each window, side by side.
 
     Frames: 1920 x 1080, RGB, 8 bits, 30 a second. <from> and <to> (seconds) give a
@@ -29,7 +30,19 @@
 #include "Plugin/KeyboardView.h"
 #include <dlfcn.h>
 #include <fstream>
+#include <set>
 #include <sstream>
+#include <sys/syscall.h>
+#include <unistd.h>
+
+/** What moves by the clock would run too fast, since a frame takes longer to draw than it lasts: while the window is drawn, the clock is that of the film. */
+static thread_local double filmClock = -1.0;
+extern "C" int clock_gettime (clockid_t which, timespec* t) noexcept
+{
+    if (filmClock < 0.0 || which != CLOCK_MONOTONIC) return (int) syscall (SYS_clock_gettime, which, t);
+    t->tv_sec = (time_t) filmClock; t->tv_nsec = (long) ((filmClock - (double) t->tv_sec) * 1.0e9);
+    return 0;
+}
 
 using namespace juce;
 using namespace jousimies;
@@ -43,7 +56,7 @@ constexpr int kWidth = 1920, kHeight = 1080, kFps = 30, kRate = 48000, kFrame = 
 constexpr float kView = 640.0f, kRolls = 778.0f, kKeys = 944.0f;       // the window above, two lines of text, the notes, the keyboard
 constexpr float kRollSeconds = 2.0f;
 
-struct Note { double t, len; int key; float vel; int colour; };
+struct Note { double t, len; int key; float vel; int colour, arm; float pan; };
 struct Move { std::string id; double t0, t1; float v0, v1; bool ratio; int note; };
 struct Segment
 {
@@ -62,9 +75,11 @@ struct Shot
     std::vector<Cam> cams;
     std::vector<Spot> spots;
     double end = 1.0e9;
+    bool first = false;
 };
 
-constexpr int kApart[5] = { 3, 11, 7, 14, 0 };        // the sounds of one part, by note colours that are far from each other
+/** The sounds of one part, by colours that are far from each other. */
+Colour apart (size_t i) { const Colour c[5] { Colours::gold, Colours::print, Colours::note (3), Colours::note (11), Colours::note (7) }; return c[i % 5]; }
 
 float gently (double x) { x = jlimit (0.0, 1.0, x); return (float) (x * x * x * (x * (6 * x - 15) + 10)); }
 
@@ -86,7 +101,7 @@ std::vector<Segment> readReel (const char* path)
         if (all.empty()) continue;
         auto& s = all.back();
         if (word == "set")        { std::string id; float v; in >> id >> v; s.sets.emplace_back (id, v); }
-        else if (word == "note")  { Note n; in >> n.t >> n.len >> n.key >> n.vel; if (! (in >> n.colour)) n.colour = -1; s.notes.push_back (n); }
+        else if (word == "note")  { Note n; in >> n.t >> n.len >> n.key >> n.vel; if (! (in >> n.colour)) n.colour = -1; if (! (in >> n.arm >> n.pan)) { n.arm = 0; n.pan = 0; } s.notes.push_back (n); }
         else if (word == "ramp")  { Move m; int r; in >> m.id >> m.t0 >> m.t1 >> m.v0 >> m.v1 >> r; m.ratio = r != 0; m.note = -1; s.moves.push_back (m); }
         else if (word == "wheel") { Move m { "wheel" }; in >> m.t0 >> m.t1 >> m.v0 >> m.v1; m.ratio = false; m.note = -1; s.moves.push_back (m); }
         else if (word == "bend" || word == "press") { Move m { word }; in >> m.note >> m.t0 >> m.t1 >> m.v0 >> m.v1; m.ratio = false; s.moves.push_back (m); }
@@ -112,6 +127,7 @@ std::vector<Shot> readShots (const char* path)
         else if (word == "cam")   { Cam c; in >> c.t >> c.x >> c.y >> c.w; s.cams.push_back (c); }
         else if (word == "spot")  { Spot p; float x, y, w, h; in >> p.t0 >> p.t1 >> x >> y >> w >> h; p.area = { x, y, w, h }; s.spots.push_back (p); }
         else if (word == "end")   in >> s.end;
+        else if (word == "first") s.first = true;
     }
     return all;
 }
@@ -159,10 +175,16 @@ struct Player
             {
                 dsp::NoteExpression x;
                 if (n.colour >= 0) { x.colour = n.colour; x.lasts = (float) n.len; }
+                x.pan = 0.01f * n.pan;
                 e.noteOn ((dsp::NoteKey) (1 + i), n.key, n.vel, x);
                 state[i] = 1;
             }
             else if (state[i] == 1 && t >= n.t + n.len) { e.noteOff ((dsp::NoteKey) (1 + i)); state[i] = 2; }
+            if (state[i] == 1 && n.arm != 0)
+            {
+                const float at = (float) jlimit (0.0, 1.0, (t - n.t) / n.len);
+                e.setNoteBowed ((dsp::NoteKey) (1 + i), dsp::bowArmAt ((uint8_t) n.arm, at), 0.45f + 0.85f * jmin (1.0f, 1.25f * at));
+            }
         }
         float l[kBlock], r[kBlock];
         e.render (l, r, kBlock);
@@ -198,7 +220,9 @@ std::vector<Ribbon> ribbonsOf (const std::vector<Segment>& segs)
         size_t first = i, last = i;
         while (first > 0 && segs[first - 1].start == s.start) --first;
         while (last + 1 < segs.size() && segs[last + 1].start == s.start) ++last;
-        const auto plain = first == last ? Colours::gold : Colours::note (kApart[(i - first) % 5]);
+        std::set<int> kinds; for (auto& n : s.notes) if (n.colour > 0 && n.colour < 15) kinds.insert (n.colour);
+        const bool byColour = kinds.size() > 2;                 // (the swatches of the Colors tab, where the colors are the point)
+        const auto plain = first == last ? Colours::gold : apart (i - first);
 
         auto p = std::make_unique<Player> (s);
         if (p->proc.getState().getRawParameterValue (ParamIDs::bowOn)->load() > 0.5f)       // a phrase: what sounds, not what is held
@@ -220,7 +244,7 @@ std::vector<Ribbon> ribbonsOf (const std::vector<Segment>& segs)
         for (size_t n = 0; n < s.notes.size(); ++n)
         {
             const auto& e = s.notes[n];
-            Ribbon r { s.start + e.t, s.start + e.t + e.len, e.key, e.colour >= 0 && first == last ? Colours::note (e.colour) : plain, {} };
+            Ribbon r { s.start + e.t, s.start + e.t + e.len, e.key, e.colour > 0 && e.colour < 15 && byColour ? Colours::note (e.colour) : plain, {} };
             for (auto m : s.moves) if (m.id == "bend" && m.note == (int) n) { m.t0 += s.start; m.t1 += s.start; r.bends.push_back (m); }
             all.push_back (r);
         }
@@ -236,7 +260,7 @@ struct Film final : Timer
         keyboard.setBounds (0, 0, 1840, KeyboardView::height);
         for (auto& seg : segs)
         {
-            if (seg.start != start) continue;
+            if (seg.start != start || (shot.first && ! windows.empty())) continue;
             auto w = std::make_unique<Window>();
             w->player = std::make_unique<Player> (seg);
             w->editor.reset (w->player->proc.createEditor());
@@ -252,8 +276,8 @@ struct Film final : Timer
 
     void timerCallback() override
     {
-        const double t = (double) frame / kFps;
-        if (t >= drawTo) { stopTimer(); windows.clear(); MessageManager::getInstance()->stopDispatchLoop(); return; }
+        const double t = (double) frame / kFps + late;
+        if (t >= drawTo - 1.0e-6) { stopTimer(); windows.clear(); MessageManager::getInstance()->stopDispatchLoop(); return; }
         if (frame == -kWarmUp + 4) for (auto p : shot.clicks) for (auto& w : windows) click (*w->editor, p);
         if (t >= drawFrom) draw (t);
         for (auto& w : windows) for (int i = 0; i < kFrame / kBlock; ++i) w->player->play (t + (double) (i * kBlock) / kRate);
@@ -272,6 +296,9 @@ struct Film final : Timer
     }
 
     // ---- The picture ---------------------------------------------------------------------------------------
+    /** The name, 212 units wide at scale 1. */
+    static void name (Graphics& g, Point<float> at, float scale) { Graphics::ScopedSaveState keep (g); g.addTransform (AffineTransform::scale (scale).translated (at)); drawName (g, {}); }
+    static Font uncial (float em) { return letters (Size::name, Weight::semibold).withPointHeight (em); }
     static Font big (Size size, Weight weight, float em)    { return letters (size, weight).withPointHeight (em); }
 
     Cam camera (double t) const
@@ -287,6 +314,8 @@ struct Film final : Timer
         return { t, c.x + (n.x - c.x) * way, c.y + (n.y - c.y) * way, w };
     }
 
+    void paint (AudioProcessorEditor& e, Graphics& g, double t) { filmClock = 100.0 + start + t; e.paintEntireComponent (g, true); filmClock = -1.0; }
+
     void drawWindow (Graphics& g, double t)
     {
         const auto cam = camera (t);
@@ -294,10 +323,21 @@ struct Film final : Timer
         Graphics::ScopedSaveState keep (g);
         g.reduceClipRegion (0, 0, kWidth, (int) kView);
         const auto put = AffineTransform::translation (-cam.x, -cam.y).scaled (scale);
+        // The rooms of the Scene are pictures, sized anew for every new scale: so the window is drawn at one, that of the closest view, and the camera moves over that.
+        float closest = 1840.0f; for (auto& c : shot.cams) closest = jmin (closest, c.w);
+        const float at = (float) kWidth / closest;
+        const auto seen = Rectangle<float> (cam.x, cam.y, cam.w, kView / scale).getSmallestIntegerContainer().expanded (2).getIntersection ({ 0, 0, 1840, 880 });
+        Image view (Image::RGB, roundToInt ((float) seen.getWidth() * at), roundToInt ((float) seen.getHeight() * at), false, SoftwareImageType());
+        {
+            Graphics v (view);
+            v.addTransform (AffineTransform::translation ((float) -seen.getX(), (float) -seen.getY()).scaled (at));
+            paint (*windows[0]->editor, v, t);
+        }
         {
             Graphics::ScopedSaveState inside (g);
-            g.addTransform (put);
-            windows[0]->editor->paintEntireComponent (g, true);
+            g.setImageResamplingQuality (Graphics::highResamplingQuality);
+            g.setOpacity (1.0f);
+            g.drawImageTransformed (view, AffineTransform::scale (1.0f / at).translated (seen.getPosition().toFloat()).followedBy (put));
         }
         float much = 0.0f;                                  // (spots at the same time are one)
         Path rest;
@@ -311,15 +351,15 @@ struct Film final : Timer
             rest.addRectangle (s.area.transformedBy (put));
         }
         if (much <= 0) return;
-        g.setColour (Colours::disc.withAlpha (0.5f * much));
+        g.setColour (Colours::disc.withAlpha (0.54f * much));
         g.fillPath (rest);
     }
 
-    void drawStrips (Graphics& g)
+    void drawStrips (Graphics& g, double t)
     {
         const float gap = 24.0f, high = 548.0f, wide = ((float) kWidth - 84.0f - gap * (float) (windows.size() - 1)) / (float) windows.size();
-        const float scale = wide / 408.0f;
-        const Rectangle<float> part (28, 84, 408, high / scale);
+        const float scale = wide / (windows.size() == 2 ? 812.0f : 416.0f);
+        const Rectangle<float> part (24, 84, wide / scale, high / scale);
         for (size_t i = 0; i < windows.size(); ++i)
         {
             auto& w = *windows[i];
@@ -330,14 +370,14 @@ struct Film final : Timer
                 Graphics::ScopedSaveState keep (g);
                 g.reduceClipRegion (place.toNearestInt());
                 g.addTransform (AffineTransform::translation (-part.getX(), -part.getY()).scaled (scale).translated (place.getPosition()));
-                w.editor->paintEntireComponent (g, true);
+                paint (*w.editor, g, t);
             }
             g.setColour (Colours::panel.withAlpha (0.6f * (1.0f - w.lit)));
             g.fillRect (place.expanded (1.0f));
             const float shown = 0.35f + 0.65f * w.lit;
-            g.setColour (Colours::note (kApart[i % 5]).withAlpha (shown));
+            g.setColour (apart (i).withAlpha (shown));
             g.fillRect (place.getX(), 60.0f, wide, 4.0f);
-            print (g, w.player->seg.preset, place.getX(), 46.0f, big (Size::title, Weight::semibold, 27.0f), Colours::print.withAlpha (shown), Align::left, wide);
+            print (g, w.player->seg.preset, place.getX(), 46.0f, uncial (windows.size() > 3 ? 23.0f : 30.0f), Colours::print.withAlpha (shown), Align::left, wide);
         }
     }
 
@@ -401,10 +441,10 @@ struct Film final : Timer
         if (card < 0.01f) return;
         g.beginTransparencyLayer (card);
         const float middle = (float) kWidth * 0.5f;
-        drawName (g, { middle - 212.0f * 3.6f * 0.5f, 400.0f }, 3.6f, Colours::print);
+        name (g, { middle - 212.0f * 3.8f * 0.5f, 400.0f }, 3.8f);
         print (g, "Strings, pads and choirs. Freeware for Windows and Mac.", middle, 510.0f, big (Size::title, Weight::semibold, 44.0f), Colours::print, Align::centre);
-        print (g, "Native FL Studio plugin on Windows, VST3, Audio Unit and standalone app", middle, 568.0f, big (Size::title, Weight::regular, 32.0f), Colours::soft, Align::centre);
-        print (g, Processor::kWebsite, middle, 650.0f, big (Size::title, Weight::semibold, 36.0f), Colours::gold, Align::centre);
+        print (g, "Native FL Studio plugin on Windows, VST3, Audio Unit and standalone app", middle, 568.0f, big (Size::body, Weight::medium, 32.0f), Colours::soft, Align::centre);
+        print (g, Processor::kWebsite, middle, 650.0f, big (Size::body, Weight::semibold, 36.0f), Colours::gold, Align::centre);
         g.endTransparencyLayer();
     }
 
@@ -414,12 +454,12 @@ struct Film final : Timer
         {
             Graphics g (image);
             g.fillAll (Colours::panel);
-            if (windows.size() == 1) drawWindow (g, t); else drawStrips (g);
+            if (windows.size() == 1) drawWindow (g, t); else drawStrips (g, t);
             const float shown = gently ((t + 0.1) / 0.3);
-            if (windows.size() == 1) { g.setColour (Colours::print); g.fillRect (0.0f, kView, (float) kWidth, 2.0f); }
-            print (g, shot.name, 42.0f, kView + 66.0f, big (Size::name, Weight::semibold, 56.0f), Colours::print.withAlpha (shown));
-            print (g, shot.says, 42.0f, kView + 112.0f, big (Size::title, Weight::regular, 32.0f), Colours::soft.withAlpha (shown));
-            drawName (g, { (float) kWidth - 42.0f - 210.0f * 0.95f, kView + 66.0f }, 0.95f, Colours::print);
+            if (windows.size() == 1) { g.setColour (Colours::line); g.fillRect (0.0f, kView, (float) kWidth, 2.0f); }
+            print (g, shot.name, 42.0f, kView + 66.0f, uncial (54.0f), Colours::print.withAlpha (shown));
+            print (g, shot.says, 42.0f, kView + 112.0f, big (Size::body, Weight::medium, 32.0f), Colours::soft.withAlpha (shown));
+            name (g, { (float) kWidth - 42.0f - 214.0f * 0.95f, kView + 66.0f }, 0.95f);
             if (t > shot.end) drawEnd (g, t - shot.end);
             drawNotes (g, start + t);
             drawKeyboard (g, start + t);
@@ -437,7 +477,9 @@ struct Film final : Timer
     const std::vector<Segment> segs;
     const Shot shot;
     const double start, drawFrom, drawTo;
+    const double late = std::ceil (start * kFps - 1.0e-6) / kFps - start;      // (a part need not begin on a frame of the whole film: its first one is this much after it)
     int frame = 0;
+    SharedResourcePointer<Looks> looks;
     SharedResourcePointer<JousimiesLookAndFeel> look;
     std::vector<Ribbon> ribbons;
     std::vector<std::unique_ptr<Window>> windows;
