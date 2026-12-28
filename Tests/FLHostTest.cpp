@@ -831,23 +831,27 @@ int main (int argc, char** argv)
         if (ok)
         {
             const HWND w = (HWND) plug->EditorHandle;
-            // The window opens on the Browser: the Synth tab first.
+            // The window opens on the Browser: the Synth tab first. A build machine's screen is narrower than the window, and
+            // a place outside the screen takes no click: the frame moves aside for this one, and back again.
             const int tabX = (int) (r.right * 1315 / 1840), tabY = (int) (r.bottom * 36 / 880);
             const auto openSynthPage = [&]
             {
-                SetWindowPos (parent, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                SetWindowPos (parent, HWND_TOPMOST, 300 - tabX, 0, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+                pump (200);
+                const std::string other = inFrontOf (w, tabX, tabY);
                 PostMessageA (w, WM_MOUSEMOVE, 0, MAKELPARAM (tabX, tabY));
                 PostMessageA (w, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM (tabX, tabY));
                 PostMessageA (w, WM_LBUTTONUP, 0, MAKELPARAM (tabX, tabY));
                 pump (300);
+                SetWindowPos (parent, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+                pump (200);
+                return other;
             };
             const int y = (int) (r.bottom * 175 / 880);   // the row of large knobs on the SYNTH page (the window is designed at 1840 x 880)
             std::string covered = "?";
             for (int tries = 0; tries < 3 && menuAsked == 0 && ! covered.empty(); ++tries)
             {
-                covered.clear();
-                if (const std::string other = inFrontOf (w, tabX, tabY); ! other.empty()) covered = other;
-                openSynthPage();
+                covered = openSynthPage();
                 for (int x = (int) (r.right * 400 / 1840); x < (int) (r.right * 1400 / 1840) && menuAsked == 0; x += std::max (4, (int) (r.right / 150)))
                 {
                     SetWindowPos (parent, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
