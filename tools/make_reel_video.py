@@ -20,7 +20,7 @@ SHOTS = [
     ("", "One cello, alone, with the theme", "cam 0 0 0 1840", "cam 1 0 0 1840", f"cam 4.5 {BENCH}"),
     ("", "A muted quartet: every bow and every string is worked out, nothing is recorded", f"cam 0 {BENCH}"),
     ("", "A voice that is alive: no two notes are sung alike", "first", f"cam 0 {BENCH}", "cam 1.5 0 300 1100", "cam 4 0 300 1100", "spot 4 8.2 574 580 122 52"),
-    ("", "The color of a note chooses its word: four soloists sing four words at once", "cam 0 0 300 1000", "spot .4 8 32 494 432 136"),
+    ("", "The color of a note chooses its word: four soloists sing four words at once", "cam 0 0 300 1000", "spot .4 8 32 494 410 136"),
     ("Violins over cellos", "Long bows that slur, short bows that bounce"),
     ("", "One held key, and Bowshots plays a whole arrangement in parts", "click 1376 36", "cam 0 0 0 1840", "cam 1 0 0 1840", "cam 3 680 84 1160"),
     ("", "It reads the notes: every stroke and every slide is its own choice", "first", f"cam 0 {BENCH}", "spot .4 4.5 36 268 408 212"),
