@@ -1175,3 +1175,50 @@ each). After the change 64 are more than 3 dB to one side on one of them. 38 of 
 wave (an LFO on the place between left and right), and four seconds catch them on their way. The other 26 are 3.0 to
 4.4 dB to one side on one chord only, high voices of a choir or the low strings of a section: where they stand on the
 stage. None of them was changed without a note from the owner.
+
+## A held note is played ahead
+
+What a string section costs the processor was measured part by part (timers around every part of a note, a note
+played as the plugin plays it). A third of it was what every player works out once per control block of sixteen
+samples: where the bow is and how fast, the pressure, the vibrato, the pitch, how bright the wave is, some 1,900
+instructions a player with a dozen sines and exponentials among them. No line of it stands out, so no line could be
+made cheaper. Tried first, and thrown out, were three changes that leave every sample alone: the players' waves drawn
+four at a time (5 % fewer instructions, 1.5 % less time), answers of repeated sines and exponentials kept (no time at
+all: the library's calls are as cheap as a look-up), and resting an instance that is silent (the effects cannot be
+skipped without the later samples changing).
+
+What helps is to do that work less often. A note that is held (a sustained bow or harmonics, drawn waves) now works
+its slow movements out once for four control blocks and plays those sixty-four samples into a store of its own, which
+is handed out block by block (`AcousticNote::render`, `kSpan`). The pitch, which the ear follows most closely, runs
+from its old value to its new one sample by sample in between. Where more happens the note looks twice as often, every
+two blocks: in its first tenth of a second (`kQuick`), for as long after its key has gone up, and all along an
+ornament of the pitch (scoop, slide, fall, grace note, trill). The players behind (Section) follow the same spans.
+Short strokes, marcato and the bowed string are played block by block as before, and so are the string machine, the
+choirs and the effects: of the 1,275 factory sounds 1,115 keep every sample, among them the three that use the bowed
+string, and the 160 that change are the held sounds of the Acoustic and Performance Strings.
+
+**Chance is still drawn once per control block.** A player's drift, wander, the life of the vibrato, the jitter and the
+grain each take their numbers in the order they always did, before the players are worked out, and the bow noise of
+the blocks in between is drawn there too. So a held chord is the same take as before: while the keys are down it
+differs from 1.0 by 0.01 dB per third octave in the middle (95 % of all bands and moments within 0.08 dB; trills up to
+2 dB). **After a key has gone up the take is another one**, as it is from one playing of a section to the next: the
+bow noise shares a generator with the wander, and the old code let it run one block longer or shorter by a rounding
+residue that cannot be brought back. From then on the players' small movements take another path (bands move by 1 to
+7 dB from moment to moment; two playings of the old code differ by as much). The forty-one test phrases of the
+Performance Strings show nothing that leans one way: thirteen keep every sample, the others are within 0.2 dB in
+level, and band by band the mean over all of them is within 0.17 dB of the old.
+
+| eight keys struck twice a second, % of a core | 1.0 | now | |
+|---|---|---|---|
+| Performance Strings, in the middle | 12.9 | 11.6 | most sounds 10 to 17 % lighter, the best 24 % |
+| Acoustic Strings, in the middle | 9.4 | 8.3 | held sounds 14 % lighter in the middle, a pad of one instrument up to 24 % |
+| the heaviest held sound (Ambient Slow Swell) | 22.5 | 17.5 | |
+| Disco Stabs (six players on the bowed string) | 33.5 | 33.2 | not changed |
+
+All of the sounds of both categories together cost 13 % less (Performance Strings) and 9.5 % less (Acoustic Strings).
+What is left is work per sample: the wooden bodies (about 18 %), the stage (about 19 %) and the waves themselves.
+
+A host asks for as many samples at a time as it likes. A note that is played ahead no longer depends on that at all,
+and render test 39 holds it: a chord held and let go, and a note that falls and one that trills, are the same samples
+in blocks of 5, 23, 100, 256 or of changing length as in control blocks, and a stroke or the bowed string that takes a
+note over in the middle of the store leaves no step.

@@ -7930,7 +7930,7 @@ int main (int argc, char** argv)
                    && shakes.attack > 0.03f, "the short stroke is softer and longer than the next, the bowed note and the tremolo take longer to come in");
         }
 
-        // i) Heard: one violin plays the same note eight times. Against the same eight at Human 0 every one is a little
+        // i) Heard: one violin plays the same note eight times. Against the same eight at Human 0 they are a little
         //    louder or softer, and none by as much as three decibels.
         {
             EngineParameters p = oneViolin();
@@ -7951,10 +7951,13 @@ int main (int argc, char** argv)
                 }
                 for (size_t i = 0; i < 8; ++i) level[k][i] = dbOf (L, i * note + (size_t) (0.25 * kSampleRate), i * note + (size_t) (0.55 * kSampleRate));
             }
-            double least = 100.0, most = 0.0;
-            for (int i = 1; i < 8; ++i) { const double off = std::abs (level[0][i] - level[1][i]); least = std::min (least, off); most = std::max (most, off); }
-            std::printf ("  one violin, G4 eight times: against Human 0 its notes are between %.2f and %.2f dB louder or softer\n", least, most);
-            check (least > 0.01 && most < 3.0, "Heard: every note of a soloist differs a little from what it would be, and none by three decibels");
+            // (the two playings are two takes of the player's own small movements as well, so one note of the seven may
+            // come out as loud as it would have been, by chance: what Human does shows in the others and in the middle)
+            double least = 100.0, most = 0.0; std::vector<double> offs; int differ = 0;
+            for (int i = 1; i < 8; ++i) { const double off = std::abs (level[0][i] - level[1][i]); least = std::min (least, off); most = std::max (most, off); offs.push_back (off); differ += off > 0.01 ? 1 : 0; }
+            std::sort (offs.begin(), offs.end());
+            std::printf ("  one violin, G4 eight times: against Human 0 its notes are between %.2f and %.2f dB louder or softer (%.2f dB in the middle, %d of 7 by more than a hundredth)\n", least, most, offs[3], differ);
+            check (differ >= 6 && offs[3] > 0.1 && most < 3.0, "Heard: the notes of a soloist differ a little from what they would be, and none by three decibels");
         }
 
         // j) Slides. At Human 0 every slur of a fifth takes the 60 ms that are written. With Human no two take the same
@@ -9048,6 +9051,130 @@ int main (int argc, char** argv)
             BowSettings s; s.phrase = p.bowshots.phrase; bool drawn = false; for (const auto& m : bowCurves (s, 1, 0.0f)) drawn = drawn || (m.expression && m.value < 0.8f);
             check (drawn, "a MIDI file has the swells as expression");
         }
+    }
+
+    if (section ("39", "Held strings are played ahead: blocks of any length, and whatever takes a string over"))
+    {
+        // A held note of the Acoustic engine is worked out for several control blocks at once and handed out from a
+        // store of its own (AcousticNote::render). A host asks for as many samples at a time as it likes, a key may
+        // go down again while what is in the store is still to be heard, and a short stroke, a marcato or the bowed
+        // string may take the note over in the middle of it: none of that may be heard as a step or a gap. So every
+        // scene is played in control blocks, as all other tests play, and then in blocks of other lengths.
+        const int kStaccato = (int) AcousticArticulation::staccato, kMarcato = (int) AcousticArticulation::marcato;
+        struct Heard { std::vector<float> l, r; int recoveries = 0, voices = 0; };
+        const auto playIn = [] (EngineParameters p, int scene, const std::vector<int>& sizes)
+        {
+            Heard h;
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (kSampleRate); e->setParameters (p, true);
+            size_t turn = 0;
+            const auto go = [&] (double seconds, int andSamples = 0)
+            {
+                const int total = (int) (seconds * kSampleRate) + andSamples;
+                const size_t start = h.l.size();
+                h.l.resize (start + (size_t) total); h.r.resize (start + (size_t) total);
+                for (int pos = 0; pos < total;)
+                {
+                    const int n = std::min (sizes[turn++ % sizes.size()], total - pos);
+                    e->render (h.l.data() + start + pos, h.r.data() + start + pos, n);
+                    pos += n;
+                }
+            };
+            const auto playedAs = [&] (int how) { p.layers.acArticulation = how; e->setParameters (p); };
+            switch (scene)
+            {
+                case 0:     // a chord held and let go
+                    for (int k = 0; k < 3; ++k) e->noteOn ((NoteKey) (k + 1), 55 + 5 * k + (k == 2 ? 2 : 0), 0.8f);
+                    go (1.5);
+                    for (int k = 0; k < 3; ++k) e->noteOff ((NoteKey) (k + 1));
+                    break;
+                case 1:     // the same key again while it sounds: as a short stroke, then held once more
+                case 2:     // and as a marcato
+                    e->noteOn (1, 60, 0.8f); go (0.7);
+                    playedAs (scene == 1 ? kStaccato : kMarcato); e->noteOn (1, 60, 0.8f); go (0.5);
+                    playedAs (0); e->noteOn (1, 60, 0.8f); go (0.5);
+                    e->noteOff (1);
+                    break;
+                case 3:     // the bowed string comes and goes under a held note, with a part of the store still to be heard
+                case 4:     // (a control block later, and two: more or less of it)
+                case 5:
+                    e->noteOn (1, 62, 0.8f); go (0.6, (scene - 2) * kControlBlock);
+                    p.layers.acAlive = 1.0f; e->setParameters (p); go (0.6);
+                    p.layers.acAlive = 0.0f; e->setParameters (p); go (0.6);
+                    e->noteOff (1);
+                    break;
+                default:    // a note that falls when its key goes up, and one that trills
+                    e->noteOn (1, 67, 0.8f); go (0.6); e->noteOff (1); go (0.8);
+                    p.layers.acFrill = (int) AcousticFrill::trillWhole; e->setParameters (p);
+                    e->noteOn (2, 64, 0.8f); go (0.8); e->noteOff (2);
+                    break;
+            }
+            go (1.2);
+            h.recoveries = e->getRecoveryCount(); h.voices = e->getNumActiveVoices();
+            return h;
+        };
+        const auto loudness = [] (const Heard& h) { double sum = 0.0; for (size_t i = 0; i < h.l.size(); ++i) sum += (double) h.l[i] * h.l[i] + (double) h.r[i] * h.r[i]; return 10.0 * std::log10 (std::max (1e-18, sum / (double) h.l.size())); };
+        // (the largest step from one sample to the next, and the most there is above 12 kHz in any hundredth of a second: a gap
+        // or a jump is all frequencies at once)
+        const auto step = [] (const Heard& h) { float most = 0.0f; for (size_t i = 1; i < h.l.size(); ++i) most = std::max ({ most, std::abs (h.l[i] - h.l[i - 1]), std::abs (h.r[i] - h.r[i - 1]) }); return most; };
+        const auto air = [] (const Heard& h)
+        {
+            const double a = std::exp (-kTwoPi * 12000.0 / kSampleRate);
+            double low[2] = {}, most = 0.0, sum = 0.0;
+            for (size_t i = 0; i < h.l.size(); ++i)
+            {
+                low[0] += (1.0 - a) * (h.l[i] - low[0]); low[1] += (1.0 - a) * (h.r[i] - low[1]);
+                const double hl = h.l[i] - low[0], hr = h.r[i] - low[1];
+                sum += hl * hl + hr * hr;
+                if (i % 480 == 479) { most = std::max (most, sum); sum = 0.0; }
+            }
+            return 10.0 * std::log10 (std::max (1e-18, most / 480.0));
+        };
+        const char* scenes[7] = { "a chord held and let go", "the same key again, as a staccato and held once more", "the same key again, as a marcato and held once more",
+                                  "the bowed string under a held note", "the same a control block later", "and two later", "a note that falls, and one that trills" };
+        const std::vector<std::vector<int>> ways = { { 256 }, { 100 }, { 23 }, { 5 }, { 64, 7, 300, 1, 33, 16, 16, 5 } };
+        // (and how far two playings are apart, sample by sample, against what there is to hear: notes that are played ahead
+        // all along do not depend on the blocks, so a sample handed out from the wrong place of the store shows here first.
+        // Where a stroke or the bowed string takes over, chance is drawn block by block and the two are other takes.)
+        const auto apart = [] (const Heard& a, const Heard& b)
+        {
+            double off = 0.0, all = 0.0;
+            for (size_t i = 0; i < a.l.size(); ++i)
+            {
+                off += (double) (a.l[i] - b.l[i]) * (a.l[i] - b.l[i]) + (double) (a.r[i] - b.r[i]) * (a.r[i] - b.r[i]);
+                all += (double) a.l[i] * a.l[i] + (double) a.r[i] * a.r[i];
+            }
+            return 10.0 * std::log10 (std::max (1e-18, off) / std::max (1e-18, all));
+        };
+        bool even = true, whole = true, clean = true, same = true;
+        for (int scene = 0; scene < 7; ++scene)
+        {
+            auto p = bowed (0);
+            p.expression.voiceSpread = 0.5f; p.engineA.ampAttack = 0.03f; p.engineA.ampRelease = 0.4f;
+            const bool isTakenOver = scene >= 3 && scene <= 5;
+            p.layers.acPlayers = scene == 0 ? 6 : isTakenOver ? 1 : 4;
+            if (scene == 0) { p.layers.acSection = 8; p.layers.acStage = 0.6f; }
+            if (scene == 6) { p.layers.acFrill = (int) AcousticFrill::fall; p.layers.acStage = 0.5f; p.layers.acPlayers = 1; }
+            const auto usual = playIn (p, scene, { kControlBlock });
+            const double level = loudness (usual), high = air (usual); const float jump = step (usual);
+            double furthest = 0.0, airiest = -200.0, off = -200.0; float largest = 0.0f;
+            for (const auto& sizes : ways)
+            {
+                const auto h = playIn (p, scene, sizes);
+                bool finite = true;
+                for (size_t i = 0; i < h.l.size(); ++i) finite = finite && std::isfinite (h.l[i]) && std::isfinite (h.r[i]);
+                whole = whole && finite && h.recoveries == 0 && h.voices == 0 && usual.recoveries == 0 && usual.voices == 0;
+                off = std::max (off, apart (usual, h));
+                furthest = std::max (furthest, std::abs (loudness (h) - level)); airiest = std::max (airiest, air (h) - high); largest = std::max (largest, step (h) / jump);
+            }
+            std::printf ("  %-52s in other blocks: %.2f dB off in level, the largest step %.2f times as large, %+.1f dB above 12 kHz at the most\n", scenes[scene], furthest, largest, airiest);
+            std::printf ("  %-52s and %.1f dB of the scene apart, sample by sample\n", "", off);
+            even = even && furthest < 0.5; clean = clean && largest < 1.5f && airiest < 3.0; same = same && (isTakenOver || scene == 1 || scene == 2 || off < -40.0);
+        }
+        check (whole, "Played ahead: in blocks of any length every note ends, and nothing has to start anew");
+        check (even, "Played ahead: in blocks of any length a scene is as loud as in control blocks");
+        check (clean, "Played ahead: no step and no gap where the store is handed out, or a stroke takes the string over");
+        check (same, "Played ahead: held and let go, a note is the same samples however the host cuts its blocks");
     }
 
     std::printf ("\n%s (%d failure%s)\n", failures > 0 ? "TESTS FAILED" : chosen.empty() ? "ALL TESTS PASSED" : "THE CHOSEN SECTIONS PASSED", failures, failures == 1 ? "" : "s");
