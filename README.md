@@ -110,8 +110,8 @@ tools/             make_presets.py (writes the factory bank) with preset_stats.c
 
 ## Download
 
-Finished versions are under [Releases](https://github.com/derpmunster/Jousimies/releases): an installer and a zip
-for Windows, the same two for the Mac, and the demo reel with its timings. Install steps: [docs/INSTALL.txt](docs/INSTALL.txt) and
+Finished versions are on [eetusalin.fi/projects/jousimies](https://eetusalin.fi/projects/jousimies/): an installer and a zip
+for Windows, the same two for the Mac, the user's guide and the demo reel. Install steps: [docs/INSTALL.txt](docs/INSTALL.txt) and
 [docs/INSTALL-MAC.txt](docs/INSTALL-MAC.txt).
 
 Every push is built and tested on GitHub too: the latest run under **Actions > build** has the same packages under
