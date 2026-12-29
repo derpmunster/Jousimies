@@ -1,4 +1,6 @@
 /*
+
+    Hits has no envelope: what one key strikes, and how it ends.
   ==============================================================================
     Jousimies - EnvelopeEditor.h
 
@@ -36,15 +38,15 @@ public:
     class Graph;
 
 private:
-    enum Tab { volume = 0, filter, vowel, modulation };
+    enum Tab { volume = 0, filter, vowel, modulation, hits };
     void showTab (int tab);
     int  shownEnvelope() const;                  // which of the engine's envelopes the tab edits: 0 volume, 1 filter, 2 modulation, -1 none
 
     APVTS& state;
     int tab = volume, lastShown = -2;
-    std::array<WordButton*, 4> tabs {};
+    std::array<WordButton*, 5> tabs {};
     std::array<Page*, 3> tables {};              // attack, decay, sustain, release and the bends of each envelope
-    std::array<Page*, 4> extras {};              // what a tab has besides
+    std::array<Page*, 5> extras {};              // what a tab has besides
     Graph* graph = nullptr;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EnvelopeEditor)

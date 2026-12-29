@@ -44,7 +44,7 @@ static void playsIcon (juce::Graphics& g, float x, float middle, Plays plays, ju
 class PresetsPage::TagList : public RowList
 {
 public:
-    explicit TagList (const juce::String& wordForAll) : RowList (28, true), all (wordForAll) {}
+    explicit TagList (const juce::String& wordForAll) : RowList (26, true), all (wordForAll) {}
 
     void setItems (const juce::StringArray& names)
     {
