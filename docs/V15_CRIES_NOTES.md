@@ -15,3 +15,15 @@ What it took:
 - The upper overtones of a loud throat are never still (`kFlutter`, 20 to 160 Hz). On the shelf and the ring only: over the whole tone it is noise at the bottom.
 - The ring near 3 kHz (`kRing`), and every note a little brighter or duller than the last (`kNotes`), in a mouth that is never quite the same (`kShapes`).
 - Real belts have vibrato of 60 cents and more, which also blurs their overtones: compare like with like.
+
+## Scream, growl, shriek (man)
+A tracker finds a pitch in a real scream for a third of a second at most, so the measure of the belt flatters a scream: with it the first try was "as good as people". `rough.py` asks for no pitch: half-second windows of the held sound (some 1,600 of 21 singers), color, tone over noise and how it shakes at 8 to 160 Hz in three bands. It also tells one real singer from the others far better (86 to 90 %), so the limits are 91 to 95 %.
+- Scream: PASSED. 90 to 92 % with four voices of ours against 90 %; singers set aside 85 against 88 %; within 7 cents of the key.
+- Shriek: tone passes (87 to 90 against 86 %), but not with the singers set aside (85 against 76 %), and low keys drift up to 100 cents. NOT PASSED.
+- Growl: 91 to 98 % against 88 %, depending on the voice of ours; set aside 92 against 90 %; within 14 cents. NOT PASSED: too regular, too little tone below 2.5 kHz, a hole at 4 kHz.
+What it took:
+- A torn throat shakes at every speed at once (`kRoughs`). One regular beat, however strong, is a machine.
+- Every swing is uneven by some 13 %. Left alone that adds up until the note is half a semitone off: what one swing is too long the next one is too short (`drew`), and the average is put right (`straight`), since uneven swings are longer on average.
+- A growl is an octave under the folds that make it: on low keys they swing an octave up, and the false folds, every second swing, are the note.
+- Judge the pitch over the whole note (`comb` in `gate.py`); short frames are misled by roughness.
+- `OPENBLAS_NUM_THREADS=1`, or four fits fight over the machine: twenty times slower.

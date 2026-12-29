@@ -2,13 +2,14 @@
 #   python3 near.py show belt [kName=value ...]        every figure, theirs and ours
 #   python3 near.py settle belt [steps] kName kName .. turns those constants until ours are as near as they get
 #   python3 near.py tell belt [kName=value ...]        can a program tell ours from people it has not met, against one of them from the others
-import os,sys,pickle,re,subprocess,hashlib,numpy as np,warnings
+import os; os.environ.setdefault('OPENBLAS_NUM_THREADS','1'); os.environ.setdefault('OMP_NUM_THREADS','1')
+import sys,pickle,re,subprocess,hashlib,numpy as np,warnings
 warnings.simplefilter('ignore'); H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H]
 import measure as M
 CRY=os.environ.get('CRY',H+'/../../../build/cry'); SAYS=dict(a=0,e=1,o=2,i=3)
 KEPT={'m':('m7','m11','m4','m12','m17'),'f':('f4','f9','f20')}                                  # never settled on
 KIND=dict(belt=(1,.92,.0),edge=(1,1.,.45),scream=(2,1.,.8),growl=(3,1.,.8),shriek=(4,1.,.8))
-KEYS=dict(belt=(45,52,57,61,64),edge=(52,57,61,64),scream=(55,62,67,70),growl=(38,43,48,52),shriek=(64,70,76)); HER=dict(belt=(57,62,67,71),edge=(60,65,70),scream=(64,69,72),growl=(45,50,55),shriek=(70,76,82))
+KEYS=dict(belt=(45,52,57,61,64),edge=(52,57,61,64),scream=(55,62,67,70),growl=(38,43,48,52),shriek=(58,63,68,73)); HER=dict(belt=(57,62,67,71),edge=(60,65,70),scream=(64,69,72),growl=(45,50,55),shriek=(70,76,82))
 FIG=[a+' '+b for a in('noise','half','third') for b in('low','mid','high')]+['tremble','strays','shakes','clear']
 G=[(4,7),(7,9),(9,11),(11,13),(13,15),(15,17),(17,19),(19,21)]                                   # colour: 200-400, -630, -1000, -1600, -2500, -4000, -6300, -10000 Hz
 def row(r,sex='m'):
