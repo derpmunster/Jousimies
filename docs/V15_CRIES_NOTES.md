@@ -1,42 +1,55 @@
 # Cries: the voices of the hits (`Source/DSP/Cries.h`)
 
-They take the place of `Shouts.h`, which the owner turned down ("sounds more like a crow", "these should be tonal sounds that can be played"). A key is a note here: the pitch is on the key soon after it starts and stays there. Built twice: the first ones passed every blind test there was and still failed the owner's ears ("way too guttural and granular, clearly machine-made, there is a synthetic drony rasp"). This is about the second ones; what was wrong with the first is under "What the first tests had missed".
+They take the place of `Shouts.h`, which the owner turned down ("sounds more like a crow", "these should be tonal sounds that can be played"). A key is a note here: the pitch is on the key soon after it starts and stays there. Built three times. The first ones passed every blind test there was and still failed the owner's ears ("way too guttural and granular, clearly machine-made, there is a synthetic drony rasp"); the second ones were "better, the hiss/guttural drone is still there". This is about the third ones; what was wrong before is under "What the tests had missed".
 
 ## What sings
-- The pulse, the mouth and the life of the approved soloists of the chants (`VoicesChoir.h`, `ChantMouth.h`, `ChantLife.h`), at full force: folds that shut harder, a jaw that drops for Eh and Ee (`kJaw`: closed ones bleat like sheep when they are shouted, Oh and Oo stay round), a ring from 2 kHz on (`kRings`).
-- A performance in every note: it comes from under the key (Scoop), goes a little past it and settles, swells, gets a vibrato that grows, and falls away from the key when it ends (Fall): first the pitch, then the loudness. Every figure is drawn anew for each note, around what is this singer's own. Real shouts were measured for it (400): they rise 1.5 to 3.6 semitones in the first fifth, and fall 3 to 7 in the last third.
-- The tear of screams, growls and shrieks: noise in the time of the folds, in every band by itself, which falls off towards the top as fast as the voice does (two poles at `kTearTo`), and a pitch and a loudness that differ a little from swing to swing. No tone under the note. Low keys have less of the noise (`kTearLess`): fewer swings a second carry the voice there, and it drowned. The slow part of what is uneven is taken out (`kWildEvens`): it carried a torn note up to 88 cents off its key.
-- A shriek goes over into the head voice on its way up (`kHead`, from 280 Hz on): its first overtone carries it there, 12 dB over the next for a man and 14 for a woman. So it is with recorded ones (24 of men, 16 of women between 430 and 640 Hz), whatever their mouths do; ours had 14 dB less there than the second and were heard as an echo sounder. Screams on Ah have none of it, nor have the recorded ones.
-- One to four people are the takes of one voice, on top of each other as on records; more are a crowd, all of them up to 0.8 semitones beside the key (`kApart`). In tune with each other they are an organ.
-- A gasp: breath in, the voice catches on the note, breath out. It is over by itself.
-- Where the strings strike a chord with them, up to four people sing the note of the key alone (`kTakes`, `strikeKey` in `JousimiesEngine.h`): a hero over the hit, not five of him.
+- The pulse, the mouth and the life of the approved soloists of the chants (`VoicesChoir.h`, `ChantMouth.h`, `ChantLife.h`), at full force: folds that shut harder, a jaw that drops for Eh and Ee (`kJaw`: closed ones bleat like sheep when they are shouted, Oh and Oo stay round), an Ah that is wide and in front (`kFronts`, `kWiden`), a ring from 2 kHz on (`kRings`).
+- Three postures: who belts, who growls, and everybody else (`set`, six figures a constant: his and hers of each). What makes a belt angry is fitted to fifty people who sing and shout in anger, overtone by overtone; a growl to 25 growlers. A growler's mouth is nothing like a singer's: it is long and covered, its first resonance near 400 Hz, and from 1.3 kHz up it is 25 to 35 dB under its loudest.
+- A performance in every note: it comes from under the key (Scoop), goes a little past it and settles, swells, gets a vibrato that grows, and falls away from the key when it ends (Fall): first the pitch, then the loudness. Every figure is drawn anew for each note, around what is this singer's own. Real shouts were measured for it (400): they rise 1.5 to 3.6 semitones in the first fifth, and fall 3 to 7 in the last third. An angry voice is fierce from its first moment: the mouth is open and the tone bright before the note has landed (`kAtOnce`), and the voice is torn for its first tenth of a second (`kAnger`), also in a belt without Grit.
+- Vibrato is one of pitch and loudness (`kPulses`): 42 to 48 cents to either side in the presets of solo belts, as in recorded people (39 men, 45 women, median). Twice that was "too much pitchiness".
+- The tear of screams, growls and shrieks (`tears`): every overtone has an unrest of its own, hardly any near the note and more the further up, and takes the power for it from itself. No noise is added anywhere. Up to `kCleanTo` Hertz the overtones stay clean; above middle C a note gets no dirtier (`kCleanMost`). A slower throat above the folds shuts on all of them every few swings, never twice alike (`kSlow`).
+- A shriek goes over into the head voice on its way up (`kHead`, from 280 Hz on): its first overtone carries it there. Screams on Ah have none of it, nor have the recorded ones.
+- One to four people are the takes of one voice, on top of each other as on records; more are a crowd, all of them up to 0.3 semitones beside the key (`kApart`).
+- A gasp: breath in, the voice catches on the note, and it dies away for a second and more: first the voice, then the breath, through a mouth that slowly comes to rest (`kGaspFalls`, `kGaspAfter`, `kGaspShuts`).
+- No instrument plays with them: the owner heard the strike of the strings under the second ones as a piano, "remove from all". Only Strike and Shout has strings, one of the string hits. There up to four people sing the note of the key alone (`kTakes`, `strikeKey` in `JousimiesEngine.h`), so a lone singer who is added to a string hit is a hero over the chord, not five of him.
 
 ## How they are judged
-Recordings are measured, never heard and never shipped: 27 metal singers (EMVD), the belts and long notes of 20 singers (VocalSet), 50 people who are very loud (AVID), game voices and 400 short shouts. A voice is learned from all of them together, never from one.
-1. **What a listening program hears** (a public network that names 527 kinds of sound, CNN14 of PANNs; not in the repository). Of every sound: how much of it is a person, how much a machine or an animal, and how far it lies from the recorded ones, 1 being as far as one of those people from the others.
-2. **How the bands move** (`grain`): in a recorded voice every band goes up and down by itself; what goes up and down together is one buzz that is shaken.
-3. **How loud the bands are** against each other, kind by kind.
-4. `gate.py`: on the key within 20 cents (30 for torn voices), a scale, a slide, a triad, no clicks. All kinds pass but for one belt in eight on high keys (22 to 26 cents), and the settled part of a growl, which is too low for the program that follows the pitch: measured by its overtones it is on its key (render test 41).
-5. `near.py` and `rough.py` ask a small program whether it can tell ours from recorded ones. They are right when they say no; their yes is worth little (see below).
+Recordings are measured, never heard and never shipped: 27 metal singers (EMVD), the belts and long notes of 20 singers (VocalSet), actors who sing and speak in anger (RAVDESS), 50 people who are very loud (AVID), cries (VIVAE), game voices and 400 short shouts. A voice is learned from all of them together, never from one.
+1. **Overtone by overtone, band by band**, by pitch: how loud every one of them is, and how much stands beside it, against the recorded ones. This found what the owner heard; the next ones did not.
+2. **What a listening program hears** (a public network that names 527 kinds of sound, CNN14 of PANNs; not in the repository). Of every sound: how much of it is a person, how much a machine or an animal, and how far it lies from the recorded ones, 1 being as far as one of those people from the others.
+3. **How the bands move**: in a recorded voice every band goes up and down by itself; what goes up and down together is one buzz that is shaken.
+4. On the key within 20 cents (30 for torn voices), a scale, a slide, a triad, no clicks (`gate.py`; render test 41).
+5. A small program that is asked whether it can tell ours from recorded ones is right when it says no; its yes is worth little.
 
-| How far from the recorded ones (1: as those people from each other) | man, first | man, now | woman, first | woman, now |
-|---|---|---|---|---|
-| Belt, alone | 1.20 | 0.95 | 1.21 | 1.00 |
-| Scream, four takes | 1.29 | 1.04 | 0.79 | 0.80 |
-| Growl, four takes | 1.67 | 1.28 | (no measure) | (no measure) |
-| Shriek, four takes | 1.51 | 1.41 | 1.31 | 0.90 |
+| Away from the recorded ones | second ones | now |
+|---|---|---|
+| Belts, overtones 1 to 16: man, woman | 6.6, 4.9 dB | 4.3, 4.5 dB |
+| Growl of a man, thirds of an octave from 200 Hz up | 9.6 dB | 2.4 dB |
+| Metal Scream, as the listening program has it: man, woman | 1.22, 0.77 | 1.17, 0.67 |
+| A growl alone, key 36 to 48, the same way | 1.31 | 1.22 |
 
-(The first ones alone, Grit 80 %; the ones of now as the presets have them, Grit 60 to 65 %. A man's shriek was at 1.24 before it had its head voice; with it the overtones are those of the recorded ones, and the program hears a person in it twice as often.) Heard as people: 19 to 118 % in the first presets, 76 % on average now; as machines and animals 25 % before, 8 now (the shares of several names of the program add up, so a hundred is no limit).
+A crowd is further away than anybody alone, and a shriek further than it was (1.31, now 1.6, for a man), though it is heard as a scream three times as often: no recorded one stands in for a crowd, and few shriek on a note.
 
-## What the first tests had missed
+## What the tests had missed
+The first ones:
 - All bands of a note trembled together, 0.5 of it in common against 0.02 to 0.1 in recorded voices: the grain.
 - Steady tones between the overtones, from false folds locked to every second swing: the drone.
-- Noise at the top: a recorded growl has 25 dB less from 2 to 3 kHz than at its loudest, a scream 18, and both 25 to 30 dB less at 5 kHz. Ours had 8, 11 and 10 to 13: the rasp. It is the last thing that was found, because the program heard torn voices as people long before they were right.
-- A hall makes sighs of growls: the noise rings on. So growls in large halls have less Grit.
+- Noise at the top, 10 to 17 dB more than recorded ones have from 2 to 5 kHz: the rasp.
+
+The second ones:
+- The tear was noise beside the voice, in the time of the folds. However well its color fitted, noise in a place of its own is heard as hiss, and most on high notes, where the overtones are far apart: at 554 Hz the third and fourth had 9.7 dB more beside them than in them; recorded ones have 1.7, ours have 4.9 now.
+- The slow throat was too regular: 0.32 to 0.50 of the movement of all bands in common; it is half as deep now.
+- Growls had a singer's mouth with a dark voice in it, and were then made as loud as any other note: that lifted their breath until it was the loudest thing in them, 25 dB above recorded ones at 3 kHz. Their hiss was this breath, not the tear. Whoever makes a source darker has to look at what the evening out does to all that is not the source.
+- With less vibrato the belts were heard as sheep. Not because of the vibrato: put into a recorded voice, the same movements were a person. Their first overtone was 17 dB too weak near 250 Hz, and 640 to 1,300 Hz 9 to 13 dB too strong.
+
+Always:
+- A figure of `Turn` or `Row` that is never set is nothing here and may be anything on another machine: two of them were left over once, and only reading the code again found them. `-ftrivial-auto-var-init=pattern` on `tools/bench/hash_presets.cpp` must give the same hashes as without it: run it after a change to the engine.
+- What a crowd says matters: Hah, Yah, Oh and Hoh are heard as people at once; Ay is a sheep, a short Heh of a woman an owl. Which singer it is matters as much: `cast.py` tries them all.
+- A hall makes sighs of growls: what is torn rings on. So growls in large halls have less Grit.
 
 ## In the synth
 - Every note is made as loud as the next when it begins: what its own throat lets out of its own spectrum is worked out (`seat`, `ChantMouth::passes`).
-- Load while they sound (`bench blow`, the costliest half second): one key 1.6 % of a core alone, 2 to 5 % for a crowd, at most 10 % with a strike of the strings; four keys at most 22 %.
-- Vibrato is the choir's control times 3.5 (up to 70 cents): people who belt swing far wider than a choir. At nothing they still have 35 cents of it (`kShakes`): nobody holds a note at full force quite straight.
-- Presets: forty, in the category Cinematic Hits (`VOICE_HITS`), and one of strings and shouters, behind the string hits (`late` 8), so that `--last 41` levels only them. What makes a hit of a lone voice there: a strike of the strings under it, two to four takes, a hall.
-- What a crowd says matters: Hah, Yah, Oh and Hoh are heard as people at once; Ay is a sheep, a short Heh of a woman an owl.
+- Load while they sound (`bench blow`, the costliest half second): one key 1 to 5 % of a core for most, 7 to 11 % for the largest crowds; four keys at most 28 %. In a crowd the uppermost overtones of the tear are left out (`kSidesTo`).
+- Vibrato is the choir's control times 3.5. At nothing they still have 10 cents of it (`kShakes`): nobody holds a note at full force quite straight.
+- Presets: forty, in the category Cinematic Hits (`VOICE_HITS`), and one of strings and shouters, behind the string hits (`late` 8), so that `--last 41` levels only them.
+- The measuring scripts and the recordings are not in the repository; `tools/bench/cries/cry.cpp` plays single notes with any constant changed (`kName=value`).

@@ -1,5 +1,5 @@
 // One note after the other by the voices of Cries.h, without the rest of the synth:  cry out.f32 < lines
-//   line: seconds held  key  velocity  kind  says  people  force  grit  woman  scoop  fall  air  vibrato  tail     constants: kName=value, or kName0=his and kName1=hers, as arguments
+//   line: seconds held  key  velocity  kind  says  people  force  grit  woman  scoop  fall  air  vibrato  tail     constants: kName=value, or kName0=his and kName1=hers (where kinds have figures of their own: 0 and 1 who belts, 4 and 5 who growls, 2 and 3 all others), as arguments
 #define JOUSIMIES_SETTLING_CRIES 1
 #include "../../../Source/DSP/Cries.h"
 #include "../../../Tests/DenormalsOff.h"
@@ -13,9 +13,10 @@ int main (int argc, char** argv)
     const float sr = std::getenv ("SR") ? (float) std::atof (std::getenv ("SR")) : 48000.0f;
     #define ONE(x) { #x, &CryNote::x }
     #define TWO(x) { #x "0", &CryNote::x[0] }, { #x "1", &CryNote::x[1] }
-    std::map<std::string, float*> all { TWO (kPressed), TWO (kTops), TWO (kShorter), TWO (kFirstUp), TWO (kSecondUp), TWO (kWiden), TWO (kBlows), TWO (kRings), TWO (kPast), TWO (kTear), TWO (kTearFrom), TWO (kTearAt), TWO (kWildPitch), TWO (kWildLoud), TWO (kHead),
-        ONE (kJaw), ONE (kFollows), ONE (kPeople), ONE (kApart), ONE (kOff), ONE (kLate), ONE (kAitch), ONE (kAfter), ONE (kOthers), ONE (kLeansOn), ONE (kSwells), ONE (kAlive), ONE (kShakes), ONE (kWanders), ONE (kQuivers), ONE (kUneven), ONE (kBrightens), ONE (kTints), ONE (kSways), ONE (kLipsOff), ONE (kBreathy),
-        ONE (kTearTo), ONE (kTearStays), ONE (kTearLess), ONE (kWildFollows), ONE (kWildEvens), ONE (kRingsFrom), ONE (kTornRings), ONE (kHeadFrom), ONE (kGaspsIn), ONE (kGaspVoice), ONE (kGaspFalls), ONE (kGaspRises), ONE (kGaspHolds), ONE (kGaspAir), ONE (kGaspBreathy), ONE (kGaspOpen) };
+    #define SIX(x) TWO (x), { #x "2", &CryNote::x[2] }, { #x "3", &CryNote::x[3] }, { #x "4", &CryNote::x[4] }, { #x "5", &CryNote::x[5] }
+    std::map<std::string, float*> all { SIX (kPressed), SIX (kTops), TWO (kShorter), SIX (kFirstUp), SIX (kSecondUp), SIX (kWiden), TWO (kBlows), SIX (kRings), TWO (kPast), TWO (kBeside), TWO (kCleanTo), TWO (kSlow), TWO (kSecondTorn), TWO (kDulls), TWO (kChest), TWO (kAnger), SIX (kFronts), TWO (kMostChest), TWO (kChestTorn), TWO (kHead), TWO (kGrowlDull), TWO (kGrowlBeside), TWO (kGrowlCleanTo), TWO (kGrowlSlow), TWO (kGrowlChest),
+        ONE (kJaw), ONE (kFollows), ONE (kPeople), ONE (kApart), ONE (kOff), ONE (kLate), ONE (kAitch), ONE (kAfter), ONE (kOthers), ONE (kLeansOn), ONE (kSwells), ONE (kAlive), ONE (kShakes), ONE (kPulses), ONE (kWanders), ONE (kQuivers), ONE (kUneven), ONE (kBrightens), ONE (kTints), ONE (kSways), ONE (kLipsOff), ONE (kBreathy),
+        ONE (kSidesTo), ONE (kCleanBy), ONE (kCleanMost), ONE (kNeighbours), ONE (kTearsIn), ONE (kAngerFor), ONE (kAngerStays), ONE (kAtOnce), ONE (kTenses), ONE (kTearsMoves), ONE (kSlowHz), ONE (kSlowWanders), ONE (kRingsFrom), ONE (kTornRings), ONE (kHeadFrom), ONE (kGaspsIn), ONE (kGaspVoice), ONE (kGaspFalls), ONE (kGaspAfter), ONE (kGaspTrembles), ONE (kGaspShuts), ONE (kGaspRises), ONE (kGaspHolds), ONE (kGaspAir), ONE (kGaspBreathy), ONE (kGaspOpen) };
     for (int i = 2; i < argc; ++i) { const std::string a = argv[i]; const auto e = a.find ('='); if (all.count (a.substr (0, e)) == 0) { std::fprintf (stderr, "no %s\n", a.c_str()); return 1; } *all[a.substr (0, e)] = (float) std::atof (a.c_str() + e + 1); }
     FILE* out = std::fopen (argv[1], "wb"); static CryNote note; note.prepare (sr, std::getenv ("WHO") ? std::atoi (std::getenv ("WHO")) : 0);
     const float slide = std::getenv ("SLIDE") ? (float) std::atof (std::getenv ("SLIDE")) : 0.0f;                  // the bend goes that far while the key is held

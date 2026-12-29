@@ -136460,7 +136460,7 @@
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Battle Line" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="Twelve men on one note, side by side.">
+                   description="Twelve men on one note, side by side, angry from the first moment.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -136517,7 +136517,7 @@
     <Param id="strVibrato" value="0"/>
     <Param id="choirEngine" value="1"/>
     <Param id="voiceSingers" value="4"/>
-    <Param id="voiceEffort" value="0.95"/>
+    <Param id="voiceEffort" value="1"/>
     <Param id="voiceBreath" value="0.2"/>
     <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
@@ -136533,8 +136533,8 @@
     <Param id="voiceCryPeople" value="12"/>
     <Param id="voiceCrySinger" value="3"/>
     <Param id="voiceCryWomen" value="0"/>
-    <Param id="voiceCryGrit" value="0"/>
-    <Param id="voiceCryScoop" value="0.5"/>
+    <Param id="voiceCryGrit" value="0.15"/>
+    <Param id="voiceCryScoop" value="0.35"/>
     <Param id="voiceCryFall" value="0.2"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -136542,7 +136542,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="6.74"/>
+    <Param id="fxCOut" value="7.6"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -136642,7 +136642,7 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="4"/>
-    <Param id="voiceCrySinger" value="3"/>
+    <Param id="voiceCrySinger" value="15"/>
     <Param id="voiceCryWomen" value="1"/>
     <Param id="voiceCryGrit" value="0"/>
     <Param id="voiceCryScoop" value="0.4"/>
@@ -136653,7 +136653,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="9.28"/>
+    <Param id="fxCOut" value="7.17"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -136673,7 +136673,7 @@
     <Param id="fxC3Up" value="0.0"/>
     <Param id="fxC3Gain" value="0"/>
     <Param id="voiceCry" value="1"/>
-    <Param id="voiceCrySays" value="0"/>
+    <Param id="voiceCrySays" value="5"/>
     <Param id="hitOneShot" value="1"/>
     <Param id="fxDlOn" value="1"/>
     <Param id="fxDlTime" value="2"/>
@@ -136768,9 +136768,9 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="4"/>
-    <Param id="voiceCrySinger" value="4"/>
+    <Param id="voiceCrySinger" value="13"/>
     <Param id="voiceCryWomen" value="0"/>
-    <Param id="voiceCryGrit" value="0.6"/>
+    <Param id="voiceCryGrit" value="0.7"/>
     <Param id="voiceCryScoop" value="0.4"/>
     <Param id="voiceCryFall" value="0.2"/>
     <Param id="fxCompOn" value="1"/>
@@ -136779,7 +136779,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.25"/>
+    <Param id="fxCOut" value="10.22"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -136799,7 +136799,7 @@
     <Param id="fxC3Up" value="0.0"/>
     <Param id="fxC3Gain" value="0"/>
     <Param id="voiceCry" value="4"/>
-    <Param id="voiceCrySays" value="0"/>
+    <Param id="voiceCrySays" value="5"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.22"/>
     <Param id="fxRvDecay" value="3.0"/>
@@ -136857,7 +136857,7 @@
     <Param id="vowelLfoDepth" value="0.3"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="6"/>
+    <Param id="choirVibrato" value="4"/>
     <Param id="xyX" value="0.3"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -136884,7 +136884,7 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="4"/>
-    <Param id="voiceCrySinger" value="9"/>
+    <Param id="voiceCrySinger" value="21"/>
     <Param id="voiceCryWomen" value="1"/>
     <Param id="voiceCryGrit" value="0.6"/>
     <Param id="voiceCryScoop" value="0.4"/>
@@ -136895,7 +136895,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.35"/>
+    <Param id="fxCOut" value="9.82"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -136915,7 +136915,7 @@
     <Param id="fxC3Up" value="0.0"/>
     <Param id="fxC3Gain" value="0"/>
     <Param id="voiceCry" value="4"/>
-    <Param id="voiceCrySays" value="0"/>
+    <Param id="voiceCrySays" value="5"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.22"/>
     <Param id="fxRvDecay" value="3.0"/>
@@ -137000,7 +137000,7 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="3"/>
-    <Param id="voiceCrySinger" value="6"/>
+    <Param id="voiceCrySinger" value="10"/>
     <Param id="voiceCryWomen" value="1"/>
     <Param id="voiceCryGrit" value="0"/>
     <Param id="voiceCryScoop" value="0.4"/>
@@ -137011,7 +137011,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="6.91"/>
+    <Param id="fxCOut" value="5.97"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -137087,7 +137087,7 @@
     <Param id="choirTone" value="12000"/>
     <Param id="choirVibrato" value="0"/>
     <Param id="xyX" value="0.3"/>
-    <Param id="xyY" value="0.72"/>
+    <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.5"/>
@@ -137112,9 +137112,9 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="4"/>
-    <Param id="voiceCrySinger" value="5"/>
+    <Param id="voiceCrySinger" value="13"/>
     <Param id="voiceCryWomen" value="0"/>
-    <Param id="voiceCryGrit" value="0.25"/>
+    <Param id="voiceCryGrit" value="0.5"/>
     <Param id="voiceCryScoop" value="0.5"/>
     <Param id="voiceCryFall" value="0.35"/>
     <Param id="fxCompOn" value="1"/>
@@ -137123,7 +137123,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="5.54"/>
+    <Param id="fxCOut" value="6.01"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -137144,32 +137144,6 @@
     <Param id="fxC3Gain" value="0"/>
     <Param id="voiceCry" value="3"/>
     <Param id="voiceCrySays" value="2"/>
-    <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.95"/>
-    <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
-    <Param id="acHuman" value="0.45"/>
-    <Param id="acSize" value="0.0"/>
-    <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
-    <Param id="acMachine" value="0"/>
-    <Param id="acArticulation" value="1"/>
-    <Param id="acFrill" value="0"/>
-    <Param id="acFrillAmount" value="0.5"/>
-    <Param id="acInstrument" value="0"/>
-    <Param id="acQuality" value="1"/>
-    <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
-    <Param id="acStrings" value="3"/>
-    <Param id="acViolin" value="0"/>
-    <Param id="acSolo" value="0"/>
-    <Param id="acLength" value="0.8"/>
-    <Param id="acKnock" value="1"/>
-    <Param id="acSection" value="8"/>
-    <Param id="acStage" value="0.85"/>
-    <Param id="acLowStrings" value="1"/>
-    <Param id="stringEngine" value="1"/>
-    <Param id="hitChord" value="2"/>
     <Param id="hitTail" value="0.6"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxELoCut" value="30"/>
@@ -137249,7 +137223,7 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="8"/>
-    <Param id="voiceCrySinger" value="25"/>
+    <Param id="voiceCrySinger" value="1"/>
     <Param id="voiceCryWomen" value="0.6"/>
     <Param id="voiceCryGrit" value="0"/>
     <Param id="voiceCryScoop" value="0.4"/>
@@ -137260,7 +137234,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="8.94"/>
+    <Param id="fxCOut" value="8.18"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -137366,7 +137340,7 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="3"/>
-    <Param id="voiceCrySinger" value="24"/>
+    <Param id="voiceCrySinger" value="44"/>
     <Param id="voiceCryWomen" value="0"/>
     <Param id="voiceCryGrit" value="0"/>
     <Param id="voiceCryScoop" value="0.4"/>
@@ -137377,7 +137351,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.33"/>
+    <Param id="fxCOut" value="7.79"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -137415,7 +137389,7 @@
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Death Growl" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="Four takes, an octave under the throat that makes them. Play it low.">
+                   description="Six growlers as one, low in the chest. Play it low.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -137443,7 +137417,7 @@
     <Param id="atVibrato" value="25"/>
     <Param id="timbreCutoff" value="1.0"/>
     <Param id="vibratoRate" value="5.0"/>
-    <Param id="spread" value="0.6"/>
+    <Param id="spread" value="0.75"/>
     <Param id="saturation" value="0"/>
     <Param id="outputGain" value="0.0"/>
     <Param id="granMix" value="0"/>
@@ -137485,11 +137459,11 @@
     <Param id="voiceModel" value="1"/>
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
-    <Param id="voiceCryPeople" value="4"/>
-    <Param id="voiceCrySinger" value="30"/>
+    <Param id="voiceCryPeople" value="6"/>
+    <Param id="voiceCrySinger" value="21"/>
     <Param id="voiceCryWomen" value="0"/>
-    <Param id="voiceCryGrit" value="0.4"/>
-    <Param id="voiceCryScoop" value="0.4"/>
+    <Param id="voiceCryGrit" value="0.6"/>
+    <Param id="voiceCryScoop" value="0.25"/>
     <Param id="voiceCryFall" value="0.2"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -137497,7 +137471,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="6.79"/>
+    <Param id="fxCOut" value="7.94"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -137531,7 +137505,7 @@
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Death Growl, Woman" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="Dark and close, a little higher than his.">
+                   description="Six of hers, dark and close, a little higher than his.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -137559,7 +137533,7 @@
     <Param id="atVibrato" value="25"/>
     <Param id="timbreCutoff" value="1.0"/>
     <Param id="vibratoRate" value="5.0"/>
-    <Param id="spread" value="0.6"/>
+    <Param id="spread" value="0.75"/>
     <Param id="saturation" value="0"/>
     <Param id="outputGain" value="0.0"/>
     <Param id="granMix" value="0"/>
@@ -137601,11 +137575,11 @@
     <Param id="voiceModel" value="1"/>
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
-    <Param id="voiceCryPeople" value="4"/>
-    <Param id="voiceCrySinger" value="31"/>
+    <Param id="voiceCryPeople" value="6"/>
+    <Param id="voiceCrySinger" value="17"/>
     <Param id="voiceCryWomen" value="1"/>
-    <Param id="voiceCryGrit" value="0.5"/>
-    <Param id="voiceCryScoop" value="0.4"/>
+    <Param id="voiceCryGrit" value="0.65"/>
+    <Param id="voiceCryScoop" value="0.25"/>
     <Param id="voiceCryFall" value="0.2"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -137613,7 +137587,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="6.43"/>
+    <Param id="fxCOut" value="5.43"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -137729,7 +137703,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="6.66"/>
+    <Param id="fxCOut" value="8.23"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -137758,7 +137732,7 @@
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Finale Major" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="One key, a major chord of the whole company, and the strings strike it with them.">
+                   description="One key, a major chord of the whole company.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -137802,9 +137776,9 @@
     <Param id="vowelLfoDepth" value="0.3"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="10"/>
+    <Param id="choirVibrato" value="3"/>
     <Param id="xyX" value="0.3"/>
-    <Param id="xyY" value="0.72"/>
+    <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.5"/>
@@ -137815,7 +137789,7 @@
     <Param id="strVibrato" value="0"/>
     <Param id="choirEngine" value="1"/>
     <Param id="voiceSingers" value="4"/>
-    <Param id="voiceEffort" value="0.95"/>
+    <Param id="voiceEffort" value="1"/>
     <Param id="voiceBreath" value="0.2"/>
     <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
@@ -137829,10 +137803,10 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="6"/>
-    <Param id="voiceCrySinger" value="23"/>
+    <Param id="voiceCrySinger" value="28"/>
     <Param id="voiceCryWomen" value="0.5"/>
     <Param id="voiceCryGrit" value="0"/>
-    <Param id="voiceCryScoop" value="0.4"/>
+    <Param id="voiceCryScoop" value="0.35"/>
     <Param id="voiceCryFall" value="0.2"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -137861,35 +137835,10 @@
     <Param id="fxC3Gain" value="0"/>
     <Param id="voiceCry" value="1"/>
     <Param id="voiceCrySays" value="0"/>
-    <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.95"/>
-    <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
-    <Param id="acHuman" value="0.45"/>
-    <Param id="acSize" value="0.0"/>
-    <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
-    <Param id="acMachine" value="0"/>
-    <Param id="acArticulation" value="1"/>
-    <Param id="acFrill" value="0"/>
-    <Param id="acFrillAmount" value="0.5"/>
-    <Param id="acInstrument" value="0"/>
-    <Param id="acQuality" value="1"/>
-    <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
-    <Param id="acStrings" value="3"/>
-    <Param id="acViolin" value="0"/>
-    <Param id="acSolo" value="0"/>
-    <Param id="acLength" value="0.9"/>
-    <Param id="acKnock" value="1"/>
-    <Param id="acSection" value="8"/>
-    <Param id="acStage" value="0.85"/>
-    <Param id="acLowStrings" value="1"/>
-    <Param id="stringEngine" value="1"/>
     <Param id="hitChord" value="4"/>
     <Param id="hitTail" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
-    <Param id="fxELoCut" value="45"/>
+    <Param id="fxELoCut" value="70"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.3"/>
@@ -137966,7 +137915,7 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="12"/>
-    <Param id="voiceCrySinger" value="34"/>
+    <Param id="voiceCrySinger" value="36"/>
     <Param id="voiceCryWomen" value="0.2"/>
     <Param id="voiceCryGrit" value="0.3"/>
     <Param id="voiceCryScoop" value="0.4"/>
@@ -137977,7 +137926,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="8.03"/>
+    <Param id="fxCOut" value="9.84"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -137997,7 +137946,7 @@
     <Param id="fxC3Up" value="0.0"/>
     <Param id="fxC3Gain" value="0"/>
     <Param id="voiceCry" value="1"/>
-    <Param id="voiceCrySays" value="8"/>
+    <Param id="voiceCrySays" value="9"/>
     <Param id="hitOneShot" value="1"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.12"/>
@@ -138094,7 +138043,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.95"/>
+    <Param id="fxCOut" value="6.91"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -138214,7 +138163,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.71"/>
+    <Param id="fxCOut" value="8.88"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -138299,7 +138248,7 @@
     <Param id="choirTone" value="12000"/>
     <Param id="choirVibrato" value="0"/>
     <Param id="xyX" value="0.3"/>
-    <Param id="xyY" value="0.62"/>
+    <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.5"/>
@@ -138310,7 +138259,7 @@
     <Param id="strVibrato" value="0"/>
     <Param id="choirEngine" value="1"/>
     <Param id="voiceSingers" value="4"/>
-    <Param id="voiceEffort" value="0.95"/>
+    <Param id="voiceEffort" value="1"/>
     <Param id="voiceBreath" value="0.2"/>
     <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="-0.8"/>
@@ -138326,7 +138275,7 @@
     <Param id="voiceCryPeople" value="3"/>
     <Param id="voiceCrySinger" value="8"/>
     <Param id="voiceCryWomen" value="0"/>
-    <Param id="voiceCryGrit" value="0"/>
+    <Param id="voiceCryGrit" value="0.2"/>
     <Param id="voiceCryScoop" value="0.4"/>
     <Param id="voiceCryFall" value="0.3"/>
     <Param id="fxCompOn" value="1"/>
@@ -138335,7 +138284,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="5.76"/>
+    <Param id="fxCOut" value="10.93"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -138357,41 +138306,15 @@
     <Param id="voiceCry" value="1"/>
     <Param id="voiceCrySays" value="7"/>
     <Param id="hitOneShot" value="1"/>
-    <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.95"/>
-    <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
-    <Param id="acHuman" value="0.45"/>
-    <Param id="acSize" value="0.0"/>
-    <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
-    <Param id="acMachine" value="0"/>
-    <Param id="acArticulation" value="5"/>
-    <Param id="acFrill" value="0"/>
-    <Param id="acFrillAmount" value="0.5"/>
-    <Param id="acInstrument" value="0"/>
-    <Param id="acQuality" value="1"/>
-    <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
-    <Param id="acStrings" value="3"/>
-    <Param id="acViolin" value="0"/>
-    <Param id="acSolo" value="0"/>
-    <Param id="acLength" value="0.5"/>
-    <Param id="acKnock" value="1"/>
-    <Param id="acSection" value="8"/>
-    <Param id="acStage" value="0.85"/>
-    <Param id="acLowStrings" value="1"/>
-    <Param id="stringEngine" value="1"/>
-    <Param id="hitChord" value="1"/>
-    <Param id="hitTail" value="0.28"/>
+    <Param id="hitTail" value="0.3"/>
     <Param id="fxEOn" value="1.0"/>
-    <Param id="fxELoCut" value="35"/>
+    <Param id="fxELoCut" value="50"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Hero's Call" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="A man calls over the strike of the strings, and the hall answers.">
+                   description="A man calls across the valley, and the hall answers.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -138435,9 +138358,9 @@
     <Param id="vowelLfoDepth" value="0.3"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="10"/>
+    <Param id="choirVibrato" value="6"/>
     <Param id="xyX" value="0.3"/>
-    <Param id="xyY" value="0.62"/>
+    <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.5"/>
@@ -138448,7 +138371,7 @@
     <Param id="strVibrato" value="0"/>
     <Param id="choirEngine" value="1"/>
     <Param id="voiceSingers" value="4"/>
-    <Param id="voiceEffort" value="0.95"/>
+    <Param id="voiceEffort" value="1"/>
     <Param id="voiceBreath" value="0.2"/>
     <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
@@ -138462,7 +138385,7 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="3"/>
-    <Param id="voiceCrySinger" value="7"/>
+    <Param id="voiceCrySinger" value="15"/>
     <Param id="voiceCryWomen" value="0"/>
     <Param id="voiceCryGrit" value="0"/>
     <Param id="voiceCryScoop" value="0.4"/>
@@ -138473,7 +138396,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="6.21"/>
+    <Param id="fxCOut" value="6.68"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -138494,41 +138417,15 @@
     <Param id="fxC3Gain" value="0"/>
     <Param id="voiceCry" value="1"/>
     <Param id="voiceCrySays" value="0"/>
-    <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.95"/>
-    <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
-    <Param id="acHuman" value="0.45"/>
-    <Param id="acSize" value="0.0"/>
-    <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
-    <Param id="acMachine" value="0"/>
-    <Param id="acArticulation" value="1"/>
-    <Param id="acFrill" value="0"/>
-    <Param id="acFrillAmount" value="0.5"/>
-    <Param id="acInstrument" value="0"/>
-    <Param id="acQuality" value="1"/>
-    <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
-    <Param id="acStrings" value="3"/>
-    <Param id="acViolin" value="0"/>
-    <Param id="acSolo" value="0"/>
-    <Param id="acLength" value="0.65"/>
-    <Param id="acKnock" value="1"/>
-    <Param id="acSection" value="8"/>
-    <Param id="acStage" value="0.85"/>
-    <Param id="acLowStrings" value="1"/>
-    <Param id="stringEngine" value="1"/>
-    <Param id="hitChord" value="2"/>
     <Param id="hitTail" value="0.6"/>
     <Param id="fxEOn" value="1.0"/>
-    <Param id="fxELoCut" value="40"/>
+    <Param id="fxELoCut" value="70"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Hoh of the Guard" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="Twelve men, one Hoh, with the low strings behind it. Play it low.">
+                   description="Twelve men, one Hoh. Play it low.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -138574,7 +138471,7 @@
     <Param id="choirTone" value="12000"/>
     <Param id="choirVibrato" value="0"/>
     <Param id="xyX" value="0.3"/>
-    <Param id="xyY" value="0.66"/>
+    <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.5"/>
@@ -138585,7 +138482,7 @@
     <Param id="strVibrato" value="0"/>
     <Param id="choirEngine" value="1"/>
     <Param id="voiceSingers" value="4"/>
-    <Param id="voiceEffort" value="0.95"/>
+    <Param id="voiceEffort" value="1"/>
     <Param id="voiceBreath" value="0.2"/>
     <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
@@ -138601,7 +138498,7 @@
     <Param id="voiceCryPeople" value="12"/>
     <Param id="voiceCrySinger" value="9"/>
     <Param id="voiceCryWomen" value="0"/>
-    <Param id="voiceCryGrit" value="0"/>
+    <Param id="voiceCryGrit" value="0.15"/>
     <Param id="voiceCryScoop" value="0.4"/>
     <Param id="voiceCryFall" value="0.3"/>
     <Param id="fxCompOn" value="1"/>
@@ -138610,7 +138507,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.44"/>
+    <Param id="fxCOut" value="8.12"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -138632,41 +138529,15 @@
     <Param id="voiceCry" value="1"/>
     <Param id="voiceCrySays" value="7"/>
     <Param id="hitOneShot" value="1"/>
-    <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.95"/>
-    <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
-    <Param id="acHuman" value="0.45"/>
-    <Param id="acSize" value="0.0"/>
-    <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
-    <Param id="acMachine" value="0"/>
-    <Param id="acArticulation" value="1"/>
-    <Param id="acFrill" value="0"/>
-    <Param id="acFrillAmount" value="0.5"/>
-    <Param id="acInstrument" value="3"/>
-    <Param id="acQuality" value="1"/>
-    <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
-    <Param id="acStrings" value="3"/>
-    <Param id="acViolin" value="0"/>
-    <Param id="acSolo" value="0"/>
-    <Param id="acLength" value="0.65"/>
-    <Param id="acKnock" value="1"/>
-    <Param id="acSection" value="8"/>
-    <Param id="acStage" value="0.85"/>
-    <Param id="acLowStrings" value="1"/>
-    <Param id="stringEngine" value="1"/>
-    <Param id="hitChord" value="0"/>
     <Param id="hitTail" value="0.5"/>
     <Param id="fxEOn" value="1.0"/>
-    <Param id="fxELoCut" value="35"/>
+    <Param id="fxELoCut" value="45"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lady with an Edge" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="The same stage, a rougher evening.">
+                   description="A dark, rough voice that slides up into the note. No theater here, a small stage and an amplifier.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -138682,7 +138553,7 @@
     <Param id="ampAttack" value="0.005"/>
     <Param id="ampDecay" value="0.3"/>
     <Param id="ampSustain" value="1"/>
-    <Param id="ampRelease" value="0.2"/>
+    <Param id="ampRelease" value="0.16"/>
     <Param id="velSens" value="0.45"/>
     <Param id="ensMix" value="0.5"/>
     <Param id="ensRate" value="0.2"/>
@@ -138710,9 +138581,9 @@
     <Param id="vowelLfoDepth" value="0.3"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="11.4"/>
+    <Param id="choirVibrato" value="0"/>
     <Param id="xyX" value="0.3"/>
-    <Param id="xyY" value="0.72"/>
+    <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.5"/>
@@ -138723,10 +138594,10 @@
     <Param id="strVibrato" value="0"/>
     <Param id="choirEngine" value="1"/>
     <Param id="voiceSingers" value="4"/>
-    <Param id="voiceEffort" value="0.95"/>
-    <Param id="voiceBreath" value="0.2"/>
+    <Param id="voiceEffort" value="1"/>
+    <Param id="voiceBreath" value="0.35"/>
     <Param id="voiceHuman" value="0.5"/>
-    <Param id="voiceSize" value="0.0"/>
+    <Param id="voiceSize" value="-0.5"/>
     <Param id="voiceConsonant" value="0"/>
     <Param id="voiceConStrength" value="0.7"/>
     <Param id="voiceGender" value="0"/>
@@ -138736,19 +138607,19 @@
     <Param id="voiceModel" value="1"/>
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
-    <Param id="voiceCryPeople" value="3"/>
-    <Param id="voiceCrySinger" value="16"/>
+    <Param id="voiceCryPeople" value="2"/>
+    <Param id="voiceCrySinger" value="27"/>
     <Param id="voiceCryWomen" value="1"/>
-    <Param id="voiceCryGrit" value="0.25"/>
-    <Param id="voiceCryScoop" value="0.5"/>
-    <Param id="voiceCryFall" value="0.2"/>
+    <Param id="voiceCryGrit" value="0.45"/>
+    <Param id="voiceCryScoop" value="0.85"/>
+    <Param id="voiceCryFall" value="0.35"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
     <Param id="fxCMix" value="1.0"/>
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="8.23"/>
+    <Param id="fxCOut" value="5.42"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -138768,47 +138639,30 @@
     <Param id="fxC3Up" value="0.0"/>
     <Param id="fxC3Gain" value="0"/>
     <Param id="voiceCry" value="1"/>
-    <Param id="voiceCrySays" value="0"/>
-    <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.95"/>
-    <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
-    <Param id="acHuman" value="0.45"/>
-    <Param id="acSize" value="0.0"/>
-    <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
-    <Param id="acMachine" value="0"/>
-    <Param id="acArticulation" value="1"/>
-    <Param id="acFrill" value="0"/>
-    <Param id="acFrillAmount" value="0.5"/>
-    <Param id="acInstrument" value="0"/>
-    <Param id="acQuality" value="1"/>
-    <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
-    <Param id="acStrings" value="3"/>
-    <Param id="acViolin" value="0"/>
-    <Param id="acSolo" value="0"/>
-    <Param id="acLength" value="0.6"/>
-    <Param id="acKnock" value="1"/>
-    <Param id="acSection" value="8"/>
-    <Param id="acStage" value="0.85"/>
-    <Param id="acLowStrings" value="1"/>
-    <Param id="stringEngine" value="1"/>
-    <Param id="hitChord" value="2"/>
+    <Param id="voiceCrySays" value="2"/>
+    <Param id="fxDlOn" value="1"/>
+    <Param id="fxDlTime" value="3"/>
+    <Param id="fxDlFeed" value="0.22"/>
+    <Param id="fxDlMix" value="0.16"/>
+    <Param id="fxDlFilter" value="3"/>
+    <Param id="fxDlCut" value="600"/>
+    <Param id="fxDlRes" value="0.2"/>
+    <Param id="fxDlRoute" value="0.0"/>
+    <Param id="fxDlTone" value="0.55"/>
     <Param id="fxRvOn" value="1"/>
-    <Param id="fxRvMix" value="0.2"/>
-    <Param id="fxRvDecay" value="1.9"/>
-    <Param id="fxRvSize" value="0.65"/>
+    <Param id="fxRvMix" value="0.1"/>
+    <Param id="fxRvDecay" value="0.9"/>
+    <Param id="fxRvSize" value="0.35"/>
     <Param id="fxRvDamp" value="0.5"/>
     <Param id="fxRvAir" value="0.0"/>
     <Param id="fxEOn" value="1.0"/>
-    <Param id="fxELoCut" value="45"/>
+    <Param id="fxELoCut" value="110"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lament on the Hill" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="Struck strings, and a woman who starts under the note and falls away from it.">
+                   description="A woman who starts under the note and falls away from it.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -138852,9 +138706,9 @@
     <Param id="vowelLfoDepth" value="0.3"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="16"/>
+    <Param id="choirVibrato" value="6"/>
     <Param id="xyX" value="0.3"/>
-    <Param id="xyY" value="0.72"/>
+    <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.5"/>
@@ -138879,7 +138733,7 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="3"/>
-    <Param id="voiceCrySinger" value="21"/>
+    <Param id="voiceCrySinger" value="23"/>
     <Param id="voiceCryWomen" value="1"/>
     <Param id="voiceCryGrit" value="0"/>
     <Param id="voiceCryScoop" value="0.7"/>
@@ -138890,7 +138744,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="6.52"/>
+    <Param id="fxCOut" value="4.99"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -138911,35 +138765,9 @@
     <Param id="fxC3Gain" value="0"/>
     <Param id="voiceCry" value="1"/>
     <Param id="voiceCrySays" value="2"/>
-    <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.95"/>
-    <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
-    <Param id="acHuman" value="0.45"/>
-    <Param id="acSize" value="0.0"/>
-    <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
-    <Param id="acMachine" value="0"/>
-    <Param id="acArticulation" value="1"/>
-    <Param id="acFrill" value="0"/>
-    <Param id="acFrillAmount" value="0.5"/>
-    <Param id="acInstrument" value="0"/>
-    <Param id="acQuality" value="1"/>
-    <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
-    <Param id="acStrings" value="3"/>
-    <Param id="acViolin" value="0"/>
-    <Param id="acSolo" value="0"/>
-    <Param id="acLength" value="0.9"/>
-    <Param id="acKnock" value="1"/>
-    <Param id="acSection" value="8"/>
-    <Param id="acStage" value="0.85"/>
-    <Param id="acLowStrings" value="1"/>
-    <Param id="stringEngine" value="1"/>
-    <Param id="hitChord" value="3"/>
     <Param id="hitTail" value="0.75"/>
     <Param id="fxEOn" value="1.0"/>
-    <Param id="fxELoCut" value="40"/>
+    <Param id="fxELoCut" value="110"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.3"/>
@@ -139027,7 +138855,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="5.83"/>
+    <Param id="fxCOut" value="3.14"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -139056,7 +138884,7 @@
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Leading Lady Belt" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="Her long note over a bright stab of the strings.">
+                   description="Her long note at full voice, and there is fire in it.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -139100,9 +138928,9 @@
     <Param id="vowelLfoDepth" value="0.3"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="14.3"/>
+    <Param id="choirVibrato" value="6"/>
     <Param id="xyX" value="0.3"/>
-    <Param id="xyY" value="0.72"/>
+    <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.5"/>
@@ -139113,7 +138941,7 @@
     <Param id="strVibrato" value="0"/>
     <Param id="choirEngine" value="1"/>
     <Param id="voiceSingers" value="4"/>
-    <Param id="voiceEffort" value="0.95"/>
+    <Param id="voiceEffort" value="1"/>
     <Param id="voiceBreath" value="0.2"/>
     <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
@@ -139127,7 +138955,7 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="2"/>
-    <Param id="voiceCrySinger" value="10"/>
+    <Param id="voiceCrySinger" value="32"/>
     <Param id="voiceCryWomen" value="1"/>
     <Param id="voiceCryGrit" value="0"/>
     <Param id="voiceCryScoop" value="0.35"/>
@@ -139138,7 +138966,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="8.12"/>
+    <Param id="fxCOut" value="6.47"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -139159,32 +138987,6 @@
     <Param id="fxC3Gain" value="0"/>
     <Param id="voiceCry" value="1"/>
     <Param id="voiceCrySays" value="0"/>
-    <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.95"/>
-    <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
-    <Param id="acHuman" value="0.45"/>
-    <Param id="acSize" value="0.0"/>
-    <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
-    <Param id="acMachine" value="0"/>
-    <Param id="acArticulation" value="1"/>
-    <Param id="acFrill" value="0"/>
-    <Param id="acFrillAmount" value="0.5"/>
-    <Param id="acInstrument" value="0"/>
-    <Param id="acQuality" value="1"/>
-    <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
-    <Param id="acStrings" value="3"/>
-    <Param id="acViolin" value="0"/>
-    <Param id="acSolo" value="0"/>
-    <Param id="acLength" value="0.7"/>
-    <Param id="acKnock" value="1"/>
-    <Param id="acSection" value="8"/>
-    <Param id="acStage" value="0.85"/>
-    <Param id="acLowStrings" value="1"/>
-    <Param id="stringEngine" value="1"/>
-    <Param id="hitChord" value="4"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.24"/>
     <Param id="fxRvDecay" value="2.4"/>
@@ -139192,13 +138994,13 @@
     <Param id="fxRvDamp" value="0.5"/>
     <Param id="fxRvAir" value="0.0"/>
     <Param id="fxEOn" value="1.0"/>
-    <Param id="fxELoCut" value="45"/>
+    <Param id="fxELoCut" value="120"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Leading Man Belt" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="He belts the note, the strings give him the chord.">
+                   description="He belts the note to the last row.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -139242,9 +139044,9 @@
     <Param id="vowelLfoDepth" value="0.3"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="13"/>
+    <Param id="choirVibrato" value="6"/>
     <Param id="xyX" value="0.3"/>
-    <Param id="xyY" value="0.72"/>
+    <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.5"/>
@@ -139255,7 +139057,7 @@
     <Param id="strVibrato" value="0"/>
     <Param id="choirEngine" value="1"/>
     <Param id="voiceSingers" value="4"/>
-    <Param id="voiceEffort" value="0.95"/>
+    <Param id="voiceEffort" value="1"/>
     <Param id="voiceBreath" value="0.2"/>
     <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
@@ -139280,7 +139082,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.26"/>
+    <Param id="fxCOut" value="6.87"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -139301,32 +139103,6 @@
     <Param id="fxC3Gain" value="0"/>
     <Param id="voiceCry" value="1"/>
     <Param id="voiceCrySays" value="0"/>
-    <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.95"/>
-    <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
-    <Param id="acHuman" value="0.45"/>
-    <Param id="acSize" value="0.0"/>
-    <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
-    <Param id="acMachine" value="0"/>
-    <Param id="acArticulation" value="1"/>
-    <Param id="acFrill" value="0"/>
-    <Param id="acFrillAmount" value="0.5"/>
-    <Param id="acInstrument" value="0"/>
-    <Param id="acQuality" value="1"/>
-    <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
-    <Param id="acStrings" value="3"/>
-    <Param id="acViolin" value="0"/>
-    <Param id="acSolo" value="0"/>
-    <Param id="acLength" value="0.7"/>
-    <Param id="acKnock" value="1"/>
-    <Param id="acSection" value="8"/>
-    <Param id="acStage" value="0.85"/>
-    <Param id="acLowStrings" value="1"/>
-    <Param id="stringEngine" value="1"/>
-    <Param id="hitChord" value="4"/>
     <Param id="fxRvOn" value="1"/>
     <Param id="fxRvMix" value="0.24"/>
     <Param id="fxRvDecay" value="2.4"/>
@@ -139334,13 +139110,13 @@
     <Param id="fxRvDamp" value="0.5"/>
     <Param id="fxRvAir" value="0.0"/>
     <Param id="fxEOn" value="1.0"/>
-    <Param id="fxELoCut" value="45"/>
+    <Param id="fxELoCut" value="90"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Lone Woman Cries" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="One dark strike, and her cry stands over it until you let go.">
+                   description="One cry, as hard as a strike, in a hall that keeps it.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -139356,7 +139132,7 @@
     <Param id="ampAttack" value="0.005"/>
     <Param id="ampDecay" value="0.3"/>
     <Param id="ampSustain" value="1"/>
-    <Param id="ampRelease" value="0.4"/>
+    <Param id="ampRelease" value="0.45"/>
     <Param id="velSens" value="0.45"/>
     <Param id="ensMix" value="0.5"/>
     <Param id="ensRate" value="0.2"/>
@@ -139384,9 +139160,9 @@
     <Param id="vowelLfoDepth" value="0.3"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="14"/>
+    <Param id="choirVibrato" value="6"/>
     <Param id="xyX" value="0.3"/>
-    <Param id="xyY" value="0.62"/>
+    <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.5"/>
@@ -139397,7 +139173,7 @@
     <Param id="strVibrato" value="0"/>
     <Param id="choirEngine" value="1"/>
     <Param id="voiceSingers" value="4"/>
-    <Param id="voiceEffort" value="0.95"/>
+    <Param id="voiceEffort" value="1"/>
     <Param id="voiceBreath" value="0.2"/>
     <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
@@ -139414,15 +139190,15 @@
     <Param id="voiceCrySinger" value="12"/>
     <Param id="voiceCryWomen" value="1"/>
     <Param id="voiceCryGrit" value="0"/>
-    <Param id="voiceCryScoop" value="0.5"/>
-    <Param id="voiceCryFall" value="0.35"/>
+    <Param id="voiceCryScoop" value="0.35"/>
+    <Param id="voiceCryFall" value="0.45"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
     <Param id="fxCMix" value="1.0"/>
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="5.62"/>
+    <Param id="fxCOut" value="4.91"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -139443,35 +139219,18 @@
     <Param id="fxC3Gain" value="0"/>
     <Param id="voiceCry" value="1"/>
     <Param id="voiceCrySays" value="2"/>
-    <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.95"/>
-    <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
-    <Param id="acHuman" value="0.45"/>
-    <Param id="acSize" value="0.0"/>
-    <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
-    <Param id="acMachine" value="0"/>
-    <Param id="acArticulation" value="1"/>
-    <Param id="acFrill" value="0"/>
-    <Param id="acFrillAmount" value="0.5"/>
-    <Param id="acInstrument" value="0"/>
-    <Param id="acQuality" value="1"/>
-    <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
-    <Param id="acStrings" value="3"/>
-    <Param id="acViolin" value="0"/>
-    <Param id="acSolo" value="0"/>
-    <Param id="acLength" value="0.65"/>
-    <Param id="acKnock" value="1"/>
-    <Param id="acSection" value="8"/>
-    <Param id="acStage" value="0.85"/>
-    <Param id="acLowStrings" value="1"/>
-    <Param id="stringEngine" value="1"/>
-    <Param id="hitChord" value="3"/>
-    <Param id="hitTail" value="0.7"/>
+    <Param id="fxDlOn" value="1"/>
+    <Param id="fxDlTime" value="5"/>
+    <Param id="fxDlFeed" value="0.3"/>
+    <Param id="fxDlMix" value="0.22"/>
+    <Param id="fxDlFilter" value="3"/>
+    <Param id="fxDlCut" value="600"/>
+    <Param id="fxDlRes" value="0.2"/>
+    <Param id="fxDlRoute" value="0.0"/>
+    <Param id="fxDlTone" value="0.55"/>
+    <Param id="hitTail" value="0.75"/>
     <Param id="fxEOn" value="1.0"/>
-    <Param id="fxELoCut" value="40"/>
+    <Param id="fxELoCut" value="120"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.3"/>
@@ -139550,7 +139309,7 @@
     <Param id="voiceCryPeople" value="4"/>
     <Param id="voiceCrySinger" value="1"/>
     <Param id="voiceCryWomen" value="0"/>
-    <Param id="voiceCryGrit" value="0.6"/>
+    <Param id="voiceCryGrit" value="0.7"/>
     <Param id="voiceCryScoop" value="0.4"/>
     <Param id="voiceCryFall" value="0.2"/>
     <Param id="fxCompOn" value="1"/>
@@ -139559,7 +139318,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="6.87"/>
+    <Param id="fxCOut" value="8.3"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -139664,7 +139423,7 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="3"/>
-    <Param id="voiceCrySinger" value="29"/>
+    <Param id="voiceCrySinger" value="9"/>
     <Param id="voiceCryWomen" value="1"/>
     <Param id="voiceCryGrit" value="0.65"/>
     <Param id="voiceCryScoop" value="0.25"/>
@@ -139675,7 +139434,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="6.46"/>
+    <Param id="fxCOut" value="9.08"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -139753,7 +139512,7 @@
     <Param id="vowelLfoDepth" value="0.3"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="7.1"/>
+    <Param id="choirVibrato" value="3"/>
     <Param id="xyX" value="0.3"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -139791,7 +139550,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="5.8"/>
+    <Param id="fxCOut" value="4.88"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -139821,7 +139580,7 @@
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Pit of Growls" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="Eight growlers in a pit, as low as you like.">
+                   description="Sixteen growlers in a pit, as low as you like.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -139891,10 +139650,10 @@
     <Param id="voiceModel" value="1"/>
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
-    <Param id="voiceCryPeople" value="8"/>
-    <Param id="voiceCrySinger" value="35"/>
+    <Param id="voiceCryPeople" value="16"/>
+    <Param id="voiceCrySinger" value="29"/>
     <Param id="voiceCryWomen" value="0"/>
-    <Param id="voiceCryGrit" value="0.25"/>
+    <Param id="voiceCryGrit" value="0.55"/>
     <Param id="voiceCryScoop" value="0.5"/>
     <Param id="voiceCryFall" value="0.3"/>
     <Param id="fxCompOn" value="1"/>
@@ -139903,7 +139662,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="6.34"/>
+    <Param id="fxCOut" value="6.86"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -139932,7 +139691,7 @@
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Power Up" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="Voices climb into the note, and the strings meet them there.">
+                   description="Voices climb into the note and burst open on it.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -140003,7 +139762,7 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="4"/>
-    <Param id="voiceCrySinger" value="11"/>
+    <Param id="voiceCrySinger" value="38"/>
     <Param id="voiceCryWomen" value="0"/>
     <Param id="voiceCryGrit" value="0"/>
     <Param id="voiceCryScoop" value="1"/>
@@ -140125,7 +139884,7 @@
     <Param id="voiceCryPeople" value="16"/>
     <Param id="voiceCrySinger" value="13"/>
     <Param id="voiceCryWomen" value="0.2"/>
-    <Param id="voiceCryGrit" value="0.35"/>
+    <Param id="voiceCryGrit" value="0.55"/>
     <Param id="voiceCryScoop" value="0.5"/>
     <Param id="voiceCryFall" value="0.2"/>
     <Param id="fxCompOn" value="1"/>
@@ -140134,7 +139893,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="5.65"/>
+    <Param id="fxCOut" value="6.61"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -140208,7 +139967,7 @@
     <Param id="vowelLfoDepth" value="0.3"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="10"/>
+    <Param id="choirVibrato" value="5"/>
     <Param id="xyX" value="0.3"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -140221,7 +139980,7 @@
     <Param id="strVibrato" value="0"/>
     <Param id="choirEngine" value="1"/>
     <Param id="voiceSingers" value="4"/>
-    <Param id="voiceEffort" value="0.95"/>
+    <Param id="voiceEffort" value="1"/>
     <Param id="voiceBreath" value="0.2"/>
     <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.3"/>
@@ -140237,7 +139996,7 @@
     <Param id="voiceCryPeople" value="3"/>
     <Param id="voiceCrySinger" value="18"/>
     <Param id="voiceCryWomen" value="0"/>
-    <Param id="voiceCryGrit" value="0.2"/>
+    <Param id="voiceCryGrit" value="0.25"/>
     <Param id="voiceCryScoop" value="0.45"/>
     <Param id="voiceCryFall" value="0.2"/>
     <Param id="fxCompOn" value="1"/>
@@ -140246,7 +140005,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.21"/>
+    <Param id="fxCOut" value="8.11"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -140371,7 +140130,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="6.12"/>
+    <Param id="fxCOut" value="4.89"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -140444,7 +140203,7 @@
     <Param id="vowelLfoDepth" value="0.3"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="10"/>
+    <Param id="choirVibrato" value="3"/>
     <Param id="xyX" value="0.3"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -140457,7 +140216,7 @@
     <Param id="strVibrato" value="0"/>
     <Param id="choirEngine" value="1"/>
     <Param id="voiceSingers" value="4"/>
-    <Param id="voiceEffort" value="0.95"/>
+    <Param id="voiceEffort" value="1"/>
     <Param id="voiceBreath" value="0.2"/>
     <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
@@ -140474,7 +140233,7 @@
     <Param id="voiceCrySinger" value="20"/>
     <Param id="voiceCryWomen" value="0.5"/>
     <Param id="voiceCryGrit" value="0"/>
-    <Param id="voiceCryScoop" value="0.45"/>
+    <Param id="voiceCryScoop" value="0.35"/>
     <Param id="voiceCryFall" value="0.2"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -140482,7 +140241,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.66"/>
+    <Param id="fxCOut" value="6.5"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -140587,7 +140346,7 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="4"/>
-    <Param id="voiceCrySinger" value="8"/>
+    <Param id="voiceCrySinger" value="3"/>
     <Param id="voiceCryWomen" value="0"/>
     <Param id="voiceCryGrit" value="0.55"/>
     <Param id="voiceCryScoop" value="0.4"/>
@@ -140598,7 +140357,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.72"/>
+    <Param id="fxCOut" value="9.66"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -140618,7 +140377,7 @@
     <Param id="fxC3Up" value="0.0"/>
     <Param id="fxC3Gain" value="0"/>
     <Param id="voiceCry" value="4"/>
-    <Param id="voiceCrySays" value="0"/>
+    <Param id="voiceCrySays" value="5"/>
     <Param id="hitOneShot" value="1"/>
     <Param id="fxDlOn" value="1"/>
     <Param id="fxDlTime" value="5"/>
@@ -140681,7 +140440,7 @@
     <Param id="vowelLfoDepth" value="0.3"/>
     <Param id="choirAir" value="0"/>
     <Param id="choirTone" value="12000"/>
-    <Param id="choirVibrato" value="11.4"/>
+    <Param id="choirVibrato" value="6"/>
     <Param id="xyX" value="0.3"/>
     <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
@@ -140719,7 +140478,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.32"/>
+    <Param id="fxCOut" value="7.67"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -140824,7 +140583,7 @@
     <Param id="voiceVibSpeed" value="1.1"/>
     <Param id="voiceVibBuild" value="0.2"/>
     <Param id="voiceCryPeople" value="8"/>
-    <Param id="voiceCrySinger" value="11"/>
+    <Param id="voiceCrySinger" value="28"/>
     <Param id="voiceCryWomen" value="0.3"/>
     <Param id="voiceCryGrit" value="0"/>
     <Param id="voiceCryScoop" value="0.5"/>
@@ -140835,7 +140594,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="8.43"/>
+    <Param id="fxCOut" value="7.97"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -140865,7 +140624,7 @@
     <Param id="mod1Amt" value="0.3"/>
   </JousimiesPreset>
   <JousimiesPreset name="Startled Gasp" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="She draws breath, and the voice catches on the note.">
+                   description="She draws breath, the voice catches on the note, and it dies away slowly.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -140923,7 +140682,7 @@
     <Param id="choirEngine" value="1"/>
     <Param id="voiceSingers" value="4"/>
     <Param id="voiceEffort" value="0.95"/>
-    <Param id="voiceBreath" value="0.3"/>
+    <Param id="voiceBreath" value="0.35"/>
     <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
     <Param id="voiceConsonant" value="0"/>
@@ -140940,14 +140699,14 @@
     <Param id="voiceCryWomen" value="1"/>
     <Param id="voiceCryGrit" value="0"/>
     <Param id="voiceCryScoop" value="0.35"/>
-    <Param id="voiceCryFall" value="0.3"/>
+    <Param id="voiceCryFall" value="0.35"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
     <Param id="fxCMix" value="1.0"/>
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.73"/>
+    <Param id="fxCOut" value="5.68"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -140968,7 +140727,7 @@
     <Param id="fxC3Gain" value="0"/>
     <Param id="voiceCry" value="5"/>
     <Param id="voiceCrySays" value="0"/>
-    <Param id="hitTail" value="0.2"/>
+    <Param id="hitTail" value="0.75"/>
     <Param id="fxEOn" value="1.0"/>
     <Param id="fxELoCut" value="150"/>
     <Param id="mod1Src" value="7"/>
@@ -141022,7 +140781,7 @@
     <Param id="choirTone" value="12000"/>
     <Param id="choirVibrato" value="0"/>
     <Param id="xyX" value="0.3"/>
-    <Param id="xyY" value="0.7"/>
+    <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.5"/>
@@ -141050,7 +140809,7 @@
     <Param id="voiceCrySinger" value="28"/>
     <Param id="voiceCryWomen" value="0"/>
     <Param id="voiceCryGrit" value="0.2"/>
-    <Param id="voiceCryScoop" value="0.4"/>
+    <Param id="voiceCryScoop" value="0.3"/>
     <Param id="voiceCryFall" value="0.25"/>
     <Param id="fxCompOn" value="1"/>
     <Param id="fxCPush" value="0"/>
@@ -141058,7 +140817,7 @@
     <Param id="fxCLow" value="20.0"/>
     <Param id="fxCHigh" value="18000.0"/>
     <Param id="fxCKnee" value="12"/>
-    <Param id="fxCOut" value="7.36"/>
+    <Param id="fxCOut" value="9.95"/>
     <Param id="fxC1Thr" value="-15"/>
     <Param id="fxC1Ratio" value="2"/>
     <Param id="fxC1Att" value="30"/>
@@ -141080,35 +140839,9 @@
     <Param id="voiceCry" value="1"/>
     <Param id="voiceCrySays" value="5"/>
     <Param id="hitOneShot" value="1"/>
-    <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.95"/>
-    <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
-    <Param id="acHuman" value="0.45"/>
-    <Param id="acSize" value="0.0"/>
-    <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
-    <Param id="acMachine" value="0"/>
-    <Param id="acArticulation" value="5"/>
-    <Param id="acFrill" value="0"/>
-    <Param id="acFrillAmount" value="0.5"/>
-    <Param id="acInstrument" value="0"/>
-    <Param id="acQuality" value="1"/>
-    <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
-    <Param id="acStrings" value="3"/>
-    <Param id="acViolin" value="0"/>
-    <Param id="acSolo" value="0"/>
-    <Param id="acLength" value="0.4"/>
-    <Param id="acKnock" value="1"/>
-    <Param id="acSection" value="8"/>
-    <Param id="acStage" value="0.85"/>
-    <Param id="acLowStrings" value="1"/>
-    <Param id="stringEngine" value="1"/>
-    <Param id="hitChord" value="0"/>
-    <Param id="hitTail" value="0.18"/>
+    <Param id="hitTail" value="0.2"/>
     <Param id="fxEOn" value="1.0"/>
-    <Param id="fxELoCut" value="45"/>
+    <Param id="fxELoCut" value="80"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.3"/>
@@ -141248,7 +140981,7 @@
     <Param id="fxELoCut" value="40"/>
   </JousimiesPreset>
   <JousimiesPreset name="Trailer Crowd Hit" category="Cinematic Hits" genre="Cinematic" character="Classic" version="1"
-                   description="Forty-eight men and women and the whole string section strike one Hah in octaves.">
+                   description="Forty-eight men and women shout one Hah in octaves.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -141294,7 +141027,7 @@
     <Param id="choirTone" value="12000"/>
     <Param id="choirVibrato" value="0"/>
     <Param id="xyX" value="0.3"/>
-    <Param id="xyY" value="0.66"/>
+    <Param id="xyY" value="1"/>
     <Param id="gateOn" value="0"/>
     <Param id="bowOn" value="0"/>
     <Param id="strSection" value="0.5"/>
@@ -141305,7 +141038,7 @@
     <Param id="strVibrato" value="0"/>
     <Param id="choirEngine" value="1"/>
     <Param id="voiceSingers" value="4"/>
-    <Param id="voiceEffort" value="0.95"/>
+    <Param id="voiceEffort" value="1"/>
     <Param id="voiceBreath" value="0.2"/>
     <Param id="voiceHuman" value="0.5"/>
     <Param id="voiceSize" value="0.0"/>
@@ -141321,7 +141054,7 @@
     <Param id="voiceCryPeople" value="12"/>
     <Param id="voiceCrySinger" value="19"/>
     <Param id="voiceCryWomen" value="0.4"/>
-    <Param id="voiceCryGrit" value="0"/>
+    <Param id="voiceCryGrit" value="0.12"/>
     <Param id="voiceCryScoop" value="0.4"/>
     <Param id="voiceCryFall" value="0.15"/>
     <Param id="fxCompOn" value="1"/>
@@ -141352,35 +141085,10 @@
     <Param id="voiceCry" value="1"/>
     <Param id="voiceCrySays" value="5"/>
     <Param id="hitOneShot" value="1"/>
-    <Param id="acPlayers" value="4"/>
-    <Param id="acBow" value="0.95"/>
-    <Param id="acPosition" value="0.5"/>
-    <Param id="acVibrato" value="0.5"/>
-    <Param id="acHuman" value="0.45"/>
-    <Param id="acSize" value="0.0"/>
-    <Param id="acMute" value="0"/>
-    <Param id="acRosin" value="0.5"/>
-    <Param id="acMachine" value="0"/>
-    <Param id="acArticulation" value="1"/>
-    <Param id="acFrill" value="0"/>
-    <Param id="acFrillAmount" value="0.5"/>
-    <Param id="acInstrument" value="0"/>
-    <Param id="acQuality" value="1"/>
-    <Param id="acMovement" value="0.5"/>
-    <Param id="acTexture" value="0.5"/>
-    <Param id="acStrings" value="3"/>
-    <Param id="acViolin" value="0"/>
-    <Param id="acSolo" value="0"/>
-    <Param id="acLength" value="0.65"/>
-    <Param id="acKnock" value="1"/>
-    <Param id="acSection" value="8"/>
-    <Param id="acStage" value="0.85"/>
-    <Param id="acLowStrings" value="1"/>
-    <Param id="stringEngine" value="1"/>
     <Param id="hitChord" value="1"/>
     <Param id="hitTail" value="0.65"/>
     <Param id="fxEOn" value="1.0"/>
-    <Param id="fxELoCut" value="35"/>
+    <Param id="fxELoCut" value="50"/>
     <Param id="mod1Src" value="7"/>
     <Param id="mod1Dst" value="1"/>
     <Param id="mod1Amt" value="0.3"/>

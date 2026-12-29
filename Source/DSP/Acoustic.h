@@ -2012,6 +2012,7 @@ private:
         float inc[kMaxPlayers], incStep[kMaxPlayers], ampStep[kMaxPlayers], aStep[kMaxPlayers], betaStep[kMaxPlayers], comb[kMaxPlayers], heavy[kMaxPlayers][4];
         float surfStep[kMaxPlayers], fingers[kMaxPlayers], leaves[kMaxPlayers];
         bool  soft[kMaxPlayers];
+        for (int i = 0; i < kMaxPlayers; ++i) inc[i] = players[(size_t) i].inc;          // (who has gone home may still have a stroke that rings: it stays where it was)
         float noiseTarget[2] = { 0.0f, 0.0f }, crowd = 0.0f, landing = 0.0f;
         // (Very many notes at once, a chord whose predecessors still ring under it: a note that has faded by
         // 12 dB makes do with two players, who then carry it alone.)

@@ -195,7 +195,7 @@ struct ChantMouth
     /** Whose mouth it is. kind: as above. off: how far each of the first five resonances is from the rule (0.05: five in a hundred
         higher). second: one of the shorter ones of this row. opens: how far the mouth opens for a note that lies above the
         first resonance of its vowel, for either vowel: 0 .. 1 as for an A. */
-    struct Person { float kind = 0.0f, size = 1.0f, off[3][5] = {}, opens[3] = { 0, 0, 0 }; int vowel[3] = { 0, 0, 0 }; bool second = false; };
+    struct Person { float kind = 0.0f, size = 1.0f, off[3][5] = {}, opens[3] = { 0, 0, 0 }, fronts[3] = { 0, 0, 0 }; int vowel[3] = { 0, 0, 0 }; bool second = false; };
 
     void shapeFor (int who, const Person& p) noexcept
     {
@@ -226,6 +226,7 @@ struct ChantMouth
                 const int v = p.vowel[ab];
                 float area = row (v, x), bend = 0.0f;
                 if (p.opens[ab] > 0.0f) area += (row (0, x) - area) * p.opens[ab];
+                if (p.fronts[ab] > 0.0f) area += (row (5, x) - area) * p.fronts[ab];
                 for (int w = 0; w < 5; ++w) bend -= p.off[ab][w] * c[w];
                 wide[ab][i][who] = std::sqrt (area) * std::max (0.4f, 1.0f + bend);
             }

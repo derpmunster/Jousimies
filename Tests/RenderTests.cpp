@@ -9473,15 +9473,24 @@ int main (int argc, char** argv)
             // Up to four of them stand over the chord of the strings on the note of the key alone; a crowd sings the chord with them
             const auto beside = [&] (float people)
             {
-                auto x = dry; x["voiceCryPeople"] = people; x["outputGain"] = -20.0f;
-                const auto t = strike ("Hero's Call", x, { { 0.0, 1, 57, 1.0f }, { 2.2, 0, 57, 0.0f } }, 2.5);
+                auto x = dry; x["voiceCryPeople"] = people; x["outputGain"] = -20.0f; x["hitOneShot"] = 0.0f; x["hitChord"] = (float) HitChord::fifth;
+                const auto t = strike ("Strike and Shout", x, { { 0.0, 1, 57, 1.0f }, { 2.2, 0, 57, 0.0f } }, 2.5);
                 double most = -200.0, key = -200.0;
                 for (double by = 0.985; by < 1.015; by += 0.0025) { key = std::max (key, at (t, 1.2, 0.9, 220.0 * by)); most = std::max (most, std::max (at (t, 1.2, 0.9, 110.0 * by), at (t, 1.2, 0.9, 329.63 * by))); }
                 return most - key;
             };
             const double lone = beside (3.0f), crowd = beside (8.0f);
-            std::printf ("  the other notes of the chord, against the key: %.1f dB with three takes of a hero, %.1f dB with eight people\n", lone, crowd);
+            std::printf ("  the other notes of the chord, against the key: %.1f dB with three takes of one voice, %.1f dB with eight people\n", lone, crowd);
             check (lone < crowd - 12.0, "Cries: a lone voice sings the key, and leaves the chord to the strings");
+            // Nothing but voices is in the sounds that are made of voices: the pad stands all the way on their side, with neither sub nor grains (one says in its name that it has strings)
+            int voiced = 0, alone = 0;
+            for (const auto& b : bank)
+            {
+                auto v = presets::valuesOf (b.text);
+                if (b.category != "Cinematic Hits" || v["voiceCry"] < 0.5f) continue;
+                ++voiced; alone += b.name == "Strike and Shout" || (v["xyY"] >= 1.0f && v["subLevel"] <= 0.0f && v["granMix"] <= 0.0f);
+            }
+            check (voiced == 41 && alone == voiced, "Cries: no instrument hides under the voices");
         }
         // g) keys struck together are one blow: the first has all of its players and the others share, as loud as if they did not. A key that comes later has all of them again.
         {
