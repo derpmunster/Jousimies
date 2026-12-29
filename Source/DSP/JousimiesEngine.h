@@ -827,7 +827,8 @@ private:
         const auto& H = targets.hits;
         if (H.chord == 0 && ! H.oneShot && struckKeys == 0) { startVoice (key, midiNote, velocity01, expr); return; }
         // Keys struck together are one blow of one orchestra: the first has all of its players, the others share the rest of them.
-        const bool shares = H.chord != 0 && blowAge < kBlow && targets.layers.stringEngine == 1;
+        const auto& L = targets.layers;
+        const bool shares = H.chord != 0 && blowAge < kBlow && (L.stringEngine == 1 || L.cries());
         if (! shares) blowAge = 0.0f;
         // (what the same key struck before goes on to its end beside this)
         forStruck (key, [] (PerNoteVoice& v) { if (v.playsByItself()) v.loseKey(); });
@@ -835,9 +836,11 @@ private:
         const auto  chord = HitVoicing::of (H.chord);
         const auto& a = targets.engineA;
         const float lasts = H.oneShot ? std::max (0.05f, a.ampAttack + a.ampDecay) : -1.0f;
+        // (Up to four people, the takes of one voice, cry out on the note of the key alone where strings are there to play its chord under them.)
+        const bool solo = chord.many > 1 && L.cries() && L.voiceCryPeople <= CryNote::kTakes && L.stringEngine == 1 && L.xyY < 1.0f;
         startVoice (key, midiNote, velocity01, expr);
         const float level = shares ? 1.135f * chord.level() : chord.level();              // (many bows that strike as one are a little louder than their number)
-        if (auto* v = findVoice (key)) { v->strike (lasts, level); if (shares) v->shareChairs(); }
+        if (auto* v = findVoice (key)) { v->strike (lasts, level); if (shares) v->shareChairs(); if (solo) v->leadChord(); }
         if (chord.many <= 1) return;
         auto& s = struck[(size_t) struckNext];
         if (s.many > 0) letChordGo (s, 0.5f);
@@ -849,7 +852,7 @@ private:
             const NoteKey own = s.first - (i - 1);
             if (auto* v = findVoice (own)) v->loseKey();
             startVoice (own, std::clamp (midiNote + chord.semis[i], 0, 127), velocity01, expr);
-            if (auto* v = findVoice (own)) { v->strike (lasts, level); if (shares) v->shareChairs(); }
+            if (auto* v = findVoice (own)) { v->strike (lasts, level); if (shares) v->shareChairs(); if (solo) v->onlyPlay(); }
         }
     }
     void letChordGo (Struck& s, float releaseVelocity01) noexcept

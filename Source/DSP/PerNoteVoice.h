@@ -147,6 +147,7 @@ public:
         strikes    = -1.0f;
         share      = 1.0f;
         few        = false;
+        leads = onlyPlays = false;
         handedOn   = false;
         bowTurned  = false;
         sungOn     = false;
@@ -382,6 +383,9 @@ public:
     void strike (float seconds, float level) noexcept { strikes = seconds; share = level; }
     /** A note of a hit that was struck together with another key: fewer play and sing it, as loud as all of them. */
     void shareChairs() noexcept { few = true; }
+    /** Somebody cries out alone over a chord of the strings: the voice is on the note of the key, and the chord belongs to the strings. */
+    void leadChord() noexcept   { leads = true; }
+    void onlyPlay() noexcept    { onlyPlays = true; }
     bool playsByItself() const noexcept { return strikes > 0.0f && held && ! hasPending; }
     bool isCrying() const noexcept    { return chantOut && byCry && ! hasPending; }
     /** The key that struck it may strike again: this one goes on without a key. */
@@ -705,7 +709,7 @@ public:
             {
                 const float envNow = vowelEnvSource == 1 ? engine.getFilterEnvLevel() : vowelEnvSource == 2 ? engine.getLevel()
                                    : vowelEnvSource == 3 ? sources[(size_t) ModSource::modEnv] : 0.0f;
-                if (few) { VoicesParams less = *vp; less.singers = std::min (less.singers, 2); less.section = std::min (less.section, 2); sing (less, a, m, vowelEnvAmount * envNow, choirL, choirR, cb, n); }
+                if (few) { VoicesParams less = *vp; less.singers = std::min (less.singers, 2); less.section = std::min (less.section, 2); less.cry.people = std::min (less.cry.people, CryNote::kFour); sing (less, a, m, vowelEnvAmount * envNow, choirL, choirR, cb, n); }
                 else sing (*vp, a, m, vowelEnvAmount * envNow, choirL, choirR, cb, n);
             }
             // Bow Pressure and Bow Position of the mod matrix move this note's own bow (an arm has
@@ -923,8 +927,9 @@ private:
             byCry     = vp.cries() && bus != nullptr;
             if (byCry)
             {
-                choirSings = chants = chantOut = true;
-                crying.start (vp.cry, exactPitch, velocity);
+                choirSings = chants = true;
+                chantOut = ! onlyPlays;
+                if (chantOut) crying.start (vp.cry, exactPitch, velocity);
                 cryOn = exactPitch;
             }
             if (choirSings && ! byCry)
@@ -955,7 +960,8 @@ private:
                 // (they hold the note as long as the key is down)
                 if (! held) crying.letGo();
                 for (int i = 0; i < n; ++i) chantEnv.process();
-                crying.render (exactPitch - cryOn, chantEnv.getLevel() * m.gainL, chantEnv.getLevel() * m.gainR, outL, outR, n);
+                const float loud = chantEnv.getLevel() * (leads ? 1.0f / share : 1.0f);
+                crying.render (exactPitch - cryOn, loud * m.gainL, loud * m.gainR, outL, outR, n);
                 chantOut = chantEnv.isActive() && ! crying.finished();
                 return;
             }
@@ -974,7 +980,7 @@ private:
     ChoirNote choir;
     CryNote crying;                // who cries out in place of the choir (Cries.h)
     bool  byCry = false;
-    bool  few = false;                                       // (see shareChairs)
+    bool  few = false, leads = false, onlyPlays = false;     // (see shareChairs and leadChord)
     float cryOn = 60.0f, strikes = -1.0f, share = 1.0f;      // the note that began with; and see strike
     RobotNote robot;                   // speaks a chant in place of the choir
     bool  choirSings = false, choirStarts = true, choirFresh = true;     // (see sing)

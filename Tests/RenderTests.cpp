@@ -9470,6 +9470,18 @@ int main (int argc, char** argv)
             const auto shut = strike ("Metal Scream", [&] { auto x = dry; x["cutoff"] = 300.0f; x["cutoffHome"] = 12000.0f; return x; } (), { { 0.0, 1, 60, 1.0f }, { 1.5, 0, 60, 0.0f } }, 2.0), open = strike ("Metal Scream", dry, { { 0.0, 1, 60, 1.0f }, { 1.5, 0, 60, 0.0f } }, 2.0);
             check (off > 0.02 * all, "Cries: no two are the same take");
             check (db (shut, 0.5, 1.4) < db (open, 0.5, 1.4) - 3.0, "Cries: Cutoff closes on them too");
+            // Up to four of them stand over the chord of the strings on the note of the key alone; a crowd sings the chord with them
+            const auto beside = [&] (float people)
+            {
+                auto x = dry; x["voiceCryPeople"] = people; x["outputGain"] = -20.0f;
+                const auto t = strike ("Hero's Call", x, { { 0.0, 1, 57, 1.0f }, { 2.2, 0, 57, 0.0f } }, 2.5);
+                double most = -200.0, key = -200.0;
+                for (double by = 0.985; by < 1.015; by += 0.0025) { key = std::max (key, at (t, 1.2, 0.9, 220.0 * by)); most = std::max (most, std::max (at (t, 1.2, 0.9, 110.0 * by), at (t, 1.2, 0.9, 329.63 * by))); }
+                return most - key;
+            };
+            const double lone = beside (3.0f), crowd = beside (8.0f);
+            std::printf ("  the other notes of the chord, against the key: %.1f dB with three takes of a hero, %.1f dB with eight people\n", lone, crowd);
+            check (lone < crowd - 12.0, "Cries: a lone voice sings the key, and leaves the chord to the strings");
         }
         // g) keys struck together are one blow: the first has all of its players and the others share, as loud as if they did not. A key that comes later has all of them again.
         {
