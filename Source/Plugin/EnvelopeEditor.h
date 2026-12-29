@@ -33,6 +33,7 @@ class EnvelopeEditor : public Page
 public:
     explicit EnvelopeEditor (JousimiesProcessor&);
     ~EnvelopeEditor() override;
+    void paint (juce::Graphics&) override;
     void tick();                                 // follows the parameters and the newest note
 
     class Graph;

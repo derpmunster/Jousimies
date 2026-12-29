@@ -443,6 +443,13 @@ EnvelopeEditor::EnvelopeEditor (JousimiesProcessor& p) : state (p.getState())
 
 EnvelopeEditor::~EnvelopeEditor() = default;
 
+void EnvelopeEditor::paint (juce::Graphics& g)
+{
+    // (In the Scene the ground of the envelope's picture is in the room's picture. Hits has three columns there: it goes on under all of them.)
+    if (tab == hits && scenic()) { g.setColour (Colours::well); g.fillRect (1440, 280, 360, 200); }
+    Page::paint (g);
+}
+
 int EnvelopeEditor::shownEnvelope() const
 {
     if (tab == volume)     return 0;
