@@ -2,16 +2,23 @@ Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of t
 
 ## Download and install
 
-- **Windows, the quick way:** `Jousimies-1.2.0-Windows-Installer.exe`. It finds your FL Studio and puts in the FL Studio plugin, the VST3 plugin and the standalone app, whichever you want. Close FL Studio first. Jousimies is not signed by a company, so Windows may show a blue box the first time: click More info, then Run anyway.
-- **Windows, by hand:** `Jousimies-1.2.0-Windows.zip`. Nothing has to be installed and the app runs from anywhere, also from a USB stick.
-- **Mac, the quick way:** `Jousimies-1.2.0-Mac-Installer.pkg`, for Intel and Apple Silicon: the VST3 plugin, the Audio Unit and the standalone app, whichever you want, for everybody on the Mac or only for you. macOS stops it the first time, because Jousimies is not sold through Apple: click Done, open System Settings > Privacy & Security, scroll down and click Open Anyway. What it has put in opens without a question.
-- **Mac, by hand:** `Jousimies-1.2.0-Mac.zip`, with the same three.
+- **Windows, the quick way:** `Jousimies-1.3.0-Windows-Installer.exe`. It finds your FL Studio and puts in the FL Studio plugin, the VST3 plugin and the standalone app, whichever you want. Close FL Studio first. Jousimies is not signed by a company, so Windows may show a blue box the first time: click More info, then Run anyway.
+- **Windows, by hand:** `Jousimies-1.3.0-Windows.zip`. Nothing has to be installed and the app runs from anywhere, also from a USB stick.
+- **Mac, the quick way:** `Jousimies-1.3.0-Mac-Installer.pkg`, for Intel and Apple Silicon: the VST3 plugin, the Audio Unit and the standalone app, whichever you want, for everybody on the Mac or only for you. macOS stops it the first time, because Jousimies is not sold through Apple: click Done, open System Settings > Privacy & Security, scroll down and click Open Anyway. What it has put in opens without a question.
+- **Mac, by hand:** `Jousimies-1.3.0-Mac.zip`, with the same three.
 
 The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL.txt` in the zips has the steps. On Windows by hand, in short:
 
 - **FL Studio (recommended there):** copy the folder `FL Studio\Jousimies` into `...\Image-Line\FL Studio <version>\Plugins\Fruity\Generators\`, then scan for plugins. Only this native version gets FL Studio's slide notes and per-note pitch, pan, volume, Mod X and Mod Y.
 - **VST3:** copy `VST3\Jousimies.vst3` to `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** run `Standalone\Jousimies.exe`. It can be played from the computer keyboard.
+
+## New in 1.3.0
+
+- **Cutoff works on the voices.** Until now the knob did nothing in the 302 presets that sing with the Voices engine, such as Soul Choir Oh. Turn it left and the singers get darker, right and they get brighter. Once Cutoff is turned down, Resonance, Key follow and the filter Envelope are heard on them too, for every note by itself.
+- **Five filter types,** in a menu beside the title Filter on the Synth page: **Low-pass 24 dB** (the filter you know), **Low-pass 12 dB**, which is gentler, **Band-pass**, **High-pass** and **Notch**. They work on the string machine, the choirs and the acoustic players. On acoustic players both low-passes set how bright the bow is, as before, and sound alike.
+
+Songs and presets made with 1.2.0 sound as they did, until you turn Cutoff on a voice or choose another filter type.
 
 ## New in 1.2.0
 

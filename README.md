@@ -6,7 +6,7 @@ samples, no DRM, no activation, no telemetry. It works offline forever.
 
 > *Jousi* is Finnish for "bow", and a *jousimies* is an archer.
 
-Status: **version 1.2.0**. All three engines, the trance gate, the FX suite and Bowshots
+Status: **version 1.3.0**. All three engines, the trance gate, the FX suite and Bowshots
 work, and two more engines can take the place of the first ones: **Acoustic** (bowed and plucked
 players on wooden instruments, for the string machine) and **Voices** (a choir on a stage that also
 chants, in Latin and in an Elvish of its own, for the machine's choir). With **Intelligent** on, the
@@ -142,7 +142,7 @@ The installer takes these files from a folder `Jousimies-<version>-Windows` (the
 [build.yml](.github/workflows/build.yml) lays it out) and needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer:
 
 ```bat
-iscc /DVersion=1.2.0 installer\Jousimies.iss
+iscc /DVersion=1.3.0 installer\Jousimies.iss
 ```
 
 ### macOS (Xcode), Universal Binary (Apple Silicon + Intel)
@@ -163,7 +163,7 @@ The installer takes these files from a folder `Jousimies-<version>-Mac` (the ste
 [build.yml](.github/workflows/build.yml) lays it out) and needs nothing but Apple's command line tools:
 
 ```sh
-installer/mac/build.sh 1.2.0
+installer/mac/build.sh 1.3.0
 ```
 
 ### Tests (any OS, no JUCE needed)

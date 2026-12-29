@@ -1,10 +1,10 @@
-JOUSIMIES 1.2.0 - INSTALLING ON WINDOWS
+JOUSIMIES 1.3.0 - INSTALLING ON WINDOWS
 =======================================
 
 Jousimies is freeware. There is no activation and no account, and it never
 goes online.
 
-The quick way is the installer, Jousimies-1.2.0-Windows-Installer.exe, a
+The quick way is the installer, Jousimies-1.3.0-Windows-Installer.exe, a
 download of its own beside this one. It finds your FL Studio, puts every part
 in its place and can take all of it away again.
 
@@ -90,6 +90,19 @@ PRESETS, PACKS AND YOUR OWN SOUNDS
   My presets as a pack writes all your presets into one .jbank file that
   someone else can add with Add a pack.
   Nothing is ever sent anywhere: these are plain files on your disk.
+
+
+WHAT IS NEW IN 1.3.0
+--------------------
+  Filter
+    - Cutoff works on the voices. Until now it did nothing in the 302
+      presets that sing with the Voices engine. With Cutoff turned down,
+      Resonance, Key follow and Envelope are heard on them too.
+    - Five types, in a menu beside the title Filter on the Synth page:
+      Low-pass 24 dB (the filter you know), Low-pass 12 dB, Band-pass,
+      High-pass and Notch.
+  Your songs and presets sound as they did until you turn Cutoff on a
+  voice or choose another type.
 
 
 WHAT IS NEW IN 1.2.0
