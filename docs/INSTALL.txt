@@ -1,10 +1,10 @@
-JOUSIMIES 1.3.0 - INSTALLING ON WINDOWS
+JOUSIMIES 1.4.0 - INSTALLING ON WINDOWS
 =======================================
 
 Jousimies is freeware. There is no activation and no account, and it never
 goes online. Its home, with new versions, is eetusalin.fi/projects/jousimies.
 
-The quick way is the installer, Jousimies-1.3.0-Windows-Installer.exe, a
+The quick way is the installer, Jousimies-1.4.0-Windows-Installer.exe, a
 download of its own beside this one. It finds your FL Studio, puts every part
 in its place and can take all of it away again.
 
@@ -69,7 +69,7 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
 
 PRESETS, PACKS AND YOUR OWN SOUNDS
 ----------------------------------
-  The Browser is the first page. It lists the 1,275 factory presets from A to Z.
+  The Browser is the first page. It lists the 1,298 factory presets from A to Z.
   Narrow them down on the left (what it is, style, favorites, recent, your
   own, packs), by character, by how they play, or type a word. Click one to
   load it and hear it: Play on click, above the list, switches the hearing
@@ -90,6 +90,19 @@ PRESETS, PACKS AND YOUR OWN SOUNDS
   My presets as a pack writes all your presets into one .jbank file that
   someone else can add with Add a pack.
   Nothing is ever sent anywhere: these are plain files on your disk.
+
+
+WHAT IS NEW IN 1.4.0
+--------------------
+  Cinematic hits
+    - 23 string hits in a category of their own: one key, one blow.
+    - Hits, a tab beside the envelopes, works for every sound. One key
+      strikes puts a chord on each key, One shot makes the sound end by
+      itself, and Tail is a hall behind it.
+  Changes
+    - Cutoff no longer lets the bows vanish under the synth or the singers
+      in sounds that mix them.
+  Songs made with 1.3.0 open as they were.
 
 
 WHAT IS NEW IN 1.3.0

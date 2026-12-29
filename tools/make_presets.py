@@ -3090,6 +3090,7 @@ def write(presets, out, trims):
         lines.append(f'  <JousimiesPreset name="{attr(s.name)}" category="{attr(s.category)}" genre="{s.genre}" character="{s.character}" version="1"')
         lines.append(f'                   description="{attr(american(describe(s)))}">')
         for k, v in p.items():
+            if k.startswith("voiceShout") and not VOICES_READY: continue
             if k not in RANGES: raise SystemExit(f"{s.name}: unknown parameter {k}")
             lo, hi = RANGES[k]
             v = clamp(v, lo, hi)

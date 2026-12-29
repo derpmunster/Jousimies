@@ -134086,7 +134086,6 @@
     <Param id="voiceModel" value="1"/>
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.9"/>
-    <Param id="voiceShout" value="0"/>
     <Param id="hitChord" value="2"/>
     <Param id="hitTail" value="0.63"/>
     <Param id="hitOneShot" value="0"/>
@@ -134338,7 +134337,6 @@
     <Param id="voiceModel" value="1"/>
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.9"/>
-    <Param id="voiceShout" value="0"/>
     <Param id="hitChord" value="3"/>
     <Param id="hitTail" value="0.75"/>
     <Param id="hitOneShot" value="1"/>
@@ -136317,7 +136315,6 @@
     <Param id="voiceModel" value="1"/>
     <Param id="voiceSection" value="12"/>
     <Param id="voiceStage" value="0.9"/>
-    <Param id="voiceShout" value="0"/>
     <Param id="hitChord" value="3"/>
     <Param id="hitTail" value="0.67"/>
     <Param id="hitOneShot" value="0"/>

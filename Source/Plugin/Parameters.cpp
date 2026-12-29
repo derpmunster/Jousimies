@@ -558,20 +558,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { filterType, 1 }, "Filter Type", kinds, 0));
     }
 
-    // People who shout, bellow, cry or gasp in place of the singers (Shouts.h)
-    {
-        juce::StringArray kinds, says;
-        for (auto* n : dsp::kShoutKindNames) kinds.add (n);
-        for (auto* n : dsp::kShoutSaysNames) says.add (n);
-        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { voiceShout, 1 }, "Shout", kinds, 0));
-        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { voiceShoutSays, 1 }, "Shout Says", says, 0));
-        p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { voiceShoutPeople, 1 }, "Shout People", 1, dsp::ShoutNote::kMost, 1));
-        addFloat (voiceShoutRough,  "Shout Rough",  Range (0.0f, 1.0f), 0.5f, percent());
-        addFloat (voiceShoutBreaks, "Shout Breaks", Range (0.0f, 1.0f), 0.1f, percent());
-        addFloat (voiceShoutTravel, "Shout Travel", Range (0.0f, 1.0f), 0.5f, percent());
-        addFloat (voiceShoutLength, "Shout Length", Range (0.0f, 1.0f), 0.5f, percent());
-    }
-
     // What makes a hit of one key (Hits.h)
     {
         juce::StringArray chords;
@@ -640,13 +626,6 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acFrillSpeed = get (s, ParamIDs::acFrillSpeed);     voiceAlive = get (s, ParamIDs::voiceAlive);
     voiceVibSpeed = get (s, ParamIDs::voiceVibSpeed);   voiceVibBuild = get (s, ParamIDs::voiceVibBuild);
     voiceDetail = get (s, ParamIDs::voiceDetail);   filterType = get (s, ParamIDs::filterType);
-    voiceShout = get (s, ParamIDs::voiceShout);
-    voiceShoutSays = get (s, ParamIDs::voiceShoutSays);
-    voiceShoutPeople = get (s, ParamIDs::voiceShoutPeople);
-    voiceShoutRough = get (s, ParamIDs::voiceShoutRough);
-    voiceShoutBreaks = get (s, ParamIDs::voiceShoutBreaks);
-    voiceShoutTravel = get (s, ParamIDs::voiceShoutTravel);
-    voiceShoutLength = get (s, ParamIDs::voiceShoutLength);
     hitChord = get (s, ParamIDs::hitChord);
     hitOneShot = get (s, ParamIDs::hitOneShot);
     hitTail = get (s, ParamIDs::hitTail);
@@ -859,11 +838,6 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.voiceVibSpeed   = std::abs (voiceVibSpeed->load() - 1.0f) < 1.0e-3f ? 1.0f : voiceVibSpeed->load();      // (the way through the host rounds it)
     L.voiceVibBuild   = voiceVibBuild->load();
     L.voiceDetail     = voiceDetail->load();
-    L.voiceShout      = juce::jlimit (0, (int) dsp::ShoutKind::count - 1, choice (voiceShout));
-    L.voiceShoutSays  = juce::jlimit (0, (int) dsp::ShoutSays::count - 1, choice (voiceShoutSays));
-    L.voiceShoutPeople = juce::jlimit (1, dsp::ShoutNote::kMost, choice (voiceShoutPeople));
-    L.voiceShoutRough = voiceShoutRough->load();        L.voiceShoutBreaks = voiceShoutBreaks->load();
-    L.voiceShoutTravel = voiceShoutTravel->load();      L.voiceShoutLength = voiceShoutLength->load();
     out.hits.chord    = juce::jlimit (0, (int) dsp::HitChord::count - 1, choice (hitChord));
     out.hits.oneShot  = hitOneShot->load() > 0.5f;
     out.hits.tail     = hitTail->load();
