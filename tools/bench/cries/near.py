@@ -12,6 +12,7 @@ KIND=dict(belt=(1,.92,.0),edge=(1,1.,.45),scream=(2,1.,.8),growl=(3,1.,.8),shrie
 KEYS=dict(belt=(45,52,57,61,64),edge=(52,57,61,64),scream=(55,62,67,70),growl=(38,43,48,52),shriek=(58,63,68,73)); HER=dict(belt=(57,62,67,71),edge=(60,65,70),scream=(64,69,72),growl=(45,50,55),shriek=(70,76,82))
 FIG=[a+' '+b for a in('noise','half','third') for b in('low','mid','high')]+['tremble','strays','shakes','clear']
 G=[(4,7),(7,9),(9,11),(11,13),(13,15),(15,17),(17,19),(19,21)]                                   # colour: 200-400, -630, -1000, -1600, -2500, -4000, -6300, -10000 Hz
+HELD=(1.55,.7,1.5)                                                                                    # how long ours are held, and from where to where they are measured: in the middle of the note, as theirs are, with the vibrato there
 def row(r,sex='m'):
     v=[r.get(k,np.nan) for k in FIG]; v[9]*=100; v[12]=100*v[12]; e=10**(r['th']/10); return np.array(v+[10*np.log10(e[a:b].sum()+1e-6) for a,b in G]+[12*np.log2(r['hz']/440)+69])
 NAMES=FIG+['%d Hz'%(80*2**(a/3)) for a,b in G]
@@ -29,12 +30,12 @@ def ours(what,sex,consts=(),n=1,force=None,seed=0,keys=None):
     kind,f,g=KIND[what]; f=force or f; L=[]; at=0; W=[]; g_=np.random.default_rng(seed)
     for key in keys or (KEYS if sex=='m' else HER)[what]:
         for v in 'aeo':
-            for _ in range(n): k=key+g_.integers(-2,3); L.append('0.95 %d 1 %d %d 1 %g %g %d .15 .15 .2 %g .25'%(k,kind,SAYS[v],f*g_.uniform(.9,1.05),g*g_.uniform(.8,1.2),sex=='f',g_.choice([0,60,90,120]) if what=='belt' else 0)); W.append((v,k))
+            for _ in range(n): k=key+g_.integers(-2,3); L.append('%g %d 1 %d %d 1 %g %g %d .15 .15 .2 %g .25'%(HELD[0],k,kind,SAYS[v],f*g_.uniform(.9,1.05),g*g_.uniform(.8,1.2),sex=='f',g_.choice([0,60,75,90] if sex=='f' else [0,60,90,120]) if what=='belt' else 0)); W.append((v,k))
     t='/dev/shm/cry%d_%s'%(os.getpid(),hashlib.md5(repr((what,sex,consts,seed)).encode()).hexdigest()[:8]); subprocess.run([CRY,t,*consts],input='\n'.join(L),text=True,check=True,env=dict(os.environ,SR='32000',WHO=str(seed))); x=np.fromfile(t,np.float32).astype(float); os.remove(t)
-    N=int(np.ceil(.95*32000/16)*0+int(1.2*32000)); N=(N+15)//16*16; out=[]
+    N=int((HELD[0]+.25)*32000); N=(N+15)//16*16; out=[]
     room=np.random.default_rng(5).standard_normal(N)
     for i,(v,k) in enumerate(W):
-        s=x[i*N:(i+1)*N]; s=s/np.abs(s).max()+room*3e-4; hz=440*2**((k-69)/12); F,C,_=M.f0s(s,max(40,.6*hz),1.7*hz); T=np.arange(len(F))*.01; r=M.seg(s,.14,.9,F,C,T); q=row(r); out.append(('us',v,q))
+        s=x[i*N:(i+1)*N]; s=s/np.abs(s).max()+room*3e-4; hz=440*2**((k-69)/12); F,C,_=M.f0s(s,max(40,.6*hz),1.7*hz); T=np.arange(len(F))*.01; r=M.seg(s,HELD[1],HELD[2],F,C,T); q=row(r); out.append(('us',v,q))
     return out
 def middle(R): return np.nanmedian(np.array([np.nanmedian([r[2] for r in R if r[0]==w],0) for w in sorted(set(r[0] for r in R))]),0)
 def near_keys(R,O,wide=4):

@@ -27,3 +27,8 @@ What it took:
 - A growl is an octave under the folds that make it: on low keys they swing an octave up, and the false folds, every second swing, are the note.
 - Judge the pitch over the whole note (`comb` in `gate.py`); short frames are misled by roughness.
 - `OPENBLAS_NUM_THREADS=1`, or four fits fight over the machine: twenty times slower.
+
+## A woman's belt
+PASSED: eight voices of ours are told from 12 women 67 % of the time on average, one of them from the others 66 % (limit 71); against the three set aside 57 to 64 against 64 %. Within 5 cents of the key.
+- Her folds are far more even than his (`kHer`, a fifth of his unevenness), her hiss keeps clear of the lower overtones (`dull2`), and the upper overtones tremble slowly (`kHerTrembles`), each note by another amount.
+- The test itself was wrong until here: it measured the first second of our notes, before the vibrato, against the middle of theirs. Now ours are held 1.5 s and measured from 0.7 s on (`HELD`). The man's belt, unchanged, is told 72 to 76 % now, against 76 %.

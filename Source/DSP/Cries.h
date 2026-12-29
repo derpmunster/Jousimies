@@ -143,7 +143,7 @@ private:
     };
     struct Row
     {
-        float phase[kFour] = {}, lp1[kFour] = {}, lp2[kFour] = {}, low[kFour] = {}, air1[kFour] = {}, air2[kFour] = {}, dull[kFour] = {}, hiss1[kFour] = {}, drew[kFour] = {}, ring1[kFour] = {}, ring2[kFour] = {}, jit[kFour] = {}, amp[kFour] = {}, air[kFour] = {}, inc[kFour] = {};
+        float phase[kFour] = {}, lp1[kFour] = {}, lp2[kFour] = {}, low[kFour] = {}, air1[kFour] = {}, air2[kFour] = {}, dull[kFour] = {}, hiss1[kFour] = {}, dull2[kFour] = {}, drew[kFour] = {}, ring1[kFour] = {}, ring2[kFour] = {}, jit[kFour] = {}, amp[kFour] = {}, air[kFour] = {}, inc[kFour] = {};
         float beat[kFour] = {}, beats[kFour] = { 3, 3, 3, 3 }, press[kFour] = {}, grip[kFour] = {}, soft[kFour] = {}, throatN[kFour] = {}, ins[kFour] = {};
     };
 
@@ -217,10 +217,10 @@ private:
             q.breath0 = word.h || breathes() ? about (0.055f, 0.4f) : 0.004f;
             q.rises = about (0.075f - 0.04f * q.hard, 0.5f); q.opens = about (0.09f, 0.4f); q.lands = about (0.07f, 0.4f); q.falls = about (kind == CryKind::growl ? 0.11f : 0.09f, 0.6f);
             q.from = 5.0f * p.scoop * about (1.0f, 0.5f) + 0.25f * dice.nextUnipolar(); q.down = 12.0f * p.fall * about (1.0f, 0.5f) + 0.6f;
-            q.bright = std::exp2 (kNotes * (dice.nextBipolar() + dice.nextBipolar())); { const float u = dice.nextUnipolar(); q.rasp = kRasp * u * u; }
+            q.bright = std::exp2 (at (kNotes, kHerNotes, q.high) * (dice.nextBipolar() + dice.nextBipolar())); { const float u = dice.nextUnipolar(); q.rasp = at (kRasp, kHerRasp, q.high) * u * u; }
             if (! q.known) { q.known = true; q.ringHz = std::exp2 (0.13f * dice.nextBipolar()) * (q.high > 0.5f ? 1.12f : 1.0f); }
             q.shape1 = kShapes * (dice.nextBipolar() + dice.nextBipolar()); q.shape2 = kShapes * (dice.nextBipolar() + dice.nextBipolar());
-            q.flutters = kFlutter * std::exp2 (1.2f * (dice.nextBipolar() + dice.nextBipolar()));
+            q.flutters = at (kFlutter, kHerFlutter, q.high) * std::exp2 (1.2f * (dice.nextBipolar() + dice.nextBipolar()));
             q.grit = p.grit; q.shakes = p.vibrato * about (1.0f, 0.4f); q.shakeHz = about (p.vibratoHz, 0.15f); q.shakeAfter = about (p.vibratoAfter, 0.5f); q.shakeAt = dice.nextUnipolar();
             // (the false folds are heavy: some 70 to 130 times a second. Once for so many swings of the voice)
             q.many = std::clamp ((int) std::lround (midiNoteToHz (q.key) / (kFalseHz * (1.0f + 0.7f * q.high))), 2, 6);
@@ -246,17 +246,17 @@ private:
             for (int k = 0; k < 3; ++k)
             {
                 w.vowel[k] = v[k];
-                for (int f = 0; f < 5; ++f) w.off[k][f] = larger - kLonger[this->k (kind)] * p.grit + ChantMouth::bendsBy (q.kind, v[k], f) + kPeople * dice.nextBipolar();
+                for (int f = 0; f < 5; ++f) w.off[k][f] = larger - kLonger[this->k (kind)] * p.grit + ChantMouth::bendsBy (q.kind, v[k], f) + at (kPeople, kHerPeople, q.high) * dice.nextBipolar();
                 if (k == 2 || breathes()) continue;
                 // The jaw drops: whoever sings at full force has the first resonance far higher than in speech, and near the second overtone where that can be
                 const float hz = ChantMouth::hzFor (q.kind, v[k], 0), a = ChantMouth::hzFor (q.kind, 0, 0), force = q.hard;
                 w.opens[k] = clampf ((v[k] == 0 ? 0.0f : kJaw) * force, 0.0f, 1.0f);
                 const float now = hz + (a - hz) * w.opens[k];
-                float aim = now * (1.0f + kFirstUp * force);
+                float aim = now * (1.0f + at (kFirstUp, kHerFirstUp, q.high) * force);
                 for (int h = 1; h <= 3; ++h) { const float at = 1.03f * f0 * (float) h; if (at > 0.8f * aim && at < 1.3f * aim) { aim += kFollows * (at - aim); break; } }
                 if (1.02f * f0 > aim) aim = std::min (1.02f * f0, 1.5f * a);
                 w.off[k][0] += clampf (aim / now - 1.0f, -0.2f, 0.6f);
-                w.off[k][1] += kSecondUp * force;
+                w.off[k][1] += at (kSecondUp, kHerSecondUp, q.high) * force;
                 if (kind == CryKind::growl) { w.off[k][0] -= 0.10f * p.grit; w.off[k][1] -= 0.12f * p.grit; }
                 if (kind == CryKind::shriek) { w.off[k][0] -= kLower * p.grit; w.off[k][1] += 0.10f * p.grit; }
             }
@@ -283,6 +283,9 @@ private:
             for (int i = 0; i < kFour; ++i) people[(size_t) (r * kFour + i)].even = 1.0f / std::sqrt (std::max (0.02f, e[i]));
         }
     }
+
+    /** A man's figure or a woman's. */
+    static float at (float his, float hers, float high) noexcept { return his + (hers - his) * high; }
 
     static float ease (float x) noexcept { x = clampf (x, 0.0f, 1.0f); return x * x * (3.0f - 2.0f * x); }
 
@@ -320,41 +323,43 @@ private:
             const float v0 = 0.7f * w.breath0, there = ease ((t - v0) / w.lands);
             w.shakeAt += w.shakeHz * dt * (1.0f + 0.12f * w.slow1); w.shakeAt -= std::floor (w.shakeAt);
             const float shaken = std::sin (kTwoPi * w.shakeAt) * ease ((t - w.shakeAfter) / 0.45f) * (1.0f - gone) * (1.0f + 0.25f * w.loud1);
-            const float st = w.key + bend - w.from * (1.0f - there) - w.down * gone * std::sqrt (gone) + kWanders * w.slow2 + kQuivers * w.quick + 0.01f * w.shakes * shaken;
+            const float st = w.key + bend - w.from * (1.0f - there) - w.down * gone * std::sqrt (gone) + kWanders * w.slow2 + kQuivers * (1.0f + (kHer - 1.0f) * w.high) * w.quick + 0.01f * w.shakes * shaken;
             m.inc[i] = std::min (0.45f, midiNoteToHz (st) * to);
 
             // ---- how hard, how loud -----
             const float arc = ease ((t - v0) / w.rises), hard = w.hard * (0.55f + 0.45f * arc) * (1.0f - 0.5f * gone) * (1.0f + 0.10f * w.colour1);
             float level = arc * (1.0f - gone) * (1.0f - 0.35f * gone);
-            level *= std::exp2 (kUneven * w.loud1 + 0.4f * kUneven * w.quick + 0.0025f * w.shakes * shaken) * std::exp2 (1.6f * (w.hard - 1.0f)) * (1.0f + 0.18f * std::exp (-std::max (0.0f, t - v0 - w.rises) / 0.12f));
+            level *= std::exp2 (at (kUneven, kHerUneven, w.high) * w.loud1 + 0.4f * at (kUneven, kHerUneven, w.high) * w.quick + 0.0025f * w.shakes * shaken) * std::exp2 (1.6f * (w.hard - 1.0f)) * (1.0f + 0.18f * std::exp (-std::max (0.0f, t - v0 - w.rises) / 0.12f));
             const float before = clampf (t / 0.02f, 0.0f, 1.0f) * (1.0f - clampf ((t - w.breath0) / 0.05f, 0.0f, 1.0f)) * (word.h || breathes() ? 1.0f : 0.08f);
             const float after  = asked < 1.0e8f ? ease ((t - asked - 0.3f * w.falls) / (0.6f * w.falls)) * (1.0f - clampf ((t - asked - 0.7f * w.falls) / 0.14f, 0.0f, 1.0f)) : 0.0f;
             const float on = w.sings ? w.loud * w.even : 0.0f;
             const float g = clampf (w.grit * (1.0f + kGritMoves * w.grit1) * (0.35f + 0.65f * w.hard) * (0.3f + 0.7f * arc) + 0.15f * w.grit * gone, 0.0f, 1.0f);
             const float torn = kind == CryKind::belt ? 1.0f : std::exp2 (clampf (kRoughs[k (kind)] * g * (3.2f * w.rough1 + 1.8f * w.rough2 + 0.5f * w.rough3), -4.0f, 1.6f));
             m.amp[i]   = level * on * kVoice * torn;
-            m.air[i]   = on * kBreath * (kLipsOff * (0.6f + 0.9f * w.air) * before + 0.35f * w.air * after + level * (0.35f + 1.6f * w.air) * kBreathy);
+            m.air[i]   = on * kBreath * (kLipsOff * (0.6f + 0.9f * w.air) * before + 0.35f * w.air * after + level * (0.35f + 1.6f * w.air) * at (kBreathy, kHerBreathy, w.high));
             m.apart[i] = std::max (before, 0.8f * after);
 
             // ---- the folds -----
-            m.open[i]  = clampf (0.74f - kFold * hard, 0.36f, 0.95f);
-            const float shaky = w.bright * std::exp2 (clampf (w.flutters * w.flutter * 10.0f, -2.0f, 1.5f));
-            m.tilt[i]  = 1.0f - std::exp (-kTwoPi * (900.0f + kCut * hard * hard * w.bright) * to);
-            m.ringAt[i] = std::tan (kPi * std::min (0.4f, kRingAt * kRingTo[k (kind)] * w.ringHz * to));
-            m.ring[i] = kRing * hard * shaky * kRings[k (kind)];
-            m.shelf[i] = 0.25f + kShelf * hard * shaky * kShelves[k (kind)];
+            m.open[i]  = clampf (0.74f - at (kFold, kHerFold, w.high) * hard, 0.36f, 0.95f);
+            const float shaky = w.bright * std::exp2 (clampf (w.flutters * w.flutter * 10.0f + kHerTrembles * w.high * (w.flutters / at (kFlutter, kHerFlutter, w.high)) * w.quick, -2.0f, 1.5f));
+            m.tilt[i]  = 1.0f - std::exp (-kTwoPi * (900.0f + at (kCut, kHerCut, w.high) * hard * hard * w.bright) * to);
+            m.ringAt[i] = std::tan (kPi * std::min (0.4f, at (kRingAt, kHerRingAt, w.high) * kRingTo[k (kind)] * w.ringHz * to));
+            m.ring[i] = at (kRing, kHerRing, w.high) * hard * shaky * kRings[k (kind)];
+            m.shelf[i] = 0.25f + at (kShelf, kHerShelf, w.high) * hard * shaky * kShelves[k (kind)];
             m.grit[i]  = g;
             m.many[i]  = (float) w.many;
             m.press[i] = kPresses[k (kind)] * g;                                // how much of the voice they take away when they are shut
             m.pull[i]  = kPulls[k (kind)] * g;                                  // how much longer a swing is under them
             m.loose[i] = kLoose[k (kind)] * g;                                  // how much one time differs from the next
             m.rush[i]  = kRushes[k (kind)] * g;
-            m.jitter[i] = kJitter * (1.0f + 6.0f * w.rasp) + kJitters[k (kind)] * g;
-            m.shimmer[i] = kShimmer + w.rasp + 0.35f * m.loose[i];
+            m.jitter[i] = kJitter * (1.0f + (kHer - 1.0f) * w.high) * (1.0f + 6.0f * w.rasp) + kJitters[k (kind)] * g;
+            m.high[i] = w.high; m.hissAt[i] = 1.0f - std::exp (-kTwoPi * at (kHissAt * kHissFrom[k (kind)], kHerHissAt * kHissFrom[k (kind)], w.high) * to);
+            m.hiss[i] = 1.0f + (kHerHiss - 1.0f) * w.high;
+            m.shimmer[i] = at (kShimmer, kHerShimmer, w.high) + w.rasp + 0.35f * m.loose[i];
 
             const float opens = ease (t / w.opens);
             vowel[i] = word.starts >= 0 && opens < 1.0f ? opens - 1.0f : ease ((t - w.breath0 - 0.08f) / 0.35f) * word.moves;
-            wider[i] = -0.25f + 0.25f * opens + kWiden * hard * opens - 0.35f * gone;
+            wider[i] = -0.25f + 0.25f * opens + at (kWiden, kHerWiden, w.high) * hard * opens - 0.35f * gone;
             sway1[i] = -0.06f * (1.0f - opens) - 0.06f * gone + kSways1 * w.slow2 + w.shape1;
             sway2[i] = kSways1 * w.colour1 + w.shape2;
             const float angle = (0.5f + 0.5f * w.pan) * kPi * 0.5f;
@@ -375,7 +380,7 @@ private:
     }
 
     /** What the folds and the lungs are to do in one block. */
-    struct Turn { float ringAt[kFour], ring[kFour], inc[kFour], amp[kFour], air[kFour], apart[kFour], open[kFour], tilt[kFour], shelf[kFour], grit[kFour], many[kFour], press[kFour], pull[kFour], loose[kFour], rush[kFour], jitter[kFour], shimmer[kFour]; };
+    struct Turn { float ringAt[kFour], ring[kFour], inc[kFour], amp[kFour], air[kFour], apart[kFour], open[kFour], tilt[kFour], shelf[kFour], grit[kFour], many[kFour], press[kFour], pull[kFour], loose[kFour], rush[kFour], jitter[kFour], shimmer[kFour], hiss[kFour], hissAt[kFour], high[kFour]; };
     static int k (CryKind kind) noexcept { return std::clamp ((int) kind - 1, 0, 3); }
 
     template <int every>
@@ -385,14 +390,14 @@ private:
         const auto of = [] (const float* x) { return Four::from (x); };
         const float* white0 = noise().data() + (dice.nextU32() >> 16);
         const Four part = 1.0f / (float) steps;
-        Four phase = of (q.phase), lp1 = of (q.lp1), lp2 = of (q.lp2), low = of (q.low), air1 = of (q.air1), air2 = of (q.air2), dull = of (q.dull), hiss1 = of (q.hiss1), drew = of (q.drew), ring1 = of (q.ring1), ring2 = of (q.ring2), jit = of (q.jit), beat = of (q.beat), beats = of (q.beats), grip = of (q.grip), press = of (q.press), soft = of (q.soft), ins = of (q.ins), shim = of (q.throatN);
+        Four phase = of (q.phase), lp1 = of (q.lp1), lp2 = of (q.lp2), low = of (q.low), air1 = of (q.air1), air2 = of (q.air2), dull = of (q.dull), hiss1 = of (q.hiss1), dull2 = of (q.dull2), drew = of (q.drew), ring1 = of (q.ring1), ring2 = of (q.ring2), jit = of (q.jit), beat = of (q.beat), beats = of (q.beats), grip = of (q.grip), press = of (q.press), soft = of (q.soft), ins = of (q.ins), shim = of (q.throatN);
         Four amp = of (q.amp), air = of (q.air), inc = seconds <= 0.0f ? of (m.inc) : of (q.inc);
         const Four ampStep = (of (m.amp) - amp) * part, airStep = (of (m.air) - air) * part, incStep = (of (m.inc) - inc) * part;
         const Four op = of (m.open), over = 1.0f / op, tilt = of (m.tilt), round = 1.0f - (1.0f - tilt) * (1.0f - tilt), shelf = of (m.shelf), apart = of (m.apart);
-        const Four takes = of (m.press), pulling = of (m.pull), loose = of (m.loose), rushes = of (m.rush), jitters = of (m.jitter), shimmers = of (m.shimmer), many = of (m.many), ringAt = of (m.ringAt), ring = of (m.ring), ringStay = 1.0f / (1.0f + ringAt * (ringAt + 0.16f));
+        const Four takes = of (m.press), pulling = of (m.pull), loose = of (m.loose), rushes = of (m.rush), jitters = of (m.jitter), shimmers = of (m.shimmer), hisses = of (m.hiss), hissBy = of (m.hissAt), steep = of (m.high), many = of (m.many), ringAt = of (m.ringAt), ring = of (m.ring), ringStay = 1.0f / (1.0f + ringAt * (ringAt + 0.16f));
         const float rate = sr / (float) every;
         const auto by = [rate] (float hz) { return 1.0f - std::exp (-kTwoPi * hz / rate); };
-        const float shelfBy = by (1000.0f), softly = by (kAirTop), topBy = by (kTop), from1 = by (350.0f), loudBy = std::sqrt (rate / 24000.0f), pressBy = by (900.0f), owes = (CryKind) p.kind == CryKind::belt ? 0.0f : 1.0f, hissBy = by (kHissAt * kHissFrom[k ((CryKind) p.kind)]), hissTop = by (kHissTop * kHissFrom[k ((CryKind) p.kind)]), whites = kWhites[k ((CryKind) p.kind)];
+        const float shelfBy = by (1000.0f), softly = by (kAirTop), topBy = by (kTop), from1 = by (350.0f), loudBy = std::sqrt (rate / 24000.0f), pressBy = by (900.0f), owes = (CryKind) p.kind == CryKind::belt ? 0.0f : 1.0f, hissTop = by (kHissTop * kHissFrom[k ((CryKind) p.kind)]), whites = kWhites[k ((CryKind) p.kind)];
         const Four none[ChantMouth::numLimbs] = { 0.0f, 0.0f, 0.0f };
         constexpr int glides = std::max (1, steps / ChantMouth::kGlides), atOnce = std::max (1, ChantMouth::kGlides / steps);
         const Four straight = 1.0f + jitters * jitters * (owes * 0.667f) + owes * 0.0035f;                 // (uneven swings are longer on average than even ones)
@@ -442,11 +447,12 @@ private:
             const Four rush = (white2 * whites + ins - air2) * amp * rushes * (0.25f + press) * (0.3f + flow) * loudBy;
             // (and a voice in full force hisses above its overtones)
             dull = dull + hissBy * (white2 - dull);
-            hiss1 = hiss1 + hissTop * (white2 - dull - hiss1);
-            const Four hiss = hiss1 * amp * (0.15f + flow) * (kHiss * kHisses[k ((CryKind) p.kind)] * loudBy);
+            dull2 = dull2 + hissBy * (white2 - dull - dull2);                     // (a woman's keeps clear of her lower overtones)
+            hiss1 = hiss1 + hissTop * (white2 - dull - steep * dull2 - hiss1);
+            const Four hiss = hiss1 * hisses * amp * (0.15f + flow) * (kHiss * kHisses[k ((CryKind) p.kind)] * loudBy);
             mouth.spread<every> (mouth.step (sings + rush + hiss + stream * gust * 0.5f, stream, 0.25f + 0.75f * apart, kGives - kShut * flow - 0.25f * apart, none, nullptr), out);
         }
-        phase.to (q.phase); lp1.to (q.lp1); lp2.to (q.lp2); low.to (q.low); air1.to (q.air1); air2.to (q.air2); dull.to (q.dull); hiss1.to (q.hiss1); drew.to (q.drew); ring1.to (q.ring1); ring2.to (q.ring2); jit.to (q.jit); beat.to (q.beat); beats.to (q.beats); grip.to (q.grip); press.to (q.press); soft.to (q.soft); ins.to (q.ins); shim.to (q.throatN);
+        phase.to (q.phase); lp1.to (q.lp1); lp2.to (q.lp2); low.to (q.low); air1.to (q.air1); air2.to (q.air2); dull.to (q.dull); hiss1.to (q.hiss1); dull2.to (q.dull2); drew.to (q.drew); ring1.to (q.ring1); ring2.to (q.ring2); jit.to (q.jit); beat.to (q.beat); beats.to (q.beats); grip.to (q.grip); press.to (q.press); soft.to (q.soft); ins.to (q.ins); shim.to (q.throatN);
         amp.to (q.amp); air.to (q.air); inc.to (q.inc);
     }
 
@@ -459,7 +465,9 @@ private:
    #endif
     float kBreathy = 0.01819f, kLipsOff = 0.6f, kFirstUp = 0.11448f, kFollows = 0.3f, kJaw = 0.0f, kSecondUp = 0.01641f, kCut = 1118.0f, kShelf = 3.6373f, kFalseHz = 95.0f,
           kJitter = 0.006f, kShimmer = 0.00043f, kWanders = 0.04632f, kQuivers = 0.05748f, kGives = 0.20365f, kShut = 0.17237f, kUneven = 0.03518f, kWiden = 0.70277f, kFold = 0.13722f, kAirTop = 3433.0f, kTop = 16000.0f,
-          kSways1 = 0.02457f, kPeople = 0.0338f, kApart = 0.22f, kNotes = 1.2908f, kRasp = 0.04703f, kFlutter = 0.015f, kHiss = 0.5f, kHissAt = 3977.0f, kHissTop = 5176.0f, kShapes = 0.05f, kRing = 0.81681f, kRingAt = 3137.0f, kGritMoves = 0.4f, kLower = 0.2612f,
+          kSways1 = 0.02457f, kPeople = 0.0338f, kApart = 0.22f, kNotes = 1.2908f, kRasp = 0.04703f, kFlutter = 0.015f, kHiss = 0.5f, kHissAt = 3977.0f, kHissTop = 5176.0f, kShapes = 0.05f, kRing = 0.81681f, kRingAt = 3137.0f, kGritMoves = 0.4f, kHer = 0.22177f, kHerHiss = 1.0104f, kLower = 0.2612f,
+          // the same of a woman
+          kHerRasp = 0.01242f, kHerBreathy = 0.00744f, kHerNotes = 0.66114f, kHerFlutter = 0.00554f, kHerPeople = 0.01689f, kHerFirstUp = 0.15462f, kHerSecondUp = 0.00266f, kHerCut = 1247.8f, kHerShelf = 14.678f, kHerRing = 0.95974f, kHerRingAt = 3261.5f, kHerFold = 0.08021f, kHerWiden = 1.0941f, kHerUneven = 0.02588f, kHerShimmer = 0.0f, kHerTrembles = 0.22082f, kHerHissAt = 1678.4f,
           // for a belt, a scream, a growl and a shriek
           kRingTo[4] = { 1.0f, 1.0f, 1.4043f, 1.0f }, kHissFrom[4] = { 1.0f, 1.0f, 1.0599f, 1.8755f }, kWhites[4] = { 0.5f, 0.5f, 0.0392f, 0.603f }, kRoughs[4] = { 0.0f, 0.4927f, 0.8616f, 0.1961f }, kRings[4] = { 1.0f, 0.2963f, 0.7764f, 0.3776f }, kShelves[4] = { 1.0f, 1.4318f, 0.2359f, 0.9467f }, kLonger[4] = { 0.0f, 0.0f, 0.076f, 0.0f }, kHisses[4] = { 1.0f, 1.8072f, 2.9085f, 0.0f }, kPresses[4] = { 0.5f, 0.4682f, 0.2307f, 0.12f }, kPulls[4] = { 0.02f, 0.0f, 0.0f, 0.0433f }, kLoose[4] = { 0.5f, 1.399f, 1.5823f, 3.1137f }, kRushes[4] = { 0.1f, 0.1392f, 0.0982f, 1.0268f }, kJitters[4] = { 0.01f, 0.0984f, 0.1607f, 0.2168f };
    #ifdef JOUSIMIES_SETTLING_CRIES
