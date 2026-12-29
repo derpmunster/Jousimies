@@ -818,6 +818,7 @@ private:
     static constexpr NoteKey kStruckKeys = -1000;
     std::array<Struck, (size_t) kStruckMost> struck {};
     int struckKeys = 0, struckNext = 0;
+    static constexpr float kBlow = 0.06f; float blowAge = 1.0e9f;      // seconds since the first key of a blow (strikeKey)
     Struck* struckBy (NoteKey key) noexcept { for (auto& s : struck) if (s.many > 0 && s.key == key) return &s; return nullptr; }
 
     /** A key goes down: one note, or the chord it is asked for; and where a key only strikes, each of them plays to its end by itself. */
@@ -825,6 +826,9 @@ private:
     {
         const auto& H = targets.hits;
         if (H.chord == 0 && ! H.oneShot && struckKeys == 0) { startVoice (key, midiNote, velocity01, expr); return; }
+        // Keys struck together are one blow of one orchestra: the first has all of its players, the others share the rest of them.
+        const bool shares = H.chord != 0 && blowAge < kBlow && targets.layers.stringEngine == 1;
+        if (! shares) blowAge = 0.0f;
         // (what the same key struck before goes on to its end beside this)
         forStruck (key, [] (PerNoteVoice& v) { if (v.playsByItself()) v.loseKey(); });
         if (auto* s = struckBy (key)) letChordGo (*s, 0.5f);
@@ -832,7 +836,8 @@ private:
         const auto& a = targets.engineA;
         const float lasts = H.oneShot ? std::max (0.05f, a.ampAttack + a.ampDecay) : -1.0f;
         startVoice (key, midiNote, velocity01, expr);
-        if (auto* v = findVoice (key)) v->strike (lasts, chord.level());
+        const float level = shares ? 1.135f * chord.level() : chord.level();              // (many bows that strike as one are a little louder than their number)
+        if (auto* v = findVoice (key)) { v->strike (lasts, level); if (shares) v->shareChairs(); }
         if (chord.many <= 1) return;
         auto& s = struck[(size_t) struckNext];
         if (s.many > 0) letChordGo (s, 0.5f);
@@ -844,7 +849,7 @@ private:
             const NoteKey own = s.first - (i - 1);
             if (auto* v = findVoice (own)) v->loseKey();
             startVoice (own, std::clamp (midiNote + chord.semis[i], 0, 127), velocity01, expr);
-            if (auto* v = findVoice (own)) v->strike (lasts, chord.level());
+            if (auto* v = findVoice (own)) { v->strike (lasts, level); if (shares) v->shareChairs(); }
         }
     }
     void letChordGo (Struck& s, float releaseVelocity01) noexcept
@@ -1330,6 +1335,7 @@ public:
     {
         bowshots.reset();
         triedCount = 0;
+        blowAge = 1.0e9f;
         tried = 0.0f;
         effects.flush();
         fxExtras.reset();
@@ -1418,6 +1424,7 @@ public:
             auto startClean = [&] { recover(); std::fill (l, l + n, 0.0f); std::fill (r, r + n, 0.0f); };
 
             if (heard > 0.0f && (heard -= dt) <= 0.0f) releaseVoice (kHearKey, 0.5f);
+            blowAge += dt;
             if (tried > 0.0f && (tried -= dt) <= 0.0f) stopTrying();
 
             // ---- Global modulation -----------------------------------------------
@@ -1931,6 +1938,8 @@ public:
         for (auto& v : voices) count += v.isActive() ? 1 : 0;
         return count;
     }
+    /** How many players of the Acoustic engine sit at the notes that sound (without the ones behind them). */
+    int countPlayers() const noexcept { int count = 0; for (auto& v : voices) if (v.isActive()) count += v.getPlayers().playersNow(); return count; }
 
     const PerNoteVoice* getVoiceForKey (NoteKey key) const noexcept
     {

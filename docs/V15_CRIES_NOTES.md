@@ -16,11 +16,12 @@ What it took:
 - The ring near 3 kHz (`kRing`), and every note a little brighter or duller than the last (`kNotes`), in a mouth that is never quite the same (`kShapes`).
 - Real belts have vibrato of 60 cents and more, which also blurs their overtones: compare like with like.
 
-## Scream, growl, shriek (man)
+## Scream, growl, shriek (man), the first try
+(How it went on, and where it ended: "All eight" below. There scream, growl and shriek pass.)
 A tracker finds a pitch in a real scream for a third of a second at most, so the measure of the belt flatters a scream: with it the first try was "as good as people". `rough.py` asks for no pitch: half-second windows of the held sound (some 1,600 of 21 singers), color, tone over noise and how it shakes at 8 to 160 Hz in three bands. It also tells one real singer from the others far better (86 to 90 %), so the limits are 91 to 95 %.
 - Scream: PASSED. 90 to 92 % with four voices of ours against 90 %; singers set aside 85 against 88 %; within 7 cents of the key.
-- Shriek: tone passes (87 to 90 against 86 %), but not with the singers set aside (85 against 76 %), and low keys drift up to 100 cents. NOT PASSED.
-- Growl: 91 to 98 % against 88 %, depending on the voice of ours; set aside 92 against 90 %; within 14 cents. NOT PASSED: too regular, too little tone below 2.5 kHz, a hole at 4 kHz.
+- Shriek: tone passes (87 to 90 against 86 %), but not with the singers set aside (85 against 76 %), and low keys drift up to 100 cents. Not passed at this point.
+- Growl: 91 to 98 % against 88 %, depending on the voice of ours; set aside 92 against 90 %; within 14 cents. Not passed at this point: too regular, too little tone below 2.5 kHz, a hole at 4 kHz.
 What it took:
 - A torn throat shakes at every speed at once (`kRoughs`). One regular beat, however strong, is a machine.
 - Every swing is uneven by some 13 %. Left alone that adds up until the note is half a semitone off: what one swing is too long the next one is too short (`drew`), and the average is put right (`straight`), since uneven swings are longer on average.
@@ -52,6 +53,6 @@ Read with care: the averages pass; single voices of ours go over the line here a
 ## In the synth
 - Every note is made as loud as the next when it begins: what its own throat lets out of its own spectrum is worked out (`seat`, `ChantMouth::passes` with the throat's sway). Without that a growl varied by 13 dB from note to note, now by 3.
 - Gasps were compared with recorded ones by color, length and how much tone is in them (186 of 11 women), not by the blind program.
-- Load: one key 2.5 to 4.3 % of a core, four keys of a crowd up to 9 %.
+- Load while they sound (`bench blow`, the costliest half second): one key at most 5.4 % of a core, four keys at most 19 %; with strings behind them (Strike and Shout) 10 and 34 %.
 - Vibrato is the choir's control times 3.5 (up to 70 cents): people who belt swing far wider than a choir.
 - Presets: forty, in the category Cinematic Hits (`VOICE_HITS`), behind the string hits (`late` 8), so that `--last 41` levels only them.

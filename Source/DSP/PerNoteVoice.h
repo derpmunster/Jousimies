@@ -146,6 +146,7 @@ public:
         hasPending = false;
         strikes    = -1.0f;
         share      = 1.0f;
+        few        = false;
         handedOn   = false;
         bowTurned  = false;
         sungOn     = false;
@@ -379,6 +380,8 @@ public:
 
     /** A key that strikes (Hits.h): it goes on by itself for so many seconds, whatever the key does. And how loud it is among the notes of its chord. */
     void strike (float seconds, float level) noexcept { strikes = seconds; share = level; }
+    /** A note of a hit that was struck together with another key: fewer play and sing it, as loud as all of them. */
+    void shareChairs() noexcept { few = true; }
     bool playsByItself() const noexcept { return strikes > 0.0f && held && ! hasPending; }
     bool isCrying() const noexcept    { return chantOut && byCry && ! hasPending; }
     /** The key that struck it may strike again: this one goes on without a key. */
@@ -702,13 +705,20 @@ public:
             {
                 const float envNow = vowelEnvSource == 1 ? engine.getFilterEnvLevel() : vowelEnvSource == 2 ? engine.getLevel()
                                    : vowelEnvSource == 3 ? sources[(size_t) ModSource::modEnv] : 0.0f;
-                sing (*vp, a, m, vowelEnvAmount * envNow, choirL, choirR, cb, n);
+                if (few) { VoicesParams less = *vp; less.singers = std::min (less.singers, 2); less.section = std::min (less.section, 2); sing (less, a, m, vowelEnvAmount * envNow, choirL, choirR, cb, n); }
+                else sing (*vp, a, m, vowelEnvAmount * envNow, choirL, choirR, cb, n);
             }
             // Bow Pressure and Bow Position of the mod matrix move this note's own bow (an arm has
             // weight: a step in the matrix takes it a hundredth of a second).
             const float pressBy = mod[(size_t) ModDest::bowPressure], placeBy = mod[(size_t) ModDest::bowPosition];
             if (bowFresh) { bowPressSmoother.reset (pressBy); bowPlaceSmoother.reset (placeBy); bowFresh = false; }
             AcousticParams own = *ap;
+            if (few)                                         // (and none of them is more of a soloist for it)
+            {
+                const float alone = own.alone();
+                own.players = std::min (own.players, 2); own.section = std::min (own.section, 4);
+                if (own.players == 2) own.solo = 2.0f * alone;
+            }
             own.swellsIn = engine.isSwellingIn() ? swellsIn : 0.0f;
             own.bow      = clampf (own.bow      + bowPressSmoother.process (pressBy), 0.0f, 1.0f);
             own.position = clampf (own.position + bowPlaceSmoother.process (placeBy), 0.0f, 1.0f);
@@ -964,6 +974,7 @@ private:
     ChoirNote choir;
     CryNote crying;                // who cries out in place of the choir (Cries.h)
     bool  byCry = false;
+    bool  few = false;                                       // (see shareChairs)
     float cryOn = 60.0f, strikes = -1.0f, share = 1.0f;      // the note that began with; and see strike
     RobotNote robot;                   // speaks a chant in place of the choir
     bool  choirSings = false, choirStarts = true, choirFresh = true;     // (see sing)
