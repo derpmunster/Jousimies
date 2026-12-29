@@ -2,7 +2,7 @@ JOUSIMIES 1.3.0 - INSTALLING ON WINDOWS
 =======================================
 
 Jousimies is freeware. There is no activation and no account, and it never
-goes online.
+goes online. Its home, with new versions, is eetusalin.fi/projects/jousimies.
 
 The quick way is the installer, Jousimies-1.3.0-Windows-Installer.exe, a
 download of its own beside this one. It finds your FL Studio, puts every part

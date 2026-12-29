@@ -1,4 +1,4 @@
-Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of the string machines of the 1970s and 80s, crossed with a granular layer and a formant choir. Bowed and plucked players and a choir on a stage, which also chants in Latin and Elvish, can take the place of the machine and its choir. Everything is synthesis, there are no samples. No activation, no account, and it never goes online.
+Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of the string machines of the 1970s and 80s, crossed with a granular layer and a formant choir. Bowed and plucked players and a choir on a stage, which also chants in Latin and Elvish, can take the place of the machine and its choir. Everything is synthesis, there are no samples. No activation, no account, and it never goes online. Its home is [eetusalin.fi/projects/jousimies](https://eetusalin.fi/projects/jousimies/).
 
 ## Download and install
 

@@ -3,6 +3,7 @@ JOUSIMIES 1.3.0 - INSTALLING ON macOS
 
 Jousimies is freeware: free for everyone, no activation, no account, and it never goes online.
 One download works on both Intel and Apple Silicon Macs (macOS 10.15 or newer).
+New versions are at eetusalin.fi/projects/jousimies.
 
 The Mac version is built and tested automatically (the sound tests pass on macOS), but it has not
 yet been tried by hand in a host on a Mac. Please report what you find.
