@@ -44,17 +44,18 @@ inline int chordOctave (const std::map<std::string, float>& values)
     return value ("acInstrument") == (int) AcousticInstrument::violins ? 12 : value ("acInstrument") == (int) AcousticInstrument::basses ? -12 : 0;
 }
 
-/** One chord, held for four seconds and let go. key: the first of its four notes. colour: that of all four (-1: they have none). */
-inline Stats measureChord (JousimiesEngine& e, int octave, NoteKey key, double& beat, int colour = -1)
+/** One chord, held for four seconds and let go. key: the first of its four notes. colour: that of all four (-1: they have none).
+    keys and force: a cinematic hit is one key, and a hard one. */
+inline Stats measureChord (JousimiesEngine& e, int octave, NoteKey key, double& beat, int colour = -1, int keys = 4, float force = 0.7f)
 {
     std::vector<float> L, R;
     const int chord[4] = { 48, 51, 55, 60 };
     NoteExpression expression;
     expression.colour = colour;
-    for (int n = 0; n < 4; ++n) e.noteOn (key + (NoteKey) n, chord[n] + octave, 0.7f, expression);
+    for (int n = 0; n < keys; ++n) e.noteOn (key + (NoteKey) n, chord[n] + octave, force, expression);
     renderChord (e, 4.0, L, R, beat);
     const size_t held = L.size();
-    for (int n = 0; n < 4; ++n) e.noteOff (key + (NoteKey) n);
+    for (int n = 0; n < keys; ++n) e.noteOff (key + (NoteKey) n);
     renderChord (e, 1.0, L, R, beat);
 
     Stats s;
@@ -132,13 +133,18 @@ inline Stats measure (const BankPreset& bp)
     // chant, and of several words every one of them (as often as the others): in turn, or by the colours they belong to.
     const auto verse = p.layers.chants() ? p.layers.verse() : ChantVerse();
     const bool coloured = p.layers.chants() && p.layers.voiceWordsBy == (int) WordsBy::colour;
-    const int chords = verse.count > 0 ? verse.count * ((5 + verse.count) / verse.count) : 1;      // (six at least)
+    // A cinematic hit is one hard key, struck six times (no two are the same take); a shout is played an octave higher, where people shout.
+    const auto values = valuesOf (bp.text);
+    const auto above = [&] (const char* id) { const auto v = values.find (id); return v != values.end() && v->second > 0.0f; };
+    const bool shouts = above ("voiceShout") && above ("choirEngine"), hits = shouts || above ("hitChord") || above ("hitOneShot");
+    const int chords = hits ? 6 : verse.count > 0 ? verse.count * ((5 + verse.count) / verse.count) : 1;      // (six at least)
     const auto colourOf = [&] (int c) { return coloured ? verse.turn[c % verse.count] : -1; };
     double beat = 0.0;
-    Stats s = measureChord (*engine, octave, 1, beat, colourOf (0));
+    const auto play = [&] (int c) { return measureChord (*engine, octave + (shouts && ! above ("stringEngine") ? 12 : 0), (NoteKey) (1 + 4 * c), beat, colourOf (c), hits ? 1 : 4, hits ? 0.9f : 0.7f); };
+    Stats s = play (0);
     for (int c = 1; c < chords; ++c)
     {
-        const auto next = measureChord (*engine, octave, (NoteKey) (1 + 4 * c), beat, colourOf (c));
+        const auto next = play (c);
         s.loudDb += next.loudDb;
         s.peakDb  = std::max (s.peakDb, next.peakDb);
         s.finite  = s.finite && next.finite;

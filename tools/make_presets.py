@@ -99,6 +99,8 @@ RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cu
     acAutoShort=(0, 15), acAutoLengths=(0, 1), acAutoTremolo=(0, 1), acPlainAt=(.2, .95),
     acBody=(0, 1), acTremoloDepth=(0, 1), acAlive=(0, 1), acFallAfter=(0, .8), acFrillSpeed=(0, 1),
     voiceAlive=(0, 1), voiceVibSpeed=(.5, 2), voiceVibBuild=(0, 2), voiceDetail=(0, 1), bowAuto=(0, 2),
+    voiceShout=(0, 8), voiceShoutSays=(0, 9), voiceShoutPeople=(1, 24), voiceShoutRough=(0, 1), voiceShoutBreaks=(0, 1), voiceShoutTravel=(0, 1), voiceShoutLength=(0, 1),
+    hitChord=(0, 5), hitOneShot=(0, 1), hitTail=(0, 1),
     **{f"bowL{n}{k}": r for n in range(1, 5) for k, r in dict(To=(0, 11), Shape=(0, 5), Over=(0, 5), Amt=(-1, 1)).items()})
 for _i in range(1, 17): RANGES[f"acLane{_i}"] = (0, 31)
 for _e in ("amp", "f", "mod"):
@@ -2727,6 +2729,164 @@ def build_performance(taken):
         presets.append(s)
     return presets
 
+# ==============================================================================================
+# Cinematic Hits: 24 hits of the strings and 40 voices that shout, bellow, cry and gasp (Hits.h, Shouts.h)
+# ==============================================================================================
+HITS_CATEGORY = "Cinematic Hits"
+ONE_NOTE, OCTAVES, FIFTH, MINOR, MAJOR, CLUSTER = range(6)                                     # hitChord
+SHOUT, BELLOW, CRY, WAIL, GASP, KNOCKED, SHUDDER, LAST = range(1, 9)                           # voiceShout
+HEY, HA, HOH, HAH, AH, OH, UH, EH, AY, OW = range(10)                                          # voiceShoutSays
+
+def hit(chord=ONE_NOTE, tail=.35, shot=1):
+    return more(hitChord=chord, hitTail=tail, hitOneShot=shot)
+
+def swells(seconds, amount, curve=-.4):
+    """After the strike the note grows for so long."""
+    def f(s):
+        s.set(modEnvA=seconds, modEnvD=2.0, modEnvS=1.0, modEnvR=1.0, modCurveA=curve)
+        s.mod(MODENV, VOLUME, amount)
+    return f
+
+FULL = dict(acInstrument=ORCHESTRA, acPlayers=6, acSection=16, acStage=.85, acBow=.85, acKnock=.8, acStrings=STEEL, acLowStrings=1, acHuman=.45, acQuality=2, spread=.9)
+def sing_along(vowel, kind=0, **kw):
+    """A choir on the same key (kind 0), or people who shout on it."""
+    return more(choirEngine=1, choirOn=1, xyY=.5, xyX=.3, voiceModel=1, voiceQuality=1, voiceSingers=4, voiceSection=12, voiceStage=.9, voiceEffort=.85, voiceBreath=.2, voiceHuman=.5,
+                voiceMouth=.7, voiceGender=0, vowelA=vowel, vowelB=vowel, vowelMorph=0.0, vowelLfoDepth=0.0, choirAir=0.0, choirTone=12000, choirVibrato=6.0, granMix=0.0, voiceShout=kind, **kw)
+
+STRING_HITS = [
+    # ---- Short
+    ("Section Strike", "violins", "The whole section strikes one short note in octaves.",
+     dict(FULL, acArticulation=STACCATO, acLength=.55), struck(.3), hit(OCTAVES, .42), low(40)),
+    ("Fifth Hammer", "violins", "An open fifth from basses to violins, hammered and gone.",
+     dict(FULL, acArticulation=MARCATO, acLength=.35, acBow=.95), struck(.25, 0.0, .32), hit(FIFTH, .49), low(38)),
+    ("Minor Hammer", "violins", "One key, a minor chord of the full strings, hard and short.",
+     dict(FULL, acArticulation=STACCATO, acLength=.7, acBow=.95), struck(.3), hit(MINOR, .53), low(38)),
+    ("Major Flash", "violins", "A bright major chord, over in a moment.",
+     dict(FULL, acArticulation=STACCATO, acLength=.45, acPosition=.6), struck(.25), hit(MAJOR, .45), low(45)),
+    ("Low Strings Punch", "cellos", "Cellos and basses dig in together. Play it low.",
+     dict(FULL, acInstrument=CELLOS, acArticulation=STACCATO, acLength=.6, acBow=1.0, acKnock=1.0, acBody=.5), struck(.3), hit(OCTAVES, .35), low(32)),
+    ("High Strings Stab", "violins", "Violins alone, thin and sharp. Play it high.",
+     dict(FULL, acInstrument=VIOLINS, acArticulation=STACCATO, acLength=.35, acPosition=.72, acBow=.8), struck(.2), hit(ONE_NOTE, .49), low(180)),
+    # ---- Hits that go on
+    ("Strike into Tremolo", "violins", "A hard strike that shivers on for as long as the key is down.",
+     dict(FULL, acArticulation=TREMOLO, acFrill=FORTEPIANO, acFrillAmount=.7), bowed(.005, .6), hit(FIFTH, .56, 0), low(40)),
+    ("Strike and Swell", "violins", "Struck, dropped at once, then back up. The top comes 1.6 seconds after the key.",
+     dict(FULL, acArticulation=TREMOLO, acFrill=FORTEPIANO, acFrillAmount=.9), bowed(.005, .35), swells(1.6, .85), hit(MINOR, .59, 0), low(40)),
+    ("Hammer and Hold", "violins", "A hammered chord that stays, wide and steady.",
+     dict(FULL, acArticulation=MARCATO, acLength=.8), struck(.8, .8, .6), hit(FIFTH, .56, 0), low(38)),
+    ("Dread That Grows", "violins", "Close by the bridge, from nothing to all of it in two seconds.",
+     dict(FULL, acArticulation=TREMOLO, acPosition=.78, acBow=.7), amp(2.0, .25, 1.0, .3, ampCurveA=-.45), hit(CLUSTER, .63, 0), low(45)),
+    ("Strike and Fall", "violins", "A hard chord that slides down as the key comes up.",
+     dict(FULL, acArticulation=SUSTAIN, acFrill=FALL, acFrillAmount=.9, acBow=.95), bowed(.012, .7), hit(OCTAVES, .56, 0), low(40)),
+    ("Long Iron Chord", "violins", "A minor chord with a hard edge that dies away by itself over three seconds.",
+     dict(FULL, acArticulation=MARCATO, acLength=.9, acBow=.9), struck(1.2, 0.0, 3.0), hit(MINOR, .7), low(38)),
+    # ---- Wood and fingers
+    ("Snapped Strings", "violins", "Strings pulled so hard that they slap the wood, in octaves.",
+     dict(FULL, acArticulation=SNAP, acLength=.45, acKnock=1.0, acSection=10), struck(.4), hit(OCTAVES, .45), low(40)),
+    ("Snapped Fifth", "violins", "The same slap on an open fifth, tight and dry.",
+     dict(FULL, acArticulation=SNAP, acLength=.3, acKnock=.9, acSection=6, acStage=.5), struck(.25), hit(FIFTH, .21), low(45)),
+    ("Col Legno Clatter", "violins", "The wood of forty bows on a cluster of strings.",
+     dict(FULL, acArticulation=COL_LEGNO, acLength=.5, acKnock=.9, acHuman=.7), struck(.3), hit(CLUSTER, .56), low(60)),
+    ("Pizzicato Thump", "cellos", "Low plucked octaves, round and heavy.",
+     dict(FULL, acInstrument=ORCHESTRA, acArticulation=PIZZICATO, acLength=.6, acKnock=.7, acBody=.6, acStrings=GUT), struck(.6), hit(OCTAVES, .42), low(32)),
+    # ---- Clusters
+    ("Shriek Cluster", "violins", "Neighboring notes scream at the bridge. Play it high.",
+     dict(FULL, acInstrument=VIOLINS, acArticulation=STACCATO, acPosition=.9, acLength=.8, acBow=.9), struck(.3), hit(CLUSTER, .59), low(150)),
+    ("Low Cluster Blow", "cellos", "A dark knot of low strings, one heavy blow.",
+     dict(FULL, acArticulation=MARCATO, acLength=.5, acSize=.3, acBow=1.0, acKnock=1.0), struck(.5, 0.0, .7), hit(CLUSTER, .63), low(30)),
+    ("Shivering Cluster", "violins", "A cluster that shakes at the bridge for as long as you hold it.",
+     dict(FULL, acArticulation=TREMOLO, acPosition=.85, acBow=.75, acFrill=FORTEPIANO, acFrillAmount=.4), bowed(.005, .5), hit(CLUSTER, .59, 0), low(70)),
+    ("Sliding Cluster", "violins", "A cluster that every player slides into from below.",
+     dict(FULL, acArticulation=SUSTAIN, acFrill=SLIDE_UP, acFrillAmount=1.0, acPosition=.65, acHuman=.8), bowed(.03, .4), hit(CLUSTER, .63, 0), low(60)),
+    # ---- With a choir
+    ("Hammer with Choir", "violins", "Strings and a choir of men and women on the same hard fifth.",
+     dict(FULL, acArticulation=MARCATO, acLength=.7, acSection=12), struck(.6, .5, .8), sing_along(A_, voiceConsonant=C_D, voiceConStrength=1.0), hit(FIFTH, .63, 0), low(40)),
+    ("Strike and Shout", "violins", "Sixteen people shout on the strike of the strings.",
+     dict(FULL, acArticulation=STACCATO, acLength=.7, acSection=12), struck(.4), sing_along(A_, SHOUT, voiceShoutSays=HAH, voiceShoutPeople=16, voiceShoutRough=.6), hit(OCTAVES, .56), low(40)),
+    ("Tremolo under Choir", "violins", "A choir sings Oh over shaking strings. It grows for a second and a half.",
+     dict(FULL, acArticulation=TREMOLO, acSection=12), amp(1.5, .5, 1.0, .3, ampCurveA=-.35), sing_along(O_), hit(MINOR, .67, 0), low(45)),
+    ("Last Chord", "violins", "Everybody, once: a minor chord with a choir that rings out for four seconds.",
+     dict(FULL, acArticulation=MARCATO, acLength=1.0, acSection=12), struck(1.6, 0.0, 4.0), sing_along(A_, voiceConsonant=C_D, voiceConStrength=1.0), hit(MINOR, .75), low(38)),
+]
+
+SHOUTING = dict(choirEngine=1, choirOn=1, xyY=1.0, xyX=.3, choirAir=0.0, choirTone=12000, granMix=0.0, subLevel=0.0, drift=0.0, voiceEffort=.85, voiceBreath=.3, voiceSize=0.0,
+                spread=.7, saturation=0.0, cutoff=12000, filterEnvAmt=0.0, keyTrack=0.0, atCutoff=1.0, atVibrato=0, timbreCutoff=1.0, choirVibrato=0.0,
+                voiceShoutPeople=1, voiceShoutRough=.5, voiceShoutBreaks=.1, voiceShoutTravel=.5, voiceShoutLength=.5)
+def cries_out(kind, says=AH, people=1, rough=.5, breaks=.1, travel=.5, length=.5, force=.85, air=.3, size=0.0, tail=.3, chord=ONE_NOTE, shot=0, **kw):
+    def f(s):
+        s.set(voiceShout=kind, voiceShoutSays=says, voiceShoutPeople=people, voiceShoutRough=rough, voiceShoutBreaks=breaks, voiceShoutTravel=travel, voiceShoutLength=length,
+              voiceEffort=force, voiceBreath=air, voiceSize=size, hitTail=tail, hitChord=chord, hitOneShot=shot, **kw)
+    return f
+
+# (voiceSize: under nothing a larger head, above it a smaller one)
+VOICE_HITS = [
+    # ---- Shouts: they play to their end
+    ("Hey, One Man", "One man calls Hey. Hard keys are a real shout.", cries_out(SHOUT, HEY)),
+    ("Hey, Four Men", "Four men, not quite together.", cries_out(SHOUT, HEY, 4, tail=.34)),
+    ("Ha, One Fighter", "A short, hard Ha with the breath behind it.", cries_out(SHOUT, HA, rough=.65, length=.35, force=.95)),
+    ("Ha, Squad of Eight", "Eight people strike with one Ha.", cries_out(SHOUT, HA, 8, rough=.55, length=.4, force=.95, tail=.38)),
+    ("Hoh, Rowing Crew", "Six men pull on one Hoh.", cries_out(SHOUT, HOH, 6, rough=.4, tail=.36)),
+    ("Hoh, One Giant", "Hoh from a very large chest. Play it low.", cries_out(SHOUT, HOH, rough=.6, length=.65, size=-1.0, force=.95, tail=.42)),
+    ("Hah, One Woman", "A sharp Hah. Play it in the upper half.", cries_out(SHOUT, HAH, rough=.35, length=.4)),
+    ("Hah, War Dance", "Twelve dancers stamp out a Hah.", cries_out(SHOUT, HAH, 12, rough=.7, length=.45, force=1.0, tail=.38)),
+    ("Oh, Taken Aback", "A short Oh that falls.", cries_out(SHOUT, OH, rough=.2, travel=.75, length=.55, force=.7, air=.45)),
+    ("Eh, Street Corner", "Three voices call Eh across a street.", cries_out(SHOUT, EH, 3, rough=.4, length=.45, tail=.24)),
+    # ---- Bellows and battle cries: they hold as long as the key
+    ("War Bellow", "One man, low and rough. Hold the key for as long as he has breath.", cries_out(BELLOW, AH, rough=.8, force=.95, tail=.36)),
+    ("Giant's Bellow", "A huge chest, slow to fall silent. Play it low.", cries_out(BELLOW, OH, rough=.85, size=-1.0, force=1.0, travel=.6, tail=.5)),
+    ("Berserker", "A bellow that tears and gives way.", cries_out(BELLOW, AH, rough=1.0, breaks=.6, force=1.0, travel=.65, tail=.36)),
+    ("Captain's Call", "A long, clear Ow over the noise.", cries_out(BELLOW, OW, rough=.3, force=.8, tail=.42)),
+    ("Battle Cry, Four Men", "Four men on the way to the wall.", cries_out(BELLOW, EH, 4, rough=.6, force=.95, tail=.42)),
+    ("Battle Cry, Twelve", "Twelve of them, spread wide.", cries_out(BELLOW, AH, 12, rough=.65, force=.95, tail=.48, spread=.95)),
+    ("Charging Line", "Twenty people charge: the pitch climbs far.", cries_out(BELLOW, AH, 20, rough=.6, force=1.0, travel=.95, tail=.5, spread=1.0)),
+    ("Fallen King", "It rises once, then sinks for a long time.", cries_out(BELLOW, OH, rough=.55, breaks=.25, travel=1.0, length=.9, force=.85, tail=.6, shot=1)),
+    ("Beast in the Cave", "Hardly a man any more. Play it at the bottom.", cries_out(BELLOW, UH, rough=1.0, size=-1.0, travel=.7, force=1.0, tail=.66)),
+    ("Two Octaves of Rage", "One key, voices in three octaves.", cries_out(BELLOW, AH, 3, rough=.8, force=1.0, tail=.48, chord=OCTAVES)),
+    # ---- Cries: high and exposed
+    ("High Cry", "One voice, high and alone.", cries_out(CRY, AH, rough=.25, tail=.48)),
+    ("Mountain Call", "A call that is meant to carry.", cries_out(CRY, OW, rough=.1, breaks=.25, travel=.7, tail=.66)),
+    ("Lament", "A slow cry that trembles and sinks.", cries_out(WAIL, OH, rough=.15, breaks=.15, force=.6, air=.4, tail=.6)),
+    ("Wail That Breaks", "The voice climbs until it gives way.", cries_out(WAIL, AH, rough=.35, breaks=.9, tail=.5)),
+    ("Falling Scream", "Somebody falls, and the scream with them.", cries_out(CRY, AH, rough=.75, breaks=.3, travel=1.0, length=1.0, force=1.0, tail=.54, shot=1)),
+    ("Two Sisters", "Two voices cry on one note, close and unlike.", cries_out(CRY, AY, 2, rough=.2, tail=.54)),
+    ("Desert Call", "A long Ay with a shake in it.", cries_out(WAIL, AY, rough=.1, travel=.35, force=.75, tail=.58)),
+    ("Mourning Women", "Eight voices wail, each for herself.", cries_out(WAIL, AH, 8, rough=.3, breaks=.5, tail=.6, spread=.95)),
+    # ---- Gasps and breaths
+    ("Startled Gasp", "Air drawn in so fast that the voice catches.", cries_out(GASP, AH, rough=.2, tail=.18)),
+    ("Knocked Out", "The air is hit out of somebody.", cries_out(KNOCKED, UH, rough=.6, tail=.14)),
+    ("Blow to the Ribs", "Deeper, with more voice in it.", cries_out(KNOCKED, OH, rough=.8, length=.75, air=.1, size=-.4, tail=.22)),
+    ("Shuddering Breath", "A breath that trembles on its way in.", cries_out(SHUDDER, AH, length=.6, air=.4, tail=.24)),
+    ("Last Breath", "Out, and nothing after it.", cries_out(LAST, AH, rough=.5, length=.7, air=.4, tail=.42)),
+    ("Room That Gasps", "Fourteen people see it at once.", cries_out(GASP, AH, 14, rough=.2, tail=.36, spread=.95)),
+    # ---- Crowds
+    ("Roar of Twenty-Four", "A crowd roars for as long as the key is down.", cries_out(BELLOW, AH, 24, rough=.6, force=.95, tail=.5, spread=1.0)),
+    ("Arena Hey", "Twenty-four throats, one Hey.", cries_out(SHOUT, HEY, 24, rough=.5, length=.6, tail=.6, spread=1.0)),
+    ("Angry Mob", "Rough, uneven and close.", cries_out(BELLOW, EH, 18, rough=1.0, breaks=.6, force=1.0, travel=.75, tail=.26, spread=.95)),
+    ("Arena Oh", "The whole place sinks into one Oh.", cries_out(WAIL, OH, 24, rough=.15, travel=.7, force=.65, tail=.62, spread=1.0)),
+    ("Warriors' Hoh", "Twenty men, shields and all. Play it low.", cries_out(SHOUT, HOH, 20, rough=.7, length=.6, size=-.5, force=1.0, tail=.5, spread=.95)),
+    ("Crowd on Three Floors", "One key, a crowd in three octaves.", cries_out(BELLOW, AH, 8, rough=.5, force=.95, tail=.58, chord=OCTAVES, spread=1.0)),
+]
+
+def build_hits(taken):
+    presets = []
+    def begin(name, text, recipe):
+        if name in taken: raise SystemExit(f"the name {name} is taken")
+        taken.add(name)
+        s = Sound(rng_for("hits", name), "Pop", HITS_CATEGORY, .5)
+        s.genre, s.character, s.kind, s.recipe, s.fixed_text, s.name, s.late = "Cinematic", "Classic", "Hit", recipe, text, name, 7
+        presets.append(s)
+        return s
+    for name, start, text, moved, *parts in STRING_HITS:
+        s = begin(name, text, "hit_strings")
+        s.set(**HEARD); s.set(**STARTS[start][1]); s.set(atCutoff=1.0, timbreCutoff=.5, atVibrato=10, velSens=.9); s.set(**moved)
+        for part in parts: part(s)
+        if not getattr(s, "make_up", False): made_up(s)
+    for name, text, part in VOICE_HITS:
+        s = begin(name, text, "hit_voice")
+        s.set(**SHOUTING); amp(.005, .4, 1.0, .3, velSens=.45)(s); part(s); made_up(s)
+        s.mod(WHEEL, CUTOFF, .3)
+    return presets
+
 def moved_text(s):
     """What was moved away from the starting point, in the words of the window (for --list)."""
     p, was = s.p, s.start_p
@@ -2912,7 +3072,7 @@ WAS_CALLED = {"Boundless Pizzicato Loop": "Loose Pizzicato Loop"}
 def in_the_bank(s):
     """Where a preset stands in the bank. Whatever came later follows what was there: a preset never changes its place."""
     order = {c: i for i, (c, _) in enumerate(CATEGORIES)}      # (a category that came later follows the 900)
-    for later in (ACOUSTIC_CATEGORY, CHANT_CATEGORY, PERFORMANCE_CATEGORY): order[later] = len(order)
+    for later in (ACOUSTIC_CATEGORY, CHANT_CATEGORY, PERFORMANCE_CATEGORY, HITS_CATEGORY): order[later] = len(order)
     return getattr(s, "late", 0), order[s.category], WAS_CALLED.get(s.name, s.name)
 
 def write(presets, out, trims):
@@ -2946,6 +3106,7 @@ def main():
     presets += build_held({s.name for s in presets})
     presets += build_reading({s.name for s in presets})
     presets += build_performance({s.name for s in presets})
+    presets += build_hits({s.name for s in presets})
     make_anew(presets)
     give_phrases(presets)
     bring_alive(presets, everyone=ALIVE_FOR_ALL)

@@ -96,6 +96,8 @@ public:
         singersTone.prepare (sr);
         playersTone.prepare (sr);
         robot.prepare (sr);
+        shouting.prepare (sr, index);
+        byShout = false;
         choirSings = byRobot = false;
         players.prepare (sr, index);
         playersEnv.prepare (sr);
@@ -142,6 +144,8 @@ public:
         startAge   = age;
         held       = true;
         hasPending = false;
+        strikes    = -1.0f;
+        share      = 1.0f;
         handedOn   = false;
         bowTurned  = false;
         sungOn     = false;
@@ -222,7 +226,7 @@ public:
     void hardReset() noexcept
     {
         held = false; hasPending = false;
-        engine.hardReset(); singers.hardReset(); choir.hardReset(); robot.hardReset(); players.hardReset();
+        engine.hardReset(); singers.hardReset(); choir.hardReset(); robot.hardReset(); shouting.stop(); players.hardReset();
         playersEnv.reset(); playersOut = false;
         chantEnv.reset(); chantOut = false;
         key = kInvalidNoteKey;
@@ -338,10 +342,10 @@ public:
     /** Its key has gone down, and who sings it is not settled yet (see JousimiesEngine::settleLines). */
     bool waitsForSingers() const noexcept { return choirStarts && ! hasPending && chantCall.chant > 0; }
     /** The people who sing this note can go on to another one, of that word. */
-    bool canHandOver (const ChantCall& next) noexcept { return chantOut && ! hasPending && ! byRobot && choir.canHandOver (next, held); }
+    bool canHandOver (const ChantCall& next) noexcept { return chantOut && ! hasPending && ! byRobot && ! byShout && choir.canHandOver (next, held); }
     bool reaches (int midiNote) const noexcept { return choir.reaches (midiNote); }
     /** It is known that its key stays down for a while yet. */
-    bool holdsOn() const noexcept { return held && chantOut && ! byRobot && choir.holdsOn(); }
+    bool holdsOn() const noexcept { return held && chantOut && ! byRobot && ! byShout && choir.holdsOn(); }
     /** The people of that note go on to this one, on the same breath and with the same mouths. That one is over. */
     void takeOver (PerNoteVoice& before) noexcept
     {
@@ -368,13 +372,20 @@ public:
     /** Another word begins: this note goes over into it, or sings its own to the end, but does not breathe in for the next one any more. */
     void nextWordComes (const ChantCall& next) noexcept
     {
-        if (chantOut && ! hasPending && (byRobot ? robot.nextWordComes (held) : choir.nextWordComes (held, next))) chantEnv.stopWithin (0.03f);
+        if (chantOut && ! hasPending && ! byShout && (byRobot ? robot.nextWordComes (held) : choir.nextWordComes (held, next))) chantEnv.stopWithin (0.03f);
     }
     /** This note is one that goes over into that word. */
-    bool isBefore (const ChantCall& next) const noexcept { return chantOut && ! hasPending && ! byRobot && choir.isBefore (next); }
+    bool isBefore (const ChantCall& next) const noexcept { return chantOut && ! hasPending && ! byRobot && ! byShout && choir.isBefore (next); }
+
+    /** A key that strikes (Hits.h): it goes on by itself for so many seconds, whatever the key does. And how loud it is among the notes of its chord. */
+    void strike (float seconds, float level) noexcept { strikes = seconds; share = level; }
+    bool playsByItself() const noexcept { return strikes > 0.0f && held && ! hasPending; }
+    bool isShouting() const noexcept    { return chantOut && byShout && ! hasPending; }
+    /** The key that struck it may strike again: this one goes on without a key. */
+    void loseKey() noexcept { key = kInvalidNoteKey; }
 
     /** It is in the middle of a word, and no word is cut off. */
-    bool isInAWord() const noexcept { return chantOut && ! hasPending && (byRobot ? robot.isInAWord() : choir.isInAWord()); }
+    bool isInAWord() const noexcept { return chantOut && ! hasPending && ! byShout && (byRobot ? robot.isInAWord() : choir.isInAWord()); }
     /** Its key belongs to another voice from now on: this one is let go, and goes on to the end of its word. */
     void leaveKey() noexcept
     {
@@ -385,7 +396,7 @@ public:
     bool isChanting() const noexcept        { return chantOut ? getSyllable() >= 0 : choirStarts && engine.isActive(); }
     void tuneTo (float cents) noexcept      { choir.tuneTo (cents); }
     /** The syllable of its chant that this note speaks now, or -1; and which word of the verse that is. */
-    int getSyllable() const noexcept { return ! chantOut ? -1 : byRobot ? robot.syllableNow() : choir.syllableNow(); }
+    int getSyllable() const noexcept { return ! chantOut || byShout ? -1 : byRobot ? robot.syllableNow() : choir.syllableNow(); }
     int getTurn() const noexcept     { return chantCall.turn; }
 
     //==============================================================================
@@ -449,6 +460,7 @@ public:
 
         const float dt = (float) n / sr;
         noteSeconds += dt;
+        if (strikes > 0.0f && held && noteSeconds >= strikes) release();
         if (! held) sinceUp += dt;
         else if (besideNext >= 0.0f) besideNext += dt;
 
@@ -585,7 +597,7 @@ public:
         const int   asked = ap == nullptr ? articulation : reading.reads ? reading.stroke : ap->articulation;      // (how the note is to be played: as the panel says, or as it was read)
         const int   how   = settled || ap == nullptr ? articulation : asked;
         float aside = ap != nullptr && ! hasItsString (how) ? (1.0f - ap->stage) * (1.0f - ap->alone()) : 1.0f;
-        if (vp != nullptr && vp->asChoir) aside *= vp->sharesOneBreath() || (vp->chants && vp->robot) ? 0.0f : 1.0f - vp->stage;      // (the same for singers; the robot stands in the middle)
+        if (vp != nullptr && vp->asChoir) aside *= vp->shouts() || vp->sharesOneBreath() || (vp->chants && vp->robot) ? 0.0f : 1.0f - vp->stage;      // (the same for singers; the robot stands in the middle)
         // (The same people sing every word of a verse: the first note of a chord, and whoever sings a line alone, stands in the
         // middle, and the others stand at their sides, always in the same places.)
         constexpr float places[] = { 0.0f, -0.7f, 0.7f, -1.0f, 1.0f, -0.35f, 0.35f, -0.85f, 0.85f };
@@ -593,6 +605,7 @@ public:
         equalPowerPan (pan + side * ep.voiceSpread * 0.35f * aside + mod[(size_t) ModDest::pan], gl, gr);
         m.gainL = gl * velGain * volume * modVol;
         m.gainR = gr * velGain * volume * modVol;
+        if (share != 1.0f) { m.gainL *= share; m.gainR *= share; }
         if (readLevel != 1.0f) { m.gainL *= readLevel; m.gainR *= readLevel; }
 
         EngineAParams a = p;
@@ -897,7 +910,14 @@ private:
             chantOut    = choirSings && vp.chants && chantCall.chant > 0;
             chants      = chantOut;
             byRobot     = chants && vp.robot;
-            if (choirSings)
+            byShout     = vp.shouts() && bus != nullptr;
+            if (byShout)
+            {
+                choirSings = chants = chantOut = true;
+                shouting.start (vp.shout, exactPitch, velocity);
+                shoutOn = exactPitch;
+            }
+            if (choirSings && ! byShout)
             {
                 ChantCall call = chantCall;
                 if (! chants) call.chant = 0;
@@ -920,6 +940,15 @@ private:
             // sound has been spoken. (Only with Length at its top does the last vowel wait for the key.)
             if (! chantOut || bus == nullptr) return;
             chantEnv.setParameters (p.ampAttack, p.ampDecay, p.ampSustain, p.ampRelease, p.ampCurveA, p.ampCurveD, p.ampCurveR);
+            if (byShout)
+            {
+                // (whoever shouts has begun, and goes on to their end: the key says at most when the end begins)
+                if (! held) shouting.letGo();
+                for (int i = 0; i < n; ++i) chantEnv.process();
+                shouting.render (exactPitch - shoutOn, chantEnv.getLevel() * m.gainL, chantEnv.getLevel() * m.gainR, outL, outR, n);
+                chantOut = chantEnv.isActive() && ! shouting.finished();
+                return;
+            }
             if (! held) { if (byRobot) robot.keyIsUp(); else choir.keyIsUp(); }
             for (int i = 0; i < n; ++i) chantEnv.process();
             if (byRobot) robot.render (vp, exactPitch, chantEnv.getLevel(), velocity, m.cutoffOctaves, m.gainL, m.gainR, outL, outR, *bus, n);
@@ -933,6 +962,9 @@ private:
     EngineAVoice engine;
     VoicesNote singers;
     ChoirNote choir;
+    ShoutNote shouting;                // shouts in place of the choir (Shouts.h)
+    bool  byShout = false;
+    float shoutOn = 60.0f, strikes = -1.0f, share = 1.0f;      // the note that began with; and see strike
     RobotNote robot;                   // speaks a chant in place of the choir
     bool  choirSings = false, choirStarts = true, choirFresh = true;     // (see sing)
     AdsrEnvelope chantEnv;             // the volume of a note that chants (Chants.h), see sing

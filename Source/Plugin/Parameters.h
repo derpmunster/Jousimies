@@ -223,6 +223,16 @@ namespace ParamIDs
     inline constexpr auto voiceVibBuild    = "voiceVibBuild";
     inline constexpr auto voiceDetail      = "voiceDetail";
     inline constexpr auto filterType       = "filterType";
+    inline constexpr auto voiceShout       = "voiceShout";
+    inline constexpr auto voiceShoutSays   = "voiceShoutSays";
+    inline constexpr auto voiceShoutPeople = "voiceShoutPeople";
+    inline constexpr auto voiceShoutRough  = "voiceShoutRough";
+    inline constexpr auto voiceShoutBreaks = "voiceShoutBreaks";
+    inline constexpr auto voiceShoutTravel = "voiceShoutTravel";
+    inline constexpr auto voiceShoutLength = "voiceShoutLength";
+    inline constexpr auto hitChord         = "hitChord";
+    inline constexpr auto hitOneShot       = "hitOneShot";
+    inline constexpr auto hitTail          = "hitTail";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -275,7 +285,8 @@ private:
                        *voiceChant, *voiceChantPace, *voiceChantLength, *voiceChantKeys, *voiceRobot, *voiceType, *voiceRegister, *voiceWordsBy,
                        *acIntelligent, *acStrokeSense, *acGlide, *acVibratoDelay, *acIntonation,
                        *acAutoShort, *acAutoLengths, *acAutoTremolo, *acPlainAt, *acBody, *acTremoloDepth, *acAlive, *acFallAfter, *acFrillSpeed,
-                       *voiceAlive, *voiceVibSpeed, *voiceVibBuild, *voiceDetail, *filterType;
+                       *voiceAlive, *voiceVibSpeed, *voiceVibBuild, *voiceDetail, *filterType,
+                       *voiceShout, *voiceShoutSays, *voiceShoutPeople, *voiceShoutRough, *voiceShoutBreaks, *voiceShoutTravel, *voiceShoutLength, *hitChord, *hitOneShot, *hitTail;
     std::array<std::atomic<float>*, dsp::ReadingParams::kColours> acLane {};
     std::array<std::atomic<float>*, dsp::ChantVerse::kMost - 1> voiceVerse {};
     std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};

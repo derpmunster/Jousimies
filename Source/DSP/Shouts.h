@@ -36,6 +36,8 @@ namespace jousimies::dsp
 enum class ShoutKind { none = 0, shout, bellow, cry, wail, gasp, knocked, shudder, lastBreath, count };
 /** What they say. (H, or straight out; the vowel; and where that goes.) New ones only at the end. */
 enum class ShoutSays { hey = 0, ha, hoh, hah, ah, oh, uh, eh, ay, ow, count };
+inline constexpr const char* kShoutKindNames[(int) ShoutKind::count] = { "Off", "Shout", "Bellow", "Cry", "Wail", "Gasp", "Knocked out", "Shudder", "Last breath" };
+inline constexpr const char* kShoutSaysNames[(int) ShoutSays::count] = { "Hey", "Ha", "Hoh", "Hah", "Ah", "Oh", "Uh", "Eh", "Ay", "Ow" };
 
 struct ShoutParams
 {
@@ -66,7 +68,7 @@ public:
         done = true;
     }
 
-    bool  finished() const noexcept     { return done; }
+    bool  finished() const noexcept     { return done && waiting <= 0; }
     /** How long it is until they are as loud as they get (seconds). */
     float peaksAfter() const noexcept   { return people.empty() ? 0.0f : people[0].tops; }
 
@@ -74,7 +76,7 @@ public:
     {
         p = params;
         p.people = std::clamp (p.people, 1, kMost);
-        seconds = 0.0f; upAt = -1.0f; done = false;
+        seconds = 0.0f; upAt = -1.0f; done = false; waiting = 0; gainFresh = true;
         const float hard = clampf (p.force * (0.35f + 0.65f * velocity) + 0.18f * velocity - 0.05f, 0.0f, 1.0f);
         live = (p.people + kFour - 1) / kFour;
         norm = std::pow ((float) p.people, -0.42f);
@@ -84,7 +86,33 @@ public:
     /** The key goes up. */
     void letGo() noexcept               { if (upAt < 0.0f) upAt = seconds; }
 
-    /** Adds one block (kBlock samples). bend: semitones, of this note only. */
+    /** It is silent at once. */
+    void stop() noexcept                { done = true; waiting = 0; }
+
+    /** Adds any number of samples. bend: semitones, of this note only. */
+    void render (float bend, float gainL, float gainR, float* left, float* right, int n) noexcept
+    {
+        const float gl = kLevel * gainL, gr = kLevel * gainR;
+        if (gainFresh) { wasL = gl; wasR = gr; gainFresh = false; }
+        const float stepL = (gl - wasL) / (float) n, stepR = (gr - wasR) / (float) n;
+        for (int i = 0; i < n; ++i)
+        {
+            if (waiting <= 0)
+            {
+                if (done) break;
+                std::fill (ahead[0], ahead[0] + kBlock, 0.0f);
+                std::fill (ahead[1], ahead[1] + kBlock, 0.0f);
+                render (bend, ahead[0], ahead[1]);
+                waiting = kBlock;
+            }
+            left[i]  += ahead[0][kBlock - waiting] * (wasL += stepL);
+            right[i] += ahead[1][kBlock - waiting] * (wasR += stepR);
+            --waiting;
+        }
+        wasL = gl; wasR = gr;
+    }
+
+    /** Adds one block (kBlock samples), as loud as it comes. */
     void render (float bend, float* left, float* right) noexcept
     {
         if (done) return;
@@ -474,7 +502,7 @@ private:
         amp.to (q.amp); air.to (q.air); inc.to (q.inc);
     }
 
-    static constexpr float kVoice = 0.42f, kBreath = 0.9f;
+    static constexpr float kVoice = 0.42f, kBreath = 0.9f, kLevel = 0.25f;
     // Settled against recorded people (tools/bench/shouts/settle.py)
    #ifndef JOUSIMIES_SETTLING_SHOUTS
     static constexpr
@@ -489,7 +517,9 @@ private:
 
     ShoutParams p;
     float sr = 48000.0f, dt = 0.001f, seconds = 0.0f, upAt = -1.0f, norm = 1.0f;
-    int   live = 0;
+    float ahead[2][kBlock] = {}, wasL = 0.0f, wasR = 0.0f;
+    int   live = 0, waiting = 0;
+    bool  gainFresh = true;
     bool  done = true;
     std::array<Person, kMost> people;
     std::array<Row, kRows> rows;
