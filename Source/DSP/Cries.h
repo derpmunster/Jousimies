@@ -53,7 +53,6 @@ struct CryParams
     float size = 0.0f;             // -1 a smaller head .. 1 a larger one
     float width = 0.6f;            // how far apart they stand
     float vibrato = 0.0f, vibratoHz = 5.5f, vibratoAfter = 0.4f;     // cents to either side, how fast, and after how long
-    bool  oneShot = false;
     int   singer = 0;              // who it is: the same one sounds alike from note to note
 };
 
@@ -219,7 +218,7 @@ private:
             q.loud = many ? about (1.0f, 0.5f) : 1.0f;
             q.air  = p.air;
             q.breath0 = word.h || breathes() ? about (0.055f, 0.4f) : 0.004f;
-            q.rises = about (0.075f - 0.04f * q.hard, 0.5f); q.opens = about (0.09f, 0.4f); q.lands = about (0.07f, 0.4f); q.falls = about (kind == CryKind::growl ? 0.11f : 0.09f, 0.6f);
+            q.rises = about (breathes() ? 0.14f - 0.05f * q.hard : 0.075f - 0.04f * q.hard, 0.5f); q.opens = about (0.09f, 0.4f); q.lands = about (0.07f, 0.4f); q.falls = about (kind == CryKind::growl ? 0.11f : 0.09f, 0.6f);
             q.from = 5.0f * p.scoop * about (1.0f, 0.5f) + 0.25f * dice.nextUnipolar(); q.down = 12.0f * p.fall * about (1.0f, 0.5f) + 0.6f;
             // (what is theirs from note to note, and what is this note's: of all the differences between recorded takes some two thirds are between people)
             const float varies = now (kVaries);
@@ -346,15 +345,17 @@ private:
             // ---- how hard, how loud -----
             const float arc = ease ((t - v0) / w.rises), hard = w.hard * (0.55f + 0.45f * arc) * (1.0f - 0.5f * gone) * (1.0f + 0.10f * w.colour1);
             float level = arc * (1.0f - gone) * (1.0f - 0.35f * gone);
+            const float gasped = breathes() ? std::exp2 (-std::max (0.0f, t - w.breath0 - w.rises) / kGaspLasts) : 1.0f;             // (a gasp is over by itself)
+            level *= gasped; if (breathes() && gasped < 1.0e-3f) w.out = true;
             level *= std::exp2 (at (kUneven, kHerUneven, w.high) * w.loud1 + 0.4f * at (kUneven, kHerUneven, w.high) * w.quick + 0.0025f * w.shakes * shaken) * std::exp2 (1.6f * (w.hard - 1.0f)) * (1.0f + 0.18f * std::exp (-std::max (0.0f, t - v0 - w.rises) / 0.12f));
             const float before = clampf (t / 0.02f, 0.0f, 1.0f) * (1.0f - clampf ((t - w.breath0) / 0.05f, 0.0f, 1.0f)) * (word.h || breathes() ? 1.0f : 0.08f);
             const float after  = asked < 1.0e8f ? ease ((t - asked - 0.3f * w.falls) / (0.6f * w.falls)) * (1.0f - clampf ((t - asked - 0.7f * w.falls) / 0.14f, 0.0f, 1.0f)) : 0.0f;
             const float on = w.sings ? w.loud * w.even : 0.0f;
             const float g = clampf (w.grit * (1.0f + kGritMoves * w.grit1) * (0.35f + 0.65f * w.hard) * (0.3f + 0.7f * arc) + 0.15f * w.grit * gone, 0.0f, 1.0f);
             const float torn = ! isTorn() ? 1.0f : std::exp2 (clampf (now (kRoughs) * at (1.0f, now (kHerRoughs), w.high) * g * (3.2f * w.rough1 + 1.8f * w.rough2 + 0.5f * w.rough3), -4.0f, 1.6f));
-            m.amp[i]   = level * on * kVoice * torn;
-            m.air[i]   = on * kBreath * (kLipsOff * (0.6f + 0.9f * w.air) * before + 0.35f * w.air * after + level * (0.35f + 1.6f * w.air) * at (kBreathy, kHerBreathy, w.high));
-            m.apart[i] = std::max (before, 0.8f * after);
+            m.amp[i]   = level * (breathes() ? kGaspVoice : 1.0f) * on * kVoice * torn;
+            m.air[i]   = on * kBreath * (kLipsOff * (0.6f + 0.9f * w.air) * before + 0.35f * w.air * after + level * (breathes() ? kGaspAir * (0.4f + 3.0f * w.air) : (0.35f + 1.6f * w.air) * at (kBreathy, kHerBreathy, w.high)));
+            m.apart[i] = std::max (std::max (before, 0.8f * after), breathes() ? 0.6f : 0.0f);
 
             // ---- the folds -----
             m.open[i]  = clampf (0.74f - at (kFold, kHerFold, w.high) * now (kFolds) * hard, 0.36f, 0.95f);
@@ -401,10 +402,11 @@ private:
     /** The figure of this kind of voice. A belt with dirt on it (an edge) lies between a belt and a scream: nobody has been recorded with just that. */
     float now (const float (&row)[4]) const noexcept
     {
+        if (breathes()) return row[0];
         if (p.kind == (int) CryKind::belt) return row[0] + (row[1] - row[0]) * std::min (1.0f, p.grit * 1.25f);
         return row[(size_t) std::clamp (p.kind - 1, 0, 3)];
     }
-    bool isTorn() const noexcept { return p.kind != (int) CryKind::belt || p.grit > 0.0f; }
+    bool isTorn() const noexcept { return ! breathes() && (p.kind != (int) CryKind::belt || p.grit > 0.0f); }
 
     template <int every>
     void voice (Row& q, ChantMouth& mouth, const Turn& m, Four* out) noexcept
@@ -480,14 +482,14 @@ private:
         amp.to (q.amp); air.to (q.air); inc.to (q.inc);
     }
 
-    static constexpr float kVoice = 0.42f, kBreath = 0.9f, kLevel = 0.25f;
+    static constexpr float kVoice = 0.42f, kBreath = 0.9f, kLevel = 0.7f;
     // Settled against recorded people (tools/bench/cries)
    #ifndef JOUSIMIES_SETTLING_CRIES
     static constexpr
    #else
     public: static inline
    #endif
-    float kBreathy = 0.01819f, kLipsOff = 0.6f, kFirstUp = 0.11448f, kFollows = 0.3f, kJaw = 0.0f, kSecondUp = 0.01641f, kCut = 1118.0f, kShelf = 3.6373f, kFalseHz = 95.0f,
+    float kGaspVoice = 0.4f, kGaspAir = 0.5f, kGaspLasts = 0.11f, kBreathy = 0.01819f, kLipsOff = 0.6f, kFirstUp = 0.11448f, kFollows = 0.3f, kJaw = 0.0f, kSecondUp = 0.01641f, kCut = 1118.0f, kShelf = 3.6373f, kFalseHz = 95.0f,
           kJitter = 0.006f, kShimmer = 0.00043f, kWanders = 0.04632f, kQuivers = 0.05748f, kGives = 0.20365f, kShut = 0.17237f, kUneven = 0.03518f, kWiden = 0.70277f, kFold = 0.13722f, kAirTop = 3433.0f, kTop = 16000.0f,
           kSways1 = 0.02457f, kPeople = 0.0338f, kApart = 0.22f, kNotes = 1.2908f, kRasp = 0.04703f, kFlutter = 0.015f, kHiss = 0.5f, kHissAt = 3977.0f, kHissTop = 5176.0f, kShapes = 0.05f, kRing = 0.81681f, kRingAt = 3137.0f, kGritMoves = 0.4f, kHer = 0.22177f, kHerHiss = 1.0104f, kLower = 0.2295f,
           // the same of a woman

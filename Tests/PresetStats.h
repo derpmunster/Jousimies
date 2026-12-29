@@ -133,14 +133,14 @@ inline Stats measure (const BankPreset& bp)
     // chant, and of several words every one of them (as often as the others): in turn, or by the colours they belong to.
     const auto verse = p.layers.chants() ? p.layers.verse() : ChantVerse();
     const bool coloured = p.layers.chants() && p.layers.voiceWordsBy == (int) WordsBy::colour;
-    // A cinematic hit is one hard key, struck six times (no two are the same take); a shout is played an octave higher, where people shout.
+    // A cinematic hit is one hard key, struck six times (no two are the same take); whoever cries out does so an octave higher.
     const auto values = valuesOf (bp.text);
     const auto above = [&] (const char* id) { const auto v = values.find (id); return v != values.end() && v->second > 0.0f; };
-    const bool shouts = above ("voiceShout") && above ("choirEngine"), hits = shouts || above ("hitChord") || above ("hitOneShot");
+    const bool cries = above ("voiceCry") && above ("choirEngine"), hits = cries || above ("hitChord") || above ("hitOneShot");
     const int chords = hits ? 6 : verse.count > 0 ? verse.count * ((5 + verse.count) / verse.count) : 1;      // (six at least)
     const auto colourOf = [&] (int c) { return coloured ? verse.turn[c % verse.count] : -1; };
     double beat = 0.0;
-    const auto play = [&] (int c) { return measureChord (*engine, octave + (shouts && ! above ("stringEngine") ? 12 : 0), (NoteKey) (1 + 4 * c), beat, colourOf (c), hits ? 1 : 4, hits ? 0.9f : 0.7f); };
+    const auto play = [&] (int c) { return measureChord (*engine, octave + (cries && ! above ("stringEngine") ? 12 : 0), (NoteKey) (1 + 4 * c), beat, colourOf (c), hits ? 1 : 4, hits ? 0.9f : 0.7f); };
     Stats s = play (0);
     for (int c = 1; c < chords; ++c)
     {

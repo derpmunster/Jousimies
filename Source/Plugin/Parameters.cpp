@@ -567,6 +567,21 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         addFloat (hitTail, "Tail", Range (0.0f, 1.0f), 0.0f, percent());
     }
 
+    // Who cries out in place of the singers (Cries.h)
+    {
+        juce::StringArray kinds, says;
+        for (auto* n : dsp::kCryKindNames) kinds.add (n);
+        for (auto* n : dsp::kCrySaysNames) says.add (n);
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { voiceCry, 1 }, "Cry", kinds, 0));
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { voiceCrySays, 1 }, "Cry Says", says, 0));
+        p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { voiceCryPeople, 1 }, "Cry People", 1, dsp::CryNote::kMost, 1));
+        addFloat (voiceCryWomen, "Cry Women", Range (0.0f, 1.0f), 0.0f, percent());
+        addFloat (voiceCryGrit, "Cry Grit", Range (0.0f, 1.0f), 0.0f, percent());
+        addFloat (voiceCryScoop, "Cry Scoop", Range (0.0f, 1.0f), 0.15f, percent());
+        addFloat (voiceCryFall, "Cry Fall", Range (0.0f, 1.0f), 0.15f, percent());
+        p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { voiceCrySinger, 1 }, "Cry Singer", 1, 64, 1));
+    }
+
     return { p.begin(), p.end() };
 }
 
@@ -629,6 +644,14 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     hitChord = get (s, ParamIDs::hitChord);
     hitOneShot = get (s, ParamIDs::hitOneShot);
     hitTail = get (s, ParamIDs::hitTail);
+    voiceCry = get (s, ParamIDs::voiceCry);
+    voiceCrySays = get (s, ParamIDs::voiceCrySays);
+    voiceCryPeople = get (s, ParamIDs::voiceCryPeople);
+    voiceCryWomen = get (s, ParamIDs::voiceCryWomen);
+    voiceCryGrit = get (s, ParamIDs::voiceCryGrit);
+    voiceCryScoop = get (s, ParamIDs::voiceCryScoop);
+    voiceCryFall = get (s, ParamIDs::voiceCryFall);
+    voiceCrySinger = get (s, ParamIDs::voiceCrySinger);
     for (size_t i = 0; i < acLane.size(); ++i) acLane[i] = get (s, ParamIDs::acLaneAt ((int) i));
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
@@ -841,6 +864,14 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     out.hits.chord    = juce::jlimit (0, (int) dsp::HitChord::count - 1, choice (hitChord));
     out.hits.oneShot  = hitOneShot->load() > 0.5f;
     out.hits.tail     = hitTail->load();
+    L.voiceCry        = juce::jlimit (0, (int) dsp::CryKind::count - 1, choice (voiceCry));
+    L.voiceCrySays    = juce::jlimit (0, (int) dsp::CrySays::count - 1, choice (voiceCrySays));
+    L.voiceCryPeople  = juce::jlimit (1, dsp::CryNote::kMost, choice (voiceCryPeople));
+    L.voiceCrySinger  = juce::jlimit (1, 64, choice (voiceCrySinger));
+    L.voiceCryWomen   = voiceCryWomen->load();
+    L.voiceCryGrit    = voiceCryGrit->load();
+    L.voiceCryScoop   = voiceCryScoop->load();
+    L.voiceCryFall    = voiceCryFall->load();
     L.acLength        = acLength->load();
     L.acKnock         = acKnock->load();
     L.acSection       = juce::jlimit (0, dsp::SectionPlayers::kMost, choice (acSection));

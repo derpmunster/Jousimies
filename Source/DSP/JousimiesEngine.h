@@ -105,13 +105,14 @@ struct LayerParams
     float voiceVibBuild    = 0.0f;    // and the seconds until it is all there (0: as they do it by themselves)
     float voiceDetail      = 0.0f;    // 0..1, with Alive: how plainly somebody who sings alone says a word (ChantCall::diction), and how much every band of a choir's voices moves by itself (ChantShades)
     float voiceAlive       = 0.0f;    // 0..1: how much every note of somebody who sings alone is one of its own (ChantLife.h)
-    bool  chants() const noexcept       { return choirEngine == 1 && voiceChant > 0 && voiceShout == 0; }
-    // People who shout, bellow, cry or gasp (Shouts.h), in place of whoever sings
-    int   voiceShout       = 0;       // ShoutKind
-    int   voiceShoutSays   = 0;       // ShoutSays
-    int   voiceShoutPeople = 1;       // 1..24
-    float voiceShoutRough  = 0.5f, voiceShoutBreaks = 0.1f, voiceShoutTravel = 0.5f, voiceShoutLength = 0.5f;      // 0..1 each
-    bool  shouts() const noexcept       { return choirEngine == 1 && voiceShout > 0; }
+    bool  chants() const noexcept       { return choirEngine == 1 && voiceChant > 0 && voiceCry == 0; }
+    // People who belt, scream, growl, shriek or gasp (Cries.h), in place of whoever sings
+    int   voiceCry         = 0;       // CryKind
+    int   voiceCrySays     = 0;       // CrySays
+    int   voiceCryPeople   = 1;       // 1..24
+    int   voiceCrySinger   = 1;       // which people they are
+    float voiceCryWomen = 0.0f, voiceCryGrit = 0.0f, voiceCryScoop = 0.15f, voiceCryFall = 0.15f;      // 0..1 each
+    bool  cries() const noexcept        { return choirEngine == 1 && voiceCry > 0; }
     ChantVerse verse() const noexcept
     {
         ChantVerse v;
@@ -119,7 +120,7 @@ struct LayerParams
         for (int i = 0; i + 1 < ChantVerse::kMost; ++i) v.add (voiceVerse[i], i + 1);
         return v;
     }
-    bool  singsAsChoir() const noexcept { return voiceModel == 1 || voiceShout > 0 || voiceSection > 0 || voiceStage > 0.0f || voiceNose > 0.0f || voiceChant > 0; }
+    bool  singsAsChoir() const noexcept { return voiceModel == 1 || voiceCry > 0 || voiceSection > 0 || voiceStage > 0.0f || voiceNose > 0.0f || voiceChant > 0; }
 
     // The Acoustic engine (Acoustic.h): takes the string machine's place when it is chosen
     int   stringEngine     = 0;       // 0 classic (the string machine), 1 acoustic (players on wooden instruments)
@@ -823,14 +824,13 @@ private:
     void strikeKey (NoteKey key, int midiNote, float velocity01, const NoteExpression& expr) noexcept
     {
         const auto& H = targets.hits;
-        const bool shouts = targets.layers.shouts();
-        if (H.chord == 0 && ! H.oneShot && ! shouts && struckKeys == 0) { startVoice (key, midiNote, velocity01, expr); return; }
+        if (H.chord == 0 && ! H.oneShot && struckKeys == 0) { startVoice (key, midiNote, velocity01, expr); return; }
         // (what the same key struck before goes on to its end beside this)
-        forStruck (key, [] (PerNoteVoice& v) { if (v.playsByItself()) v.loseKey(); else if (v.isShouting()) v.leaveKey(); });
+        forStruck (key, [] (PerNoteVoice& v) { if (v.playsByItself()) v.loseKey(); });
         if (auto* s = struckBy (key)) letChordGo (*s, 0.5f);
         const auto  chord = HitVoicing::of (H.chord);
         const auto& a = targets.engineA;
-        const float lasts = H.oneShot && ! shouts ? std::max (0.05f, a.ampAttack + a.ampDecay) : -1.0f;
+        const float lasts = H.oneShot ? std::max (0.05f, a.ampAttack + a.ampDecay) : -1.0f;
         startVoice (key, midiNote, velocity01, expr);
         if (auto* v = findVoice (key)) v->strike (lasts, chord.level());
         if (chord.many <= 1) return;
@@ -1577,13 +1577,13 @@ public:
             vp.section = L.voiceSection;          vp.stage = sVoiceStage.next();    vp.nose   = sVoiceNose.next();
             vp.asChoir = sung && L.singsAsChoir();
             if (vp.asChoir) { vp.notes = getNumActiveVoices(); vp.alive = L.voiceAlive; vp.shades = L.voiceDetail; vp.vibSpeed = L.voiceVibSpeed; vp.vibBuilds = L.voiceVibBuild; }
-            if (L.shouts() && sung)
+            if (L.cries() && sung)
             {
-                auto& s = vp.shout;
-                s.kind   = L.voiceShout;          s.says   = L.voiceShoutSays;      s.people = L.voiceShoutPeople;
-                s.rough  = L.voiceShoutRough;     s.breaks = L.voiceShoutBreaks;    s.travel = L.voiceShoutTravel;    s.length = L.voiceShoutLength;
+                auto& s = vp.cry;
+                s.kind   = L.voiceCry;            s.says   = L.voiceCrySays;        s.people = L.voiceCryPeople;      s.singer = L.voiceCrySinger;
+                s.woman  = L.voiceCryWomen;       s.grit   = L.voiceCryGrit;        s.scoop  = L.voiceCryScoop;       s.fall   = L.voiceCryFall;
                 s.force  = vp.effort;             s.air    = vp.breath;             s.size   = -vp.size;              s.width  = expr.voiceSpread;
-                s.oneShot = targets.hits.oneShot || s.kind == (int) ShoutKind::shout;
+                s.vibrato = 3.5f * expr.choirVibratoCents;   s.vibratoHz = expr.choirVibratoRateHz * L.voiceVibSpeed;   s.vibratoAfter = expr.choirVibratoDelay + L.voiceVibBuild;
             }
             if (L.chants())
             {

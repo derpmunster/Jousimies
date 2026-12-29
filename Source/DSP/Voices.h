@@ -28,7 +28,7 @@
 */
 #pragma once
 
-#include "Shouts.h"
+#include "Cries.h"
 #include "AnalogDrift.h"
 #include "Formant.h"
 #include <array>
@@ -76,9 +76,9 @@ struct VoicesParams
     int   voiceType    = 0;       // who sings them: 0 by note, or one of kChantVoices (ChantSingers.h) ..
     int   chantRegister = 0;      // .. and in which ChantRegister
 
-    // They shout, bellow, cry or gasp instead (Shouts.h)
-    ShoutParams shout;
-    bool shouts() const noexcept { return shout.kind > 0; }
+    // They belt, scream, growl, shriek or gasp instead (Cries.h)
+    CryParams cry;
+    bool cries() const noexcept { return cry.kind > 0; }
 
     /** One or two singers breathe like one: notes that follow one another are one line. */
     bool sharesOneBreath() const noexcept { return singers <= 2 && section <= 0 && consonant == 0 && ! chants; }
