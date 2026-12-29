@@ -117,6 +117,7 @@ class NoteFilter
 {
 public:
     static constexpr int kLanes = 4;            // channels that go through it side by side
+    static constexpr float kStill = 0.01f;       // octaves: a knob that a host has rounded has not been moved
 
     /** What the filter is asked for, in this control block. */
     struct Ask
@@ -216,7 +217,6 @@ public:
     }
 
 private:
-    static constexpr float kStill = 0.01f;       // octaves: a knob that a host has rounded has not been moved
     static constexpr float kTakes = 0.01f;       // seconds
     static constexpr float kLeast = 40.0f;       // Hz, the left end of Cutoff
     static constexpr float kTop = 4000.0f;       // Hz, where it closes from

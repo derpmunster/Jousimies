@@ -613,7 +613,23 @@ public:
                                                              + velocity * a.velocityToCutoff * a.velocitySens
                                                              + m.cutoffOctaves);
             // (A low-pass is the bow itself. The other kinds of filter stand behind a bow that is as bright as it gets.)
-            const float brightHz   = isLowpass (a.filterType) ? cutoffNow : 16000.0f;
+            float brightHz = isLowpass (a.filterType) ? cutoffNow : 16000.0f;
+            // With the string machine under them the players have to stay in the sound when Cutoff closes. The machine's filter
+            // never closes below the note and comes up as it gets darker (see EngineA.h), while a bow that may not be bright at
+            // all is hardly heard. So below its home Cutoff leaves them their lowest overtones, and they come up as well.
+            // At home, and where players play alone, nothing of this happens.
+            const float beside = sung ? 1.0f : clampf (classicGain * 8.0f, 0.0f, 1.0f);
+            if (beside > 0.001f && a.cutoffHomeHz > 0.0f && isLowpass (a.filterType))
+            {
+                const float under = std::log2 (a.cutoffHomeHz / std::max (10.0f, a.cutoffHz)) - NoteFilter::kStill;
+                const float in = clampf (under, 0.0f, 1.0f) * beside;
+                if (in > 0.0f)
+                {
+                    const float least = kStaysHeard * in * midiNoteToHz (plainPitch);
+                    brightHz = std::sqrt (brightHz * brightHz + least * least);
+                    acousticGain *= dbToGain (in * kStaysLifted * clampf (under, 0.0f, 3.0f));
+                }
+            }
             // How long the note rings when the bow has left is its string's doing: Release is the
             // ring of an even string, and the players say how this note's compares (with a core
             // chosen a note high up its string rings shorter, the open bottom string and steel
@@ -932,6 +948,9 @@ private:
     bool  playersOut = false;          // such a note is still sounding, whatever the string voice does
     // One line of a soloist: how long a note whose players have gone on takes to end (seconds), whether they have,
     // how far the string machine under a note that goes on from another has faded in, and how long the key has been up
+    // Players over the string machine, with Cutoff below its home: how many of their overtones they always keep, and how many
+    // dB an octave they come up, over three octaves (measured on the factory's eighteen such sounds, docs/V13_FILTER_NOTES.md).
+    static constexpr float kStaysHeard = 1.2f, kStaysLifted = 0.5f;
     static constexpr float kHandedOn = 0.045f;
     static constexpr float kBowTurned = 0.01f;      // (alive, and the bow turned: it stops before it turns, see AcousticNote::kAliveTurn)
     bool  bowTurned = false, handedOn = false, sungOn = false;

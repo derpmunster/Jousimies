@@ -20,3 +20,5 @@
 - Another type comes in after a few milliseconds of silence, without a click.
 
 **Per note.** Every note has its own filter, as its envelope and pressure are its own. A singer's note is rendered into a stage of its own, filtered there row by row, and added to everybody's. At rest none of that is done.
+
+**Players over the string machine.** All 46 presets that mix layers (18 with Machine under the bows, 20 choirs with strings under them, 8 with bows and singers) were played at eleven settings, layer by layer. The choirs hold together: their layers drift 9 dB apart at most, half way down. The bows did not: as Cutoff closed they fell up to 34 dB further than the machine beneath them, whose filter never closes below the note, and up to 24 dB further than singers. Now a low-pass below home leaves them their lowest overtones as well (`kStaysHeard` in `PerNoteVoice.h`) and lifts them by half a dB per octave: the layers stay within 7 dB of where the preset has them, in most within 5 (Strokes over Pad: 8, half way down). At home not a sample is different, and players without machine or singers follow Cutoff as before. Render test 40 d.

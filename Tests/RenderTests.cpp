@@ -9287,6 +9287,19 @@ int main (int argc, char** argv)
             }
         }
         check (quiet, "Filter types: Cutoff and Type can be turned while a chord sounds, without a click");
+
+        // d) players over the string machine stay in the sound when Cutoff closes (the machine silent here, to hear them alone).
+        //    Where they play alone, Cutoff takes them down as it always did.
+        for (const char* name : { "Strokes over Pad", "Violins over Machine", "Machine-Room Strings" })
+        {
+            const auto at = [&] (float hz, bool over) { std::map<std::string, float> v { { "sawLevel", 0.0f }, { "subLevel", 0.0f }, { "granMix", 0.0f }, { "cutoffHome", 3000.0f }, { "cutoff", hz } }; if (! over) v["acMachine"] = 0.0f; return v; };
+            const auto lost = [&] (bool over) { return split (play (name, at (3000.0f, over)), 20000.0, false, 2) - split (play (name, at (40.0f, over)), 20000.0, false, 2); };
+            const double over = lost (true), alone = lost (false);
+            const auto turned = play (name, at (3000.0f, true), [] (EngineParameters& p) { p.engineA.cutoffHz = 200.0f; });
+            std::printf ("  the players of %-22s with Cutoff at 40 Hz: %.1f dB softer over the machine, %.1f alone\n", name, over, alone);
+            check (over < 16.0 && alone > over + 4.0, std::string ("Filter: the players of ") + name + " are not lost under the machine");
+            check (well (turned) && step (turned) <= 1.6f * step (play (name, at (3000.0f, true))), std::string ("Filter: and Cutoff closes on ") + name + " without a click");
+        }
     }
 
     std::printf ("\n%s (%d failure%s)\n", failures > 0 ? "TESTS FAILED" : chosen.empty() ? "ALL TESTS PASSED" : "THE CHOSEN SECTIONS PASSED", failures, failures == 1 ? "" : "s");
