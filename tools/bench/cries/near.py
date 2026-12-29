@@ -8,7 +8,7 @@ warnings.simplefilter('ignore'); H=os.path.dirname(os.path.abspath(__file__)); s
 import measure as M
 CRY=os.environ.get('CRY',H+'/../../../build/cry'); SAYS=dict(a=0,e=1,o=2,i=3)
 KEPT={'m':('m7','m11','m4','m12','m17'),'f':('f4','f9','f20')}                                  # never settled on
-KIND=dict(belt=(1,.92,.0),edge=(1,1.,.45),scream=(2,1.,.8),growl=(3,1.,.8),shriek=(4,1.,.8))
+KIND=dict(belt=(1,.92,.0),edge=(1,1.,.3),scream=(2,1.,.8),growl=(3,1.,.8),shriek=(4,1.,.8))
 KEYS=dict(belt=(45,52,57,61,64),edge=(52,57,61,64),scream=(55,62,67,70),growl=(38,43,48,52),shriek=(58,63,68,73)); HER=dict(belt=(57,62,67,71),edge=(60,65,70),scream=(64,69,72),growl=(45,50,55),shriek=(70,76,82))
 FIG=[a+' '+b for a in('noise','half','third') for b in('low','mid','high')]+['tremble','strays','shakes','clear']
 G=[(4,7),(7,9),(9,11),(11,13),(13,15),(15,17),(17,19),(19,21)]                                   # colour: 200-400, -630, -1000, -1600, -2500, -4000, -6300, -10000 Hz

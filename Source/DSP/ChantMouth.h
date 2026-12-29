@@ -350,7 +350,7 @@ struct ChantMouth
     //==============================================================================
     /** How much of a steady tone gets out of the mouths (its power, against what the folds send up) as they stand for this vowel (0 or 1)
         with nothing in the way. Worked out backwards: from one tone at the lips, piece by piece, to what the folds have to send for it. */
-    Four passes (int vowel, float hz, float sampleRate) const noexcept
+    Four passes (int vowel, float hz, float sampleRate, const Four* sway = nullptr) const noexcept
     {
         struct Tone { Four re, im; };
         const float turn = kPi * hz * (float) every / sampleRate, c = std::cos (turn), s = std::sin (turn), c2 = c * c - s * s, s2 = 2.0f * c * s;
@@ -361,7 +361,7 @@ struct ChantMouth
             const Four a = 1.0f - keeps * c2, b = keeps * s2, all = (1.0f - keeps) / (a * a + b * b);
             return Tone { (x.re * a + x.im * b) * all, (x.im * a - x.re * b) * all };
         };
-        const auto area   = [&] (int i) { const Four w = Four::from (wide[vowel][i]); return w * w; };
+        const auto area   = [&] (int i) { Four w = Four::from (wide[vowel][i]); if (sway != nullptr) w = greater (0.05f, w * (1.0f + sway[0] * Four::from (wave[0][i]) + sway[1] * Four::from (wave[1][i]))); return w * w; };
         const auto needed = [&] (Tone up, Tone down)
         {
             const Tone sent = sooner (up), back = dull (down, kFoldsHigh);

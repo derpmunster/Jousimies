@@ -24,7 +24,8 @@ if __name__=='__main__':
         off=[]; land=[]; sway=[]
         for who in range(8):
             x=sung([line(1.4,key,kind,f,g,sex=sex,says=who%3)],who,C); T,c,u=cents(x,key,.15,1.3); off.append(comb(x,key,.15,1.3)); q=(np.abs(c-off[-1])<(40 if what in('belt','edge') else 100)); i=np.where((T>=0)&(T<.6)&q)[0]; land.append(next((T[k] for k in i if q[k:k+6].all()),9)); sway.append(np.std(np.clip(c[u],-200,200)))
-        w=max(np.abs(off)); bad+=w>15 or np.median(land)>.1; print('key %d: off by %s cents (worst %.0f), there after %.2f s (last %.2f), moves %.0f cents'%(key,' '.join('%.0f'%o for o in off),w,np.median(land),max(land),np.median(sway)))
+        w=max(np.abs(off)); bad+=w>15 or (key>=40 and np.median(land)>.1);          # (below that 50 ms hold too few swings to say)
+        print('key %d: off by %s cents (worst %.0f), there after %.2f s (last %.2f), moves %.0f cents'%(key,' '.join('%.0f'%o for o in off),w,np.median(land),max(land),np.median(sway)))
     lo=keys[0]; S=[lo+o+d for o in(0,12) for d in(0,2,4,5,7,9,11)]+[lo+24]; x=sung([line(.28,k,kind,f,g,tail=.42,sex=sex) for k in S],1,C); m=len(x)//len(S); n=int(.3*R); y=np.zeros(n*len(S)+m); w=[]
     for i in range(len(S)): y[i*n:i*n+m]+=x[i*m:(i+1)*m]                          # each note rings out under the next, as in the synth
     for i,k in enumerate(S): T,c,u=cents(x[i*m:(i+1)*m],k,.12,.27); w.append(comb(x[i*m:(i+1)*m],k,.03,.28))

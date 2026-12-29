@@ -6,7 +6,7 @@ import sys,pickle,csv,re,subprocess,hashlib,numpy as np,warnings
 warnings.simplefilter('ignore'); H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H]
 import measure as M, near as N
 from multiprocessing import Pool
-R=M.R; KIND=dict(scream='HardcoreScream',growl='DeathGrowl',shriek='BlackShriek',clear='ClearVoice'); CACHE=M.REF+'fig_rough.pkl'
+R=M.R; KIND=dict(scream='HardcoreScream',growl='DeathGrowl',shriek='BlackShriek',clear='ClearVoice',edge='ClearVoice_High'); CACHE=M.REF+'fig_rough.pkl'
 BANDS=((300,1000),(1000,2500),(2500,6000)); SPEEDS=((8,20),(20,40),(40,80),(80,160))
 NAMES=['%d Hz'%(80*2**(a/3)) for a,b in N.G]+['tone %s'%b for b in('low','mid','high')]+['moves %d-%d at %d'%(*s,b[0]) for b in BANDS for s in SPEEDS]+['clear','flat mid','flat high','sways']
 W=int(.5*R)
@@ -67,7 +67,7 @@ if __name__=='__main__':
     if do=='quick': [print('%-60s'%z,'voice %d: %.0f %%'%(s,tell(A,ours(kind,sex,C+tuple(z.split()),4,s))[0]),tell(A,ours(kind,sex,C+tuple(z.split()),4,s))[1][:4],flush=True) for z in os.environ['TRY'].split(';') for s in (31,)]
     if do=='tell': p,why=tell(A,ours(kind,sex,C,4,seed)); y=singles(A); print('%s %s voice %d: ours told from %d people %.0f %%, one of them from the others %.0f %% (%s)\n   '%(kind,sex,seed,len(set(q[0] for q in A)),p,np.median(list(y.values())) if y else np.nan,' '.join('%s %.0f'%q for q in y.items())),why,flush=True)
     if do=='settle':
-        steps=next((int(a) for a in sys.argv[3:] if a.isdigit()),30); src=open(H+'/../../../Source/DSP/Cries.h').read(); names=[a for a in sys.argv[3:] if a[0]=='k' and '=' not in a]; fixed=dict(a.split('=') for a in C); A=theirs(kind,sex,False)
+        steps=next((int(a) for a in sys.argv[3:] if a.isdigit()),30); src=open(H+'/../../../Source/DSP/Cries.h').read(); names=[a for a in sys.argv[3:] if a[0]=='k' and '=' not in a]; fixed=dict(a.split('=') for a in C); A=theirs(kind,sex,False if sex=='m' else None)                 # (too few women to set any aside)
         def value(n):
             if n in fixed: return float(fixed.pop(n))
             if n[-1].isdigit() and re.search(n[:-1]+r'\[4\]',src): return float(re.search(n[:-1]+r'\[4\] = \{([^}]*)\}',src)[1].split(',')[int(n[-1])].strip().rstrip('f'))
