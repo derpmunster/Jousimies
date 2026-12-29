@@ -11,7 +11,7 @@ work, and two more engines can take the place of the first ones: **Acoustic** (b
 players on wooden instruments, for the string machine) and **Voices** (a choir on a stage that also
 chants, in Latin and in an Elvish of its own, for the machine's choir). With **Intelligent** on, the
 players of Acoustic read the notes: length, velocity and the color of a note choose the stroke
-([docs/V10_STRING_NOTES.md](docs/V10_STRING_NOTES.md)). 1,298 factory presets with a
+([docs/V10_STRING_NOTES.md](docs/V10_STRING_NOTES.md)). 1,339 factory presets with a
 browser, 1,273 Bowshots phrases, and a wide window in three looks: a violin
 maker's workshop on a winter night, a dark panel and a light one
 ([docs/V12_LOOK_NOTES.md](docs/V12_LOOK_NOTES.md)). See
@@ -96,7 +96,7 @@ Source/Plugin/     JUCE processor, parameters, presets, and the window:
   Widgets            the controls every page is made of
   PluginEditor       header, About, computer keyboard; SynthPage with InstrumentPanel, AcousticView, ChantView
                      (the words) and EnvelopeEditor; FxPage; BowshotsPage; PresetsPage
-Presets/           Factory.jbank: the 1,298 factory presets (XML, real units); docs/PRESETS.md describes them
+Presets/           Factory.jbank: the 1,339 factory presets (XML, real units); docs/PRESETS.md describes them
 Resources/Fonts/   Barlow Semi Condensed (SIL OFL 1.1), embedded in the plugin
 Resources/Brand/   the icon, drawn by tools/make_brand.py
 installer/         the Windows installer (Inno Setup) and, in mac/, the one for the Mac, each with a test that tries it

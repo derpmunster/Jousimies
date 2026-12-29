@@ -69,7 +69,7 @@ pan, volume, release and Mod X / Mod Y from the piano roll.
 
 PRESETS, PACKS AND YOUR OWN SOUNDS
 ----------------------------------
-  The Browser is the first page. It lists the 1,298 factory presets from A to Z.
+  The Browser is the first page. It lists the 1,339 factory presets from A to Z.
   Narrow them down on the left (what it is, style, favorites, recent, your
   own, packs), by character, by how they play, or type a word. Click one to
   load it and hear it: Play on click, above the list, switches the hearing

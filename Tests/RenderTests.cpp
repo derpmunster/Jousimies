@@ -9306,7 +9306,7 @@ int main (int argc, char** argv)
     if (section ("41", "Cinematic hits: a chord on a key, one shot and the tail"))
     {
         const auto& bank = factoryBank();
-        constexpr size_t kBefore = 1275, kHits = 23;
+        constexpr size_t kBefore = 1275, kHits = 64;
         struct Struck { std::vector<float> l, r; int voices = 0, most = 0, restarts = 0; };
         struct Event { double at; int what; int key; float value; };          // what: 0 up, 1 down, 2 bend
         const auto valuesFor = [&] (const std::string& name) { for (const auto& b : bank) if (b.name == name) return std::make_pair (presets::valuesOf (b.text), presets::fxOrderOf (b.text)); return decltype (std::make_pair (presets::valuesOf (bank[0].text), presets::fxOrderOf (bank[0].text))) {}; };
@@ -9364,7 +9364,7 @@ int main (int argc, char** argv)
             std::vector<size_t> ours;
             bool last = bank.size() >= kBefore + kHits;
             for (size_t i = 0; i < bank.size(); ++i) if (bank[i].category == "Cinematic Hits") { ours.push_back (i); last = last && i >= kBefore; }
-            check (last && ours.size() == kHits, "Hits: 23 Cinematic Hits stand behind the 1,275 presets before them");
+            check (last && ours.size() == kHits, "Hits: 64 Cinematic Hits stand behind the 1,275 presets before them");
             check (inLevel (ours) == (int) ours.size(), "Hits: one hard key on each of them is as loud as on the others, and clips nowhere");
             std::atomic<size_t> next { 0 }; std::vector<char> ends (ours.size(), 0); std::vector<std::thread> pool;
             for (unsigned i = 0; i < std::max (1u, std::thread::hardware_concurrency()); ++i) pool.emplace_back ([&] { for (size_t j = next++; j < ours.size(); j = next++)
@@ -9448,6 +9448,28 @@ int main (int argc, char** argv)
             std::printf ("  the short string hits land %.0f to %.0f ms after the key\n", first, lastOne);
             check (differ, "Hits: no two strikes are the same take");
             check (lastOne - first <= 12.0, "Hits: the short string hits land together");
+        }
+        // f) voices that cry out (Cries.h): the key is the note, for as long as it is down, and its bend moves them
+        {
+            const std::map<std::string, float> dry { { "hitTail", 0.0f }, { "fxRvOn", 0.0f }, { "fxDlOn", 0.0f }, { "choirVibrato", 0.0f } };
+            bool onKey = true, bends = true, lasts = true, fine = true; double worst = 1e9;
+            const auto comb = [&] (const Struck& t, double from, double seconds, double hz) { double sum = 0.0; for (int h = 1; h * hz < 2400.0; ++h) { double m = -200.0; for (double x = 0.992; x < 1.0085; x += 0.002) m = std::max (m, at (t, from, seconds, hz * h * x)); sum += std::pow (10.0, 0.1 * m); } return 10.0 * std::log10 (sum); };
+            for (const auto& [name, key] : std::vector<std::pair<const char*, int>> { { "Leading Man Belt", 57 }, { "Leading Lady Belt", 67 }, { "Lady with an Edge", 67 }, { "Metal Scream", 60 }, { "Metal Scream, Woman", 69 }, { "Black Shriek", 67 }, { "Death Growl", 45 }, { "Showstopper Ensemble", 60 }, { "Battle Line", 52 } })
+            {
+                const auto hold = strike (name, dry, { { 0.0, 1, key, 1.0f }, { 1.5, 0, key, 0.0f } }, 3.0), bent = strike (name, dry, { { 0.0, 1, key, 1.0f }, { 0.1, 2, key, 3.0f }, { 1.5, 0, key, 0.0f } }, 3.0);
+                const double hz = 440.0 * std::exp2 ((key - 69) / 12.0), up = hz * std::exp2 (0.25), over = comb (hold, 0.4, 1.0, hz) - comb (hold, 0.4, 1.0, up), after = comb (bent, 0.4, 1.0, up) - comb (bent, 0.4, 1.0, hz);
+                std::printf ("  %-22s the key stands %5.1f dB over the note three semitones up, and bent there %5.1f dB the other way; held %.1f dB, let go %.1f dB\n", name, over, after, db (hold, 1.2, 1.4), db (hold, 2.4, 3.0));
+                worst = std::min (worst, std::min (over, after)); onKey = onKey && over > 2.0; bends = bends && after > 2.0;
+                lasts = lasts && db (hold, 1.2, 1.4) > db (hold, 0.3, 0.6) - 6.0 && db (hold, 2.4, 3.0) < -90.0; fine = fine && whole (hold) && whole (bent);
+            }
+            check (onKey, "Cries: belts, screams, shrieks and growls are on the note of the key");
+            check (bends, "Cries: and follow its bend");
+            check (lasts && fine, "Cries: they last for as long as the key, and no longer");
+            const auto two = strike ("Metal Scream", dry, { { 0.0, 1, 60, 1.0f }, { 1.0, 0, 60, 0.0f }, { 2.0, 1, 60, 1.0f }, { 3.0, 0, 60, 0.0f } }, 4.0);
+            double off = 0.0, all = 0.0; for (size_t i = 0; i < (size_t) (0.8 * kSampleRate); ++i) { const double d = (double) two.l[i] - two.l[i + (size_t) (2.0 * kSampleRate)]; off += d * d; all += (double) two.l[i] * two.l[i]; }
+            const auto shut = strike ("Metal Scream", [&] { auto x = dry; x["cutoff"] = 300.0f; x["cutoffHome"] = 12000.0f; return x; } (), { { 0.0, 1, 60, 1.0f }, { 1.5, 0, 60, 0.0f } }, 2.0), open = strike ("Metal Scream", dry, { { 0.0, 1, 60, 1.0f }, { 1.5, 0, 60, 0.0f } }, 2.0);
+            check (off > 0.02 * all, "Cries: no two are the same take");
+            check (db (shut, 0.5, 1.4) < db (open, 0.5, 1.4) - 3.0, "Cries: Cutoff closes on them too");
         }
     }
 

@@ -48,3 +48,10 @@ Read with care: the averages pass; single voices of ours go over the line here a
 - What cured growl and shriek was not more dirt but more difference between singers (`kVaries`). Measured: two thirds of the spread between recorded takes is between people. So a voice has traits of its own (`CryParams::singer`, 0.8) and each note a little besides (0.6). The tests let another singer sing every note, as the recordings do; a preset keeps one.
 - Edge: no recordings of just that exist among ours. A belt with Grit lies on the straight road from the belt to the scream (`now`), and every figure walks it steadily. Grit 0.2 is an edge.
 - Where a growl lands is not judged below key 40: 50 ms hold less than three swings there. Over the whole note the key is right.
+
+## In the synth
+- Every note is made as loud as the next when it begins: what its own throat lets out of its own spectrum is worked out (`seat`, `ChantMouth::passes` with the throat's sway). Without that a growl varied by 13 dB from note to note, now by 3.
+- Gasps were compared with recorded ones by color, length and how much tone is in them (186 of 11 women), not by the blind program.
+- Load: one key 2.5 to 4.3 % of a core, four keys of a crowd up to 9 %.
+- Vibrato is the choir's control times 3.5 (up to 70 cents): people who belt swing far wider than a choir.
+- Presets: forty, in the category Cinematic Hits (`VOICE_HITS`), behind the string hits (`late` 8), so that `--last 41` levels only them.

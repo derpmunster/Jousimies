@@ -2866,7 +2866,7 @@ VOICE_HITS = [
     ("Black Shriek, Woman", "Colder still. Up to the C above the staff.", cries(SHRIEK, EH, 33, women=1), holds(.2), hall(.2, 3.0, .8), low(250)),
     ("Gang Shout", "Ten people at one microphone.", cries(BELT, HEY, 34, 10, women=.2, grit=.55, spread=.85), shot(.34, .14), hall(.1, 1.0, .4), low(120)),
     ("Pit of Growls", "Eight growlers in octaves.", cries(GROWL, AH, 35, 8, spread=1.0), holds(.25), chord(OCTAVES), tail(.25), low(35)),
-    ("Shriek into the Void", "One shriek, and its echo for a long time.", cries(SHRIEK, AY, 36, scoop=.2, fall=.6), shot(.5, .3), echo(5, .65, .4), tail(.5), low(200)),
+    ("Shriek into the Void", "One shriek, and its echo for a long time.", cries(SHRIEK, AY, 36, scoop=.2, fall=.6), shot(.5, .3), echo(5, .45, .36), tail(.35), low(200)),
     # ---- Gasps: they are over by themselves
     ("Startled Gasp", "She draws breath, and the voice catches on the note.", cries(GASP, AH, 37, women=1, air=.25, scoop=.35), holds(.2), tail(.15), low(180)),
     ("Gasp in the Dark", "A man's breath with an echo behind it.", cries(GASP, OH, 38, air=.35, scoop=.3), holds(.2), echo(5, .5, .32), tail(.3), low(110)),
@@ -2885,11 +2885,13 @@ def build_hits(taken):
         return s
     for name, start, text, moved, *parts in STRING_HITS:
         s = begin(name, text, "hit_strings")
+        if name == "Strike and Shout": s.late = 8        # (made with the voices)
         s.set(**HEARD); s.set(**STARTS[start][1]); s.set(atCutoff=1.0, timbreCutoff=.5, atVibrato=10, velSens=.9); s.set(**moved)
         for part in parts: part(s)
         if not getattr(s, "make_up", False): made_up(s)
     for name, text, *parts in VOICE_HITS:
         s = begin(name, text, "hit_voice")
+        s.late = 8
         s.set(**CRYING); made_up(s)
         for part in parts: part(s)
         s.mod(WHEEL, CUTOFF, .3)

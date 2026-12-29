@@ -12,4 +12,4 @@ At one note, off and nothing, not a sample is different: `tools/bench/hash_prese
 
 **The presets** are at the end of `tools/make_presets.py`. They are leveled as one hard key, struck six times (`Tests/PresetStats.h`), where the others are leveled as chords.
 
-**Voices that shout.** A first engine (`Source/DSP/Shouts.h`) was turned down by the owner on 29 Dec 2026: not human, not tonal enough to be played. It has no parameters and no presets (`VOICES_READY` in the script), and is replaced by the voices of the next prompt.
+**Voices that cry out.** `Source/DSP/Cries.h`, see `docs/V15_CRIES_NOTES.md`. A first engine (Shouts.h) was turned down by the owner on 29 Dec 2026, not human and not tonal enough to be played, and is gone.

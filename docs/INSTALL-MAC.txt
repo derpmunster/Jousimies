@@ -87,7 +87,7 @@ YOUR PRESETS AND PACKS
   ~/Documents/Jousimies/Packs       expansion packs (*.jbank): drop a pack here, or use
                                     "Add a pack" in the Browser
 
-The 1,298 factory presets are inside the plugin. Everything else is in the Browser.
+The 1,339 factory presets are inside the plugin. Everything else is in the Browser.
 
 
 REMOVING
