@@ -4772,7 +4772,7 @@ int main (int argc, char** argv)
             for (size_t i = 0; i < bank.size(); ++i)
             {
                 const auto l = presets::parametersFrom (bank[i].text).layers;
-                if (l.choirEngine == 1 && l.voiceModel == 1) ours.push_back (i);
+                if (l.choirEngine == 1 && l.voiceModel == 1 && bank[i].category != "Cinematic Hits") ours.push_back (i);          // (those have section 41)
                 if (i >= 1080 && i < 1120) { ++late; ++genres[bank[i].genre]; all = all && bank[i].category == "Choirs" && l.voiceChant == 0 && ! ours.empty() && ours.back() == i; }
             }
             check (all && late == 40 && genres["Trance"] == 8 && genres["House"] == 8 && genres["Ambient"] == 8 && genres["Cinematic"] == 8 && genres["Pop"] == 8, "forty more choirs after the Acoustic Strings, eight for each genre");
@@ -7790,9 +7790,9 @@ int main (int argc, char** argv)
                 if (! (p.layers.acIntelligent && rest)) std::printf ("      %s is not made as the others\n", b.name.c_str());
                 genres.insert (b.genre);
             }
-            inOrder = inOrder && std::string (jousimies::phrases::kJobs[jobs - 1].preset) == "Intelligent Strings" && bank.size() == 1234 + jobs && found.size() + 1 == jobs;
+            inOrder = inOrder && std::string (jousimies::phrases::kJobs[jobs - 1].preset) == "Intelligent Strings" && bank.size() >= 1234 + jobs && found.size() + 1 == jobs;
             std::printf ("  %d sounds for %d genres; the most colours one of them names besides the first: %d\n", (int) jobs - 1, (int) genres.size(), most);
-            check (inOrder && jobs == 41, "The bank ends with forty Performance Strings, one for every job, and each has a phrase");
+            check (inOrder && jobs == 41, "Forty Performance Strings stand together, one for every job, and each has a phrase");
             check (made && most <= 3 && genres.size() == 7, "each reads its notes, plays a key at 78 % plainly, names at most three more colours and gives the rest to the first");
         }
 
@@ -9302,11 +9302,11 @@ int main (int argc, char** argv)
         }
     }
 
-    // 41) Cinematic hits: people who shout (Shouts.h), and what makes a hit of one key (Hits.h)
-    if (section ("41", "Cinematic hits: shouts, a chord on a key, one shot and the tail"))
+    // 41) Cinematic hits: what makes a hit of one key (Hits.h)
+    if (section ("41", "Cinematic hits: a chord on a key, one shot and the tail"))
     {
         const auto& bank = factoryBank();
-        constexpr size_t kBefore = 1275, kHits = 64;
+        constexpr size_t kBefore = 1275, kHits = 23;
         struct Struck { std::vector<float> l, r; int voices = 0, most = 0, restarts = 0; };
         struct Event { double at; int what; int key; float value; };          // what: 0 up, 1 down, 2 bend
         const auto valuesFor = [&] (const std::string& name) { for (const auto& b : bank) if (b.name == name) return std::make_pair (presets::valuesOf (b.text), presets::fxOrderOf (b.text)); return decltype (std::make_pair (presets::valuesOf (bank[0].text), presets::fxOrderOf (bank[0].text))) {}; };
@@ -9364,7 +9364,7 @@ int main (int argc, char** argv)
             std::vector<size_t> ours;
             bool last = bank.size() >= kBefore + kHits;
             for (size_t i = 0; i < bank.size(); ++i) if (bank[i].category == "Cinematic Hits") { ours.push_back (i); last = last && i >= kBefore; }
-            check (last && ours.size() == kHits, "Hits: 64 Cinematic Hits stand behind the 1,275 presets before them");
+            check (last && ours.size() == kHits, "Hits: 23 Cinematic Hits stand behind the 1,275 presets before them");
             check (inLevel (ours) == (int) ours.size(), "Hits: one hard key on each of them is as loud as on the others, and clips nowhere");
             std::atomic<size_t> next { 0 }; std::vector<char> ends (ours.size(), 0); std::vector<std::thread> pool;
             for (unsigned i = 0; i < std::max (1u, std::thread::hardware_concurrency()); ++i) pool.emplace_back ([&] { for (size_t j = next++; j < ours.size(); j = next++)
@@ -9405,17 +9405,17 @@ int main (int argc, char** argv)
         {
             const std::vector<Event> tapped { { 0.0, 1, 50, 0.9f }, { 0.03, 0, 50, 0.0f } }, held { { 0.0, 1, 50, 0.9f }, { 3.5, 0, 50, 0.0f } };
             bool same = true, over = true;
-            for (const char* name : { "Fifth Hammer", "Long Iron Chord", "Hey, Four Men", "Fallen King", "Falling Scream" })
+            for (const char* name : { "Fifth Hammer", "Long Iron Chord", "Minor Hammer", "Last Chord" })
             {
-                const auto a = strike (name, {}, tapped, 5.0), b = strike (name, {}, held, 5.0);
+                const auto a = strike (name, {}, tapped, 7.0), b = strike (name, {}, held, 7.0);
                 const double off = apart (a, b, 3.4);
                 std::printf ("  %-18s tapped and held: %.0f dB apart; after 4.5 s %.1f dB\n", name, off, db (b, 4.5, 5.0));
                 same = same && off < -60.0; over = over && b.voices == 0;
             }
             check (same, "One Shot: a key that is tapped and one that is held play the same hit");
             check (over, "One Shot: it ends by itself, whether the key is up or not");
-            const auto brief = strike ("War Bellow", {}, { { 0.0, 1, 55, 0.9f }, { 0.4, 0, 55, 0.0f } }, 5.0), longer = strike ("War Bellow", {}, { { 0.0, 1, 55, 0.9f }, { 2.5, 0, 55, 0.0f } }, 5.0);
-            check (db (longer, 1.8, 2.4) > db (brief, 1.8, 2.4) + 15.0, "One Shot off: a bellow lasts for as long as its key");
+            const auto brief = strike ("Hammer and Hold", {}, { { 0.0, 1, 55, 0.9f }, { 0.4, 0, 55, 0.0f } }, 5.0), longer = strike ("Hammer and Hold", {}, { { 0.0, 1, 55, 0.9f }, { 2.5, 0, 55, 0.0f } }, 5.0);
+            check (db (longer, 1.8, 2.4) > db (brief, 1.8, 2.4) + 15.0, "One Shot off: a hit lasts for as long as its key");
         }
         // d) the tail: at nothing dry, and longer the further it is turned; it goes silent for good
         {
@@ -9445,22 +9445,9 @@ int main (int argc, char** argv)
                 differ = differ && sum > 0.02 * all;
                 const double ms = land (t, 0.0); first = std::min (first, ms); lastOne = std::max (lastOne, ms);
             }
-            const auto two = strike ("Hey, One Man", {}, { { 0.0, 1, 60, 0.9f }, { 0.1, 0, 60, 0.0f }, { 2.0, 1, 60, 0.9f }, { 2.1, 0, 60, 0.0f } }, 4.0);
-            double sum = 0.0, all = 0.0; for (size_t i = 0; i < (size_t) (0.6 * kSampleRate); ++i) { const double d = (double) two.l[i] - two.l[i + (size_t) (2.0 * kSampleRate)]; sum += d * d; all += (double) two.l[i] * two.l[i]; }
             std::printf ("  the short string hits land %.0f to %.0f ms after the key\n", first, lastOne);
-            check (differ && sum > 0.1 * all, "Hits: no two strikes are the same take, of strings or of people");
+            check (differ, "Hits: no two strikes are the same take");
             check (lastOne - first <= 12.0, "Hits: the short string hits land together");
-        }
-        // f) shouts in blocks of any length, and what they take
-        {
-            const std::vector<Event> e { { 0.0, 1, 57, 0.9f }, { 0.5, 2, 57, 2.0f }, { 1.0, 0, 57, 0.0f } };
-            bool even = true;
-            for (const char* name : { "War Bellow", "Roar of Twenty-Four", "Shuddering Breath" })
-            {
-                const auto a = strike (name, {}, e, 3.0, 512);
-                for (int block : { 1024, 77, 32 }) { const auto b = strike (name, {}, e, 3.0, block); even = even && whole (b) && std::abs (db (a, 0.0, 2.0) - db (b, 0.0, 2.0)) < 0.5; }
-            }
-            check (even, "Shouts: as loud and as whole in host blocks of any length");
         }
     }
 

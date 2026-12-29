@@ -2819,6 +2819,7 @@ def cries_out(kind, says=AH, people=1, rough=.5, breaks=.1, travel=.5, length=.5
     return f
 
 # (voiceSize: under nothing a larger head, above it a smaller one)
+VOICES_READY = False       # (the owner turned the first shouting voices down, 29 Dec 2026: new ones are being made)
 VOICE_HITS = [
     # ---- Shouts: they play to their end
     ("Hey, One Man", "One man calls Hey. Hard keys are a real shout.", cries_out(SHOUT, HEY)),
@@ -2877,11 +2878,12 @@ def build_hits(taken):
         presets.append(s)
         return s
     for name, start, text, moved, *parts in STRING_HITS:
+        if name == "Strike and Shout" and not VOICES_READY: continue
         s = begin(name, text, "hit_strings")
         s.set(**HEARD); s.set(**STARTS[start][1]); s.set(atCutoff=1.0, timbreCutoff=.5, atVibrato=10, velSens=.9); s.set(**moved)
         for part in parts: part(s)
         if not getattr(s, "make_up", False): made_up(s)
-    for name, text, part in VOICE_HITS:
+    for name, text, part in VOICE_HITS if VOICES_READY else []:
         s = begin(name, text, "hit_voice")
         s.set(**SHOUTING); amp(.005, .4, 1.0, .3, velSens=.45)(s); part(s); made_up(s)
         s.mod(WHEEL, CUTOFF, .3)
