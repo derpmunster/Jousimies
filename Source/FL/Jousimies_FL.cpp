@@ -570,7 +570,9 @@ private:
             n = {};
             n.Position = (int) std::lround (ev[i].at * q);
             n.Length   = std::max (1, (int) std::lround (ev[i].len * q));
-            n.Vol      = juce::jlimit (1, 128, (int) std::lround (ev[i].vel * 128.0f));
+            const float vol = juce::jlimit (0.01f, 1.0f, ev[i].vel);   // FL reads a float from 0 to 1 here, though the C++ header says int: a whole number is silence
+            static_assert (sizeof n.Vol == sizeof vol);
+            std::memcpy (&n.Vol, &vol, sizeof vol);
             n.Note     = (short) juce::jlimit (0, 127, ev[i].note);
             n.Color    = (short) juce::jlimit (0, 15, ev[i].colour);
             n.Pan      = juce::jlimit (-64, 64, (int) std::lround (ev[i].pan * 64.0f));

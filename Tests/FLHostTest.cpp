@@ -46,6 +46,7 @@ static double songAt = 0;       // where the song is, in beats; it moves while s
 static bool songRuns = false;
 static bool deafHost = false;   // a host that is told a note is over and never answers
 static std::vector<intptr_t> killedTags;
+static float volumeOf (const TNoteParams& n) { float v; std::memcpy (&v, &n.Vol, sizeof v); return v; }   // as FL Studio reads it: a float from 0 to 1, whatever the header calls it
 static std::vector<TNoteParams> written; static bool emptiesFirst = false;   // what the plugin has put into the piano roll last, and whether it wanted it empty first
 static int colourOf[512] = {}, ticksOf[512] = {}, namesAsked = 0;   // what FL knows of a note: its colour in the piano roll, how long it will be (0: it does not say); and which names it was told have changed (a bit each)
 static std::vector<TVoiceHandle> handles (512, 0);
@@ -623,7 +624,7 @@ int main (int argc, char** argv)
         written.clear();
         {
             const bool done = writeFourBars (plug); std::set<int> used; int last = 0; bool sensible = true;
-            for (const auto& n : written) { used.insert (n.Color); last = std::max (last, n.Position + n.Length); sensible = sensible && n.Position % 96 == 0 && n.Length >= 96 && n.Vol >= 64 && n.Vol <= 128 && n.Note >= 40 && n.Note <= 74; }
+            for (const auto& n : written) { used.insert (n.Color); last = std::max (last, n.Position + n.Length); sensible = sensible && n.Position % 96 == 0 && n.Length >= 96 && volumeOf (n) >= 0.5f && volumeOf (n) <= 1.0f && n.Note >= 40 && n.Note <= 74; }
             std::printf ("      %d notes, %.2f bars, in %d colours\n", (int) written.size(), last / 384.0, (int) used.size());
             check (done && written.size() == 15 && used == std::set<int> { 0, 1, 2, 7, 12, 15 } && last == 1488 && sensible && ! emptiesFirst, "four bars for four voices go to the piano roll, each word in its colour");
         }
