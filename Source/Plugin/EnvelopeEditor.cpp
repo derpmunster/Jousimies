@@ -435,8 +435,9 @@ EnvelopeEditor::EnvelopeEditor (JousimiesProcessor& p) : state (p.getState())
     cry (0, 2, ParamIDs::voiceCrySinger, "Singer", "Who it is. Every number is another person with a throat of their own");
     cry (1, 0, ParamIDs::voiceCryGrit,   "Grit",   "How torn the voice is. A belt becomes a scream, step by step", 1);
     cry (1, 0, ParamIDs::voiceCryFierce, "Fierce", "How angry it is: the same voice with more edge, harder from its first moment. What tears it is Grit", 2);
-    cry (1, 1, ParamIDs::voiceCryScoop,  "Scoop",  "From how far below they slide up into the note");
-    cry (1, 2, ParamIDs::voiceCryFall,   "Fall",   "How far the voice falls when the key comes up");
+    cry (1, 1, ParamIDs::voiceCryScoop,  "Scoop",  "From how far below they slide up into the note", 1);
+    cry (1, 1, ParamIDs::voiceCryFall,   "Fall",   "How far the voice falls when the key comes up", 2);
+    cry (1, 2, ParamIDs::voiceCrySteady, "Steady", "How still they hold the pitch. The vibrato goes over into the loudness, and several voices come closer together");
 
     tabs[volume]->setToggleState (true, juce::dontSendNotification);
     showTab (volume);

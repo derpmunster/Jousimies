@@ -99,7 +99,7 @@ RANGES = dict(sawLevel=(0, 1), subLevel=(0, 1), detune=(0, 12), drift=(0, 1), cu
     acAutoShort=(0, 15), acAutoLengths=(0, 1), acAutoTremolo=(0, 1), acPlainAt=(.2, .95),
     acBody=(0, 1), acTremoloDepth=(0, 1), acAlive=(0, 1), acFallAfter=(0, .8), acFrillSpeed=(0, 1),
     voiceAlive=(0, 1), voiceVibSpeed=(.5, 2), voiceVibBuild=(0, 2), voiceDetail=(0, 1), bowAuto=(0, 2),
-    voiceCry=(0, 5), voiceCrySays=(0, 9), voiceCryPeople=(1, 24), voiceCrySinger=(1, 64), voiceCryWomen=(0, 1), voiceCryGrit=(0, 1), voiceCryScoop=(0, 1), voiceCryFall=(0, 1), voiceCryFierce=(0, 1),
+    voiceCry=(0, 5), voiceCrySays=(0, 9), voiceCryPeople=(1, 24), voiceCrySinger=(1, 64), voiceCryWomen=(0, 1), voiceCryGrit=(0, 1), voiceCryScoop=(0, 1), voiceCryFall=(0, 1), voiceCryFierce=(0, 1), voiceCrySteady=(0, 1),
     hitChord=(0, 5), hitOneShot=(0, 1), hitTail=(0, 1),
     **{f"bowL{n}{k}": r for n in range(1, 5) for k, r in dict(To=(0, 11), Shape=(0, 5), Over=(0, 5), Amt=(-1, 1)).items()})
 for _i in range(1, 17): RANGES[f"acLane{_i}"] = (0, 31)
@@ -2811,12 +2811,12 @@ STRING_HITS = [
 
 CRYING = dict(choirEngine=1, choirOn=1, xyY=1.0, xyX=.3, choirAir=0.0, choirTone=12000, granMix=0.0, subLevel=0.0, drift=0.0, voiceModel=1, voiceEffort=.95, voiceBreath=.2, voiceSize=0.0,
               spread=.7, saturation=0.0, cutoff=12000, filterEnvAmt=0.0, keyTrack=0.0, atCutoff=1.0, atVibrato=25, timbreCutoff=1.0, choirVibrato=0.0, voiceVibSpeed=1.1, voiceVibBuild=.2,
-              voiceCryPeople=1, voiceCrySinger=1, voiceCryWomen=0.0, voiceCryGrit=0.0, voiceCryScoop=.4, voiceCryFall=.2, voiceCryFierce=0.0)
-def cries(kind, says=AH, who=1, people=1, women=0.0, grit=None, force=.95, scoop=.4, fall=.2, shake=0.0, air=.2, size=0.0, fierce=0.0, **kw):
+              voiceCryPeople=1, voiceCrySinger=1, voiceCryWomen=0.0, voiceCryGrit=0.0, voiceCryScoop=.4, voiceCryFall=.2, voiceCryFierce=0.0, voiceCrySteady=0.0)
+def cries(kind, says=AH, who=1, people=1, women=0.0, grit=None, force=.95, scoop=.4, fall=.2, shake=0.0, air=.2, size=0.0, fierce=0.0, steady=0.0, **kw):
     """Somebody (who: 1 to 64), some takes of them, or a crowd, on the note of the key. Real shouts rise into the note, stay, and fall away from it: scoop and fall are what makes a person of a tone."""
     grit = {BELT: 0.0, GASP: 0.0}.get(kind, .7) if grit is None else grit
     return more(voiceCry=kind, voiceCrySays=says, voiceCrySinger=who, voiceCryPeople=people, voiceCryWomen=women, voiceCryGrit=grit, voiceEffort=force, voiceCryScoop=scoop, voiceCryFall=fall,
-                choirVibrato=shake, voiceBreath=air, voiceSize=size, voiceCryFierce=fierce, **kw)
+                choirVibrato=shake, voiceBreath=air, voiceSize=size, voiceCryFierce=fierce, voiceCrySteady=steady, **kw)
 def holds(release=.25):
     return amp(.005, release, 1.0, .3, velSens=.45)
 def shot(seconds, release=.3):
@@ -2825,49 +2825,50 @@ def shot(seconds, release=.3):
 def chord(kind): return more(hitChord=kind)
 def tail(amount): return more(hitTail=amount)
 
-# (voiceSize: under nothing a larger head, above it a smaller one. Three or four people of one kind are the takes of one voice, sung again and again on top of each other as on records.)
+# (voiceSize: under nothing a larger head, above it a smaller one. Three or four people of one kind are the takes of one voice, sung again and again on top of each other as on records.
+#  A short bright note that rises and falls is a sheep's, whoever sings it: the screams, the shrieks and the high belts hardly fall.)
 
 VOICE_HITS = [
     # ---- Film: calls, laments and crowds that fill a hall
     ("Hero's Call", "A man calls across the valley, and the hall answers.", cries(BELT, AH, 15, 3, force=1.0, shake=6), holds(.35), tail(.6), low(70)),
     ("Lone Woman Cries", "One cry, as hard as a strike, in a hall that keeps it. Short notes are its best.", cries(BELT, OH, 12, 2, women=1, force=1.0, shake=3, scoop=.18, fall=.3, size=-.2), holds(.25), echo(5, .3, .22), tail(.75), low(120)),
     ("Lament on the Hill", "A woman who starts under the note and falls away from it.", cries(BELT, OH, 23, 3, women=1, force=.85, shake=3, scoop=.6, fall=.45, air=.35), holds(.5), tail(.75), low(110)),
-    ("Battle Line", "Twelve men on one note, side by side, as angry as they get.", cries(BELT, AH, 3, 12, force=1.0, scoop=.35, fall=.2, spread=.95, grit=.45, fierce=1.0), holds(.3), tail(.5), low(60)),
+    ("Battle Line", "Twelve men on one note, side by side, as angry as they get.", cries(BELT, AH, 3, 12, force=1.0, scoop=.35, fall=.2, spread=.95, grit=.05, fierce=1.0, steady=.3), holds(.3), tail(.5), low(60)),
     ("Trailer Crowd Hit", "Forty-eight men and women shout one Hah in octaves.", cries(BELT, HAH, 19, 12, women=.4, force=1.0, fall=.15, spread=1.0, grit=.12), shot(.55), chord(OCTAVES), tail(.65), low(50)),
-    ("Hoh of the Guard", "Twelve men, one Hoh. Play it low.", cries(BELT, HOH, 9, 12, force=1.0, fall=.3, spread=.9, grit=.25, fierce=.8), shot(.42), tail(.5), low(45)),
-    ("Hah in Canyon", "One Hah that comes back from the other side.", cries(BELT, HAH, 14, 3, fall=.25, fierce=.5), shot(.3), echo(5, .55, .34), tail(.45), low(110)),
-    ("Minor Omen", "One key, a dark minor chord of men and women.", cries(BELT, OH, 17, 6, women=.5, force=.85, shake=3, scoop=.3, fall=.2, spread=.95, fierce=.3), holds(.5), chord(MINOR), tail(.65), low(70)),
-    ("Army at Dawn", "Twenty voices rise into the note and hold it.", cries(BELT, YAH, 26, 20, women=.25, scoop=.9, fall=.2, spread=1.0, grit=.2, fierce=.8), holds(.4), tail(.55), low(70)),
+    ("Hoh of the Guard", "Twelve men, one Hoh. Play it low.", cries(BELT, HOH, 9, 12, force=1.0, fall=.1, spread=.9, grit=.05, fierce=.8), shot(.42), tail(.5), low(45)),
+    ("Hah in Canyon", "One Hah that comes back from the other side.", cries(BELT, HAH, 14, 3, fall=.1, fierce=.5), shot(.3), echo(5, .55, .34), tail(.45), low(110)),
+    ("Minor Omen", "One key, a dark minor chord of men and women.", cries(BELT, OH, 17, 6, women=.5, force=.85, shake=3, scoop=.3, fall=.2, spread=.95, fierce=.3, steady=.5), holds(.5), chord(MINOR), tail(.65), low(70)),
+    ("Army at Dawn", "Twenty voices rise into the note and hold it.", cries(BELT, YAH, 26, 20, women=.25, scoop=.9, fall=.2, spread=1.0, grit=0.0, fierce=.8, steady=.3), holds(.4), tail(.55), low(70)),
     # ---- Game: short, dry, and different in every hand
     ("Strike Hah", "One man strikes: Hah, and gone.", cries(BELT, HAH, 28, 3, force=1.0, scoop=.3, fall=.25, grit=.2), shot(.28, .2), tail(.2), low(80)),
     ("Blade Yah", "A woman's short Yah, as quick as the blade.", cries(BELT, YAH, 10, 3, women=1, force=1.0, fall=.25, fierce=.6), shot(.2, .2), tail(.16), low(150)),
-    ("Heavy Hoh", "A large man swings something heavy.", cries(BELT, HOH, 8, 3, force=1.0, size=-.8, fall=.3, grit=.2, fierce=.6), shot(.3, .2), tail(.3), low(50)),
-    ("Squad Hey", "Eight of them shout Hey as one.", cries(BELT, HEY, 28, 8, women=.3, scoop=.5, fall=.25, spread=.9, grit=.2, fierce=.7), shot(.38, .2), tail(.28), low(100)),
+    ("Heavy Hoh", "A large man swings something heavy.", cries(BELT, HOH, 8, 3, force=1.0, size=-.8, fall=.3, grit=.1, fierce=.6), shot(.3, .2), tail(.3), low(50)),
+    ("Squad Hey", "Eight of them shout Hey as one.", cries(BELT, HEY, 28, 8, women=.3, scoop=.5, fall=.1, spread=.9, grit=.05, fierce=.7), shot(.38, .2), tail(.28), low(100)),
     ("Raid Horde", "Sixteen rough throats for as long as you hold the key.", cries(SCREAM, YAH, 13, 16, women=.2, scoop=.5, fall=.2, spread=1.0, grit=.55), holds(.25), chord(OCTAVES), tail(.35), low(60)),
-    ("Falling Fighter", "It starts on the note and drops an octave when the key comes up.", cries(SCREAM, AH, 15, 3, grit=.45, fall=1.0, fierce=.8), holds(.6), tail(.45), low(110)),
-    ("Power Up", "Voices climb into the note and burst open on it.", cries(BELT, YAH, 38, 4, scoop=1.0, fall=.2, fierce=.7), holds(.2), echo(3, .35, .2), tail(.3), low(100)),
-    ("Boss Roar", "Something large, very low. Play it at the bottom.", cries(GROWL, AH, 13, 4, size=-.6, scoop=.5, fall=.35, spread=.6, grit=.5, fierce=.3), holds(.4), tail(.6), low(30)),
+    ("Falling Fighter", "It starts on the note and drops an octave when the key comes up.", cries(SCREAM, YAH, 15, 3, grit=.3, fall=1.0, fierce=.8), holds(.6), tail(.45), low(110)),
+    ("Power Up", "Voices climb into the note and burst open on it.", cries(BELT, YAH, 38, 4, scoop=1.0, fall=.05, fierce=.7), holds(.2), echo(3, .35, .2), tail(.3), low(100)),
+    ("Boss Roar", "Something large, very low. Play it at the bottom.", cries(GROWL, AH, 13, 4, size=-.6, scoop=.5, fall=.35, spread=.6, grit=.5, fierce=.3, steady=.35), holds(.4), tail(.6), low(30)),
     ("Combo Echo Yah", "A quick Yah that repeats in time with the song.", cries(BELT, YAH, 44, 3, force=1.0, fall=.2, fierce=.5), shot(.24, .2), echo(3, .5, .38), low(140)),
     # ---- Musical: belted, clean, made for tunes and chords
     ("Leading Man Belt", "He belts the note to the last row.", cries(BELT, AH, 2, 3, force=1.0, shake=6, scoop=.35, fall=.2), holds(.22), hall(.24, 2.4, .8), low(90)),
-    ("Leading Lady Belt", "Her long note at full voice, straight on the key, and there is fire in it.", cries(BELT, AH, 32, 2, women=1, force=1.0, shake=3, scoop=.35, fall=.2), holds(.22), hall(.24, 2.4, .8), low(120)),
+    ("Leading Lady Belt", "Her long note at full voice, straight on the key, and there is fire in it.", cries(BELT, AH, 32, 2, women=1, force=1.0, shake=3, scoop=.35, fall=.2, steady=.35), holds(.22), hall(.24, 2.4, .8), low(120)),
     ("Lady with an Edge", "A dark voice with a hard, clean edge that slides up into the note. No theater here, a small stage and an amplifier.", cries(BELT, OH, 27, 2, women=1, force=1.0, grit=0.0, size=-.5, scoop=.5, fall=.35, air=.35, fierce=.8), holds(.16), echo(3, .22, .16), hall(.2, 1.7, .6), low(110)),
-    ("Rock Tenor", "A high man's belt, three takes of it.", cries(BELT, YAH, 18, 3, force=1.0, grit=.25, shake=5, scoop=.45, fall=.2, size=.3, fierce=.5), holds(.2), echo(3, .3, .16), hall(.14, 1.7, .55), low(130)),
-    ("Showstopper Ensemble", "Twelve singers belt it out together, all of them furious. Good for chords.", cries(BELT, AH, 20, 12, women=.5, force=1.0, shake=3, scoop=.35, fall=.2, spread=.95, grit=.3, fierce=1.0), holds(.3), hall(.26, 2.6, .85), low(110)),
-    ("Finale Major", "One key, a major chord of the whole company.", cries(BELT, AH, 28, 6, women=.5, force=1.0, shake=3, scoop=.35, fall=.2, spread=1.0, grit=.2, fierce=.8), holds(.35), chord(MAJOR), tail(.5), low(70)),
-    ("Chorus Line Hey", "Eight of them, one bright Hey.", cries(BELT, HEY, 1, 8, women=.6, fall=.25, spread=.9, fierce=.5), shot(.4, .2), hall(.2, 1.7, .65), low(130)),
+    ("Rock Tenor", "A high man's belt, three takes of it.", cries(BELT, YAH, 18, 3, force=1.0, grit=.1, shake=5, scoop=.3, fall=.05, size=.3, fierce=.5, steady=.2), holds(.2), echo(3, .3, .16), hall(.14, 1.7, .55), low(130)),
+    ("Showstopper Ensemble", "Twelve singers belt it out together, all of them furious. Good for chords.", cries(BELT, AH, 20, 12, women=.5, force=1.0, shake=3, scoop=.35, fall=.2, spread=.95, grit=0.0, fierce=1.0, steady=.5), holds(.3), hall(.26, 2.6, .85), low(110)),
+    ("Finale Major", "One key, a major chord of the whole company.", cries(BELT, AH, 28, 6, women=.5, force=1.0, shake=3, scoop=.35, fall=.2, spread=1.0, grit=0.0, fierce=.8, steady=.5), holds(.35), chord(MAJOR), tail(.5), low(70)),
+    ("Chorus Line Hey", "Eight of them, one bright Hey.", cries(BELT, HEY, 1, 8, women=.6, fall=.1, spread=.9, fierce=.5), shot(.4, .2), hall(.2, 1.7, .65), low(130)),
     ("Belt Stab", "A short belted note for rhythm parts.", cries(BELT, HAH, 15, 4, women=1, fall=.2, fierce=.6), shot(.24, .2), echo(2, .3, .18), hall(.14, 1.4, .5), low(160)),
-    ("Soft to Showtime", "Softly a call, hard a full belt.", cries(BELT, OH, 28, 4, force=.95, shake=6, velSens=.8), holds(.3), hall(.26, 2.5, .8), low(100)),
+    ("Soft to Showtime", "Softly a call, hard a full belt.", cries(BELT, OH, 28, 4, force=.95, shake=6, fall=.08, velSens=.8), holds(.3), hall(.26, 2.5, .8), low(100)),
     # ---- Metal: screams, growls and shrieks that stay on their note
-    ("Metal Scream", "Four takes of one torn scream. It stays on its key.", cries(SCREAM, AH, 1, 4, spread=.6, grit=.7, fierce=1.0), holds(.16), hall(.12, 1.3, .45), low(130)),
-    ("Metal Scream, Woman", "The same from a woman, an octave higher.", cries(SCREAM, YAH, 9, 3, women=1, spread=.6, scoop=.25, fall=.12, grit=.65, fierce=1.0), holds(.16), hall(.12, 1.3, .45), low(180)),
-    ("Death Growl", "Six growlers as one, low in the chest. Play it low.", cries(GROWL, AH, 21, 6, scoop=.25, spread=.75, grit=.6, fierce=.5), holds(.18), hall(.1, 1.3, .45), low(40)),
-    ("Death Growl, Woman", "Six of hers, dark and close, a little higher than his.", cries(GROWL, AH, 17, 6, women=1, scoop=.25, spread=.75, grit=.65, fierce=.5), holds(.18), hall(.1, 1.3, .45), low(60)),
-    ("Black Shriek", "Thin, cold and high.", cries(SHRIEK, HAH, 13, 4, spread=.7, grit=.7, fierce=1.0), holds(.2), hall(.22, 3.0, .8), low(200)),
-    ("Black Shriek, Woman", "Colder still. Up to the C above the staff.", cries(SHRIEK, HAH, 21, 4, women=1, spread=.7, shake=2, grit=.6, fierce=.5), holds(.2), hall(.22, 3.0, .8), low(250)),
-    ("Gang Shout", "Twelve people at one microphone.", cries(BELT, YAH, 36, 12, women=.2, fall=.25, spread=.85, grit=.4, fierce=1.0), shot(.34, .2), hall(.12, 1.1, .45), low(110)),
-    ("Pit of Growls", "Sixteen growlers in a pit, as low as you like.", cries(GROWL, AH, 29, 16, scoop=.5, fall=.3, spread=1.0, grit=.55, fierce=.3), holds(.25), tail(.35), low(35)),
-    ("Shriek into the Void", "One shriek, and its echo for a long time.", cries(SHRIEK, HAH, 3, 4, fall=.2, grit=.55, fierce=.5), shot(.9, .3), echo(5, .45, .36), tail(.45), low(200)),
+    ("Metal Scream", "Four takes of one scream, more fury than rasp. It stays on its key.", cries(SCREAM, YAH, 1, 4, spread=.6, scoop=.3, fall=.05, grit=.35, fierce=1.0), holds(.16), hall(.12, 1.3, .45), low(130)),
+    ("Metal Scream, Woman", "The same from a woman, an octave higher. Play it high.", cries(SCREAM, YAH, 9, 3, women=1, spread=.6, scoop=.55, fall=.05, grit=.35, fierce=1.0), holds(.16), hall(.12, 1.3, .45), low(180)),
+    ("Death Growl", "Six growlers as one, low in the chest. Play it low.", cries(GROWL, AH, 21, 6, scoop=.25, spread=.75, grit=.6, fierce=.5, steady=.35), holds(.18), hall(.1, 1.3, .45), low(40)),
+    ("Death Growl, Woman", "Six of hers, dark and close, a little higher than his.", cries(GROWL, AH, 17, 6, women=1, scoop=.25, spread=.75, grit=.6, fierce=.5, steady=.35), holds(.18), hall(.1, 1.3, .45), low(60)),
+    ("Black Shriek", "Thin, cold and high.", cries(SHRIEK, HAH, 13, 3, spread=.7, fall=.05, grit=.25, fierce=1.0), holds(.2), hall(.22, 3.0, .8), low(200)),
+    ("Black Shriek, Woman", "Colder still. Up to the C above the staff.", cries(SHRIEK, HAH, 21, 3, women=1, spread=.7, shake=2, fall=.05, grit=.3, fierce=.5), holds(.2), hall(.22, 3.0, .8), low(250)),
+    ("Gang Shout", "Twelve people at one microphone.", cries(BELT, YAH, 36, 12, women=.2, fall=.25, spread=.85, grit=.05, fierce=1.0), shot(.34, .2), hall(.12, 1.1, .45), low(110)),
+    ("Pit of Growls", "Sixteen growlers in a pit, as low as you like.", cries(GROWL, AH, 29, 16, scoop=.5, fall=.3, spread=1.0, grit=.55, fierce=.3, steady=.35), holds(.25), tail(.35), low(35)),
+    ("Shriek into the Void", "One shriek, and its echo for a long time.", cries(SHRIEK, YAH, 13, 3, fall=.05, grit=.3, fierce=.5), shot(.9, .3), echo(5, .45, .36), tail(.45), low(200)),
     # ---- Gasps: they are over by themselves
     ("Startled Gasp", "She draws breath, the voice catches on the note, and it dies away slowly.", cries(GASP, AH, 10, women=1, air=.35, scoop=.35, fall=.35), holds(.2), tail(.75), low(150)),
     ("Gasp in the Dark", "A man's breath with an echo behind it.", cries(GASP, HAH, 38, air=.6, scoop=.3, fall=.3), holds(.2), echo(5, .5, .32), tail(.35), low(100)),

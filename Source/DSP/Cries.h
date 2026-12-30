@@ -56,6 +56,7 @@ struct CryParams
     float fall = 0.15f;            // how far the note falls when it ends (1: an octave)
     float air = 0.2f;
     float bite = 0.0f;             // how fierce it is
+    float steady = 0.0f;           // how still they hold the pitch: what it gives up, the loudness takes
     float size = 0.0f;             // -1 a smaller head .. 1 a larger one
     float width = 0.6f;            // how far apart they stand
     float vibrato = 0.0f, vibratoHz = 5.5f, vibratoAfter = 0.4f;     // cents to either side, how fast, and after how long
@@ -90,6 +91,7 @@ public:
         live = (p.people + kFour - 1) / kFour;
         norm = std::pow ((float) p.people, -0.42f);
         alone = p.people <= kSoloists;
+        still = 1.0f - mix (kSteady[0], kSteady[1], clampf ((float) (p.people - 1) / 7.0f, 0.0f, 1.0f)) * p.steady;
         for (int r = 0; r < live; ++r) seat (r, key, clampf (p.force * (0.4f + 0.6f * velocity), 0.0f, 1.0f));
     }
 
@@ -272,7 +274,7 @@ private:
             q.high = ((float) n + 0.5f) / (float) p.people < p.woman ? 1.0f : 0.0f;
             q.fierce = breathes() ? 0.0f : ease ((q.hard - 0.55f) * 2.5f);
             q.strays = alone && kind == CryKind::belt ? at (kStrays, q.high) : 1.0f;                     // (how far they stray from the note: she who sings alone hardly does)
-            q.key  = key + q.strays * (many ? kApart * mix (0.4f, 1.0f, crowd) : kOff) * bell();
+            q.key  = key + q.strays * (many ? kApart * mix (0.4f, 1.0f, crowd) : kOff) * still * bell();
             q.kind = kindFor (q.key, q.high) + (many ? 0.7f : 0.35f) * theirs() - 0.8f * p.size;
             q.kind = q.high > 0.5f ? clampf (q.kind, 4.0f, 6.0f) : clampf (q.kind, 0.0f, 2.0f);
             q.swings = swingOf (q.kind, q.key, kind == CryKind::shriek ? ChantRegister::mixed : ChantRegister::chest);
@@ -280,6 +282,7 @@ private:
             q.late = many && n > 0 ? kLate * (1.0f - kBiteAtOnce * p.bite) * mix (0.4f, 1.0f, crowd) * std::abs (bell()) : 0.0f;
             q.pan  = many ? p.width * (2.0f * ((float) ((n * 7) % p.people) + 0.5f) / (float) p.people - 1.0f) : 0.0f;
             q.loud = many ? about (1.0f, 0.35f) : 1.0f;
+            if (alone && n > 0) q.loud *= std::max (0.3f, 1.0f - kBehind * p.steady);                      // (the further the other takes stand behind the first, the less they rub against it: where two are equally loud the pitch jumps)
 
             // ---- how they sing this one -----
             q.breath0 = breathes() ? about (kGaspsIn, 0.4f) * (word.h ? 1.3f : 1.0f) : word.h ? about (kAitch, 0.4f) : 0.004f;
@@ -293,7 +296,7 @@ private:
             q.swells = kSwells * (1.0f + 0.7f * bell());   q.swellsBy = about (0.75f, 0.5f);   q.gives = about (1.2f, 0.8f);
             q.falls  = about (breathes() ? kGaspFalls : 0.12f, breathes() ? 0.2f : 0.4f) * (1.0f + 1.2f * p.fall);
             q.down   = 12.0f * p.fall * about (1.0f, 0.4f) + 0.5f;
-            q.shakes = std::max (p.vibrato, kShakes) * about (std::exp2 (0.25f * theirs()), 0.25f);          // (nobody holds a note at full force quite straight)
+            q.shakes = std::max (p.vibrato, kShakes) * (1.0f - kSteadyShakes * p.steady) * about (std::exp2 (0.25f * theirs()), 0.25f);          // (nobody holds a note at full force quite straight)
             q.shakeHz = p.vibratoHz * std::exp2 (0.07f * theirs() + 0.04f * bell());
             q.shakeAfter = about (p.vibratoAfter, 0.35f);   q.shakeBuilds = about (0.55f, 0.4f);   q.shakeAt = many ? dice.nextUnipolar() : 0.0f;   q.shakeLeans = 0.15f * bell();
             q.shape1 = 0.03f * theirs() + 0.02f * bell();   q.shape2 = 0.03f * theirs() + 0.02f * bell();
@@ -402,6 +405,8 @@ private:
         const float steps = sr / (float) mouth.every, to = 1.0f / steps;
         const auto nears = [this] (float seconds_) { return 1.0f - std::exp (-dt / seconds_); };
         const float slowBy = nears (0.12f), loudBy = nears (0.10f), tintBy = nears (0.08f), quickBy = nears (0.010f);
+        const float stays = std::max (0.0f, 1.0f - kBiteStills * p.bite);
+        float together = 0.0f;
         for (int i = 0; i < kFour; ++i)
         {
             auto& w = people[(size_t) (r * kFour + i)];
@@ -422,6 +427,7 @@ private:
             w.shakeAt += w.shakeHz * dt * (1.0f + 0.10f * w.slow2 + 1.2f * w.quick2);   w.shakeAt -= std::floor (w.shakeAt);
             const float grown = ease ((t - v0 - w.shakeAfter) / w.shakeBuilds) * (1.0f - gone), sine = std::sin (kTwoPi * w.shakeAt);
             const float wave = (sine + w.shakeLeans * (sine * sine - 0.5f)) * grown * (1.0f + 0.7f * w.loud2), cents = w.shakes * wave;
+            if (r == 0 && i == 0 && p.people <= kTakes) together = std::min (3.0f, kTogether * p.vibrato) * p.steady * wave;          // (the vibrato goes over into the loudness, and the takes of one voice swell and give way as one)
 
             // ---- The one who stands alone has a life of their own (see ChantLife) -----
             const bool lives1 = alone && r == 0 && w.sings;
@@ -436,12 +442,12 @@ private:
             // ---- How high -----
             const float there = ease ((t - 0.6f * v0) / w.lands), over = (t - 0.6f * v0 - 0.7f * w.lands) / w.pastFor;
             const float st = w.key + bend - w.from * (1.0f - there) + (over > 0.0f ? w.past * over * std::exp (1.0f - over) : 0.0f) - w.down * gone * (0.4f + 0.6f * gone)
-                           + 0.01f * (cents + (lives1 ? w.strays * lives[(size_t) i].centsNow() : 0.0f) + w.strays * kWanders * w.slow2 + (kQuivers + kTenses * w.fierce) * w.quick2);
+                           + 0.01f * (cents + (lives1 ? w.strays * still * lives[(size_t) i].centsNow() : 0.0f) + w.strays * still * kWanders * w.slow2 + (kQuivers + kTenses * w.fierce) * still * w.quick2);
             m.inc[i] = std::min (0.45f, midiNoteToHz (st) * to);
 
             // ---- How loud: the blow, what grows behind it, and how it goes -----
             const float dies = 1.0f - gone, swung = ease ((t - v0) / w.rises) * (breathes() ? dies * dies * std::sqrt (dies) : 1.0f - ease (gone * gone)), top = v0 + w.swellsBy;          // (the pitch falls first, the voice goes after it)
-            const float dB = w.leansOn * std::exp (-std::max (0.0f, t - v0 - w.rises) / w.leansFor) + w.swells * (ease ((t - v0) / w.swellsBy) - 1.0f) - w.gives * std::max (0.0f, t - top) + kUneven * w.loud2 + kPulses * wave;
+            const float dB = w.leansOn * std::exp (-std::max (0.0f, t - v0 - w.rises) / w.leansFor) + w.swells * (ease ((t - v0) / w.swellsBy) - 1.0f) - w.gives * std::max (0.0f, t - top) + kUneven * w.loud2 + kPulses * wave + together;
             const float on = w.sings ? w.loud * w.even * std::exp2 (dB * (1.0f / 6.0206f)) * std::exp2 (1.6f * (w.hard - 1.0f)) : 0.0f;
             const float before = breathes() ? kGaspAir * ease (t / (0.7f * v0)) * (1.0f - ease ((t - v0 + 0.02f) / 0.05f)) : clampf (t / 0.012f, 0.0f, 1.0f) * (1.0f - clampf ((t - v0) / 0.04f, 0.0f, 1.0f)) * (word.h ? 1.0f : 0.08f);
             const float goes   = (t - asked - (breathes() ? 0.15f : 0.7f) * w.falls) / (breathes() ? 0.85f * w.falls + kGaspAfter - 0.02f : 0.14f), left_ = clampf (1.0f - goes, 0.0f, 1.0f);
@@ -464,12 +470,12 @@ private:
 
             // ---- The tear: worst where the voice breaks in, and never the same for long -----
             const float since = std::max (0.0f, t - v0), moves = 1.0f + kTearsMoves * (w.slow2 + 0.5f * w.loud2) + 0.3f * gone;
-            const float torn = isTorn() ? clampf (moves * (p.grit * (0.55f + 0.45f * w.hard) * (1.0f + kTearsIn * std::exp (-since / 0.12f)) + at (kAnger, w.high) * w.fierce * (kAngerStays + std::exp (-since / kAngerFor))), 0.0f, 1.0f) : 0.0f;
+            const float torn = isTorn() ? clampf (moves * (p.grit * (0.55f + 0.45f * w.hard) * (1.0f + kTearsIn * std::exp (-since / 0.12f)) + at (kAnger, w.high) * w.fierce * (kAngerStays * stays + std::exp (-since / kAngerFor))), 0.0f, 1.0f) : 0.0f;
             const bool growls = p.kind == (int) CryKind::growl;
-            m.rough[i] = torn * torn * std::exp2 ((growls ? at (kGrowlBeside, w.high) : at (kBeside, w.high) + (p.kind == (int) CryKind::belt ? 0.0f : at (kBiteBeside, w.high) * p.bite)) * (1.0f / 3.0103f));
+            m.rough[i] = torn * torn * std::exp2 (at (growls ? kGrowlBeside : kBeside, w.high) * (1.0f / 3.0103f));
             const float knee = f0 * f0 / (kCleanMost * kCleanMost), upTo = f0 / std::sqrt (std::sqrt (1.0f + knee * knee)) / at (growls ? kGrowlCleanTo : kCleanTo, w.high) * std::pow (torn, kCleanBy);          // (below so many Hertz the overtones stay clean; of a high note so many overtones)
             m.clean[i] = upTo * upTo * upTo;
-            m.slow[i]  = torn * at (growls ? kGrowlSlow : kSlow, w.high) * (growls || p.kind == (int) CryKind::belt ? 1.0f : 1.0f + at (kBiteSlow, w.high) * p.bite) * std::min (1.0f, 400.0f / f0);
+            m.slow[i]  = torn * at (growls ? kGrowlSlow : kSlow, w.high) * std::min (1.0f, 400.0f / f0);
             m.head1[i] = w.head1;   m.head2[i] = w.head2;
 
             const float opens = ease ((t - 0.5f * v0) / w.opens);
@@ -647,7 +653,7 @@ private:
    #else
     public: static inline
    #endif
-    float kPressed[6] = { 0.08f, 0.06f, 0.05f, 0.01f, -0.1f, -0.1f }, kTops[6] = { 0.8f, 0.7f, 1.0f, 1.0f, 0.8f, 1.9f }, kShorter[2] = { 0.03f, 0.03f }, kFirstUp[6] = { 0.0f, 0.1f, 0.08f, 0.15f, -0.45f, -0.28f }, kSecondUp[6] = { -0.03f, -0.03f, 0.02f, 0.02f, -0.25f, -0.1f }, kWiden[6] = { 0.0f, 0.35f, 0.35f, 0.35f, 0.6f, 0.9f }, kBlows[2] = { 0.04f, 0.03f }, kRings[6] = { 1.2f, 1.4f, 0.7f, 0.6f, 0.0f, 0.0f }, kPast[2] = { 0.12f, 0.8f }, kBeside[2] = { -7.5f, -7.5f }, kCleanTo[2] = { 1000.0f, 1150.0f }, kSlow[2] = { 0.5f, 0.45f }, kSecondTorn[2] = { 0.14f, 0.04f }, kDulls[2] = { 6.2f, 5.0f }, kFronts[6] = { 0.1f, 0.45f, 0.25f, 0.25f, 0.0f, 0.0f }, kMostChest[2] = { -12.0f, -20.0f }, kChest[2] = { -8.0f, -22.0f }, kChestTorn[2] = { -14.0f, -14.0f }, kAnger[2] = { 0.45f, 0.4f }, kHead[2] = { 4.0f, 10.0f }, kGrowlDull[2] = { 4.0f, 4.4f }, kGrowlBeside[2] = { 0.0f, 0.0f }, kGrowlCleanTo[2] = { 350.0f, 400.0f }, kGrowlSlow[2] = { 0.35f, 0.35f }, kGrowlChest[2] = { -12.0f, -28.0f }, kGrowlBlows[2] = { 0.1f, 0.1f }, kStrays[2] = { 1.0f, 0.5f }, kBiteFronts[2] = { 0.6f, 0.1f }, kBiteBeside[2] = { 5.5f, 3.5f }, kBiteSlow[2] = { 1.0f, 0.8f };
+    float kPressed[6] = { 0.08f, 0.06f, 0.05f, 0.01f, -0.1f, -0.1f }, kTops[6] = { 0.8f, 0.7f, 1.0f, 1.0f, 0.8f, 1.9f }, kShorter[2] = { 0.03f, 0.03f }, kFirstUp[6] = { 0.0f, 0.1f, 0.08f, 0.15f, -0.45f, -0.28f }, kSecondUp[6] = { -0.03f, -0.03f, 0.02f, 0.02f, -0.25f, -0.1f }, kWiden[6] = { 0.0f, 0.35f, 0.35f, 0.35f, 0.6f, 0.9f }, kBlows[2] = { 0.04f, 0.03f }, kRings[6] = { 1.2f, 1.4f, 0.7f, 0.6f, 0.0f, 0.0f }, kPast[2] = { 0.12f, 0.8f }, kBeside[2] = { -7.5f, -7.5f }, kCleanTo[2] = { 1000.0f, 1150.0f }, kSlow[2] = { 0.5f, 0.45f }, kSecondTorn[2] = { 0.14f, 0.04f }, kDulls[2] = { 6.2f, 5.0f }, kFronts[6] = { 0.1f, 0.45f, 0.25f, 0.25f, 0.0f, 0.0f }, kMostChest[2] = { -12.0f, -20.0f }, kChest[2] = { -8.0f, -22.0f }, kChestTorn[2] = { -14.0f, -14.0f }, kAnger[2] = { 0.45f, 0.4f }, kHead[2] = { 4.0f, 10.0f }, kGrowlDull[2] = { 4.0f, 4.4f }, kGrowlBeside[2] = { 0.0f, 0.0f }, kGrowlCleanTo[2] = { 350.0f, 400.0f }, kGrowlSlow[2] = { 0.35f, 0.35f }, kGrowlChest[2] = { -12.0f, -28.0f }, kGrowlBlows[2] = { 0.1f, 0.1f }, kStrays[2] = { 1.0f, 0.5f }, kBiteFronts[2] = { 0.6f, 0.1f }, kSteady[2] = { 0.3f, 0.7f };
    #ifndef JOUSIMIES_SETTLING_CRIES
     static constexpr
    #else
@@ -655,14 +661,14 @@ private:
    #endif
     float kJaw = 0.8f, kFollows = 0.3f, kPeople = 0.03f, kApart = 0.3f, kOff = 0.04f, kLate = 0.022f, kAitch = 0.028f, kAfter = 0.1f, kOthers = 1.0f, kLeansOn = 3.5f, kSwells = 1.2f, kAlive = 1.3f, kShakes = 10.0f, kPulses = 0.8f, kWanders = 12.0f, kQuivers = 20.0f, kUneven = 1.0f, kBrightens = 0.10f, kTints = 0.25f, kSways = 0.06f, kLipsOff = 0.6f, kBreathy = 0.05f,
           kSidesTo = 5500.0f, kCleanBy = 0.8f, kCleanMost = 400.0f, kNeighbours = 0.3f, kTearsIn = 0.5f, kAngerFor = 0.07f, kAngerStays = 0.2f, kAtOnce = 0.6f, kTenses = 80.0f, kTearsMoves = 0.3f, kSlowHz = 80.0f, kSlowWanders = 0.15f, kRingsFrom = 2000.0f, kTornRings = 0.7f, kHeadFrom = 280.0f,
-          kBiteClears = 0.8f, kBiteSnaps = 0.5f, kBiteTops = 0.5f, kBiteRings = 1.5f, kBiteHits = 2.0f, kBiteAtOnce = 0.5f, kBiteDrive = 0.12f,
+          kBiteClears = 0.8f, kBiteSnaps = 0.5f, kBiteTops = 0.5f, kBiteRings = 1.5f, kBiteHits = 2.0f, kBiteAtOnce = 0.5f, kBiteDrive = 0.12f, kBiteStills = 4.0f, kSteadyShakes = 0.6f, kTogether = 0.1f, kBehind = 1.2f,
           kGaspsIn = 0.2f, kGaspVoice = 1.0f, kGaspFalls = 0.7f, kGaspAfter = 1.15f, kGaspTrembles = 0.2f, kGaspShuts = 0.8f, kGaspRises = 0.13f, kGaspHolds = 0.12f, kGaspAir = 1.1f, kGaspBreathy = 2.3f, kGaspOpen = 0.25f;
    #ifdef JOUSIMIES_SETTLING_CRIES
     private:
    #endif
 
     CryParams p;
-    float sr = 48000.0f, dt = 0.001f, seconds = 0.0f, upAt = -1.0f, norm = 1.0f;
+    float sr = 48000.0f, dt = 0.001f, seconds = 0.0f, upAt = -1.0f, norm = 1.0f, still = 1.0f;
     float ahead[2][kBlock] = {}, wasL = 0.0f, wasR = 0.0f;
     int   live = 0, waiting = 0, blocks = 0;
     bool  gainFresh = true, done = true, alone = true;

@@ -581,6 +581,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         addFloat (voiceCryFall, "Cry Fall", Range (0.0f, 1.0f), 0.15f, percent());
         p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { voiceCrySinger, 1 }, "Cry Singer", 1, 64, 1));
         addFloat (voiceCryFierce, "Cry Fierce", Range (0.0f, 1.0f), 0.0f, percent());
+        addFloat (voiceCrySteady, "Cry Steady", Range (0.0f, 1.0f), 0.0f, percent());
     }
 
     return { p.begin(), p.end() };
@@ -654,6 +655,7 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     voiceCryFall = get (s, ParamIDs::voiceCryFall);
     voiceCrySinger = get (s, ParamIDs::voiceCrySinger);
     voiceCryFierce = get (s, ParamIDs::voiceCryFierce);
+    voiceCrySteady = get (s, ParamIDs::voiceCrySteady);
     for (size_t i = 0; i < acLane.size(); ++i) acLane[i] = get (s, ParamIDs::acLaneAt ((int) i));
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
@@ -875,6 +877,7 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.voiceCryScoop   = voiceCryScoop->load();
     L.voiceCryFall    = voiceCryFall->load();
     L.voiceCryFierce  = voiceCryFierce->load();
+    L.voiceCrySteady  = voiceCrySteady->load();
     L.acLength        = acLength->load();
     L.acKnock         = acKnock->load();
     L.acSection       = juce::jlimit (0, dsp::SectionPlayers::kMost, choice (acSection));

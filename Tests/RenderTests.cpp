@@ -9500,6 +9500,66 @@ int main (int argc, char** argv)
                 check (sharper, "Fierce: the same voice is sharper");
                 check (harder, "Fierce: and harder from its first moment");
                 check (inTune && even, "Fierce: it stays on its key, and is no louder than it was");
+                // what tears a voice is Grit alone: however fierce, the whole of it trembles no more than it did (16 to 128 times a second is what is heard as grain; one voice, since two that are not quite on one note beat)
+                const auto trembles = [&] (const Struck& t, double from, double to)
+                {
+                    const auto a = (size_t) (from * kSampleRate), n = (size_t) ((to - from) * kSampleRate); std::vector<double> e (n / 32); double mean = 0.0, sum = 0.0;
+                    for (size_t i = 0; i < e.size(); ++i) { for (size_t j = 0; j < 32; ++j) { const double x = 0.5 * ((double) t.l[a + 32 * i + j] + t.r[a + 32 * i + j]); e[i] += x * x; } mean += e[i]; }
+                    mean /= (double) e.size();
+                    for (double hz = 16.0; hz < 128.0; hz += 1.0) { double re = 0.0, im = 0.0; for (size_t i = 0; i < e.size(); ++i) { const double w = kTwoPi * hz * 32.0 / kSampleRate * (double) i, v = e[i] / mean - 1.0; re += v * std::cos (w); im += v * std::sin (w); } sum += re * re + im * im; }
+                    return 100.0 * std::sqrt (sum) / (double) e.size();
+                };
+                bool clean = true; double grown = 0.0, less = 1.0;
+                for (const auto& [name, key] : std::vector<std::pair<const char*, int>> { { "Metal Scream", 64 }, { "Metal Scream, Woman", 69 }, { "Black Shriek", 67 }, { "Battle Line", 60 }, { "Lady with an Edge", 62 } })
+                {
+                    double much[3] = {};
+                    for (int i = 0; i < 3; ++i)               // as it was before anybody was fierce, as fierce as can be, and the same without Grit
+                    {
+                        auto x = dry; x["voiceCryPeople"] = 1.0f; x["voiceCryFierce"] = i > 0 ? 1.0f : 0.0f; x["voiceCryGrit"] = i < 2 ? 0.5f : 0.0f;
+                        for (int k : { 0, 3 }) much[i] += 0.5 * trembles (strike (name, x, { { 0.0, 1, key + k, 1.0f }, { 1.5, 0, key + k, 0.0f } }, 1.6), 0.4, 1.4);
+                    }
+                    std::printf ("  %-20s trembles by %.1f %%, by %.1f %% when it is fierce, and by %.1f %% without Grit\n", name, much[0], much[1], much[2]);
+                    grown = std::max (grown, much[1] / much[0]); less = std::min (less, much[2] / much[1]); clean = clean && much[2] < 14.0;
+                }
+                check (grown < 1.25, "Fierce: a fierce voice is not a torn one");
+                check (clean && less < 0.6, "Grit: at nothing a voice is clean while it holds its note, however fierce");
+            }
+            // Steady: what the pitch gives up the loudness takes, and a crowd comes closer together
+            {
+                const auto moves = [&] (const Struck& t, double hz, double from, double to)            // how far one voice goes from its middle: cents, and dB
+                {
+                    const auto step = (size_t) (0.005 * kSampleRate), wide = (size_t) (0.024 * kSampleRate); std::vector<double> cents, loud; double before = 0.0; bool has = false;
+                    for (size_t a = (size_t) (from * kSampleRate); a + wide < (size_t) (to * kSampleRate); a += step)
+                    {
+                        double re = 0.0, im = 0.0;
+                        for (size_t i = 0; i < wide; ++i) { const double x = (0.5 - 0.5 * std::cos (kTwoPi * (double) i / (double) wide)) * ((double) t.l[a + i] + t.r[a + i]), w = kTwoPi * std::fmod (hz * (double) (a + i) / kSampleRate, 1.0); re += x * std::cos (w); im -= x * std::sin (w); }
+                        const double phase = std::atan2 (im, re), turned = phase - before;
+                        if (has) { cents.push_back (1200.0 * std::log2 (1.0 + (turned / kTwoPi - std::round (turned / kTwoPi)) * kSampleRate / ((double) step * hz))); loud.push_back (10.0 * std::log10 (re * re + im * im + 1e-18)); }
+                        before = phase; has = true;
+                    }
+                    const auto far = [] (const std::vector<double>& v) { double m = 0.0, q = 0.0; for (double x : v) m += x; m /= (double) v.size(); for (double x : v) q += (x - m) * (x - m); return std::sqrt (q / (double) v.size()); };
+                    return std::pair<double, double> { far (cents), far (loud) };
+                };
+                const auto wide = [&] (const Struck& t, double hz)                                      // how far the overtones of a crowd are spread, in cents
+                {
+                    double sum = 0.0, all = 0.0;
+                    for (int h = 2; h <= 5; ++h) for (double c = -70.0; c <= 70.0; c += 3.5) { const double p = std::pow (10.0, 0.1 * at (t, 0.4, 1.0, hz * h * std::exp2 (c / 1200.0))); sum += p * c * c; all += p; }
+                    return std::sqrt (sum / all);
+                };
+                double cents[2] = {}, loud[2] = {}, spread[2] = {}, level[2] = {};
+                for (int i = 0; i < 2; ++i)
+                {
+                    auto x = dry; x["voiceCrySteady"] = (float) i; x["choirVibrato"] = 8.0f; auto one = x; one["voiceCryPeople"] = 1.0f;
+                    for (int key : { 60, 64, 67, 71 })
+                    {
+                        const auto t = strike ("Leading Lady Belt", one, { { 0.0, 1, key, 1.0f }, { 2.4, 0, key, 0.0f } }, 2.5); const auto m = moves (t, 440.0 * std::exp2 ((key - 69) / 12.0), 1.0, 2.3);
+                        cents[i] += 0.25 * m.first; loud[i] += 0.25 * m.second;
+                    }
+                    for (int key : { 52, 57, 62 }) { const auto t = strike ("Showstopper Ensemble", x, { { 0.0, 1, key, 1.0f }, { 1.5, 0, key, 0.0f } }, 1.6); spread[i] += wide (t, 440.0 * std::exp2 ((key - 69) / 12.0)) / 3.0; level[i] += db (t, 0.4, 1.4) / 3.0; }
+                }
+                std::printf ("  Steady: one voice goes %.1f cents and %.1f dB from its middle, and all the way up %.1f cents and %.1f dB; a crowd is spread by %.1f cents, and by %.1f (%+.1f dB)\n", cents[0], loud[0], cents[1], loud[1], spread[0], spread[1], level[1] - level[0]);
+                check (cents[1] < 0.75 * cents[0] && loud[1] > loud[0] + 0.5, "Steady: the pitch is held, and the loudness takes what the vibrato gives up");
+                check (spread[1] < 0.7 * spread[0] && std::abs (level[1] - level[0]) < 1.5, "Steady: a crowd comes closer together, as loud as it was");
             }
             // Up to four of them stand over the chord of the strings on the note of the key alone; a crowd sings the chord with them
             const auto beside = [&] (float people)
