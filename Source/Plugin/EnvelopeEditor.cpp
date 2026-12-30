@@ -426,14 +426,15 @@ EnvelopeEditor::EnvelopeEditor (JousimiesProcessor& p) : state (p.getState())
     strikes.choice (state, 984, 288, 240, ParamIDs::hitChord, "One key strikes", "The notes that sound with every key. The bend of the key moves all of them");
     strikes.lamp (state, 984, 352, ParamIDs::hitOneShot, "One shot", "On: the key only strikes. The sound ends by itself, after Attack and Decay of the volume. Off: it lasts as long as the key");
     strikes.fine (state, { 984, 392, 240, FineSetting::rowHeight }, ParamIDs::hitTail, "Tail", "A hall of its own behind the hit: how much of it there is, and how long it rings", FineSetting::Style::row);
-    const auto cry = [&strikes, this] (int column, int row, const char* id, const char* name, const char* tip)
-    { strikes.fine (state, { column == 0 ? 1264 : 1544, 352 + 40 * row, 240, FineSetting::rowHeight }, id, name, tip, FineSetting::Style::row); };
+    const auto cry = [&strikes, this] (int column, int row, const char* id, const char* name, const char* tip, int half = 0)       // (half: the left or the right half of a row)
+    { strikes.fine (state, { (column == 0 ? 1264 : 1544) + (half == 2 ? 128 : 0), 352 + 40 * row, half ? 112 : 240, FineSetting::rowHeight }, id, name, tip, FineSetting::Style::row); };
     strikes.choice (state, 1264, 288, 240, ParamIDs::voiceCry, "Voices that cry out", "Someone who belts, screams, growls, shrieks or gasps on the note of the key, in place of the singers. The lamp of Voices has to be on. Effort, Breath and Size on the Voices page are theirs too");
     strikes.choice (state, 1544, 288, 240, ParamIDs::voiceCrySays, "They cry", "The vowel, and whether an H comes before it");
     cry (0, 0, ParamIDs::voiceCryPeople, "People", "How many cry out on every note, from one to a crowd of 24");
     cry (0, 1, ParamIDs::voiceCryWomen,  "Women",  "How many of them are women. In the middle it is half of them");
     cry (0, 2, ParamIDs::voiceCrySinger, "Singer", "Who it is. Every number is another person with a throat of their own");
-    cry (1, 0, ParamIDs::voiceCryGrit,   "Grit",   "How torn the voice is. A belt becomes a scream, step by step");
+    cry (1, 0, ParamIDs::voiceCryGrit,   "Grit",   "How torn the voice is. A belt becomes a scream, step by step", 1);
+    cry (1, 0, ParamIDs::voiceCryFierce, "Fierce", "How angry it is: the same voice with more edge, harder from its first moment. What tears it is Grit", 2);
     cry (1, 1, ParamIDs::voiceCryScoop,  "Scoop",  "From how far below they slide up into the note");
     cry (1, 2, ParamIDs::voiceCryFall,   "Fall",   "How far the voice falls when the key comes up");
 

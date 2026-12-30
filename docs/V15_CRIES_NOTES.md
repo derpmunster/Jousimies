@@ -1,12 +1,13 @@
 # Cries: the voices of the hits (`Source/DSP/Cries.h`)
 
-They take the place of `Shouts.h`, which the owner turned down ("sounds more like a crow", "these should be tonal sounds that can be played"). A key is a note here: the pitch is on the key soon after it starts and stays there. Built three times. The first ones passed every blind test there was and still failed the owner's ears ("way too guttural and granular, clearly machine-made, there is a synthetic drony rasp"); the second ones were "better, the hiss/guttural drone is still there". This is about the third ones; what was wrong before is under "What the tests had missed".
+They take the place of `Shouts.h`, which the owner turned down ("sounds more like a crow", "these should be tonal sounds that can be played"). A key is a note here: the pitch is on the key soon after it starts and stays there. Built four times. The first ones passed every blind test there was and still failed the owner's ears ("way too guttural and granular, clearly machine-made, there is a synthetic drony rasp"); the second ones were "better, the hiss/guttural drone is still there"; of the third ones six of fifteen were approved as they were, and the others had to be "fiercer still", less hollow, or less pitchy. This is about the fourth ones; what was wrong before is under "What the tests had missed". The six (Leading Man Belt, Hero's Call, Trailer Crowd Hit, Strike Hah, Raid Horde, Startled Gasp) must keep every sample.
 
 ## What sings
 - The pulse, the mouth and the life of the approved soloists of the chants (`VoicesChoir.h`, `ChantMouth.h`, `ChantLife.h`), at full force: folds that shut harder, a jaw that drops for Eh and Ee (`kJaw`: closed ones bleat like sheep when they are shouted, Oh and Oo stay round), an Ah that is wide and in front (`kFronts`, `kWiden`), a ring from 2 kHz on (`kRings`).
 - Three postures: who belts, who growls, and everybody else (`set`, six figures a constant: his and hers of each). What makes a belt angry is fitted to fifty people who sing and shout in anger, overtone by overtone; a growl to 25 growlers. A growler's mouth is nothing like a singer's: it is long and covered, its first resonance near 400 Hz, and from 1.3 kHz up it is 25 to 35 dB under its loudest.
 - A performance in every note: it comes from under the key (Scoop), goes a little past it and settles, swells, gets a vibrato that grows, and falls away from the key when it ends (Fall): first the pitch, then the loudness. Every figure is drawn anew for each note, around what is this singer's own. Real shouts were measured for it (400): they rise 1.5 to 3.6 semitones in the first fifth, and fall 3 to 7 in the last third. An angry voice is fierce from its first moment: the mouth is open and the tone bright before the note has landed (`kAtOnce`), and the voice is torn for its first tenth of a second (`kAnger`), also in a belt without Grit.
-- Vibrato is one of pitch and loudness (`kPulses`): 42 to 48 cents to either side in the presets of solo belts, as in recorded people (39 men, 45 women, median). Twice that was "too much pitchiness".
+- How fierce a voice is (`voiceCryFierce`, the last parameter; `bite` in the code) is a matter of its own, apart from Grit. Recorded people who get angrier get sharper and louder, not rougher: the folds snap shut faster (`kBiteClears`, `kBiteSnaps`), more of the top comes with it (`kBiteTops`), the ring is stronger (`kBiteRings`) and the teeth show (`kBiteFronts`); the first moment is harder (`kBiteHits`) and a crowd comes in closer together (`kBiteAtOnce`). A voice that is torn anyway tears deeper with it, as recorded screams do (`kBiteBeside`, `kBiteSlow`: 4 to 5 dB more beside the lower overtones, and a slow throat that shuts further); a belt and a growl do not. Last, every one of them goes a little over the top of a microphone (`kBiteDrive`). At nothing none of it leaves a trace.
+- Vibrato is one of pitch and loudness (`kPulses`): 42 to 48 cents to either side in the presets of solo belts, as in recorded people (39 men, 45 women, median). Twice that was "too much pitchiness". Of a woman who belts alone even that was still "some of the pitchiness" too much. What was heard was not the vibrato alone but the way into the note, 35 cents over it in the first half second: so she strays half as far as others (`kStrays`: her offset, her wander, and the overshoot by its square), and stands within 16 cents of her note with 8 of vibrato. The quick tremble of the folds stays, or she becomes a trumpet.
 - The tear of screams, growls and shrieks (`tears`): every overtone has an unrest of its own, hardly any near the note and more the further up, and takes the power for it from itself. No noise is added anywhere. Up to `kCleanTo` Hertz the overtones stay clean; above middle C a note gets no dirtier (`kCleanMost`). A slower throat above the folds shuts on all of them every few swings, never twice alike (`kSlow`).
 - A shriek goes over into the head voice on its way up (`kHead`, from 280 Hz on): its first overtone carries it there. Screams on Ah have none of it, nor have the recorded ones.
 - One to four people are the takes of one voice, on top of each other as on records; more are a crowd, all of them up to 0.3 semitones beside the key (`kApart`).
@@ -21,14 +22,24 @@ Recordings are measured, never heard and never shipped: 27 metal singers (EMVD),
 4. On the key within 20 cents (30 for torn voices), a scale, a slide, a triad, no clicks (`gate.py`; render test 41).
 5. A small program that is asked whether it can tell ours from recorded ones is right when it says no; its yes is worth little.
 
-| Away from the recorded ones | second ones | now |
-|---|---|---|
-| Belts, overtones 1 to 16: man, woman | 6.6, 4.9 dB | 4.3, 4.5 dB |
-| Growl of a man, thirds of an octave from 200 Hz up | 9.6 dB | 2.4 dB |
-| Metal Scream, as the listening program has it: man, woman | 1.22, 0.77 | 1.17, 0.67 |
-| A growl alone, key 36 to 48, the same way | 1.31 | 1.22 |
+| Away from the recorded ones | second ones | third ones | now |
+|---|---|---|---|
+| Belts, overtones 1 to 16: man, woman | 6.6, 4.9 dB | 4.3, 4.5 dB | the same |
+| Growl of a man, thirds of an octave from 200 Hz up | 9.6 dB | 2.4 dB | no hole at 1.3 to 2 kHz any more |
+| Death Growl, as the listening program has it, against 11 growlers | | 1.23 | 0.96 |
 
-A crowd is further away than anybody alone, and a shriek further than it was (1.31, now 1.6, for a man), though it is heard as a scream three times as often: no recorded one stands in for a crowd, and few shriek on a note.
+| What the ear makes of it: sharpness (acum), roughness (asper) | third ones | now | recorded |
+|---|---|---|---|
+| Metal Scream | 1.17, 0.11 | 1.60, 0.17 | 1.48, 0.18 |
+| Black Shriek | 1.33, 0.07 | 1.62, 0.19 | 1.53, 0.46 |
+| Death Growl | 0.96, 0.21 | 1.29, 0.14 | |
+| Battle Line | 1.39, 0.08 | 1.52, 0.07 | |
+| Showstopper Ensemble | 1.54, 0.07 | 1.62, 0.07 | |
+| Lady with an Edge | 1.56, 0.12 | 1.65, 0.02 | |
+
+They are also louder at the same power (54 sone for Metal Scream, it was 42): what is fierce fills more of the ear.
+
+A crowd is further away than anybody alone, and a shriek further than a scream (1.5 for a man): no recorded one stands in for a crowd, and few shriek on a note.
 
 ## What the tests had missed
 The first ones:
@@ -42,14 +53,26 @@ The second ones:
 - Growls had a singer's mouth with a dark voice in it, and were then made as loud as any other note: that lifted their breath until it was the loudest thing in them, 25 dB above recorded ones at 3 kHz. Their hiss was this breath, not the tear. Whoever makes a source darker has to look at what the evening out does to all that is not the source.
 - With less vibrato the belts were heard as sheep. Not because of the vibrato: put into a recorded voice, the same movements were a person. Their first overtone was 17 dB too weak near 250 Hz, and 640 to 1,300 Hz 9 to 13 dB too strong.
 
+The third ones (six approved, nine not):
+- "Fiercer": they were as torn as recorded screams on the whole, but not where it is heard. Against 15 people who scream, everything from 3 kHz up was 7 to 19 dB too weak and the lowest overtone 7 dB too clean, so the listening program had Metal Scream as a chant, as it has a monk; and it began softly, with its first 20 ms 10 dB under the rest. All of that is Fierce now: from 4 kHz up they are within 5 dB of the recorded ones.
+- "Hollowness" of the growl: a hole from 1.3 to 2 kHz, 12 to 19 dB deeper than in 25 growlers, and hardly anything above 4 kHz. Oh with a growler's mouth has no second resonance there; Ah has. A little breath goes with a chorus of growlers too (`kGrowlBlows`).
+- "Granular": Lady with an Edge had Grit. In a belt it is heard as grain, not as anger: 14 to 17 % of trembling from 15 to 70 Hz, now 3 to 5. Her edge is Fierce.
+
+What was tried for Fierce and thrown away:
+- More brightness alone makes a sheep of a man, and cleaner overtones under it a monk or a sheep (126 and a "far" of 2.2 for a Metal Scream). Fierce is bright, torn and hard at once or not at all.
+- The teeth of a whole crowd at the same place are a second resonance of its own at 1.6 kHz: everybody shows them another way (`kBiteFronts`).
+- A voice driven far over the top (`kBiteDrive` .35) is nearly clipped and no longer anybody; .12 it is.
+
 Always:
 - A figure of `Turn` or `Row` that is never set is nothing here and may be anything on another machine: two of them were left over once, and only reading the code again found them. `-ftrivial-auto-var-init=pattern` on `tools/bench/hash_presets.cpp` must give the same hashes as without it: run it after a change to the engine.
+- In a dry room a woman who sings alone is heard as a goat or a sheep more often than in a hall, and one take of her more often than two. So she has a hall, and stands there twice. How far she slides up into her note matters as much: straight on it she is an instrument, from 1.75 semitones under it (Scoop .35) a person.
 - What a crowd says matters: Hah, Yah, Oh and Hoh are heard as people at once; Ay is a sheep, a short Heh of a woman an owl. Which singer it is matters as much: `cast.py` tries them all.
-- A hall makes sighs of growls: what is torn rings on. So growls in large halls have less Grit.
+- A hall makes sighs of growls and a steam whistle of the torn shrieks of women: what is torn rings on. So growls in large halls have less Grit, and those shrieks half of Fierce.
 
 ## In the synth
 - Every note is made as loud as the next when it begins: what its own throat lets out of its own spectrum is worked out (`seat`, `ChantMouth::passes`).
 - Load while they sound (`bench blow`, the costliest half second): one key 1 to 5 % of a core for most, 7 to 11 % for the largest crowds; four keys at most 28 %. In a crowd the uppermost overtones of the tear are left out (`kSidesTo`).
+- Fierce and Grit share a row of the tab Hits. Grit says how torn a voice is, Fierce how angry: on a voice that is not torn it adds 4 to 5 dB at 5 to 6 kHz and nearly 4 dB to the first moment (such a belt is fitted to angry people and stands at the edge already), on one that is torn it adds 8 to 14 dB above 5 kHz.
 - Vibrato is the choir's control times 3.5. At nothing they still have 10 cents of it (`kShakes`): nobody holds a note at full force quite straight.
 - Presets: forty, in the category Cinematic Hits (`VOICE_HITS`), and one of strings and shouters, behind the string hits (`late` 8), so that `--last 41` levels only them.
 - The measuring scripts and the recordings are not in the repository; `tools/bench/cries/cry.cpp` plays single notes with any constant changed (`kName=value`).

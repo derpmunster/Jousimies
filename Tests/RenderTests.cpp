@@ -9470,6 +9470,37 @@ int main (int argc, char** argv)
             const auto shut = strike ("Metal Scream", [&] { auto x = dry; x["cutoff"] = 300.0f; x["cutoffHome"] = 12000.0f; return x; } (), { { 0.0, 1, 60, 1.0f }, { 1.5, 0, 60, 0.0f } }, 2.0), open = strike ("Metal Scream", dry, { { 0.0, 1, 60, 1.0f }, { 1.5, 0, 60, 0.0f } }, 2.0);
             check (off > 0.02 * all, "Cries: no two are the same take");
             check (db (shut, 0.5, 1.4) < db (open, 0.5, 1.4) - 3.0, "Cries: Cutoff closes on them too");
+            // Fierce: the same voice with the same power, sharper and harder from its first moment, and still on its key (belts that are clean stand at the edge already: them it changes most at the start)
+            {
+                const auto sharp = [&] (const Struck& t, double from, double to)               // how much of the sound lies above 5 kHz, in dB
+                {
+                    const double by = 1.0 - std::exp (-kTwoPi * 5000.0 / kSampleRate); double a = 0.0, b = 0.0, high = 0.0, all = 0.0;
+                    for (size_t i = (size_t) ((from - 0.02) * kSampleRate); i < (size_t) (to * kSampleRate); ++i)
+                    {
+                        const double x = 0.5 * ((double) t.l[i] + t.r[i]); a += by * (x - a); const double y = x - a; b += by * (y - b); const double z = y - b;
+                        if (i >= (size_t) (from * kSampleRate)) { high += z * z; all += x * x; }
+                    }
+                    return 10.0 * std::log10 (high / (all + 1e-18) + 1e-18);
+                };
+                bool sharper = true, harder = true, inTune = true, even = true;
+                struct Who { const char* name; int key; double more; };
+                for (const auto& [name, key, more] : std::vector<Who> { { "Leading Man Belt", 57, 0.3 }, { "Leading Lady Belt", 67, 0.3 }, { "Battle Line", 52, 2.0 }, { "Metal Scream", 60, 5.0 }, { "Black Shriek", 67, 4.0 }, { "Death Growl", 43, 1.0 } })
+                {
+                    Struck t[2]; double start[2], top[2], loud[2];
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        auto x = dry; x["voiceCryFierce"] = (float) i; x["outputGain"] = -20.0f;
+                        t[i] = strike (name, x, { { 0.0, 1, key, 1.0f }, { 1.5, 0, key, 0.0f } }, 2.0);
+                        loud[i] = db (t[i], 0.4, 1.4); top[i] = sharp (t[i], 0.4, 1.4); start[i] = db (t[i], 0.01, 0.06) - loud[i];
+                    }
+                    const double hz = 440.0 * std::exp2 ((key - 69) / 12.0), over = comb (t[1], 0.4, 1.0, hz) - comb (t[1], 0.4, 1.0, hz * std::exp2 (0.25));
+                    std::printf ("  Fierce on %-18s above 5 kHz %+.1f dB, its start %+.1f dB, as loud within %.1f dB; the key stands %.1f dB over the note three semitones up\n", name, top[1] - top[0], start[1] - start[0], loud[1] - loud[0], over);
+                    sharper = sharper && top[1] - top[0] > more; harder = harder && start[1] > start[0] + 0.5; inTune = inTune && over > 2.0; even = even && std::abs (loud[1] - loud[0]) < 3.0 && whole (t[1]);
+                }
+                check (sharper, "Fierce: the same voice is sharper");
+                check (harder, "Fierce: and harder from its first moment");
+                check (inTune && even, "Fierce: it stays on its key, and is no louder than it was");
+            }
             // Up to four of them stand over the chord of the strings on the note of the key alone; a crowd sings the chord with them
             const auto beside = [&] (float people)
             {

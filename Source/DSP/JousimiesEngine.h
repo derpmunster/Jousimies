@@ -111,7 +111,7 @@ struct LayerParams
     int   voiceCrySays     = 0;       // CrySays
     int   voiceCryPeople   = 1;       // 1..24
     int   voiceCrySinger   = 1;       // which people they are
-    float voiceCryWomen = 0.0f, voiceCryGrit = 0.0f, voiceCryScoop = 0.15f, voiceCryFall = 0.15f;      // 0..1 each
+    float voiceCryWomen = 0.0f, voiceCryGrit = 0.0f, voiceCryScoop = 0.15f, voiceCryFall = 0.15f, voiceCryFierce = 0.0f;      // 0..1 each
     bool  cries() const noexcept        { return choirEngine == 1 && voiceCry > 0; }
     ChantVerse verse() const noexcept
     {
@@ -1591,7 +1591,7 @@ public:
             {
                 auto& s = vp.cry;
                 s.kind   = L.voiceCry;            s.says   = L.voiceCrySays;        s.people = L.voiceCryPeople;      s.singer = L.voiceCrySinger;
-                s.woman  = L.voiceCryWomen;       s.grit   = L.voiceCryGrit;        s.scoop  = L.voiceCryScoop;       s.fall   = L.voiceCryFall;
+                s.woman  = L.voiceCryWomen;       s.grit   = L.voiceCryGrit;        s.scoop  = L.voiceCryScoop;       s.fall   = L.voiceCryFall;        s.bite = L.voiceCryFierce;
                 s.force  = vp.effort;             s.air    = vp.breath;             s.size   = -vp.size;              s.width  = expr.voiceSpread;
                 s.vibrato = 3.5f * expr.choirVibratoCents;   s.vibratoHz = expr.choirVibratoRateHz * L.voiceVibSpeed;   s.vibratoAfter = expr.choirVibratoDelay + L.voiceVibBuild;
             }
