@@ -236,6 +236,7 @@ namespace ParamIDs
     inline constexpr auto voiceCrySinger   = "voiceCrySinger";
     inline constexpr auto voiceCryFierce   = "voiceCryFierce";
     inline constexpr auto voiceCrySteady   = "voiceCrySteady";
+    inline constexpr auto voiceCryDiction  = "voiceCryDiction";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -290,7 +291,7 @@ private:
                        *acAutoShort, *acAutoLengths, *acAutoTremolo, *acPlainAt, *acBody, *acTremoloDepth, *acAlive, *acFallAfter, *acFrillSpeed,
                        *voiceAlive, *voiceVibSpeed, *voiceVibBuild, *voiceDetail, *filterType,
                        *hitChord, *hitOneShot, *hitTail,
-                       *voiceCry, *voiceCrySays, *voiceCryPeople, *voiceCryWomen, *voiceCryGrit, *voiceCryScoop, *voiceCryFall, *voiceCrySinger, *voiceCryFierce, *voiceCrySteady;
+                       *voiceCry, *voiceCrySays, *voiceCryPeople, *voiceCryWomen, *voiceCryGrit, *voiceCryScoop, *voiceCryFall, *voiceCrySinger, *voiceCryFierce, *voiceCrySteady, *voiceCryDiction;
     std::array<std::atomic<float>*, dsp::ReadingParams::kColours> acLane {};
     std::array<std::atomic<float>*, dsp::ChantVerse::kMost - 1> voiceVerse {};
     std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};

@@ -299,7 +299,7 @@ int main (int argc, char** argv)
     // go at the end. The number stands for the names of the first 309, in their order, as they are in
     // 0.8.0 (FNV-1a over the names, one per line).
     {
-        const int kCount = 374, kSettled = 309;
+        const int kCount = 375, kSettled = 309;
         const uint64_t kNames = 0xb285e0f3f5c59fedull;
         uint64_t h = 14695981039346656037ull;
         for (int i = 0; i < std::min (kSettled, plug->Info->NumParams); ++i)
@@ -310,7 +310,7 @@ int main (int argc, char** argv)
             h = (h ^ (uint8_t) '\n') * 1099511628211ull;
         }
         std::printf ("      the first %d parameters stand for %016llx\n", kSettled, (unsigned long long) h);
-        check (plug->Info->NumParams == kCount && h == kNames, "all 374 parameters are there, and the first 309 are where they were");
+        check (plug->Info->NumParams == kCount && h == kNames, "all 375 parameters are there, and the first 309 are where they were");
     }
     // The Acoustic engine is off when the plugin opens, and its controls start at the sound it was tuned at. The choir's
     // start at nothing: a song that knows nothing of them keeps its singers.
@@ -380,7 +380,7 @@ int main (int argc, char** argv)
         // (what makes a hit of one key, and who cries out: nothing of it)
         {
             static const char* const hits[][2] = { { "Chord on a Key", "One note" }, { "One Shot", "Off" }, { "Tail", "0 %" },
-                                                   { "Cry", "Off" }, { "Cry Says", "Ah" }, { "Cry People", "1" }, { "Cry Women", "0 %" }, { "Cry Grit", "0 %" }, { "Cry Scoop", "15 %" }, { "Cry Fall", "15 %" }, { "Cry Singer", "1" }, { "Cry Fierce", "0 %" }, { "Cry Steady", "0 %" } };
+                                                   { "Cry", "Off" }, { "Cry Says", "Ah" }, { "Cry People", "1" }, { "Cry Women", "0 %" }, { "Cry Grit", "0 %" }, { "Cry Scoop", "15 %" }, { "Cry Fall", "15 %" }, { "Cry Singer", "1" }, { "Cry Fierce", "0 %" }, { "Cry Steady", "0 %" }, { "Cry Diction", "0 %" } };
             for (int k = 0; k < (int) std::size (hits); ++k)
             {
                 char text[300] = {};
@@ -389,7 +389,7 @@ int main (int argc, char** argv)
                 if (i != 309 + (int) std::size (reading) + 19 + k || std::strcmp (text, hits[k][1]) != 0) { right = false; std::printf ("      %s is number %d and reads \"%s\"\n", hits[k][0], i, text); }
             }
         }
-        check (right && plug->Info->NumParams == 309 + (int) std::size (reading) + 32, "the forty-three, of the strings that read their notes and of the singers, start where they should");
+        check (right && plug->Info->NumParams == 309 + (int) std::size (reading) + 33, "the forty-four, of the strings that read their notes and of the singers, start where they should");
         // FL shows these texts in its hint bar: a value names its unit once, whatever else it says.
         int twice = 0;
         for (int i = 0; i < plug->Info->NumParams; ++i)

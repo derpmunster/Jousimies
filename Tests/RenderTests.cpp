@@ -9484,21 +9484,25 @@ int main (int argc, char** argv)
             const auto shut = strike ("Metal Scream", [&] { auto x = dry; x["cutoff"] = 300.0f; x["cutoffHome"] = 12000.0f; return x; } (), { { 0.0, 1, 60, 1.0f }, { 1.5, 0, 60, 0.0f } }, 2.0), open = strike ("Metal Scream", dry, { { 0.0, 1, 60, 1.0f }, { 1.5, 0, 60, 0.0f } }, 2.0);
             check (off > 0.02 * all, "Cries: no two are the same take");
             check (db (shut, 0.5, 1.4) < db (open, 0.5, 1.4) - 3.0, "Cries: Cutoff closes on them too");
+            // How much of the sound lies between two heights, in dB
+            const auto between = [&] (const Struck& t, double from, double to, double low, double high)
+            {
+                const auto a = (size_t) ((from - 0.02) * kSampleRate), n = (size_t) (to * kSampleRate) - a; std::vector<double> x (n); double all = 0.0, there = 0.0;
+                for (size_t i = 0; i < n; ++i) { x[i] = 0.5 * ((double) t.l[a + i] + t.r[a + i]); if (i >= n / 20) all += x[i] * x[i]; }
+                for (int pass = 0; pass < 4; ++pass)                                                    // (twice from below and twice from above, 12 dB an octave each)
+                {
+                    const double g = std::tan (kPi * (pass < 2 ? low : high) / kSampleRate), k = std::sqrt (2.0), h = 1.0 / (1.0 + g * (g + k)); double s1 = 0.0, s2 = 0.0;
+                    for (auto& v : x) { const double up = (v - (g + k) * s1 - s2) * h, band = g * up + s1, down = g * band + s2; s1 = g * up + band; s2 = g * band + down; v = pass < 2 ? up : down; }
+                }
+                for (size_t i = n / 20; i < n; ++i) there += x[i] * x[i];
+                return 10.0 * std::log10 (there / (all + 1e-18) + 1e-18);
+            };
             // Fierce: the same voice with the same power, sharper and harder from its first moment, and still on its key (belts that are clean stand at the edge already: them it changes most at the start)
             {
-                const auto sharp = [&] (const Struck& t, double from, double to)               // how much of the sound lies above 5 kHz, in dB
-                {
-                    const double by = 1.0 - std::exp (-kTwoPi * 5000.0 / kSampleRate); double a = 0.0, b = 0.0, high = 0.0, all = 0.0;
-                    for (size_t i = (size_t) ((from - 0.02) * kSampleRate); i < (size_t) (to * kSampleRate); ++i)
-                    {
-                        const double x = 0.5 * ((double) t.l[i] + t.r[i]); a += by * (x - a); const double y = x - a; b += by * (y - b); const double z = y - b;
-                        if (i >= (size_t) (from * kSampleRate)) { high += z * z; all += x * x; }
-                    }
-                    return 10.0 * std::log10 (high / (all + 1e-18) + 1e-18);
-                };
+                const auto sharp = [&] (const Struck& t, double from, double to) { return between (t, from, to, 2000.0, 5000.0); };          // how much of the sound lies between 2 and 5 kHz, in dB
                 bool sharper = true, harder = true, inTune = true, even = true;
                 struct Who { const char* name; int key; double more; };
-                for (const auto& [name, key, more] : std::vector<Who> { { "Leading Man Belt", 57, 0.3 }, { "Leading Lady Belt", 67, 0.3 }, { "Battle Line", 52, 2.0 }, { "Metal Scream", 60, 5.0 }, { "Black Shriek", 67, 4.0 }, { "Death Growl", 43, 1.0 } })
+                for (const auto& [name, key, more] : std::vector<Who> { { "Leading Man Belt", 57, 0.2 }, { "Leading Lady Belt", 67, 0.2 }, { "Battle Line", 52, 1.5 }, { "Metal Scream", 60, 2.0 }, { "Black Shriek", 67, 0.6 }, { "Death Growl", 43, 1.0 } })
                 {
                     Struck t[2]; double start[2], top[2], loud[2];
                     for (int i = 0; i < 2; ++i)
@@ -9508,7 +9512,7 @@ int main (int argc, char** argv)
                         loud[i] = db (t[i], 0.4, 1.4); top[i] = sharp (t[i], 0.4, 1.4); start[i] = db (t[i], 0.01, 0.06) - loud[i];
                     }
                     const double hz = 440.0 * std::exp2 ((key - 69) / 12.0), over = comb (t[1], 0.4, 1.0, hz) - comb (t[1], 0.4, 1.0, hz * std::exp2 (0.25));
-                    std::printf ("  Fierce on %-18s above 5 kHz %+.1f dB, its start %+.1f dB, as loud within %.1f dB; the key stands %.1f dB over the note three semitones up\n", name, top[1] - top[0], start[1] - start[0], loud[1] - loud[0], over);
+                    std::printf ("  Fierce on %-18s between 2 and 5 kHz %+.1f dB, its start %+.1f dB, as loud within %.1f dB; the key stands %.1f dB over the note three semitones up\n", name, top[1] - top[0], start[1] - start[0], loud[1] - loud[0], over);
                     sharper = sharper && top[1] - top[0] > more; harder = harder && start[1] > start[0] + 0.5; inTune = inTune && over > 2.0; even = even && std::abs (loud[1] - loud[0]) < 3.0 && whole (t[1]);
                 }
                 check (sharper, "Fierce: the same voice is sharper");
@@ -9536,6 +9540,20 @@ int main (int argc, char** argv)
                     grown = std::max (grown, much[1] / much[0]); less = std::min (less, much[2] / much[1]); clean = clean && much[2] < 14.0;
                 }
                 check (grown < 1.25, "Fierce: a fierce voice is not a torn one");
+                // What people add when they get angry lies between 2 and 5 kHz, and above that they are no louder than before (a voice that is was heard as "granular", and the note it holds as machine-made)
+                double above = -200.0;
+                for (const auto& [name, key] : std::vector<std::pair<const char*, int>> { { "Metal Scream", 64 }, { "Black Shriek", 67 }, { "Battle Line", 60 }, { "Lady with an Edge", 62 }, { "Leading Lady Belt", 67 } })
+                {
+                    double top[2] = {};
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        auto x = dry; x["voiceCryPeople"] = 1.0f; x["voiceCryGrit"] = 0.0f; x["voiceCryFierce"] = (float) i; x["outputGain"] = -20.0f;
+                        top[i] = between (strike (name, x, { { 0.0, 1, key, 1.0f }, { 1.5, 0, key, 0.0f } }, 1.6), 0.5, 1.4, 6500.0, 10000.0);
+                    }
+                    std::printf ("  %-20s above 6.5 kHz lies %.1f dB of it, and %.1f dB when it is fierce\n", name, top[0], top[1]);
+                    above = std::max (above, top[1] - top[0]);
+                }
+                check (above < 2.5, "Fierce: and in its uppermost it is no louder than it was");
                 check (clean && less < 0.6, "Grit: at nothing a voice is clean while it holds its note, however fierce");
             }
             // Steady: what the pitch gives up the loudness takes, and a crowd comes closer together
@@ -9574,6 +9592,43 @@ int main (int argc, char** argv)
                 std::printf ("  Steady: one voice goes %.1f cents and %.1f dB from its middle, and all the way up %.1f cents and %.1f dB; a crowd is spread by %.1f cents, and by %.1f (%+.1f dB)\n", cents[0], loud[0], cents[1], loud[1], spread[0], spread[1], level[1] - level[0]);
                 check (cents[1] < 0.75 * cents[0] && loud[1] > loud[0] + 0.5, "Steady: the pitch is held, and the loudness takes what the vibrato gives up");
                 check (spread[1] < 0.7 * spread[0] && std::abs (level[1] - level[0]) < 1.5, "Steady: a crowd comes closer together, as loud as it was");
+            }
+            // Diction: a Y is spoken before the vowel opens, an H is a longer and louder breath, and a word is said however short the key
+            {
+                bool spoken = true, said = true, breathed = true;
+                for (const auto& [name, key] : std::vector<std::pair<const char*, int>> { { "Metal Scream", 60 }, { "Metal Scream, Woman", 69 }, { "Black Shriek", 67 }, { "Battle Line", 52 }, { "Leading Lady Belt", 67 } })
+                {
+                    double opens[2] = {}, stays[2] = {};
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        auto x = dry; x["voiceCryDiction"] = (float) i; x["voiceCrySays"] = (float) CrySays::yah; x["outputGain"] = -20.0f;
+                        const auto held = strike (name, x, { { 0.0, 1, key, 1.0f }, { 1.0, 0, key, 0.0f } }, 1.2), tapped = strike (name, x, { { 0.0, 1, key, 1.0f }, { 0.03, 0, key, 0.0f } }, 1.2);
+                        const auto there = [&] (double from, double to) { return between (held, from, to, 800.0, 1700.0) + db (held, from, to); };
+                        opens[i] = there (0.2, 0.3) - there (0.03, 0.08); stays[i] = db (tapped, 0.12, 0.17) - db (held, 0.12, 0.17);
+                    }
+                    std::printf ("  Diction on %-20s the vowel opens by %.1f dB, spoken clearly by %.1f dB; a key of 30 ms has %.1f dB of the word at 0.15 s, and %.1f dB\n", name, opens[0], opens[1], stays[0], stays[1]);
+                    spoken = spoken && opens[1] > opens[0] + 3.0; said = said && stays[1] > -4.0;
+                }
+                for (const auto& [name, key] : std::vector<std::pair<const char*, int>> { { "Strike Hah", 57 }, { "Trailer Crowd Hit", 57 }, { "Black Shriek", 67 } })
+                {
+                    double comes[2] = {}; const double hz = 440.0 * std::exp2 ((key - 69) / 12.0);
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        auto x = dry; x["voiceCryDiction"] = (float) i; x["voiceCrySays"] = (float) CrySays::hah; x["voiceCryScoop"] = 0.0f; x["hitOneShot"] = 0.0f; x["outputGain"] = -20.0f;
+                        for (int take = 0; take < 4; ++take)                  // when the voice itself is there: its first two overtones have half of the power they have later
+                        {
+                            const auto t = strike (name, x, { { 0.0, 1, key - take, 1.0f }, { 1.0, 0, key - take, 0.0f } }, 1.2); const double down = std::exp2 (-take / 12.0);
+                            const auto voice = [&] (double from, double seconds) { double sum = 0.0; for (int h = 1; h < 3; ++h) { double m = -200.0; for (double by = 0.97; by < 1.031; by += 0.01) m = std::max (m, at (t, from, seconds, hz * down * h * by)); sum += std::pow (10.0, 0.1 * m); } return 10.0 * std::log10 (sum); };
+                            const double all = voice (0.3, 0.4);
+                            for (double from = 0.0; from < 0.2; from += 0.004) if (voice (from, 0.02) > all - 6.0) { comes[i] += 0.25 * (from + 0.01); break; }
+                        }
+                    }
+                    std::printf ("  Diction on %-20s the voice comes %.0f ms after its H began, spoken clearly %.0f ms\n", name, 1000.0 * comes[0], 1000.0 * comes[1]);
+                    breathed = breathed && comes[1] > comes[0] + 0.012;
+                }
+                check (spoken, "Diction: the mouth stays with the Y before the vowel opens");
+                check (said, "Diction: however short the key, the word is said");
+                check (breathed, "Diction: an H is a longer push of breath");
             }
             // Up to four of them stand over the chord of the strings on the note of the key alone; a crowd sings the chord with them
             const auto beside = [&] (float people)
