@@ -289,7 +289,8 @@ private:
             q.holds  = breathes() ? about (kGaspHolds, 0.4f) : 1.0e9f;
             q.rises  = about (breathes() ? kGaspRises : 0.072f - 0.040f * q.hard, 0.4f);
             q.opens  = about (word.h ? 0.07f : 0.11f, 0.4f) * (1.0f - 0.5f * q.fierce);
-            q.from   = 5.0f * p.scoop * about (1.0f, 0.5f) + 0.25f + 0.35f * dice.nextUnipolar();
+            const float slides = about (1.0f, 0.5f);                                                       // (one draw to a statement: of two in one the compiler chooses which comes first, and Windows sang other takes than the rest)
+            q.from   = 5.0f * p.scoop * slides + 0.25f + 0.35f * dice.nextUnipolar();
             q.lands  = about (0.055f + 0.018f * std::min (5.0f, q.from), 0.4f);
             q.past   = q.strays * q.strays * (kPast[0] + kPast[1] * p.scoop) * (1.0f + 0.7f * bell());   q.pastFor = about (0.07f + 0.10f * std::min (1.0f, 2.0f * p.scoop), 0.4f);
             q.leansOn = about (kLeansOn, 0.6f) + kBiteHits * p.bite;   q.leansFor = about (0.14f, 0.5f);

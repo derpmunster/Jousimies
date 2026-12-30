@@ -72,6 +72,7 @@ What was tried for Fierce and thrown away:
 - A voice driven far over the top (`kBiteDrive` .35) is nearly clipped and no longer anybody; .12 it is.
 
 Always:
+- One draw of chance to a statement. Of two in one expression the compiler chooses which comes first: one such line (`q.from`, how far under the note a voice starts) made Windows sing other takes than the page the owner approved them on, up to 1.8 dB louder or softer. `tools/bench/draws.py` finds them, and render test 41 a measures three approved voices against what they were here.
 - A figure of `Turn` or `Row` that is never set is nothing here and may be anything on another machine: two of them were left over once, and only reading the code again found them. `-ftrivial-auto-var-init=pattern` on `tools/bench/hash_presets.cpp` must give the same hashes as without it: run it after a change to the engine.
 - In a dry room a woman who sings alone is heard as a goat or a sheep more often than in a hall, and one take of her more often than two. So she has a hall, and stands there twice. How far she slides up into her note matters as much: straight on it she is an instrument, from 1.75 semitones under it (Scoop .35) a person.
 - A short bright note that rises and falls again is a sheep's, whoever sings it. Fall is what does it: at .2 half of the short notes of Metal Scream were heard as a sheep once its tear was calmer, at .05 none. So screams, shrieks and high belts that are fierce hardly fall, and say Yah rather than Ah.

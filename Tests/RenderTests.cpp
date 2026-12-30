@@ -9366,6 +9366,20 @@ int main (int argc, char** argv)
             for (size_t i = 0; i < bank.size(); ++i) if (bank[i].category == "Cinematic Hits") { ours.push_back (i); last = last && i >= kBefore; }
             check (last && ours.size() == kHits, "Hits: 64 Cinematic Hits stand behind the 1,275 presets before them");
             check (inLevel (ours) == (int) ours.size(), "Hits: one hard key on each of them is as loud as on the others, and clips nowhere");
+
+            // What three approved voices measure where they were approved: another system that draws its chances in another order sings other takes of them.
+            struct Heard { const char* name; double loud, peak; };
+            bool same = true;
+            for (const Heard& h : { Heard { "Strike Hah", -20.00, -3.39 }, Heard { "Leading Man Belt", -20.00, -5.42 }, Heard { "Lone Woman Cries", -20.00, -10.22 } })
+                for (const size_t i : ours)
+                    if (bank[i].name == h.name)
+                    {
+                        const auto st = presets::measure (bank[i]);
+                        const bool ok = std::abs (st.loudDb - h.loud) < 0.08 && std::abs (st.peakDb - h.peak) < 0.25;
+                        if (! ok) std::printf ("  !! %s: %.2f dB loud, peak %.2f dB, and it was %.2f and %.2f\n", h.name, st.loudDb, st.peakDb, h.loud, h.peak);
+                        same = same && ok;
+                    }
+            check (same, "Cries: every system sings the takes that were heard and approved");
             std::atomic<size_t> next { 0 }; std::vector<char> ends (ours.size(), 0); std::vector<std::thread> pool;
             for (unsigned i = 0; i < std::max (1u, std::thread::hardware_concurrency()); ++i) pool.emplace_back ([&] { for (size_t j = next++; j < ours.size(); j = next++)
             {

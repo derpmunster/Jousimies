@@ -16,6 +16,7 @@ g++ -std=c++20 -O2 -I. tools/bench/load.cpp -o build/load -lpthread
 | `bench.cpp` | Plays notes through a factory preset with any control changed (a WAV), or prints levels along the keyboard, or the load (`cpu` of held notes, `blow` of a hit, half a second at a time). The scripts below all go through it. |
 | `benchlib.py` | What they share: `play()`, `DRY` (everything after the strings off), `ACOUSTIC` and `CHOIR` (their controls in the middle), `CHANTS`, spectrum, loudness, noise under a tone. |
 | `hash_presets.cpp` | One hash for each preset of a bank. Equal before and after a change: not one sample is different. |
+| `draws.py` | Expressions that draw two random numbers from one generator: their order is the compiler's, and Windows plays another take than this machine. Says nothing where all is well: run it after a change to an engine. |
 | `diff_presets.cpp` | Two engines, preset by preset: how far apart they are, in dB, where the hashes differ. |
 | `compare.py` | Two benches, old and new, note for note: the same samples, a rounding, or a real difference. |
 | `noise.py` | The hiss of the bow under one steady player, for every instrument. |
