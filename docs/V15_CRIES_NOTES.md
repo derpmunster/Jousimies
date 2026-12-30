@@ -33,7 +33,7 @@ Recordings are measured, never heard and never shipped: 27 metal singers (EMVD),
 | What the ear makes of it: sharpness (acum), roughness (asper), trembling of the whole | third ones | fourth ones | now | recorded |
 |---|---|---|---|---|
 | Metal Scream | 1.17, 0.11, 14 % | 1.60, 0.17, 18 % | 1.57, 0.05, 9 % | 1.48, 0.18 |
-| Metal Scream, Woman | 1.29, , 13 % | 1.63, , 15 % | 1.68, 0.05, 9 % | |
+| Metal Scream, Woman | 1.29, , 13 % | 1.63, , 15 % | 1.62, 0.04, 10 % | |
 | Black Shriek | 1.33, 0.07, 14 % | 1.62, 0.19, 18 % | 1.62, 0.07, 10 % | 1.53, 0.46 |
 | Death Growl | 0.96, 0.21 | 1.29, 0.14, 11 % | 1.29, 0.15, 11 % | |
 | Battle Line | 1.39, 0.08, 8 % | 1.52, 0.07, 9 % | 1.52, 0.09, 6 % | |
