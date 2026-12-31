@@ -402,7 +402,7 @@ void JousimiesEditor::buildHeader()
 
     const std::pair<const char*, const char*> words[] = {
         { "Synth",    "The sound: instrument, tone, envelopes and what moves them" },
-        { "FX",       "Distortion, phaser, chorus, delay, reverb, equaliser and compressor, in any order" },
+        { "FX",       "Distortion, phaser, chorus, delay, reverb, equalizer and compressor, in any order" },
         { "Bowshots", "Phrases in the key you hold, in time with the song" },
         { "Browser",  "Every preset: find one, hear it, load it, and save your own" } };
     int x = 1172;

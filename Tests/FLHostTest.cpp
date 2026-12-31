@@ -566,7 +566,7 @@ int main (int argc, char** argv)
         plug->Idle_Public(); namesAsked = 0;
         const bool unnamed = nameOf (FPN_VoiceColor, 0).empty();
         choice ("Choir Engine", "Voices"); setp ("XY Strings-Choir", 1); setp ("Voices Model", 1);
-        choice ("Voices Word 1", "Ah"); choice ("Voices Word 2", "Ee"); choice ("Voices Word 3", "Oo"); choice ("Voices Words By", "Note colour");
+        choice ("Voices Word 1", "Ah"); choice ("Voices Word 2", "Ee"); choice ("Voices Word 3", "Oo"); choice ("Voices Words By", "Note color");
         plug->Idle_Public();
         std::printf ("      FL calls the second colour \"%s\" and the eighth \"%s\"\n", nameOf (FPN_VoiceColor, 1).c_str(), nameOf (FPN_VoiceColor, 7).c_str());
         check (unnamed && nameOf (FPN_VoiceColor, 1) == "2 Ee" && nameOf (FPN_VoiceColor, 7) == "8 Ah" && (namesAsked >> FPN_VoiceColor & 1) != 0, "the note colours carry the names of their words, and FL is told when they change");
