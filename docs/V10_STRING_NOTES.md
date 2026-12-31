@@ -1,5 +1,7 @@
 # Intelligent strings (1.0.0)
 
+> **Read this first.** Written over several rounds, and later sections win over earlier ones. No longer true: entries softened by a rule (removed, [D14](DECISIONS.md)), `acAlive` as "the last parameter" that "no preset has yet" (many stand behind it, four presets use it), and "the notes of a Bowshots phrase carry no length" (those of the last 73 do). What holds now: [ENGINES.md](ENGINES.md).
+
 A string player does not change instruments to pluck a note. They read what is written and change
 their hands. With **Intelligent** on (`acIntelligent`, the picture "Notes" of the Acoustic panel) every
 note of the Acoustic engine is read before it is played, and gets the stroke, the frill and the

@@ -3,7 +3,7 @@
 1,339 factory presets, all made with the synth alone (no samples): 900 for the string machine, its
 choir and the singers, 180 for the Acoustic engine, 40 more choirs, 84 that chant, 30 choirs that hold
 a vowel with the voices of the chants, one whose players read the notes ("Intelligent Strings",
-category Acoustic Strings), 23 Cinematic Hits (one key, one blow: [V14_HITS_NOTES.md](V14_HITS_NOTES.md)), and the forty of the category Performance Strings, each made for one
+category Acoustic Strings), 64 Cinematic Hits (one key, one blow, 41 of them with voices: [V14_HITS_NOTES.md](V14_HITS_NOTES.md)), and the forty of the category Performance Strings, each made for one
 job in one kind of track (the table of them, and how dependable the one sound for everything is:
 [V10_STRING_NOTES.md](V10_STRING_NOTES.md)).
 They are one bank,
@@ -14,9 +14,9 @@ Change a sound there, never in the bank.
 
 | | |
 |---|---|
-| Genre (246 or 247 each) | Trance, House, Ambient, Cinematic, Pop |
-| Category (per genre) | Strings 40, Pads 36, Choirs 42, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10, Acoustic Strings 36, Chants 16 or 17 |
-| Character | Classic 422, Morphing 394, Unique 220, Experimental 198 |
+| Genre | Trance, House, Ambient, Cinematic, Pop, evenly but for the hits, which are all Cinematic; a few Performance Strings are Hip-hop or Indie |
+| Category (in each of the first five genres) | Strings 40, Pads 36, Choirs 42, Brass 12, Leads 14, Keys & Plucks 18, Basses 10, Textures 12, Rhythmic 10, Acoustic Strings 36, Chants 16 or 17. Performance Strings 40 and Cinematic Hits 64 in all |
+| Character | Classic, Morphing, Unique, Experimental. `python3 tools/make_presets.py Presets` prints how many there are of everything |
 
 - **Classic**: the sound itself, with the mod wheel, velocity and pressure doing what you expect.
 - **Morphing**: a classic sound that moves by itself: a slow LFO on the XY pad (strings to choir,

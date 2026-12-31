@@ -1,5 +1,7 @@
 # The look of the window (0.6.0)
 
+> **Read this first.** The surfaces are superseded by [V12_LOOK_NOTES.md](V12_LOOK_NOTES.md): the navy panel is the look Dark now, and there are gradients and pictures in the Scene. The rules of layout, ranks, words and controls still hold.
+
 The owner's wish: a window that looks as if a graphic designer and an interface designer had made it,
 without the habits that give generated designs away. The owner saw the Synth page first ("Very much
 approved on the new look"), and the other three pages follow it. Only the drawing and the arrangement
