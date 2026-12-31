@@ -83,7 +83,7 @@ Change the source and run the generator. Never edit the result.
 | --- | --- |
 | `Presets/Factory.jbank`, `tools/preset_trims.json` | `tools/make_presets.py` ([presets](playbooks/presets.md)) |
 | `Source/DSP/BowshotsLibraryData.h` | `tools/make_bowshots.py`, with `tools/bowshots_parts.py` |
-| `Source/DSP/FxSuite.h` | `tools/port_fx.py`; fits TapparSAW's tag `v1.11.0`, not later ones ([T15](TRAPS.md)) |
+| `Source/DSP/FxSuite.h` | `tools/port_fx.py`; fits TapparSAW's tag `v1.11.0`, not `v1.12.0` or later ([T15](TRAPS.md)) |
 | `Source/DSP/ChantTrims.h`, `AcousticStrokeTrims.h` | `tools/bench/chant_trims.py`, `stroke_trims.py`, each twice ([sound](playbooks/sound.md#trims)) |
 | `Source/DSP/ChantShapes.h` | `tools/bench/chant_shapes.py` |
 | `Tests/PerformanceScores.h`, `PerformancePlayed.h` | `tools/bench/scores/gen.py`, `tools/bench/scores/players/write.py`; the second needs recordings that are not in the repository |
