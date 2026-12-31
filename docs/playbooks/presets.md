@@ -1,0 +1,59 @@
+# Presets and phrases
+
+Read this before you touch `tools/make_presets.py`, `tools/bowshots_parts.py` or anything in `Presets/`.
+
+## What a released preset is
+
+Its name is in users' favorites (`Factory/<name>` in `Favourites.txt`), its place is a program number in the host (`getNumPrograms`), and its sound is in people's songs. So name, place and sound stay, British spelling in names too ([D6](../DECISIONS.md)). Edit the script, never the bank.
+
+Released so far: the first 1,275. The 64 Cinematic Hits behind them come with 1.4.0; the eight approved cries among them are fixed already, and all are as soon as it is out.
+
+## Add a preset
+
+1. Add its row to the group it belongs to in `tools/make_presets.py` (`VOICE_HITS`, `STRING_HITS`, `PERFORMANCE`, the choirs ...). Copy a neighbor and write what differs. Descriptions in US English, one or two short phrases.
+2. **Give it a `late` above the highest one there is** (`grep -n "late" tools/make_presets.py`; 8 is the highest in 1.4.0, so 9 next, one number for each release). The bank is sorted by `late`, then category, then name (`in_the_bank`). A row at the end of a group, without that, lands in the middle of the bank and moves the program number of every preset behind it. In `build_hits` for instance: `s.late = 9 if name in NEW else 8`.
+3. Write and level it:
+
+   ```sh
+   g++ -std=c++20 -O2 tools/preset_stats.cpp -o /tmp/preset_stats -lpthread
+   python3 tools/make_presets.py Presets                                       # writes the bank, about a second
+   python3 tools/make_presets.py Presets --level /tmp/preset_stats --last 1    # levels the last one; N for N new ones
+   ```
+4. Tests that count: `kHits` and its message in render test 41 for a new hit; the 291 choirs in test 30 for one that sings with the choir and is no hit; tests 35 and 37 (41 strings, 24 choirs) for one that reads its notes or has its words by color, which also needs a phrase of its own.
+5. A Performance String needs its test phrase in `Tests/PerformancePhrases.h`, and test 35 expects exactly forty of them in a row: change that check knowingly.
+6. Counts in `README.md`, `docs/PRESETS.md`, `docs/INSTALL.txt`, the release notes and the guide. `python3 tools/check_docs.py` compares the first two with the bank.
+7. The owner listens. Expect rounds.
+
+**Check:** `git diff --stat Presets` shows additions only, and `git diff tools/preset_trims.json` one line for each new preset. The last names in `grep '<JousimiesPreset' Presets/Factory.jbank | tail` are the new ones. `hash_presets` is unchanged for all older ones ([measure](measure.md)). Render tests 16, 25 and 41 pass. Tried on 2026-12-31: with `late` 9 the new hit is the 1,340th and nothing else changes; without it, the 1,299th.
+
+What the script does on its own: `bring_alive` gives every choir and chant that qualifies Alive and Detail; `give_phrases` gives a preset the phrase written for it; `make_anew` changes the forty of `ANEW`. So a preset may not sound as its row reads.
+
+## Level
+
+`make_presets.py Presets` alone writes the bank with the trims as they are, and is safe: today it gives the same file. The folder is a must, and it is overwritten without asking.
+
+| With `--level TOOL` | Levels |
+| --- | --- |
+| nothing more | **the whole bank.** Any preset more than 0.3 dB off gets another trim, released ones too, and a trim is part of the sound (render test 25). Do not |
+| `--only "Acoustic Strings"` | one category, released ones too |
+| `--last N` | the last N of the bank. For new presets |
+| `--alive` | the choirs and chants that `bring_alive` changes |
+
+It measures through `/tmp/jousimies_preset_stats.csv`: never run two at once. `--list FILE` and `--meta FILE` only write lists.
+
+## Change or rename a released preset
+
+Only if the owner asks for that preset. Another row in `ANEW` needs that yes as well. For one of those that test 25 holds, change the test's list and hash in the same commit, and say in the release notes that it sounds different. A new name needs its old one in `WAS_CALLED`, or it moves in the bank; its star in Favorites is lost all the same (STATUS, Q2), so do not rename without being asked.
+
+## Add a Bowshots phrase
+
+1. Append it at the **end** of `tools/bowshots_parts.py` with `players (...)` or `singers (...)`: a phrase is stored by its number. The notation is explained at the top of that file. A bar line `|` is checked against the count.
+2. `python3 tools/make_bowshots.py`, then `python3 tools/make_presets.py Presets`. Each takes about a second.
+3. The second step ties the phrase to the preset it names as its sound, with Bowshots off. Where two phrases name one preset the first wins, so appending cannot take a released preset's phrase away. **But naming a preset that has none adds settings to it**, a released one too: name a new preset, or one that has a phrase.
+4. Automation (`auto=`) only where the phrase gains from it ([D16](../DECISIONS.md)). Played, not read out: leave `as_written` alone.
+5. Limits: 512 notes in one pass (`kBowMost`), 4,096 phrases (`kBowPhraseSlots`).
+6. The number of phrases in `README.md`, the release notes and the guide.
+
+**Never replace, reorder or rewrite a released phrase.**
+
+**Check:** `git diff Source/DSP/BowshotsLibraryData.h` shows additions at the end of its lists and a new count, nothing else. Render tests 12, 12b, 37 and 38 pass. Tried on 2026-12-31: the new phrase is number 1,273 and the bank is unchanged.

@@ -44,7 +44,7 @@ Pages by number in code (`PageIndex` in `Source/Plugin/PluginEditor.h`): 0 Synth
 3. `JousimiesEngine::setParameters` takes the targets.
 4. **`Tests/PresetLoader.h:parametersFromValues` is the same mapping a second time,** without JUCE. Render tests, bench, preset leveling and the reel use it. A parameter that is missing there is silently ignored by all of them.
 
-Places in the list, counted from 0 (375 parameters):
+Places in the list, counted from 0 (375 parameters, read out of the built plugin on 2026-12-31):
 
 | Places | What | Held in place by |
 | --- | --- | --- |
