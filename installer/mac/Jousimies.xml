@@ -30,7 +30,7 @@
     <choice id="app" title="Standalone app" description="Plays on its own, from a MIDI keyboard or the computer keyboard. It goes into Applications, in the folder Jousimies.">
         <pkg-ref id="fi.jousimies.synth.app"/>
     </choice>
-    <choice id="guide" title="User's guide and licence" enabled="false" description="Every page and every control, with pictures. In Applications, in the folder Jousimies.">
+    <choice id="guide" title="User's guide and license" enabled="false" description="Every page and every control, with pictures. In Applications, in the folder Jousimies.">
         <pkg-ref id="fi.jousimies.synth.guide"/>
     </choice>
     <pkg-ref id="fi.jousimies.synth.vst3" version="@VERSION@" onConclusion="none">vst3.pkg</pkg-ref>

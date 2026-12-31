@@ -121991,7 +121991,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Elven Machine in Colour" category="Chants" genre="House" character="Experimental" version="1"
-                   description="A machine that has learnt Elvish, a word for every note color.">
+                   description="A machine that has learned Elvish, a word for every note color.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>
@@ -122103,7 +122103,7 @@
     <Param id="bowLegato" value="1.0"/>
   </JousimiesPreset>
   <JousimiesPreset name="Elven Quartet in Colour" category="Chants" genre="Pop" character="Unique" version="1"
-                   description="Four travellers sing in Elvish: a word for every note color, a syllable for every key.">
+                   description="Four travelers sing in Elvish: a word for every note color, a syllable for every key.">
     <Param id="sawLevel" value="1"/>
     <Param id="subLevel" value="0"/>
     <Param id="detune" value="6.0"/>

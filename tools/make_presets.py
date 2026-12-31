@@ -1177,7 +1177,7 @@ def clause(text, limit=48):
 
 def american(text):
     """What people read is in US spelling (the owner, 26 December). The names of the presets stay: a song and a list of favorites find them by name."""
-    for a, b in (("olour", "olor"), ("towards", "toward"), ("entre of", "enter of"), ("grey", "gray"), ("eighbour", "eighbor"), ("avourite", "avorite")): text = text.replace(a, b)
+    for a, b in (("olour", "olor"), ("towards", "toward"), ("entre of", "enter of"), ("grey", "gray"), ("eighbour", "eighbor"), ("avourite", "avorite"), ("learnt", "learned"), ("traveller", "traveler")): text = text.replace(a, b)
     return text
 
 def describe(s):

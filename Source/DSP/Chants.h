@@ -127,7 +127,7 @@ inline constexpr Chant kChants[] = {
     { "Torrak", "to-Rak", 3, "thunder" }, { "Vihkar", "ViH-kar", 3, "oath" }, { "Skarro", "ska-Ro", 4, "cliff" }, { "Rekkor", "re-Kor", 3, "stone" },
     { "Tahkur", "taH-kur", 3, "wolf" }, { "Murrok", "mu-Rok", 3, "mountain" }, { "Verrak", "Ve-Rak", 3, "blood" }, { "Kettor", "ke-Tor", 3, "ember" },
     { "Raskor", "ras-kor", 3, "iron" }, { "Tsarrik", "tsa-Rik", 4, "crown" }, { "Jahkur", "yaH-kur", 3, "hunter" }, { "Sörräk", "sq-Rxk", 3, "ash" },
-    { "Hurrok", "hu-Rok", 3, "storm" }, { "Körryn", "kq-Rzn", 3, "hail" }, { "Nahkor", "naH-kor", 3, "armour" }, { "Äkkär", "x-Kxr", 2, "anger" },
+    { "Hurrok", "hu-Rok", 3, "storm" }, { "Körryn", "kq-Rzn", 3, "hail" }, { "Nahkor", "naH-kor", 3, "armor" }, { "Äkkär", "x-Kxr", 2, "anger" },
     { "Iskor", "is-kor", 2, "strike" }, { "Uhkor", "uH-kor", 2, "threat" }, { "Tyrrek", "tz-Rek", 3, "tower" }, { "Hörkän", "hqr-kxn", 3, "owl" },
     { "Kauhtor", "kawH-tor", 4, "dread" }, { "Särrök", "sx-Rqk", 3, "shard" }, { "Louhkan", "lowH-kan", 4, "rock" }, { "Drohkan", "droH-kan", 4, "dragon" },
     { "Sielva", "sIel-Va", 4, "clear" }, { "Aurrin", "aw-Rin", 3, "sun" }, { "Nievra", "nIe-Vra", 3, "snow" }, { "Näirö", "nxy-rq", 3, "mist" },
@@ -296,7 +296,7 @@ struct ChantCall
 
 /** How it is settled which of the chants a key sings. The choice is stored as a number: new ones at the end only. */
 enum class WordsBy : int { turn = 0, colour, lowKeys };
-inline constexpr const char* kWordsByNames[] = { "In turn", "Note colour", "Low keys" };       // (outside FL Studio a colour is a MIDI channel)
+inline constexpr const char* kWordsByNames[] = { "In turn", "Note color", "Low keys" };       // (outside FL Studio a colour is a MIDI channel)
 inline constexpr int kNumWordsBy = 3;
 
 /** The chants of a sound, up to sixteen in numbered places. Every key, or every chord, sings the next one; or the colour of a note
