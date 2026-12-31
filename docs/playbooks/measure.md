@@ -21,6 +21,7 @@ git worktree remove --force /tmp/before
 - Older songs: the bank of another release goes in place of the file, for instance `git show v0.6.0:Presets/Factory.jbank > /tmp/old.jbank`, played by both.
 - Compare on one machine with one compiler: other ones round differently.
 - **What it cannot see:** anything but these notes, at 48 kHz, with every knob where the preset has it. No turned Cutoff, no pressure or slide, no change of a setting while a note sounds, no saved songs, no automation, not the window or the wrappers: it goes through `Tests/PresetLoader.h`, not through the plugin.
+- For what a preset leaves out the loader takes the default of the engine's structs. Ten differ from the plugin's (Sub Level, Resonance, Key Track, Filter Env and Attack, Velocity, Ensemble Rate, AT > Cutoff and Vibrato, Slide > Cutoff), but every factory preset stores those ten. LFO rate and division differ too, and no preset uses an LFO without storing them. So factory presets are right here; a bare preset of your own is not. Compared on 2026-12-31 for 133 parameters.
 - Where lines differ, `tools/bench/diff_presets.cpp` says by how many dB; its header has the commands. For players note for note: `tools/bench/compare.py`.
 
 A change that was meant to alter approved sounds needs the owner's ears, however small it is.
@@ -37,7 +38,12 @@ build/bench Presets/Factory.jbank blow "Last Chord" /tmp/x.wav                # 
 - Aims at the blow of a hit: 15 % of a core for one key, 35 % for four.
 - One thread, best of several runs, old and new in turn. A busy machine reads half as much again.
 - Denormal numbers must be off, as in the plugin. These modes and `load.cpp` do that; the render tests and `hash_presets` leave them on.
-- The whole bank: `tools/bench/load.cpp`, about twenty minutes. Its column `silent` is what an instance costs without a note; a song pays that for each instance.
+- The whole bank: `tools/bench/load.cpp`, about twenty minutes. Its column `silent` is what an instance costs without a note, and a song pays that for each instance: 0.9 to 2.5 % in five presets on 2026-12-31.
+- `blow` stops after two seconds: give a hit that strikes later a longer `SECS`.
+- These `g++` lines do not read `CMakeLists.txt`: a compiler flag set there is not measured ([build](build.md#compiler-flags)).
+- Render tests 7, 15 and 33 have limits and can fail on a busy machine: run one alone before you look for a cause ([T18](../TRAPS.md)).
+
+**What is known:** held notes are cheap but for the bowed string (15 % for eight keys of Felt Quiet Quartet); hits are dear at the blow (up to 27 % for one key); crying voices 1 to 5 %, crowds up to 11. **Already done:** held notes played ahead ([D15](../DECISIONS.md)), keys within 60 ms are one blow ([D21](../DECISIONS.md)), four strings worked out at once (`Four.h`). Vaskikas has two more helpers there, for tables of small numbers (`53ff21a`). Resting a silent instance was rejected, since the effects would then give other samples. **Cheaper only counts if every hash stays;** fewer players or a coarser figure changes approved sounds and needs the owner's yes. Notes: [V14_HITS_NOTES](../V14_HITS_NOTES.md) and "A held note is played ahead" in [V10_STRING_NOTES](../V10_STRING_NOTES.md).
 
 ## Listen to or measure one sound
 

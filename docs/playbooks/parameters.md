@@ -1,6 +1,6 @@
-# Parameters and effect knobs
+# Parameters
 
-Read this before you add or change anything a host can automate; for a new entry in a menu, [choice-lists](choice-lists.md). A mistake here damages songs that people have already made, and mostly no test notices.
+Read this before you add or change anything a host can automate. For a new entry in a menu: [choice-lists](choice-lists.md). For an effect knob, type or a whole effect: [effects](effects.md). A mistake here damages songs that people have already made, and mostly no test notices.
 
 What hosts keep: FL Studio stores automation by a parameter's **position** and as a fraction of its range; saved sounds store real values by **id**; Logic and GarageBand go by position in a list that JUCE sorts for the Audio Unit. So a new parameter needs the last position, its own id and a higher version hint, and a released one keeps name, id, range and place.
 
@@ -8,7 +8,7 @@ What hosts keep: FL Studio stores automation by a parameter's **position** and a
 
 1. `Source/Plugin/Parameters.h`: the id in `ParamIDs`, and a pointer in `ParameterReader`.
 2. `Source/Plugin/Parameters.cpp`, three places:
-   - push it as the **last** entry of `createParameterLayout`, after `voiceCryDiction` and whatever came later. Not beside its relatives;
+   - push it as the **last** entry of `createParameterLayout`, after `voiceCryDiction` and whatever came later. Not beside its relatives, and not by making a constant larger that one of the loops runs to ([sound](sound.md#parts-every-sound-goes-through));
    - `get (...)` in the constructor of `ParameterReader`;
    - copy it in `ParameterReader::read`, a choice with a clamp.
 3. **Version hint:** the number after the id in `juce::ParameterID { id, 1 }`. Everything so far has 1. Give new ones a higher one (2 next). `addFloat` and `addChoice` have 1 built in: give them an argument for it, or push the parameter without them. JUCE sorts the Audio Unit's list by hint, then by a hash of the id, so a new parameter with hint 1 lands in the middle (verified in JUCE 8.0.10, `GetParameterList`; not tried in Logic). FL Studio and VST3 do not use it. For the parameters of 1.4.0 this is OPEN (Q3).
@@ -24,25 +24,9 @@ What hosts keep: FL Studio stores automation by a parameter's **position** and a
 
 **Check:** `hash_presets` prints the same before and after ([measure](measure.md)); render tests pass; the FL host test prints one parameter more than before.
 
-## Add an effect parameter
-
-`FxParam` in `Source/DSP/FxParams.h` is an enum with a table, `kFxParams`. Everything is built by loops over it, also in `Tests/PresetLoader.h`. **The loop for the later entries stands before Vowel Envelope in the host's list. One more entry would move the 149 parameters behind it.** The comments there do not say so.
-
-1. Append to the enum, before `kNumFxParams`, and to the end of `kFxParams`.
-2. Freeze the old loop: in `FxParams.h` add `constexpr int kNumFxParamsV2 = <your first new entry>;`, and in `createParameterLayout` let the loop that begins at `kNumFxParamsV1` end at `kNumFxParamsV2`.
-3. At the very end of `createParameterLayout`: `for (int i = dsp::fx::kNumFxParamsV2; i < dsp::fx::kNumFxParams; ++i) addFx (i);` For the version hint see step 3 above.
-4. Use the value in `Source/DSP/FxExtras.h`. `FxSuite.h` is generated.
-5. Steps 7 to 10 above.
-
-**Check:** in the FL host test "the first 309 are where they were" passes and your parameter is the last. Tried both ways on 2026-12-31: the plain append fails three checks and moves 149 parameters, this one adds the last place and moves none.
-
-## Add an effect type
-
-An effect type is a new entry in a choice list, and the lists of effect types are full: read [choice-lists](choice-lists.md) first. Raise the highest value of its row in `kFxParams` with the names: the menu is built up to that number. The sound goes into `Source/DSP/FxExtras.h`, called through the hooks (`FxHooks`) that `tools/port_fx.py` puts into the suite. Never into `FxSuite.h` by hand.
-
 ## A complete answer or change also covers
 
-- **Defaults of released parameters never change.** A song or preset that lacks the value gets the default, so a new one changes old sounds, and a double click takes everybody to another place.
+- **Defaults of released parameters never change.** A song or preset that lacks the value gets the default, so a new one changes old sounds, and a double click takes everybody to another place. Only 48 of the 375 are stored by every factory preset; `hash_presets` goes round the plugin and does not notice. Write the value into new presets instead.
 - Old songs and packs: the parameter is missing there, and what they get must be the old sound.
 - Every format: FL Studio by position, VST3, Audio Unit (version hint), the app. The control in all three looks.
 - `ParameterReader::read` **and** `Tests/PresetLoader.h`, with the same default and the same clamp.

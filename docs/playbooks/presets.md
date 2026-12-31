@@ -41,9 +41,7 @@ What the script does on its own: `bring_alive` gives every choir and chant that 
 
 It measures through `/tmp/jousimies_preset_stats.csv`: never run two at once. `--list FILE` and `--meta FILE` only write lists.
 
-## Change or rename a released preset
-
-Only if the owner asks for that preset. Another row in `ANEW` needs that yes as well. For one of those that test 25 holds, change the test's list and hash in the same commit, and say in the release notes that it sounds different. A new name needs its old one in `WAS_CALLED`, or it moves in the bank; its star in Favorites is lost all the same (STATUS, Q2), so do not rename without being asked.
+**Change, rename or move one that is out:** [released-presets](released-presets.md).
 
 ## Add a Bowshots phrase
 

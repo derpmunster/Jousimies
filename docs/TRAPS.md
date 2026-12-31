@@ -4,7 +4,7 @@ What went wrong before, or would, how it shows, and what to do instead. Search i
 
 ## Saved songs
 
-**T1. An effect parameter was appended, and the automation of other controls moves.** The loop over the later `FxParam` entries stands in the middle of the host's list, so the 149 parameters behind it shift by one. The comments in `Source/DSP/FxParams.h` promise the opposite. Do it as in [parameters](playbooks/parameters.md#add-an-effect-parameter). Shown by: FL host test, "the first 309 are where they were".
+**T1. An effect parameter was appended, and the automation of other controls moves.** The loop over the later `FxParam` entries stands in the middle of the host's list, so the 149 parameters behind it shift by one. The comments in `Source/DSP/FxParams.h` promise the opposite. Do it as in [effects](playbooks/effects.md#add-an-effect-parameter). Shown by: FL host test, "the first 309 are where they were".
 
 **T2. A choice was appended to a full list, or a range grew, and old automation lands elsewhere.** Hosts store automation as a fraction of the range. It has happened here: automation of 0.3.1 for Ensemble Rate, the vowels and the mod matrix moved in 0.3.9 ([V04_NOTES](V04_NOTES.md), "For projects made with 0.3.1"). See [the table of lists](playbooks/choice-lists.md). "New ones only at the end" in old notes and comments is right for saved sounds and says nothing of automation. No test.
 
@@ -15,6 +15,10 @@ What went wrong before, or would, how it shows, and what to do instead. Search i
 **T5. Many presets have moved a little in level.** `--level` ran without `--last N`. Take back `Presets/Factory.jbank` and `tools/preset_trims.json`.
 
 **T6. A star in Favorites is gone.** The preset was renamed; nothing maps old names (STATUS, Q2). `WAS_CALLED` keeps its place in the bank, not its star.
+
+**T29. After an effect was added, songs have lost their own order of the effects.** The saved order has a digit for each effect; an old one looks damaged and gives way to the default ([effects](playbooks/effects.md#add-a-whole-effect), step 3).
+
+**T30. A renamed preset is too quiet or too loud, or stands elsewhere.** Levels go by name, places by `WAS_CALLED` ([released-presets](playbooks/released-presets.md)).
 
 **T7. A new parameter works in the plugin but not in render tests, bench, reel or leveling.** It is missing in `Tests/PresetLoader.h:parametersFromValues`. Nothing reports it.
 
@@ -42,7 +46,7 @@ What went wrong before, or would, how it shows, and what to do instead. Search i
 
 ## Tools and tests
 
-**T15. `tools/port_fx.py` stops with an AssertionError.** It fits TapparSAW 1.10.1 only (`51cb43b` there), and with that the result is exactly today's `FxSuite.h`. Carry a fix over by hand into the script's replacements, and compare all presets.
+**T15. `tools/port_fx.py` stops with an AssertionError.** TapparSAW's `engine/Effects.h` has moved on. With its tag `v1.11.0`, or the older commit `51cb43b`, the result is exactly today's `FxSuite.h` (tried on 2026-12-31); with `v1.12.0` it differs. Carry a fix over by hand into the script's replacements, and compare all presets.
 
 **T16. Load reads many times too high.** A plain program leaves denormal numbers on. Measure with `load.cpp`, or the modes `cpu` and `blow` of the bench ([measure](playbooks/measure.md)).
 
@@ -59,6 +63,8 @@ What went wrong before, or would, how it shows, and what to do instead. Search i
 **T22. A tag starts no workflow.** Its commit has `[skip ci]` in the message (inferred from GitHub's rule). The same goes for a release published by hand, since that makes the tag.
 
 **T23. Files that do not belong are in a commit.** Fonts were once removed that way, and renders slipped in (`d4ade39`, `25d5ae3`). Look at `git status` before you commit.
+
+**T31. Every hash differs, or render test 6b fails, and no sound was touched.** Another compiler, machine or flag: relaxed floating point does both ([D30](DECISIONS.md)).
 
 ## By ear
 

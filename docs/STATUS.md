@@ -1,12 +1,12 @@
 # Status
 
-What is released, where work goes on, what is open, what waits for the owner. As of 2026-12-31.
+As of 2026-12-31.
 
 ## Branches and releases
 
 - **Latest release:** `gh api repos/derpmunster/Jousimies/releases/latest --jq .tag_name`.
 - **Work goes on in `claude/project-thread-18kv97`** (owner, 2026-12-31: the release line and the work after it). It contains the newest tag and has the highest number in `project (Jousimies VERSION ...)` in `CMakeLists.txt`.
-- **`main` follows releases,** by a pull request after each, so it may be behind. Does it have the latest one?
+- **`main` follows releases,** by a pull request after each. Does it have the latest one?
 
   ```sh
   git fetch --tags && T=$(git describe --tags --abbrev=0 origin/claude/project-thread-18kv97)
@@ -14,9 +14,9 @@ What is released, where work goes on, what is open, what waits for the owner. As
   ```
 
   While it is behind, do not work from it. [How to bring it up](playbooks/release.md#bring-main-up-to-the-release).
-- **Not released yet:** `git log $T..origin/claude/project-thread-18kv97`. A number in the code above the latest release means that one is being prepared.
+- **Not released yet:** `git log $T..origin/claude/project-thread-18kv97`.
 - **Open pull requests:** `gh api repos/derpmunster/Jousimies/pulls --jq '.[]|"\(.number) \(.title) -> \(.base.ref)"'`. Changes for the next version go against the working branch, not `main`.
-- The other `claude/*` branches hold nothing that is missing here; what `kwb7sb`, `9ufkyp` and `release-files-check` have of their own is superseded. Deleting them is the owner's decision.
+- The other `claude/*` branches hold nothing that is missing here. Deleting them is the owner's decision.
 
 ## Being prepared: 1.4.0
 
@@ -45,5 +45,7 @@ Cinematic Hits, the tab Hits, bows that stay when Cutoff closes, audible notes f
 
 ## Known faults, not fixed
 
-- `PresetManager::valuesOf` does not know Cinematic Hits, so the Browser lists that category after Rhythmic, with those of packs. 
+- `PresetManager::valuesOf` does not know Cinematic Hits, so the Browser lists that category after Rhythmic, with those of packs.
+- **After a song is opened again the window names the first preset,** not the one saved: `presetName` is written and never read. The relatives too.
+- British spelling in texts users read: "licence" (both installers), "favourites" (Windows), "equaliser" (tool tip of FX).
 - No test compares the two mappings from parameters to the engine (`ParameterReader::read` and `Tests/PresetLoader.h`).

@@ -26,6 +26,18 @@ Read this before you touch `Source/DSP/`. Then read the engine's own section in 
 5. A section or checks in `Tests/RenderTests.cpp`: it does what it says, at nothing it leaves no trace, at 44.1 to 192 kHz it sounds the same, and what it costs.
 6. The measurements in a notes file, with a line in [HISTORY](../HISTORY.md); what it promises in [ENGINES](../ENGINES.md).
 
+## Parts every sound goes through
+
+**Never make a constant larger that a loop of `createParameterLayout` runs to:** each step is a parameter, so all behind it move. These are `kNumModSlots`, `kGateMaxSteps`, `kNumFx`, `kNumFxParams`, `ChantVerse::kMost`, the 16 colors (`ReadingParams::kColours`) and `kBowLanes`. Leave the old loop as long as it was, and append the new ones at the very end.
+
+| What | Where in `Source/DSP/` | What to know | Render test |
+| --- | --- | --- | --- |
+| Envelopes | `Envelope.h` | The window draws with the same formulas | 18 |
+| LFO, matrix | `Modulation.h` | Both lists are full ([choice-lists](choice-lists.md)). A new destination needs `isPerVoiceDest` and `modDestScale`, whose `default` is 0: a forgotten one does nothing without an error. A source of one note on a destination for all takes the newest note | 14 |
+| Gate | `TranceGate.h` | `kGatePatterns` only fills the 16 steps when picked in the window: nothing stores its number, so patterns can be added | 11 |
+| Saturation, limiter | `MasterBus.h` | The limiter looks 1.5 ms ahead; `setLatencySamples` tells VST3 and AU, the FL wrapper has no call for it | 6, 17 |
+| Voices | `kNumVoices` in `JousimiesEngine.h` | 32. More of them changes who is cut off in dense songs, and the load | 5, 7, 15 |
+
 ## Trims
 
 `AcousticStrokeTrims.h` and `ChantTrims.h` keep strokes and words equally loud. After a change to a stroke, a box, a chant or a throat:
@@ -55,5 +67,6 @@ Then the hashes, also with `phrases` and `keys`: nothing, or only the lines you 
 - Cutoff at home, closed and open, and the other filter types ([ENGINES](../ENGINES.md#cutoff-and-filter-types)).
 - What the matrix, pressure, Mod X and Mod Y do to it, and what they silently do not.
 - The choir of 0.6.0 (`Voices.h`), string machine and players: untouched, shown by hashes.
-- Load of a silent instance and at the blow of a hit.
+- Load, silent and at the blow.
+- Both mappings, matrix, control and dimming in the window, if a parameter came with it.
 - Presets, their level, guide, release note; relatives; the owner's ears.

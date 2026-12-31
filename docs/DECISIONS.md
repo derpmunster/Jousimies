@@ -35,6 +35,7 @@ A new decision gets the next number at the end and a line in the index. A replac
 | D27 | Relatives share code by copies, fixes go by hand | Holds |
 | D28 | The guide's source is a private document of the owner's | Holds |
 | D29 | The engine is free of JUCE, with a filter of its own | Holds |
+| D30 | Floating point stays strict | Holds |
 
 ### D1. A native FL Studio plugin beside VST3
 20 December. FL Studio gives slide notes and per-note pan, volume, release and Mod X and Y only to native plugins ([STAGE1_NOTES](STAGE1_NOTES.md), "important finding"). Hence a wrapper of our own, and a `NoteKey` for each note instead of a global pitch bend.
@@ -151,4 +152,8 @@ Status: holds.
 
 ### D29. The engine is free of JUCE, with a filter of its own
 Stage 1. JUCE's ladder smooths its cutoff over a fixed 50 ms, which smears envelopes and per-note pressure. Without JUCE the same engine serves the FL wrapper, the headless tests and the bench.
+Status: holds.
+
+### D30. Floating point stays strict
+Never written down before 31 December; the code depended on it all along. Rejected: `-ffast-math` and its like, for speed. With it the hashes of five presets of five changed (tried here), so that no later change could be proven silent; in Vaskikas and Pelimanni, whose safety net is the same, render test 6b failed. Load is brought down in the code instead (D15, D21, and [measure](playbooks/measure.md#measure-load)).
 Status: holds.

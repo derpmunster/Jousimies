@@ -83,7 +83,7 @@ Change the source and run the generator. Never edit the result.
 | --- | --- |
 | `Presets/Factory.jbank`, `tools/preset_trims.json` | `tools/make_presets.py` ([presets](playbooks/presets.md)) |
 | `Source/DSP/BowshotsLibraryData.h` | `tools/make_bowshots.py`, with `tools/bowshots_parts.py` |
-| `Source/DSP/FxSuite.h` | `tools/port_fx.py`; fits TapparSAW 1.10.1 only ([T15](TRAPS.md)) |
+| `Source/DSP/FxSuite.h` | `tools/port_fx.py`; fits TapparSAW's tag `v1.11.0`, not later ones ([T15](TRAPS.md)) |
 | `Source/DSP/ChantTrims.h`, `AcousticStrokeTrims.h` | `tools/bench/chant_trims.py`, `stroke_trims.py`, each twice ([sound](playbooks/sound.md#trims)) |
 | `Source/DSP/ChantShapes.h` | `tools/bench/chant_shapes.py` |
 | `Tests/PerformanceScores.h`, `PerformancePlayed.h` | `tools/bench/scores/gen.py`, `tools/bench/scores/players/write.py`; the second needs recordings that are not in the repository |
@@ -96,7 +96,10 @@ Change the source and run the generator. Never edit the result.
 
 Compared on 2026-12-31 at `f12cd19`, product names aside, with Vaskikas `d136171` and Pelimanni `3a03685`. Compare again before you rely on it: replace the names, then `diff`.
 
-- **The same in both:** `AnalogDrift`, `Ensemble`, `Envelope`, `Granular`, `Hits`, `LadderFilter`, `MasterBus`, `TranceGate` (all `Source/DSP`), `ControllerMap`, `FxPage.h`, `StandaloneApp`, `Tests/DenormalsOff.h`, `cmake/FetchFLSDK.cmake`, `tools/release.sh`, `load.cpp`, `diff_presets.cpp`, `build_window.py`. In Vaskikas also `AcousticStrokeTrims`.
-- **Nearly the same** (up to 15 lines): `FxSuite.h`, `FxParams.h`, `BowshotsMidi.h`, `DspUtils.h`, `StagePlaces.h`, `Four.h`, `FxPage.cpp`, `PresetManager`, `Widgets.h`, `tools/port_fx.py`, the build workflow, the installers' scripts. In Vaskikas also `AcousticStrokes.h`.
+- **The same in all three:** `AnalogDrift`, `Ensemble`, `Envelope`, `Granular`, `Hits`, `LadderFilter`, `MasterBus`, `TranceGate` (all `Source/DSP`), `ControllerMap`, `FxPage.h`, `StandaloneApp`, `Tests/DenormalsOff.h`, `cmake/FetchFLSDK.cmake`, `tools/release.sh`, `load.cpp`, `diff_presets.cpp`, `build_window.py`. In Vaskikas also `AcousticStrokeTrims`.
+- **Nearly the same** (up to 15 lines): `FxSuite.h`, `FxParams.h`, `BowshotsMidi.h`, `DspUtils.h`, `StagePlaces.h`, `Four.h`, `FxPage.cpp`, `PresetManager`, `Widgets.h`, `tools/port_fx.py`, the build workflow, the Mac installer's scripts. In Vaskikas also `AcousticStrokes.h`.
+- **The same idea, parted further:** `FxExtras.h` (no Smoke here), `MidiExpressionRouter`, `KeyboardView`, `Widgets.cpp`, `PluginProcessor`, the FL wrapper, `Bowshots.h`.
 - **Only here:** the players (`Acoustic.h` and what belongs to it), all singers, `draws.py`.
 - **Different on purpose:** the engine, `PerNoteVoice`, `ToneFilter`, the parameters, the look.
+
+Which fix is where: [carry-over](playbooks/carry-over.md#who-has-what).

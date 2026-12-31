@@ -14,6 +14,12 @@ Read this to change controls, layout, colors or texts. The rules of the look and
 - **The Browser** follows TapparSAW's words and pictures (owner, 2026-12-28), and Vaskikas and Pelimanni have it too. What a preset does by itself (`Plays`) is read from its settings by `playsOf` in `Source/Plugin/PresetManager.cpp`, never written by hand, so users' own presets are marked too.
 - A moved control may be in the reel's film (`SHOTS` in `tools/make_reel_video.py`) and in the guide's pictures.
 
+- **Fonts and pictures** are built in: [build](build.md#cmake). The keyboard, the letters and the app: [input](input.md).
+
+## Another look
+
+Read in the code; nobody has added one since the three were made. Append to `Look`, `kLookNames` (`Look.txt` keeps the name) and `kPalettes` (17 colors) in `JousimiesLookAndFeel.h`. **The number 3 is written out in three places:** the constructor of `Looks`, the menu of looks in `PluginEditor.cpp` with its texts, and `look` in `tools/bench/window.cpp`. `contrast.py` has the names in a `zip`, so a further row is skipped without a word. `scenic()` asks for the Scene only, so a new look is a plain one.
+
 ## Check
 
 ```sh

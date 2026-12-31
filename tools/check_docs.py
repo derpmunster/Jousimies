@@ -20,7 +20,7 @@ HISTORY = ["docs/*_NOTES.md", "docs/PRESETS.md", "tools/bench/README.md"]       
 DECISIONS = "docs/DECISIONS.md"
 STATUS = "docs/STATUS.md"                    # has the table of open questions: a row begins with | Qn |
 NOT_HERE = {                                 # named on purpose, and not in the repository: files users have, other products' files, build output
-    "Recent.txt", "Favourites.txt", "Look.txt", "Controllers.txt", "Play on click.txt", "Documents/Jousimies/", "Presets/*.preset", "Packs/*.jbank", "Shouts.h",
+    "Recent.txt", "Favourites.txt", "Look.txt", "Controllers.txt", "Play on click.txt", "Documents/Jousimies/", "Presets/*.preset", "Packs/*.jbank", "Shouts.h", "engine/Effects.h", "Tests/FrozenLists.txt",
 }
 TESTS = ("Tests/RenderTests.cpp", r'section \("(\w+)"', r"[Rr]ender tests? (\d+\w?)")            # where test numbers are, how one is made, how the docs name it (None: no such check)
 SAME = {                                     # each must be the same in all its places: (file, pattern with one group)

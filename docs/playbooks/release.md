@@ -45,7 +45,7 @@ g++ -std=c++20 -O2 tools/render_reel.cpp -o /tmp/render_reel -lpthread
 python3 tools/make_reel.py /tmp/render_reel OUTFOLDER          # sound, timings and the script of the reel; needs ffmpeg
 ```
 
-The music is written in `tools/make_reel.py`, with approved presets only. The video: the header of `tools/make_reel_video.py`. `SHOTS` there says what the camera shows, in places of the 1840 x 880 design: look at it again when a control has moved. The site is the only address in a reel. The MP4 stays on GitHub's releases, linked directly, since it is too large for the site.
+The music is written in `tools/make_reel.py`, with approved presets only. The video: the header of `tools/make_reel_video.py`, but give it the new MP3 from OUTFOLDER; its example passes the old one in `Reel/`. `SHOTS` there says what the camera shows, in places of the 1840 x 880 design: look at it again when a control has moved. The site is the only address in a reel. The MP4 stays on GitHub's releases, linked directly, since it is too large for the site.
 
 ## Installers
 
