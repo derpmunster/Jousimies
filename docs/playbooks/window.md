@@ -20,7 +20,7 @@ python3 tools/bench/contrast.py          # "contrast is as it should be": Dark a
 
 # Pictures, after a full Linux build in build-all
 python3 tools/bench/build_window.py build-all/window build-all
-xvfb-run -a -s "-screen 0 2000x1100x24" build-all/window look Dark preset "Leading Man Belt" on 57 0.8 wait 800 shot synth.png 1
+xvfb-run -a -s "-screen 0 2000x1100x24" build-all/window look Dark preset "Leading Man Belt" click 1308 36 on 57 0.8 wait 800 shot synth.png 1    # (the click opens Synth: a new window shows the Browser)
 ```
 
 The tool takes about three minutes to build. Rebuild `build-all` first if a header changed since. Commands for the mouse, keys and menus are at the top of `tools/bench/window.cpp`. Look at all three looks (`look Scene`, `Dark`, `Light`), and at a small window (`size 1104`). `JOUSIMIES_IN_FL=1` before it shows it as in FL Studio, `JOUSIMIES_APP=1` as the app. For the Scene, `tools/bench/contrast_scene.py` measures the words on pictures (needs numpy, scipy and pillow).
