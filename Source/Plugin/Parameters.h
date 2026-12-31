@@ -109,11 +109,120 @@ namespace ParamIDs
     inline juce::String bowFlairLen   (int i) { return "bowF" + juce::String (i + 1) + "Len"; }
     inline juce::String bowFlairPos   (int i) { return "bowF" + juce::String (i + 1) + "Pos"; }
     inline juce::String bowFlairAmt   (int i) { return "bowF" + juce::String (i + 1) + "Amt"; }
+    inline constexpr auto bowAuto      = "bowAuto";      // as written, off, or the lanes below
+    // Automation, lanes n = 1..4: "bowL1To", "bowL1Shape", "bowL1Over", "bowL1Amt"
+    inline juce::String bowLaneTo     (int i) { return "bowL" + juce::String (i + 1) + "To"; }
+    inline juce::String bowLaneShape  (int i) { return "bowL" + juce::String (i + 1) + "Shape"; }
+    inline juce::String bowLaneOver   (int i) { return "bowL" + juce::String (i + 1) + "Over"; }
+    inline juce::String bowLaneAmt    (int i) { return "bowL" + juce::String (i + 1) + "Amt"; }
     // FX suite: IDs come from dsp::fx::kFxParams[].id and dsp::fx::kFxOnIds[]
     // Master
     inline constexpr auto spread       = "spread";
     inline constexpr auto saturation   = "saturation";
     inline constexpr auto outputGain   = "outputGain";
+
+    // Added in 0.4.0 (at the end of the layout)
+    inline constexpr auto vowelEnvSrc  = "vowelEnvSrc";
+    inline constexpr auto vowelEnvAmt  = "vowelEnvAmt";
+    // Envelope bends (-1..1 per segment): "ampCurveA", "fCurveD", "modCurveR", ...
+    inline juce::String envCurve (int envelope, int segment)   // envelope 0 amp, 1 filter, 2 mod; segment 0 attack, 1 decay, 2 release
+    {
+        static const char* const env[] = { "amp", "f", "mod" };
+        static const char* const seg[] = { "A", "D", "R" };
+        return juce::String (env[envelope]) + "Curve" + seg[segment];
+    }
+    // The Strings panel
+    inline constexpr auto strSection   = "strSection";
+    inline constexpr auto strBow       = "strBow";
+    inline constexpr auto strBody      = "strBody";
+    inline constexpr auto strBright    = "strBright";
+    inline constexpr auto strSize      = "strSize";
+    inline constexpr auto strVibrato   = "strVibrato";
+    // The Voices engine (0.5.0)
+    inline constexpr auto choirEngine  = "choirEngine";
+    inline constexpr auto voiceSingers = "voiceSingers";
+    inline constexpr auto voiceEffort  = "voiceEffort";
+    inline constexpr auto voiceBreath  = "voiceBreath";
+    inline constexpr auto voiceHuman   = "voiceHuman";
+    inline constexpr auto voiceSize    = "voiceSize";
+    inline constexpr auto voiceConsonant   = "voiceConsonant";
+    inline constexpr auto voiceConStrength = "voiceConStrength";
+    inline constexpr auto voiceGender  = "voiceGender";
+    inline constexpr auto voiceMouth   = "voiceMouth";
+    inline constexpr auto voiceVibVar  = "voiceVibVar";
+    inline constexpr auto voiceQuality = "voiceQuality";
+    // The Acoustic engine
+    inline constexpr auto stringEngine   = "stringEngine";
+    inline constexpr auto acPlayers      = "acPlayers";
+    inline constexpr auto acBow          = "acBow";
+    inline constexpr auto acPosition     = "acPosition";
+    inline constexpr auto acVibrato      = "acVibrato";
+    inline constexpr auto acHuman        = "acHuman";
+    inline constexpr auto acSize         = "acSize";
+    inline constexpr auto acMute         = "acMute";
+    inline constexpr auto acRosin        = "acRosin";
+    inline constexpr auto acMachine      = "acMachine";
+    inline constexpr auto acArticulation = "acArticulation";
+    inline constexpr auto acFrill        = "acFrill";
+    inline constexpr auto acFrillAmount  = "acFrillAmount";
+    inline constexpr auto acInstrument   = "acInstrument";
+    inline constexpr auto acQuality      = "acQuality";
+    inline constexpr auto acMovement     = "acMovement";
+    inline constexpr auto acTexture      = "acTexture";
+    inline constexpr auto acStrings      = "acStrings";
+    inline constexpr auto acViolin       = "acViolin";
+    inline constexpr auto acSolo         = "acSolo";
+    inline constexpr auto acLength       = "acLength";
+    inline constexpr auto acKnock        = "acKnock";
+    inline constexpr auto acSection      = "acSection";
+    inline constexpr auto acStage        = "acStage";
+    // The choir of the Voices engine (0.7.0)
+    inline constexpr auto voiceSection   = "voiceSection";
+    inline constexpr auto voiceStage     = "voiceStage";
+    inline constexpr auto voiceNose      = "voiceNose";
+    inline constexpr auto voiceModel     = "voiceModel";
+    // Its short chants (0.8.0): the word in the first place (voiceChantAt (0)), then how they are sung, the words in the places 2 to 16, how it is
+    // settled which of them a key sings, and who sings them in which register
+    inline constexpr auto voiceChant       = "voiceChant";
+    inline constexpr auto voiceChantPace   = "voiceChantPace";
+    inline constexpr auto voiceChantLength = "voiceChantLength";
+    inline constexpr auto voiceChantKeys   = "voiceChantKeys";
+    inline juce::String voiceChantAt (int place) { return place == 0 ? juce::String (voiceChant) : "voiceChant" + juce::String (place + 1); }
+    inline constexpr auto voiceWordsBy     = "voiceWordsBy";
+    inline constexpr auto voiceRobot       = "voiceRobot";
+    inline constexpr auto voiceType        = "voiceType";
+    inline constexpr auto voiceRegister    = "voiceRegister";
+    // The bodies of the lower strings of the Acoustic engine (0.8.0)
+    inline constexpr auto acLowStrings     = "acLowStrings";
+    // Held notes of the Acoustic engine that are joined under one bow, however many play (0.8.0)
+    inline constexpr auto acLegato         = "acLegato";
+    // How slowly a soft key swells in on the held notes of the Acoustic engine (0.8.0)
+    inline constexpr auto acSoftStarts     = "acSoftStarts";
+    // Intelligent strings (1.0.0): every note of the Acoustic engine is read, and played as its colour, its length, its
+    // velocity and the notes around it say. How the notes of each of the sixteen colours are played, and its controls.
+    inline constexpr auto acIntelligent    = "acIntelligent";
+    inline juce::String acLaneAt (int colour) { return "acLane" + juce::String (colour + 1); }
+    inline constexpr auto acStrokeSense    = "acStrokeSense";
+    inline constexpr auto acGlide          = "acGlide";
+    inline constexpr auto acVibratoDelay   = "acVibratoDelay";
+    inline constexpr auto acIntonation     = "acIntonation";
+    // What a sound made for one job settles about Auto: what a very short note is, where short and long begin, whether
+    // a repeated pitch becomes a tremolo, and which velocity is played plainly.
+    inline constexpr auto acAutoShort      = "acAutoShort";
+    inline constexpr auto acAutoLengths    = "acAutoLengths";
+    inline constexpr auto acAutoTremolo    = "acAutoTremolo";
+    inline constexpr auto acPlainAt        = "acPlainAt";
+    // How much of the wooden box is heard, and how hard a tremolo shakes.
+    inline constexpr auto acBody           = "acBody";
+    inline constexpr auto acTremoloDepth   = "acTremoloDepth";
+    inline constexpr auto acAlive          = "acAlive";
+    inline constexpr auto acFallAfter      = "acFallAfter";
+    inline constexpr auto acFrillSpeed     = "acFrillSpeed";
+    inline constexpr auto voiceAlive       = "voiceAlive";
+    inline constexpr auto voiceVibSpeed    = "voiceVibSpeed";
+    inline constexpr auto voiceVibBuild    = "voiceVibBuild";
+    inline constexpr auto voiceDetail      = "voiceDetail";
+    inline constexpr auto filterType       = "filterType";
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -124,15 +233,31 @@ class ParameterReader
 public:
     explicit ParameterReader (juce::AudioProcessorValueTreeState& apvts);
 
-    /** Fills the engine parameter struct from the current parameter values. */
+    /** Fills the engine parameter struct from the current parameter values. A value that is no number
+        (a host can send one) is first put back to what its parameter has when nothing is set: in the
+        engine it would stay in the filters and delays for good, and the synth would be silent until it
+        is loaded again. */
     void read (dsp::EngineParameters& out) const noexcept;
 
     bool mpeEnabled() const noexcept       { return mpe->load() > 0.5f; }
     int  perNoteBendRange() const noexcept { return (int) std::lround (bend->load()); }
     int  masterBendRange() const noexcept  { return (int) std::lround (masterBendRaw->load()); }
+    /** The words of the chants (none where nobody chants), and how it is settled which of them a key sings. */
+    dsp::ChantVerse verse() const noexcept;
+    dsp::WordsBy wordsBy() const noexcept  { return (dsp::WordsBy) (int) std::lround (voiceWordsBy->load()); }
+    /** Intelligent strings are on: every note of the Acoustic engine is read. And the lane of a colour, 0..15 (a StrokeLane). */
+    bool readsNotes() const noexcept       { return stringEngine->load() > 0.5f && acIntelligent->load() > 0.5f; }
+    int  laneOf (int colour) const noexcept
+    {
+        const int lane = (int) std::lround (acLane[(size_t) juce::jlimit (0, dsp::ReadingParams::kColours - 1, colour)]->load());
+        return juce::jlimit (0, (int) dsp::StrokeLane::count - 1, lane);
+    }
 
 private:
     std::atomic<float>* get (juce::AudioProcessorValueTreeState& s, const juce::String& id);
+
+    struct Kept { std::atomic<float>* value; float usual; };
+    std::vector<Kept> kept;                                  // every parameter, and what it has when nothing is set
 
     std::atomic<float> *sawLevel, *subLevel, *detune, *drift, *cutoff, *resonance, *keyTrack, *filterEnvAmt,
                        *fAttack, *fDecay, *fSustain, *fRelease, *ampAttack, *ampDecay, *ampSustain, *ampRelease,
@@ -141,15 +266,27 @@ private:
 
     std::atomic<float> *granMix, *grainSize, *granPitch, *granDensity, *granSpread,
                        *choirOn, *vowelA, *vowelB, *vowelMorph, *vowelLfoRate, *vowelLfoDepth, *choirAir,
-                       *choirTone, *choirVibrato, *xyX, *xyY, *modEnvA, *modEnvD, *modEnvS, *modEnvR;
+                       *choirTone, *choirVibrato, *xyX, *xyY, *modEnvA, *modEnvD, *modEnvS, *modEnvR,
+                       *vowelEnvSrc, *vowelEnvAmt, *strSection, *strBow, *strBody, *strBright, *strSize, *strVibrato,
+                       *choirEngine, *voiceSingers, *voiceEffort, *voiceBreath, *voiceHuman, *voiceSize, *voiceConsonant, *voiceConStrength, *voiceGender, *voiceMouth, *voiceVibVar, *voiceQuality,
+                       *stringEngine, *acPlayers, *acBow, *acPosition, *acVibrato, *acHuman, *acSize, *acMute, *acRosin, *acMachine,
+                       *acArticulation, *acFrill, *acFrillAmount, *acInstrument, *acQuality, *acMovement, *acTexture, *acStrings, *acViolin, *acLowStrings, *acLegato, *acSoftStarts, *acSolo, *acLength, *acKnock,
+                       *acSection, *acStage, *voiceSection, *voiceStage, *voiceNose, *voiceModel,
+                       *voiceChant, *voiceChantPace, *voiceChantLength, *voiceChantKeys, *voiceRobot, *voiceType, *voiceRegister, *voiceWordsBy,
+                       *acIntelligent, *acStrokeSense, *acGlide, *acVibratoDelay, *acIntonation,
+                       *acAutoShort, *acAutoLengths, *acAutoTremolo, *acPlainAt, *acBody, *acTremoloDepth, *acAlive, *acFallAfter, *acFrillSpeed,
+                       *voiceAlive, *voiceVibSpeed, *voiceVibBuild, *voiceDetail, *filterType;
+    std::array<std::atomic<float>*, dsp::ReadingParams::kColours> acLane {};
+    std::array<std::atomic<float>*, dsp::ChantVerse::kMost - 1> voiceVerse {};
+    std::array<std::array<std::atomic<float>*, 3>, 3> envCurve {};
     std::array<std::atomic<float>*, 2> lfoShape {}, lfoRate {}, lfoSync {}, lfoDiv {};
     std::array<std::atomic<float>*, dsp::kNumModSlots> modSrc {}, modDst {}, modAmt {};
 
     std::atomic<float> *gateOn, *gateDiv, *gateSteps, *gateDepth, *gateLength, *gateSwing, *gateAttack, *gateRelease;
     std::array<std::atomic<float>*, dsp::kGateMaxSteps> gateStep {};
     std::atomic<float> *bowOn, *bowPhrase, *bowRate, *bowSwell, *bowLegato, *bowOctave, *bowLatch,
-                       *bowKey, *bowScale, *bowSwing, *bowLoose, *bowFlair, *bowSeed;
-    std::array<std::atomic<float>*, 4> bowFEvery {}, bowFLen {}, bowFPos {}, bowFAmt {};
+                       *bowKey, *bowScale, *bowSwing, *bowLoose, *bowFlair, *bowSeed, *bowAuto;
+    std::array<std::atomic<float>*, 4> bowFEvery {}, bowFLen {}, bowFPos {}, bowFAmt {}, bowLTo {}, bowLShape {}, bowLOver {}, bowLAmt {};
 
     std::array<std::atomic<float>*, dsp::fx::kNumFxParams> fxValue {};
     std::array<std::atomic<float>*, dsp::fx::kNumFx> fxOn {};

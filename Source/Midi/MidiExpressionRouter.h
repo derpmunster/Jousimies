@@ -12,6 +12,10 @@
                          controller are honoured by juce::MPEInstrument.
       MPE OFF          : classic MIDI. Pitch bend / channel pressure apply per
                          MIDI channel (that is what the MIDI spec defines).
+                         So it is too while the MIDI channel of a note says
+                         which word of a chant it sings, or how Intelligent
+                         strings play it: there the mod wheel (CC1) and
+                         expression (CC11) of a channel are its notes' own too.
 
     Polyphonic aftertouch is always routed to the pressure of that one note
     (this is how FL Studio's "Send MOD X as polyphonic aftertouch" option and
@@ -65,7 +69,9 @@ public:
         }
     }
 
-    void handle (const juce::MidiMessage& m)
+    /** allParts: the controller is no channel's own (FL Studio's live controllers: there the colours of the notes are
+        the parts, and a wheel has none). */
+    void handle (const juce::MidiMessage& m, bool allParts = false)
     {
         if (m.isAftertouch())   // polyphonic key pressure -> that note only
         {
@@ -75,10 +81,23 @@ public:
             return;
         }
 
-        if (m.isControllerOfType (1))   // mod wheel: global mod-matrix source
+        if (m.isControllerOfType (1))   // mod wheel: global mod-matrix source; the notes of Intelligent strings hear that of their channel
         {
             engine.setModWheel ((float) m.getControllerValue() / 127.0f);
+            engine.setPartWheel (mpe || allParts ? -1 : m.getChannel() - 1, (float) m.getControllerValue() / 127.0f);
             return;
+        }
+
+        if (m.isControllerOfType (11))  // expression: how loud the notes of that channel are played, where Intelligent strings read them
+        {
+            engine.setPartExpression (mpe || allParts ? -1 : m.getChannel() - 1, (float) m.getControllerValue() / 127.0f);
+            return;
+        }
+
+        if (m.isControllerOfType (121)) // reset all controllers: the expression of that channel is whole again, its wheel down
+        {
+            engine.setPartExpression (mpe || allParts ? -1 : m.getChannel() - 1, 1.0f);
+            engine.setPartWheel (mpe || allParts ? -1 : m.getChannel() - 1, 0.0f);
         }
 
         if (m.isAllSoundOff())
@@ -111,6 +130,9 @@ private:
         ex.pitchBendSemis = (float) n.totalPitchbendInSemitones;
         ex.pressure       = n.pressure.asUnsignedFloat();
         ex.timbre         = n.timbre.asUnsignedFloat();
+        // (one word of a chant for each channel, where the words go by them, and one part of a desk that plays legato. Under MPE
+        // a channel is one note's own and says nothing of the kind.)
+        ex.colour         = mpe ? -1 : n.midiChannel - 1;
         engine.noteOn (keyFor (n), n.initialNote, n.noteOnVelocity.asUnsignedFloat(), ex);
     }
 

@@ -38,8 +38,24 @@ enum FxParam
     C2Thr, C2Ratio, C2Att, C2Rel, C2Up, C2Gain,
     C3Thr, C3Ratio, C3Att, C3Rel, C3Up, C3Gain,
     EOn, ELoCut, ELoF, ELoG, E1F, E1G, E1Q, E2F, E2G, E2Q, EHiF, EHiG, EHiCut,
+
+    // Added in 0.4.0 (Jousimies' own, see FxExtras.h). New entries only ever go at the end: the
+    // plug-in adds them after every other parameter, because hosts know parameters by position.
+    DistGain, ChNoise, ChGate,
+    E1On, E2On,                       // the EQ's bells can be removed ...
+    E3On, E3F, E3G, E3Q,              // ... and four more added: On, frequency, gain, width
+    E4On, E4F, E4G, E4Q,
+    E5On, E5F, E5G, E5Q,
+    E6On, E6F, E6G, E6Q,
     kNumFxParams
 };
+constexpr int kNumFxParamsV1 = DistGain;   // the TapparSAW set, which sits in the middle of the plug-in's parameter list
+constexpr int kNumEqBells = 6;
+/** On switch, frequency, gain and width of bell 0..5 (bells 1 and 2 are the suite's own). */
+constexpr int eqBellOn (int b) noexcept { return b == 0 ? E1On : b == 1 ? E2On : E3On + 4 * (b - 2); }
+constexpr int eqBellF (int b) noexcept  { return b == 0 ? E1F : b == 1 ? E2F : E3F + 4 * (b - 2); }
+constexpr int eqBellG (int b) noexcept  { return eqBellF (b) + 1; }
+constexpr int eqBellQ (int b) noexcept  { return eqBellF (b) + 2; }
 
 enum class FxKind { percent, bipolar, log, linear, choice };
 
@@ -137,6 +153,28 @@ inline constexpr FxParamInfo kFxParams[kNumFxParams] = {
     { "fxEHiF",      "EQ High Shelf",    "High",     FxKind::log,    1000, 18000, 8000, "Hz", nullptr },
     { "fxEHiG",      "EQ High Gain",     "Gain",     FxKind::linear, -18, 18, 0,     "dB", nullptr },
     { "fxEHiCut",    "EQ High Cut",      "High cut", FxKind::log,    500, 20000, 20000, "Hz", nullptr },
+
+    { "fxDistGain",  "Distortion Level", "Level",    FxKind::linear, -24, 12, 0,     "dB", nullptr },
+    { "fxChNoise",   "Chorus Noise",     "Noise",    FxKind::percent, 0, 1, 0,       "%",  nullptr },
+    { "fxChGate",    "Chorus Noise Gate","Gate",     FxKind::choice, 0, 1, 1,        "",   kOffOnNames },
+    { "fxE1On",      "EQ Bell 1 On",     "Bell 1",   FxKind::choice, 0, 1, 1,        "",   kOffOnNames },
+    { "fxE2On",      "EQ Bell 2 On",     "Bell 2",   FxKind::choice, 0, 1, 1,        "",   kOffOnNames },
+    { "fxE3On",      "EQ Bell 3 On",     "Bell 3",   FxKind::choice, 0, 1, 0,        "",   kOffOnNames },
+    { "fxE3F",       "EQ Bell 3",        "Bell 3",   FxKind::log,    30, 18000, 1000, "Hz", nullptr },
+    { "fxE3G",       "EQ Bell 3 Gain",   "Gain",     FxKind::linear, -18, 18, 0,     "dB", nullptr },
+    { "fxE3Q",       "EQ Bell 3 Width",  "Q",        FxKind::log,    0.3f, 12, 1,    "",   nullptr },
+    { "fxE4On",      "EQ Bell 4 On",     "Bell 4",   FxKind::choice, 0, 1, 0,        "",   kOffOnNames },
+    { "fxE4F",       "EQ Bell 4",        "Bell 4",   FxKind::log,    30, 18000, 200, "Hz", nullptr },
+    { "fxE4G",       "EQ Bell 4 Gain",   "Gain",     FxKind::linear, -18, 18, 0,     "dB", nullptr },
+    { "fxE4Q",       "EQ Bell 4 Width",  "Q",        FxKind::log,    0.3f, 12, 1,    "",   nullptr },
+    { "fxE5On",      "EQ Bell 5 On",     "Bell 5",   FxKind::choice, 0, 1, 0,        "",   kOffOnNames },
+    { "fxE5F",       "EQ Bell 5",        "Bell 5",   FxKind::log,    30, 18000, 6000, "Hz", nullptr },
+    { "fxE5G",       "EQ Bell 5 Gain",   "Gain",     FxKind::linear, -18, 18, 0,     "dB", nullptr },
+    { "fxE5Q",       "EQ Bell 5 Width",  "Q",        FxKind::log,    0.3f, 12, 1,    "",   nullptr },
+    { "fxE6On",      "EQ Bell 6 On",     "Bell 6",   FxKind::choice, 0, 1, 0,        "",   kOffOnNames },
+    { "fxE6F",       "EQ Bell 6",        "Bell 6",   FxKind::log,    30, 18000, 100, "Hz", nullptr },
+    { "fxE6G",       "EQ Bell 6 Gain",   "Gain",     FxKind::linear, -18, 18, 0,     "dB", nullptr },
+    { "fxE6Q",       "EQ Bell 6 Width",  "Q",        FxKind::log,    0.3f, 12, 1,    "",   nullptr },
 };
 
 // ---- Effects and their order ----------------------------------------------------
@@ -170,7 +208,8 @@ inline FxOrder unpackOrder (uint32_t u) noexcept
     return validOrder (o) ? o : kFxDefault;
 }
 
-/** What the engine receives each block: values in real units, mixes already gated by On. */
+/** What the engine receives each block: values in real units, mixes already gated by On
+    (and the gain of a bell of the suite that is switched off set to 0). */
 struct FxParameters
 {
     std::array<float, kNumFxParams> v {};

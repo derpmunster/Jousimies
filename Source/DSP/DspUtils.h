@@ -64,6 +64,27 @@ inline void equalPowerPan (float pan, float& gainL, float& gainR) noexcept
 }
 
 //==============================================================================
+/** n samples into a line that goes round (its size a power of two, mask one less), and out of it (n is at most
+    a control block and kMore; x has room for that many, and may get more of them than n). */
+inline constexpr int kMore = 4;
+inline void intoRing (float* ring, size_t mask, size_t at, const float* x, int n) noexcept
+{
+    at &= mask;
+    if (n == kControlBlock && at + (size_t) n <= mask + 1) { std::copy (x, x + kControlBlock, ring + at); return; }      // (nearly always)
+    const int first = std::min (n, (int) (mask + 1 - at));
+    std::copy (x, x + first, ring + at);
+    std::copy (x + first, x + n, ring);
+}
+inline void outOfRing (const float* ring, size_t mask, size_t at, float* x, int n) noexcept
+{
+    at &= mask;
+    if (at + (size_t) (kControlBlock + kMore) <= mask + 1) { std::copy (ring + at, ring + at + kControlBlock + kMore, x); return; }
+    const int first = std::min (n, (int) (mask + 1 - at));
+    std::copy (ring + at, ring + at + first, x);
+    std::copy (ring, ring + (n - first), x + first);
+}
+
+//==============================================================================
 /** Tiny, fast, deterministic PRNG (xorshift32). Each voice owns one with a
     unique seed, which is what makes analog drift differ between voices. */
 class Random

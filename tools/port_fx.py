@@ -49,6 +49,15 @@ eff_b = eff_b.replace(old_sig,
  '    }\n'
  '    void processStep(float* L, float* R, int n, const float* v, double bpm) {')
 
+# --- Jousimies' own additions hook in after each effect (Source/DSP/FxExtras.h) -----------
+for old, new in [
+    ('class Effects {\npublic:\n', "// Jousimies' own additions (FxExtras.h) are called after each effect: they are not part of TapparSAW's suite.\nstruct FxHooks { virtual ~FxHooks() = default; virtual void after(int effect, float* L, float* R, int n, const float* v, float mix) noexcept = 0; };\n\nclass Effects {\npublic:\n    FxHooks* hooks = nullptr;\n"),
+    ('            if (mx[f] <= 0) continue;\n            switch (f) {', '            if (mx[f] <= 0) { if (hooks) hooks->after(f, L, R, n, v, 0); continue; }\n            switch (f) {'),
+    ('                default: reverb(L, R, n, v[RvSize], v[RvDecay], v[RvDamp], v[RvAir], mx[f]);\n            }', '                default: reverb(L, R, n, v[RvSize], v[RvDecay], v[RvDamp], v[RvAir], mx[f]);\n            }\n            if (hooks) hooks->after(f, L, R, n, v, mx[f]);'),
+]:
+    assert old in eff_b, old
+    eff_b = eff_b.replace(old, new, 1)
+
 header = open(os.path.join(here, 'fx_header.txt')).read()
 footer = open(os.path.join(here, 'fx_footer.txt')).read()
 res = header

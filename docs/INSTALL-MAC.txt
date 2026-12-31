@@ -1,0 +1,96 @@
+JOUSIMIES 1.3.0 - INSTALLING ON macOS
+=====================================
+
+Jousimies is freeware: free for everyone, no activation, no account, and it never goes online.
+One download works on both Intel and Apple Silicon Macs (macOS 10.15 or newer).
+New versions are at eetusalin.fi/projects/jousimies.
+
+The Mac version is built and tested automatically (the sound tests pass on macOS), but it has not
+yet been tried by hand in a host on a Mac. Please report what you find.
+
+The quick way is the installer, Jousimies-1.3.0-Mac-Installer.pkg, a download of its own beside this one.
+It puts every part in its place, for everybody on the Mac or only for you, and what it has put in opens
+without a question. This folder is for doing it by hand.
+
+
+THE INSTALLER
+-------------
+Jousimies is free and is not sold through Apple, so macOS cannot check who made it and stops the installer
+the first time:
+
+1. Double-click Jousimies-1.3.0-Mac-Installer.pkg. macOS says that it could not check it. Click Done.
+2. Open System Settings > Privacy & Security and scroll down to Security. Beside the name of the installer,
+   click Open Anyway, and confirm.
+   (On macOS 14 and older there is a shorter way: Ctrl-click the installer, choose Open, then Open again.)
+3. Choose what you want: the VST3 plugin, the Audio Unit, the app. "Only for me" needs no password.
+4. Start your music program again and let it look for new plugins.
+
+The app and the user's guide are then in Applications, in the folder Jousimies.
+If you once copied Jousimies in by hand for all users and now install it only for yourself, or the other
+way round, delete the older copy (the folders are below). Otherwise your music program finds two.
+
+
+WHAT IS IN THE ZIP
+------------------
+  VST3/Jousimies.vst3            for FL Studio, Ableton Live, Bitwig, Reaper, Cubase ...
+  AU/Jousimies.component         Audio Unit, for Logic Pro, GarageBand, MainStage ...
+  Standalone/Jousimies.app       plays on its own, from a MIDI keyboard or the computer keyboard
+  Jousimies Users Guide.pdf      how to play it: all four pages and every control, with pictures
+  LICENSE.txt
+
+
+INSTALLING BY HAND
+------------------
+1. VST3: copy Jousimies.vst3 to
+       /Library/Audio/Plug-Ins/VST3/            (all users)
+   or  ~/Library/Audio/Plug-Ins/VST3/           (only you)
+
+2. Audio Unit: copy Jousimies.component to
+       /Library/Audio/Plug-Ins/Components/      (all users)
+   or  ~/Library/Audio/Plug-Ins/Components/     (only you)
+
+   In Finder, "Go > Go to Folder..." (Shift-Cmd-G) opens these folders.
+
+3. Standalone: drag Jousimies.app to Applications. It finds MIDI controllers by
+   itself; right-click a control and choose "Link to controller" to move it
+   with a knob of yours.
+
+4. Start your host again and let it scan for new plugins.
+
+
+"JOUSIMIES CANNOT BE OPENED" - THE FIRST START AFTER COPYING BY HAND
+--------------------------------------------------------------------
+macOS marks everything you download, and the first time it may refuse to open it. Do one of these once:
+
+  a) The app: right-click (or Ctrl-click) Jousimies.app, choose Open, then Open again.
+     On newer macOS: System Settings > Privacy & Security, scroll down, "Open Anyway".
+
+  b) The plugins (and the app): open Terminal and remove the download mark from what you copied:
+
+       xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/VST3/Jousimies.vst3
+       xattr -dr com.apple.quarantine /Library/Audio/Plug-Ins/Components/Jousimies.component
+       xattr -dr com.apple.quarantine /Applications/Jousimies.app
+
+     (use ~/Library/... instead if that is where you copied them)
+
+
+FL STUDIO ON A MAC
+------------------
+Use the VST3 (or the Audio Unit). The native FL Studio version of Jousimies, the one that gets
+FL Studio's slide notes and per-note pitch, pan, Mod X and Mod Y, exists for Windows only so far.
+In the VST3, per-note expression works with MPE (the lamp under Touch on the Synth page).
+
+
+YOUR PRESETS AND PACKS
+----------------------
+  ~/Documents/Jousimies/Presets     the presets you save
+  ~/Documents/Jousimies/Packs       expansion packs (*.jbank): drop a pack here, or use
+                                    "Add a pack" in the Browser
+
+The 1,275 factory presets are inside the plugin. Everything else is in the Browser.
+
+
+REMOVING
+--------
+Delete Jousimies.vst3 and Jousimies.component from the folders above, and Jousimies from Applications.
+Your own presets are in ~/Documents/Jousimies.

@@ -35,7 +35,7 @@ namespace jousimies::dsp
 struct EnsembleParams
 {
     float mix     = 0.5f;   // 0..1
-    float rateHz  = 0.6f;   // 0.3 .. 1.2
+    float rateHz  = 0.6f;   // 0.05 .. 1.2 (the shimmer LFO slows down with it)
     float depthMs = 2.5f;   // 1 .. 4 (peak-to-peak sweep of the slow LFO)
 };
 
@@ -103,7 +103,7 @@ public:
         // ---- Advance LFOs (control rate) ------------------------------------------
         const float blockSeconds = (float) n / sr;
         slowPhase += rate * blockSeconds;
-        fastPhase += kFastRateHz * blockSeconds;
+        fastPhase += kFastRateHz * std::sqrt (std::min (1.0f, rate / 0.6f)) * blockSeconds;   // a slow ensemble is slow all through
         slowPhase -= std::floor (slowPhase);
         fastPhase -= std::floor (fastPhase);
 
@@ -155,7 +155,7 @@ public:
                 }
 
                 wet = postFilter[(size_t) ch].process (wet * (1.0f / kLinesPerChannel));
-                wet = fastTanh (wet * 1.25f) * 0.8f;   // gentle BBD headroom saturation
+                wet = fastTanh (wet * kWetHeadroom) * (1.0f / kWetHeadroom);   // BBD headroom: clean at playing level, soft on extreme peaks
 
                 *io[ch] = dry * dryGain + wet * wetGain;
             }
@@ -186,6 +186,10 @@ private:
     static constexpr float kBaseDelayMs = 1.5f;   // minimum BBD delay
     static constexpr float kFastRateHz  = 6.1f;   // shimmer LFO
     static constexpr float kFastDepthMs = 0.18f;
+    // The wet path carries every note at once, so a saturation here mixes the notes
+    // (intermodulation: a rough growl on chords, worst with the filter low). 0.3 keeps
+    // it under -45 dB at playing level; 1.25 in 0.3.1 gave about -30 dB.
+    static constexpr float kWetHeadroom = 0.3f;
     static constexpr float kWetMakeup   = 1.15f;  // the 3-line sum loses a little energy
 
     float sr = 48000.0f;

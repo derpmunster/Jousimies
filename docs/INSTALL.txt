@@ -1,0 +1,466 @@
+JOUSIMIES 1.3.0 - INSTALLING ON WINDOWS
+=======================================
+
+Jousimies is freeware. There is no activation and no account, and it never
+goes online. Its home, with new versions, is eetusalin.fi/projects/jousimies.
+
+The quick way is the installer, Jousimies-1.3.0-Windows-Installer.exe, a
+download of its own beside this one. It finds your FL Studio, puts every part
+in its place and can take all of it away again.
+
+This folder is for doing it by hand. It holds three versions of Jousimies:
+use the one you need. How to play it is in "Jousimies Users Guide.pdf".
+
+
+1) FL STUDIO NATIVE PLUGIN  (recommended in FL Studio)
+------------------------------------------------------
+Only the native version gets FL Studio's per-note slides, per-note pitch,
+pan, volume, release and Mod X / Mod Y from the piano roll.
+
+  1. Close FL Studio.
+  2. Copy the folder "FL Studio\Jousimies" (it holds Jousimies_x64.dll) into
+     FL Studio's generator folder, so that you end up with:
+
+       C:\Program Files\Image-Line\FL Studio <version>\Plugins\Fruity\Generators\Jousimies\Jousimies_x64.dll
+
+     Windows asks for permission because it is under Program Files.
+  3. Start FL Studio. Open Options > Manage plugins and press "Find installed
+     plugins" (Start scan). Jousimies appears under Generators.
+     Tick its star to add it to your plugin database / favorites.
+  4. Add it to the Channel rack like any other instrument.
+
+  In the piano roll:
+    - Slide notes and per-note pitch bend only the note they belong to.
+    - Mod X (shown as "Mod X (brightness)") changes the note's brightness.
+    - Mod Y (shown as "Mod Y (pressure)") opens the note's filter and adds
+      vibrato, like aftertouch.
+    - Note pan, velocity and release velocity work per note. A slower
+      release velocity gives a longer release.
+  Bowshots: the button "To piano roll" puts the phrase into this channel's
+  piano roll, at the start of the pattern.
+  Right-click any knob, box or switch for FL Studio's own menu: Edit events,
+  Create automation clip, Link to controller and so on.
+
+
+2) VST3  (any VST3 host)
+------------------------
+  Copy "VST3\Jousimies.vst3" to  C:\Program Files\Common Files\VST3\
+  In FL Studio the VST3 works too, but FL gives VST plugins per-note velocity
+  only (no slides). Use the native version above in FL Studio.
+
+
+3) STANDALONE APP
+-----------------
+  "Standalone\Jousimies.exe" runs on its own. Choose the audio output under
+  Options. No installation needed: it can live on a USB stick.
+
+  MIDI controllers are found by themselves, also when you plug one in later.
+  The line under "Keyboard" at the top shows them, and a click on it switches
+  each on or off. To move a control with a knob of yours, right-click the
+  control, choose "Link to controller" and move the knob.
+
+  You can play it from the computer keyboard, laid out like FL Studio's
+  typing keyboard:
+      Z S X D C V G B H N J M , L .     one octave from C (S D G H J are the black keys)
+      Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P the next octave
+      Page Up / Page Down               move both an octave up or down
+  Click the window once first if the keys do nothing.
+
+
+PRESETS, PACKS AND YOUR OWN SOUNDS
+----------------------------------
+  The Browser is the first page. It lists the 1,275 factory presets from A to Z.
+  Narrow them down on the left (what it is, style, favorites, recent, your
+  own, packs), by character, by how they play, or type a word. Click one to
+  load it and hear it: Play on click, above the list, switches the hearing
+  off, and it is quiet while a song plays. The star marks a favorite; the
+  arrows beside the name of the preset walk the list as it is filtered.
+  Three small pictures beside a name say that the preset plays by itself:
+      bars            a trance gate
+      steps           a filter that moves in time with the song
+      joined notes    a phrase of Bowshots
+
+  Your own files live in  Documents\Jousimies :
+      Presets\        your presets, one .preset file each (Save)
+      Packs\          expansion packs, one .jbank file each (Add a pack)
+      Favourites.txt  your stars
+  When you save, pick a category, genre and character from the menus or type
+  new ones of your own: they appear in the lists at once.
+  Save to a file and Load a file write and read a preset anywhere.
+  My presets as a pack writes all your presets into one .jbank file that
+  someone else can add with Add a pack.
+  Nothing is ever sent anywhere: these are plain files on your disk.
+
+
+WHAT IS NEW IN 1.3.0
+--------------------
+  Filter
+    - Cutoff works on the voices. Until now it did nothing in the 302
+      presets that sing with the Voices engine. With Cutoff turned down,
+      Resonance, Key follow and Envelope are heard on them too.
+    - Five types, in a menu beside the title Filter on the Synth page:
+      Low-pass 24 dB (the filter you know), Low-pass 12 dB, Band-pass,
+      High-pass and Notch.
+  Your songs and presets sound as they did until you turn Cutoff on a
+  voice or choose another type.
+
+
+WHAT IS NEW IN 1.2.0
+--------------------
+  Window
+    - Three looks, under Look in the header: Scene, a violin maker's
+      workshop on a winter night with northern lights behind the pad,
+      Dark, the navy panel of before, and Light, the same on paper. Dark and
+      Light are made to be read easily. Every control is where it was. The
+      choice is kept for your computer, not in your presets or songs.
+    - Browser (it was called Presets) is the first page. All presets stand
+      from A to Z, with counts beside the lists, a bar of letters and the
+      last ones you used. A click plays the sound: Play on click switches
+      that off. "More like this" puts the closest sounds first.
+    - Pictures beside the names say what plays by itself: a trance gate, a
+      filter that moves in time with the song, or a phrase of Bowshots.
+  Changes
+    - Stop in your music program stops a phrase of Bowshots too.
+    - Felt Quiet Quartet plays with a bowed string: a held note moves as a
+      player's does. It takes more CPU than before.
+
+  Songs made with 1.1.0 open as they were.
+
+
+WHAT IS NEW IN 1.1.0
+--------------------
+  Bowshots
+    - 73 new phrases, 1,273 in all: nine for Intelligent Strings, one for
+      each of the forty Performance Strings and one for each of the 24
+      chants with words by note color. They are written in parts, and every
+      note chooses its stroke or its word by its color. Load one of those
+      sounds, and its phrase is chosen already: switch Bowshots on.
+    - New roles in the list, Players and Singers, and new genres, Pop, Folk
+      and Ambient.
+    - Automation: a phrase can move the cutoff, the pan, the bow and more
+      while it plays. Eight phrases have some, and the list says so. "As
+      written" plays it, "Off" plays only the notes, "Your own" gives you
+      four lanes.
+  Voices
+    - Alive (beside Vowels): no two notes of a singer are the same.
+    - Detail (beside Alive): a singer alone says the words more plainly,
+      and every voice of a choir changes color by itself.
+    - 252 choirs, chants and soloists sing the new way. Large choirs use
+      about a third more CPU.
+    - Vibrato has a Speed, and a Build-up: how long a held note takes to
+      reach its full vibrato.
+  Acoustic strings
+    - Held notes take 10 to 13 % less CPU, and up to 22 % for the heaviest
+      pad. Their players are another take of the same sound.
+  Window
+    - Keyboard, beside the name, shows 88 keys under the pages.
+  Standalone
+    - MIDI controllers are found by themselves, and a knob of yours can move
+      any control: right-click it and choose "Link to controller".
+
+  Songs made with 1.0.0 open as they were.
+
+
+WHAT IS NEW IN 1.0.0
+--------------------
+  Intelligent strings (Acoustic, the picture "Notes")
+    - One sound for every stroke. With Intelligent on, the players read
+      the notes: no key switches. The preset is "Intelligent Strings".
+    - In FL Studio's piano roll the color of a note chooses its stroke, in
+      other programs its MIDI channel. Color 1 reads by itself (Auto),
+      2 is bowed, 3 staccato, 4 spiccato, 5 pizzicato, 6 tremolo,
+      7 marcato, 8 harmonics, 9 snap pizzicato, 10 col legno, and 11 to 16
+      read by themselves again. Click a color on the panel to give it
+      another stroke. FL Studio shows the names in its color picker.
+    - Auto goes by the length of a note: under 150 ms it is plucked (a soft
+      key) or bounced (a hard one), under 400 ms staccato, longer bowed,
+      and from 1.2 s on with the whole bow. One pitch more than six times
+      a second is a tremolo.
+    - Velocity changes the sound in every color: soft is slow and over
+      the fingerboard, hard bites near the bridge. FL Studio's usual
+      velocity of 78 % is already accented, unless the sound says
+      otherwise with "Plain at": the factory sounds that read play it
+      plainly.
+    - Notes of one color that overlap are slurred, and the finger slides.
+      Notes of different colors are different players: they never stop
+      each other. A slide note bends only the notes of its own color.
+    - On a played keyboard nobody knows how long a note will be: it begins
+      with the bow, and a key let go at once leaves the string ringing.
+    - Stroke sensitivity, Legato glide, Vibrato delay and Intonation
+      (Perfect, Natural, Expressive) are on the same panel, with Solo to
+      section. Frills are the Amount beside Frill.
+    - "To piano roll" writes seventeen bars of test phrases into the open
+      pattern; in other programs "Drag as MIDI" does the same.
+    - Mod wheel and expression (controller 11) belong to the MIDI channel
+      they come on, while Intelligent is on.
+  Performance Strings: forty sounds, each made for one job
+    - A new category on the Presets page, by use: pop and ballad, hip-hop,
+      trap and R&B, house, disco and trance, film, game and trailer, indie
+      and folk, ambient and modern classical, and four ensembles by size.
+    - Each uses two to four strokes. Color 1 is the job; where another
+      color does something, the description says what, and all other
+      colors play as color 1. FL Studio's usual velocity plays plainly.
+    - Four new controls on Notes: Short notes (a very short note is plucked
+      or bounced, a staccato, or bowed), Short up to (where short ends),
+      Plain at (the velocity that plays plainly) and Tremolo (whether a
+      repeated pitch shakes).
+    - "Intelligent Strings" is now set for a whole arrangement: very short
+      notes are staccato, and nothing plucks or shakes by accident.
+
+  A string under a bow (Acoustic, the picture "Instrument")
+    - Bowed string, a new slider beside Body and Tremolo. Above zero the
+      wave of a held note comes from a string under a bow that sticks and
+      slips: turns of the bow, slides and note starts happen to a string.
+    - All-Round Chamber Strings, Soul Section Slides and Disco Stabs use
+      it. It takes more of the computer. At zero nothing has changed.
+    - Vibrato delay goes down to 150 ms.
+
+  Envelopes
+    - A slider for the curve of the attack, the decay and the release of
+      every envelope, beside its time.
+
+
+ALSO NEW SINCE 0.7: WHAT CAME WITH 0.8.0
+----------------------------------------
+  The choir chants, in Latin and in Elvish
+    - 96 short words of one or two syllables. One key, one word. 48 are
+      Latin: Resu, Domi, Incar, Lumi, Glori, Sanctu, Kyri, Rex and 40 more.
+      48 are Elvish, a language of our own with the hard sounds of Finnish,
+      Estonian and Sami: Torrak, Vihkar, Tsarrik, Sielva, Korr and 43 more.
+      It is all synthesis, like the rest.
+    - Sixteen words in one sound. In FL Studio's piano roll the color of a
+      note chooses its word (Words: By note color), so one pattern can
+      hold basses on one word, sopranos on another and tenors on a long
+      vowel. A word fits the length of its note, and a slide note bends
+      only the notes of its own color.
+    - In other programs the MIDI channel chooses the word, or one of sixteen
+      silent keys from C1 up (By low keys).
+    - Sets fill all sixteen places at once: a Mass, a requiem, a feast, the
+      storm, the hunt, the dawn, or vowels with Amen. "To piano roll"
+      writes four bars for four voices into the open pattern; in other
+      programs "Drag as MIDI" does the same.
+    - Or a verse (In turn): every key, or every chord, sings the next word.
+      After four seconds of rest the verse starts again. 16 verses are
+      there to begin with.
+    - No word is cut off, however short the key is. Hold each key until the
+      next one comes, and the words go over into each other as one line.
+    - Five held vowels, Ah, Eh, Ee, Oh and Oo: they sound for as long as you
+      hold the key.
+    - Voice type: who sings. Whoever is at home on the key, or a bass,
+      baritone, tenor, countertenor, contralto, mezzo-soprano or soprano,
+      alone or as a whole choir. No key is silent.
+    - Register: how they sing. Chest voice, head voice, a mix of both,
+      falsetto, whistle voice or vocal fry, or as the note asks.
+    - Robot: a machine says the same words, always exact and always the
+      same. Section brings in a deeper voice below it.
+    - Pace: the second syllable comes as a choir would sing it, or on the
+      beat, from a 1/32 to a 1/8 after the key.
+    - Length: from clipped to long. With the knob at its top the last vowel
+      lasts as long as the key.
+    - Each key: the whole word, or one syllable of it, for a melody. A
+      Bowshots phrase always sings one syllable a note.
+    - A slide note in FL Studio bends the pitch and sings nothing new.
+    - The words are at the bottom of the Voices panel on the Synth page:
+      click one for the list, and you hear what you choose. A click on its
+      number sings it again. The words that sound are gold.
+    - 84 new presets in a category of their own, Chants: 21 for the voice
+      types and registers, 9 choirs on one word or one vowel, 12 Latin
+      verses, 11 in Elvish, 7 for the robot, and 24 for writing by note
+      color (their names end in "in Colour").
+    - 30 more Choirs hold a vowel with these voices: whole choirs, sections
+      of one voice type, small groups, soloists and registers.
+
+  Strings (Acoustic, the Instrument half)
+    - Low strings: Smooth is what violas, cellos and basses had. Full has
+      more of the wood in it. The presets keep Smooth.
+    - Legato: a section joins the notes of a tune under one bow, as a
+      soloist does. In FL Studio every note color is a part of its own, in
+      other programs every MIDI channel. It is off in every preset.
+    - Soft starts: turned up, a soft key swells in as a quiet note is
+      bowed, and a loud key starts at once. At nothing in every preset.
+
+  Forty of the older presets are made anew: the ones that were uneven along
+  the keyboard, thin, or nearly the same as another. They keep their names
+  and places. A project keeps the sound it was saved with.
+
+  A Mac installer, beside the one for Windows.
+
+  Presets that only sing need less computing power: the string machine rests
+  while nobody hears it. A silent instance needs about a fifth less.
+
+  A damaged project or sound file can no longer leave Jousimies silent
+  until it is loaded again.
+
+  In FL Studio's hint bar a value names its unit once ("55 %  Natural").
+
+  Projects made with 0.7 and earlier open and sound as before.
+
+
+WHAT IS NEW IN 0.7.1
+--------------------
+  - A Windows installer (see above).
+  - A user's guide with pictures: "Jousimies Users Guide.pdf", in this
+    folder. It goes through installing, all four pages and every control.
+  - An icon: the Sagittarius sign, white on navy.
+  - The About page (a click on the name Jousimies) says in short what you
+    may do with Jousimies, and links to the author's website, eetusalin.fi.
+  - 21 of the Rhythmic presets had a description that broke off. They say
+    now which kind of phrase a key plays.
+  - Lists that cut off their longest words are wide enough now.
+  No sound has changed.
+
+
+WHAT IS NEW IN 0.7.0
+--------------------
+  A real choir
+    - The singers of the Voices engine have become a choir: basses, tenors,
+      altos and sopranos with throats of their own, and no two of them
+      agree. It is all synthesis, like the rest.
+    - Section: up to 16 more singers behind the ones you shape.
+    - Stage: from close by to their places on a stage, wide between the
+      speakers and with the room around them.
+    - Nose: how much of the voice comes through the nose. The vowel MM and
+      words that start with M or N go there by themselves: they hum, and
+      open into a vowel without a seam.
+    - Nothing hums under the voices any more, and notes begin on their
+      pitch.
+    - With one or two singers (Singers) and no Section the notes of a line
+      are joined on one breath. Play a melody and they sing it.
+    - Pressure, Mod X and Mod Y make these singers sing louder and brighter.
+    - 137 choir presets are voiced again under their old names, and 40 new
+      ones are there: large, chamber and humming choirs, and solo singers.
+      The vocoder, robot and talking choirs sound as they did.
+
+  Projects made with 0.6 and earlier open as before: they keep the singers
+  they were made with until you turn up Section, Stage or Nose, or load a
+  preset.
+
+
+WHAT IS NEW IN 0.6.0
+--------------------
+  A new look
+    - The whole window is drawn anew, like a printed front panel: flat navy,
+      white print, whole words, one typeface. Gold means on, or sounding
+      now. Red means careful. What is not heard at the moment is gray.
+    - The preset stands in the largest letters at the top, beside the pages
+      and the level that leaves the synth. "Too loud" there means that the
+      limiter is holding the sound back.
+    - Drag any value up or down (with Shift eight times finer), turn the
+      mouse wheel, double-click for the default, click a number to type
+      one. While you hold a control its value stands large over it.
+    - The gold arc round a knob shows where modulation has it now.
+    - FX page: the way of the sound along the top (a click switches an effect
+      on or off, dragging one changes the order), the numbers of the EQ
+      point you have chosen, and the compressor as one table with the level
+      of each band.
+    - A click on the name Jousimies shows the version, how the controls
+      work, and whose work is in it.
+    - No control and no sound has gone, and projects and automation stay as
+      they are.
+
+  Acoustic: bowed and plucked strings
+    - A second engine for the strings: one to six players on every note,
+      each with a bow of their own, on violins, violas, cellos and basses
+      with wooden bodies. It is all synthesis, like the rest.
+    - At the top left of the Synth page stand three instruments now:
+      Strings, Acoustic and Voices, each with a lamp. The lamp of Acoustic
+      puts the players in place of the string machine. Machine lets it play
+      on under them.
+    - Articulation: held notes, staccato, spiccato, marcato, pizzicato,
+      snap pizzicato, tremolo, harmonics, col legno.
+    - Frill and its Amount: scoop, slide up, fall, grace notes, trills,
+      swell, fortepiano. Speed makes a frill go from half as fast to
+      twice as fast, and Hold is how long a Fall keeps its pitch after
+      the key is let go.
+    - Playing: Players, Bow (airy to hard), Position (fingerboard to
+      bridge), Vibrato, Movement (how much of the bow's travel you hear),
+      Texture and Rosin (the hiss of the bow), Human (all as one, or a
+      loose crowd). For held notes also Section (up to 16 more players
+      behind these) and Stage (from close by to their desks in a hall),
+      for short strokes Length (how long they ring) and Knock (how much of
+      the wooden box you hear).
+    - Instrument: which instruments (by key: basses at the bottom, violins
+      at the top), Strings (even, gut, synthetic, steel), three violins,
+      Size, Mute, Machine, Solo (the habits of a soloist, who joins notes
+      that follow one another under one bow), Quality.
+    - Velocity and Mod Y press the bow, Mod X moves it to the bridge, and a
+      slide note is a finger that slides. Bow Pressure and Bow Position are
+      new destinations in the mod matrix.
+    - 180 new presets in a category of their own, Acoustic Strings:
+      sections, pads, solo instruments, short bows, pizzicato, ornaments,
+      and blends with the string machine and the voices. 18 of them play a
+      phrase while you hold one key.
+
+  Projects made with 0.4 and 0.5 open as before: the new engine is off
+  until you turn it on or load a preset that uses it.
+
+
+WHAT IS NEW IN 0.5.0
+--------------------
+  Voices: sung voices
+    - A second choir engine that sings: one to six singers on every note,
+      each with their own tuning, vibrato, timing and throat. It is all
+      synthesis, like the rest.
+    - The lamp of Voices puts the singers in place of the classic choir;
+      the pad then blends strings (bottom) and voices (top).
+    - Controls: Singers, Effort (whisper to shout), Breath, Human (how
+      loose the group is), Variety, Size (giants to children), Mouth,
+      Voices (men, women, mixed, by key), Starts with (a consonant, for
+      "Doh", "Hey", "La") and its Strength, Quality (Eco, Normal, High).
+    - All 140 presets of the Choirs category are sung by the new engine:
+      choirs, treble and men's choirs, whispers, syllables, sung stabs
+      and ensembles of strings with voices. The classic choir is still in
+      the synth (lamp off) and in presets of other categories.
+
+
+WHAT IS NEW IN 0.4.0
+--------------------
+  Presets
+    - 900 factory presets: 180 each for Trance, House, Ambient, Cinematic
+      and Pop. Categories: Strings, Pads, Choirs, Brass, Leads, Keys &
+      Plucks, Basses, Textures, Rhythmic. Characters: Classic, Morphing
+      (classic sounds that move by themselves), Unique, Experimental.
+    - The PRESETS page: filters, search, favorites, your own categories,
+      packs, loading from and saving to a file (see above).
+  Window
+    - Bigger, with drawn envelopes on the right (AMP / FILTER / VOWEL / MOD):
+      drag the points, drag a segment up or down to bend it, double-click to
+      reset. The value shows while you drag.
+    - The Strings panel: Section (one player to a full section), Bow (the
+      rosin and bite of the attack), Body (the wooden box), Brightness
+      (fingerboard to bridge), Size (violins to basses), Vibrato.
+    - New fonts. Click the number under a knob to type a value (double-click
+      the boxed values).
+  Bowshots
+    - 1,200 phrases (200 classical, 200 cinematic, 100 jazz, 100 soul,
+      100 gospel, 200 trance, 200 house, 100 hip-hop) with a browser on the
+      BOWSHOTS page: genre, mood, role, search, Previous / Next / Random.
+    - ON: holding a key plays the phrase in that key's chord. Letting go
+      stops it (HOLD keeps it going). OFF: keys play the synth as usual.
+    - Play / Pause / Stop are on the BOWSHOTS page, for trying a phrase out
+      without a key.
+  Sound
+    - Chords no longer distort when Cutoff is low, and Cutoff has a much
+      wider sweet spot.
+    - The choir goes through the filter and its envelope, has ten vowels
+      and a vowel envelope, and is as loud as the strings.
+    - A slower ensemble, more drift at full, cleaner and stronger
+      saturation, 32 voices.
+  FX
+    - Distortion Level; chorus Noise and noise gate; an EQ with up to six
+      bells (double-click to add or remove); the compressor names its style.
+  FL Studio
+    - Right-click on any control opens FL Studio's menu for it.
+    - The engine restarts itself at once if it ever goes quiet from an
+      internal fault, and the plugin takes back notes FL Studio never lets
+      go of.
+  Standalone
+    - Play from the computer keyboard (see above).
+
+  Projects made with 0.3 open as before. The 0.3 test presets are no longer
+  in the list, but a project stores its sound by value and keeps it.
+
+
+Removing Jousimies: delete the files you copied. Nothing else is installed.
+(What the installer put in goes away under Settings > Apps in Windows.)
+See LICENSE.txt for the license.

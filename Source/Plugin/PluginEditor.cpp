@@ -4,741 +4,601 @@
   ==============================================================================
 */
 #include "PluginEditor.h"
+#include "SynthPage.h"
+#include "FxPage.h"
+#include "BowshotsPage.h"
+#include "PresetsPage.h"
+#include "KeyboardView.h"
 
 namespace jousimies
 {
 
 //==============================================================================
-Knob::Knob (APVTS& state, const juce::String& paramID, const juce::String& captionText, bool isLarge)
-    : caption (captionText), large (isLarge)
+namespace
 {
-    slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slider.setTextBoxStyle (juce::Slider::TextBoxBelow, true, 80, 16);
-    slider.setRotaryParameters (juce::MathConstants<float>::pi * 1.25f, juce::MathConstants<float>::pi * 2.75f, true);
-    slider.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
-    slider.setColour (juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
-    slider.setColour (juce::Slider::textBoxTextColourId, Colours::dimText);
-    addAndMakeVisible (slider);
-
-    attachment = std::make_unique<APVTS::SliderAttachment> (state, paramID, slider);
-
-    if (auto* p = state.getParameter (paramID))
+    /** The name on the panel. A click tells about the plugin. */
+    struct NameButton : juce::Button
     {
-        slider.setDoubleClickReturnValue (true, p->convertFrom0to1 (p->getDefaultValue()));
-        slider.setTooltip (p->getName (64) + " (double-click to reset)");
-    }
-}
-
-void Knob::resized()
-{
-    auto r = getLocalBounds();
-    r.removeFromTop (large ? 22 : 16);
-    slider.setBounds (r);
-}
-
-void Knob::paint (juce::Graphics& g)
-{
-    g.setColour (Colours::cream.withAlpha (large ? 0.95f : 0.8f));
-    g.setFont (captionFont (large ? 14.0f : 11.0f, large));
-    g.drawText (caption.toUpperCase(), getLocalBounds().removeFromTop (large ? 22 : 16), juce::Justification::centred);
-}
-
-//==============================================================================
-ChoiceBox::ChoiceBox (APVTS& state, const juce::String& paramID, const juce::String& captionText) : caption (captionText)
-{
-    styleCombo (box);
-    addAndMakeVisible (box);
-    if (auto* p = dynamic_cast<juce::AudioParameterChoice*> (state.getParameter (paramID)))
-        box.addItemList (p->choices, 1);
-    attachment = std::make_unique<APVTS::ComboBoxAttachment> (state, paramID, box);
-}
-
-void ChoiceBox::resized()
-{
-    auto r = getLocalBounds();
-    if (caption.isNotEmpty()) r.removeFromTop (15);
-    box.setBounds (r);
-}
-
-void ChoiceBox::paint (juce::Graphics& g)
-{
-    if (caption.isEmpty()) return;
-    g.setColour (Colours::cream.withAlpha (0.8f));
-    g.setFont (captionFont (11.0f));
-    g.drawText (caption.toUpperCase(), getLocalBounds().removeFromTop (15), juce::Justification::centredLeft);
-}
-
-//==============================================================================
-Toggle::Toggle (APVTS& state, const juce::String& paramID, const juce::String& captionText)
-{
-    button.setButtonText (captionText);
-    addAndMakeVisible (button);
-    attachment = std::make_unique<APVTS::ButtonAttachment> (state, paramID, button);
-}
-
-//==============================================================================
-void Panel::paint (juce::Graphics& g)
-{
-    auto r = getLocalBounds().toFloat().reduced (0.5f);
-    g.setColour (Colours::panel);
-    g.fillRoundedRectangle (r, 6.0f);
-    g.setColour (Colours::panelEdge);
-    g.drawRoundedRectangle (r, 6.0f, 1.0f);
-
-    g.setColour (Colours::amber.withAlpha (0.85f));
-    g.setFont (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)).withExtraKerningFactor (0.2f));
-    g.drawText (title.toUpperCase(), getLocalBounds().removeFromTop (22).reduced (10, 0), juce::Justification::centredLeft);
-}
-
-//==============================================================================
-XYPad::XYPad (APVTS& s)
-    : px (s.getParameter (ParamIDs::xyX)), py (s.getParameter (ParamIDs::xyY)), choirOn (s.getParameter (ParamIDs::choirOn))
-{
-    setTooltip ("X: Ensemble <-> Granular   Y: Strings <-> Choir (turn Choir on)   Double-click to centre");
-    startTimerHz (30);
-}
-
-void XYPad::paint (juce::Graphics& g)
-{
-    const auto pad = padArea();
-    g.setColour (Colours::background);
-    g.fillRoundedRectangle (pad, 6.0f);
-
-    // Faint "strings" grid: the bow motif in the pad.
-    g.setColour (Colours::panelEdge.withAlpha (0.8f));
-    for (int i = 1; i < 8; ++i)
-    {
-        const float yy = pad.getY() + pad.getHeight() * (float) i / 8.0f;
-        g.drawLine (pad.getX() + 6.0f, yy, pad.getRight() - 6.0f, yy, 0.6f);
-    }
-    g.drawRoundedRectangle (pad, 6.0f, 1.0f);
-
-    const float vx = px->getValue();
-    const float vy = py->getValue();
-    const bool choir = choirOn->getValue() > 0.5f;
-    const juce::Point<float> dot (pad.getX() + vx * pad.getWidth(), pad.getBottom() - vy * pad.getHeight());
-
-    g.setColour (Colours::amber.withAlpha (0.25f));
-    g.drawLine (dot.x, pad.getY(), dot.x, pad.getBottom(), 1.0f);
-    g.drawLine (pad.getX(), dot.y, pad.getRight(), dot.y, 1.0f);
-
-    for (int i = 3; i >= 1; --i)
-    {
-        g.setColour (Colours::amber.withAlpha (0.12f * (float) (4 - i)));
-        g.fillEllipse (juce::Rectangle<float> (14.0f * (float) i, 14.0f * (float) i).withCentre (dot));
-    }
-    g.setColour (Colours::amber);
-    g.fillEllipse (juce::Rectangle<float> (12.0f, 12.0f).withCentre (dot));
-
-    g.setFont (captionFont (10.5f, true));
-    g.setColour (Colours::dimText);
-    g.drawText (choir ? "CHOIR" : "CHOIR (TURN ON)", getLocalBounds().removeFromTop (18), juce::Justification::centred);
-    g.drawText ("STRINGS", getLocalBounds().removeFromBottom (18), juce::Justification::centred);
-
-    // Side labels, rotated to run along the pad edges.
-    auto drawSide = [&] (const juce::String& text, float cx, float angle)
-    {
-        juce::Graphics::ScopedSaveState s (g);
-        g.addTransform (juce::AffineTransform::rotation (angle, cx, pad.getCentreY()));
-        g.drawText (text, juce::Rectangle<float> (200.0f, 16.0f).withCentre ({ cx, pad.getCentreY() }), juce::Justification::centred);
+        NameButton() : juce::Button ("About Jousimies")      { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
+        void paintButton (juce::Graphics& g, bool, bool) override { drawName (g, { 0.0f, (float) getHeight() - 3.0f }); }
     };
-    drawSide ("ENSEMBLE", pad.getX() - 10.0f, -juce::MathConstants<float>::halfPi);
-    drawSide ("GRANULAR", pad.getRight() + 10.0f, juce::MathConstants<float>::halfPi);
-}
 
-void XYPad::mouseDown (const juce::MouseEvent& e)
-{
-    px->beginChangeGesture();
-    py->beginChangeGesture();
-    setFromMouse (e.position);
-}
-
-void XYPad::mouseDrag (const juce::MouseEvent& e) { setFromMouse (e.position); }
-
-void XYPad::mouseUp (const juce::MouseEvent&)
-{
-    px->endChangeGesture();
-    py->endChangeGesture();
-}
-
-void XYPad::mouseDoubleClick (const juce::MouseEvent&)
-{
-    for (auto* p : { px, py })
+    /** The list of looks. */
+    struct LookButton : juce::Button
     {
-        p->beginChangeGesture();
-        p->setValueNotifyingHost (0.5f);
-        p->endChangeGesture();
-    }
+        LookButton() : juce::Button ("Look") {}
+        void paintButton (juce::Graphics& g, bool over, bool down) override
+        {
+            if (over || down) g.fillAll (Colours::raised);
+            print (g, "Look", 10.0f, (float) getHeight() * 0.5f + 6.0f, letters (Size::body), Colours::print);
+            chevron (g, { (float) getWidth() - 14.0f, (float) getHeight() * 0.5f + 1.0f }, 5.0f, Towards::down, Colours::print);
+        }
+    };
+
+    /** To the preset before this one, or the one after it. */
+    struct StepButton : juce::Button
+    {
+        StepButton (const juce::String& name, Towards t) : juce::Button (name), towards (t) {}
+        void paintButton (juce::Graphics& g, bool over, bool down) override
+        {
+            if (over || down) g.fillAll (Colours::raised);
+            chevron (g, getLocalBounds().toFloat().getCentre(), 9.0f, towards, Colours::print, 3.0f);
+        }
+        const Towards towards;
+    };
 }
 
-void XYPad::setFromMouse (juce::Point<float> pos)
+/** The preset that is loaded, the largest words in the window. A click opens the Browser. */
+class JousimiesEditor::PresetTitle : public juce::Button
 {
-    const auto pad = padArea();
-    px->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, (pos.x - pad.getX()) / pad.getWidth()));
-    py->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, (pad.getBottom() - pos.y) / pad.getHeight()));
-    repaint();
+public:
+    PresetTitle() : juce::Button ("Preset") {}
+    void set (const juce::String& newName, const juce::String& newTags)
+    {
+        if (newName == name && newTags == tags) return;
+        name = newName;
+        tags = newTags;
+        setTitle ("Preset " + name);
+        repaint();
+    }
+    void paintButton (juce::Graphics& g, bool over, bool down) override
+    {
+        auto font = letters (Size::name, Weight::semibold);
+        const float room = (float) getWidth() - 16.0f;
+        // A long name is written smaller, down to two thirds; what is longer still is cut.
+        if (const float width = widthOf (name, font); width > room) font = font.withHeight (font.getHeight() * juce::jmax (0.66f, 0.99f * room / width));
+        if (over || down) { g.setColour (Colours::raised); g.fillRect (0.0f, 0.0f, juce::jmin (room, juce::jmax (widthOf (name, font), widthOf (tags, letters (Size::small)))) + 16.0f, (float) getHeight()); }
+        print (g, name, 8.0f, 37.0f, font, Colours::print, Align::left, room);
+        print (g, tags, 9.0f, 58.0f, letters (Size::small), over ? Colours::print : Colours::soft, Align::left, room);
+    }
+
+private:
+    juce::String name, tags;
+};
+
+/** The level that leaves the synth, gold while it sounds and red when the limiter has to hold it back, and how many notes
+    play at the moment. */
+class JousimiesEditor::OutputMeter : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    OutputMeter() { setTooltip ("The level that leaves the synth, from -48 to 0 dB. Red: too loud, the limiter holds it back. Turn Volume down"); }
+
+    /** peak: the highest since the last call. held: how far the limiter holds back (1 is not at all). */
+    void tick (float peak, float held, int voices)
+    {
+        const float db = juce::Decibels::gainToDecibels (peak, -100.0f);
+        level = juce::jmax (db, level - 1.0f);                 // falls 30 dB in a second
+        if (db >= top || ++topAge > 45) { top = db; topAge = 0; }
+        if (held < 0.7f) loudFor = 30; else if (loudFor > 0) --loudFor;
+        const auto text = loudFor > 0 ? juce::String ("Too loud") : top > -60.0f ? printed (juce::String (juce::roundToInt (top))) + " dB" : juce::String();
+        const auto count = juce::String (voices) + " of " + juce::String (dsp::JousimiesEngine::kNumVoices) + " voices";
+        const int length = juce::roundToInt (juce::jlimit (0.0f, 1.0f, (level + 48.0f) / 48.0f) * (float) getWidth());
+        if (text != topText || count != voicesText || (loudFor > 0) != loud) { topText = text; voicesText = count; loud = loudFor > 0; repaint(); }
+        if (length != shown) { shown = length; repaint (0, 29, getWidth(), 6); }
+    }
+    void paint (juce::Graphics& g) override
+    {
+        const auto font = letters (Size::small);
+        g.setColour (Colours::line);
+        g.fillRect (0, 29, getWidth(), 6);
+        g.setColour (loud ? Colours::red : Colours::gold);
+        g.fillRect (0, 29, shown, 6);
+        print (g, "Output", 0.0f, 20.0f, font, Colours::soft);
+        print (g, topText, (float) getWidth(), 20.0f, loud ? letters (Size::small, Weight::semibold) : font, loud ? Colours::print : Colours::soft, Align::right);
+        print (g, voicesText, 0.0f, 54.0f, font, Colours::soft);
+    }
+
+private:
+    float level = -100.0f, top = -100.0f;
+    int topAge = 0, loudFor = 0, shown = 0;
+    bool loud = false;
+    juce::String topText, voicesText;
+};
+
+/** The MIDI controllers of the standalone app: which are plugged in, a lamp that lights when one is played, and a menu to
+    switch each on and off. While a control waits for its controller, it says so. */
+class JousimiesEditor::Controllers : public juce::Button
+{
+public:
+    explicit Controllers (JousimiesProcessor& p) : juce::Button ("Controllers"), processor (p)
+    {
+        setTooltip ("The MIDI controllers that are plugged in. To move a control with a knob of yours, right-click the control and choose Link to controller");
+        onClick = [this] { if (auto* map = processor.getControllerMap(); map != nullptr && map->getWaiting().isNotEmpty()) map->stopWaiting(); else showMenu(); };
+        tick();
+    }
+
+    void tick()
+    {
+        const auto count = processor.getMidiCount();
+        if (count != lastCount) { lastCount = count; litFor = 5; } else if (litFor > 0) --litFor;
+        juce::String now;
+        bool waits = false;
+        if (auto* map = processor.getControllerMap(); map != nullptr && map->getWaiting().isNotEmpty()) { now = "Move a knob to link it"; waits = true; }
+        else
+        {
+            juce::StringArray open;
+            if (processor.getControllerPorts) for (const auto& port : processor.getControllerPorts()) if (port.open) open.add (port.name);
+            now = open.isEmpty() ? juce::String ("No controller") : open.size() == 1 ? open[0] : juce::String (open.size()) + " controllers";
+        }
+        if (now != text || (litFor > 0) != lit) { text = now; lit = litFor > 0; calls = waits; repaint(); }
+    }
+
+    void paintButton (juce::Graphics& g, bool over, bool down) override
+    {
+        const auto font = letters (Size::small, calls ? Weight::semibold : Weight::regular);
+        const float room = (float) getWidth() - 26.0f, middle = (float) getHeight() * 0.5f;
+        if (over || down) { g.setColour (Colours::raised); g.fillRect (0.0f, 0.0f, 28.0f + juce::jmin (room, widthOf (text, font)) + 4.0f, (float) getHeight()); }
+        lamp (g, { 11.0f, middle }, lit, over, 5.0f);
+        print (g, text, 24.0f, middle + 5.0f, font, over || calls ? Colours::print : Colours::soft, Align::left, room);
+    }
+
+private:
+    void showMenu()
+    {
+        juce::PopupMenu menu;
+        const auto safe = juce::Component::SafePointer<Controllers> (this);
+        const auto ports = processor.getControllerPorts ? processor.getControllerPorts() : std::vector<JousimiesProcessor::ControllerPort>();
+        menu.addSectionHeader ("Listen to");
+        if (ports.empty()) menu.addItem ("Plug in a controller and it is found", false, false, nullptr);
+        for (const auto& port : ports)
+            menu.addItem (port.wanted && ! port.open ? port.name + " (in use by another program)" : port.name, true, port.open,
+                          [safe, id = port.id, on = port.open] { if (safe != nullptr) safe->processor.setControllerPort (id, ! on); });
+
+        if (auto* map = processor.getControllerMap())
+        {
+            menu.addSectionHeader ("Linked controls");
+            const auto& links = map->getLinks();
+            if (links.empty()) menu.addItem ("Right-click a control to link it", false, false, nullptr);
+            for (const auto& link : links)
+                if (auto* p = processor.getState().getParameter (link.paramID))
+                {
+                    juce::PopupMenu one;
+                    one.addItem ("Remove the link", [safe, id = link.paramID] { if (safe != nullptr) safe->processor.getControllerMap()->unlink (id); });
+                    menu.addSubMenu (p->getName (60) + ": " + map->sourceOf (link.paramID).toLowerCase(), one);
+                }
+            if (links.size() > 1) menu.addItem ("Remove all links", [safe] { if (safe != nullptr) safe->processor.getControllerMap()->unlinkAll(); });
+        }
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this));
+    }
+
+    JousimiesProcessor& processor;
+    juce::String text;
+    uint32_t lastCount = 0;
+    int litFor = 0;
+    bool lit = false, calls = false;        // calls: a control waits for its controller
+};
+
+/** What this is, how its controls work, what one may do with it, and whose work is in it. It lies over the page until
+    the next click. */
+class JousimiesEditor::About : public juce::Component
+{
+public:
+    explicit About (std::function<void()> close) : onClose (std::move (close))
+    {
+        setWantsKeyboardFocus (true);
+        const juce::String site (JousimiesProcessor::kWebsite);
+        if (site.isEmpty()) return;
+        website = std::make_unique<Link> (site);
+        website->setTopLeftPosition ((int) kFirst, 234);
+        website->onClick = [site] { juce::URL ("https://" + site).launchInDefaultBrowser(); };
+        addAndMakeVisible (*website);
+    }
+    void mouseDown (const juce::MouseEvent&) override       { onClose(); }
+    bool keyPressed (const juce::KeyPress& key) override    { if (key != juce::KeyPress::escapeKey) return false; onClose(); return true; }
+
+    void paint (juce::Graphics& g) override
+    {
+        g.fillAll (sheet());
+        g.setColour (Colours::panel);
+        g.fillPath (sagittarius ({ 100.0f, 120.0f, 560.0f, 560.0f }));
+
+        const auto title = letters (Size::title, Weight::semibold), body = letters (Size::body), strong = letters (Size::body, Weight::semibold);
+        const auto line = [] (float y, int i) { return y + 34.0f + 28.0f * (float) i; };
+        using Row = std::pair<const char*, const char*>;
+        const auto table = [&] (float x, float y, float tab, std::initializer_list<Row> rows)
+        {
+            int i = 0;
+            for (const auto& row : rows)
+            {
+                print (g, row.first,  x,       line (y, i),   strong, Colours::print);
+                print (g, row.second, x + tab, line (y, i++), body,   Colours::soft);
+            }
+        };
+
+        print (g, juce::String ("Jousimies ") + JousimiesProcessor::kVersionString, kFirst, 160.0f, letters (Size::name, Weight::semibold), Colours::print);
+        print (g, "Freeware. Free for everyone.", kFirst, 196.0f, title, Colours::print);
+        print (g, "It needs no key, no account and no internet, and it never calls home.", kFirst, 224.0f, body, Colours::soft);
+
+        const float upper = 306.0f, lower = 550.0f;
+        print (g, "How the controls work", kFirst, upper, title, Colours::print);
+        table (kFirst, upper, 160.0f, {
+            { "Drag up or down", "changes a value" },             { "Drag with Shift", "changes it eight times finer" },   { "Double-click", "sets it back to its default" },
+            { "Click a number", "types a new one" },              { "Mouse wheel", "moves it a little" },                  { "Right-click", "opens the menu of your host" } });
+
+        print (g, "What you may do with it", kSecond, upper, title, Colours::print);
+        table (kSecond, upper, 70.0f, {
+            { "Use it", "for any music, also music you sell" },   { "Share it", "with anyone, as it is" },                 { "Never", "sell it, alone or with something else" } });
+        print (g, "The whole license is in LICENSE.txt.", kSecond, line (upper, 3), body, Colours::soft);
+
+        print (g, "Whose work is in it", kFirst, lower, title, Colours::print);
+        table (kFirst, lower, 160.0f, {
+            { "JUCE 8", "Raw Material Software" },                { "VST3 SDK", "Steinberg" },
+            { "FL Studio SDK", "Image-Line" },                    { "Barlow", "The Barlow Project Authors" },
+            { "Uncial Antiqua", "Astigmatic" },                   { "Almendra", "Ana Sanfelippo" } });
+
+        print (g, "More about it", kSecond, lower, title, Colours::print);
+        print (g, "The user's guide is a PDF in the same download.", kSecond, line (lower, 0), body, Colours::soft);
+        print (g, "Jousimies is Finnish for the archer, Sagittarius.", kSecond, line (lower, 1), body, Colours::soft);
+    }
+
+private:
+    static constexpr float kFirst = 760.0f, kSecond = 1320.0f;   // the two columns
+
+    /** An address that opens in the browser: underlined, and the line gets bright when it is pointed at. */
+    class Link : public juce::Button
+    {
+    public:
+        explicit Link (const juce::String& address) : juce::Button (address)
+        {
+            setButtonText (address);
+            setMouseCursor (juce::MouseCursor::PointingHandCursor);
+            setSize ((int) std::ceil (widthOf (address, font())), 28);
+        }
+        void paintButton (juce::Graphics& g, bool over, bool down) override
+        {
+            print (g, getButtonText(), 0.0f, 18.0f, font(), Colours::print);
+            g.setColour (over || down ? Colours::print : Colours::line);
+            g.fillRect (0, 23, getWidth(), 1);
+        }
+
+    private:
+        static juce::Font font()    { return letters (Size::body, Weight::semibold); }
+    };
+
+    std::function<void()> onClose;
+    std::unique_ptr<Link> website;
+};
+
+//==============================================================================
+void JousimiesEditor::Canvas::paint (juce::Graphics& g)
+{
+    if (! scenic())
+    {
+        g.fillAll (Colours::panel);
+        g.setColour (Colours::print);
+        g.fillRect (0, Grid::header - 1, kDesignWidth, 2);
+        return;
+    }
+    rooms->draw (g, page);
+    if (getHeight() <= kDesignHeight) return;
+    g.setGradientFill ({ juce::Colour (0xff0a0706), 0.0f, (float) kDesignHeight, juce::Colour (0xff1d120b), 0.0f, (float) getHeight(), false });     // the keyboard stands on dark wood
+    g.fillRect (0, kDesignHeight, kDesignWidth, getHeight() - kDesignHeight);
 }
 
 //==============================================================================
-GateGrid::GateGrid (APVTS& s)
-{
-    for (int i = 0; i < dsp::kGateMaxSteps; ++i)
-        steps[(size_t) i] = s.getParameter (ParamIDs::gateStep (i));
-    numSteps = s.getParameter (ParamIDs::gateSteps);
-    gateOn = s.getParameter (ParamIDs::gateOn);
-    setTooltip ("Drag up/down to set each step's level");
-}
+static int openWindows = 0;   // message thread only: every window shares one look-and-feel
 
-void GateGrid::paint (juce::Graphics& g)
-{
-    auto r = getLocalBounds().toFloat();
-    g.setColour (Colours::background);
-    g.fillRoundedRectangle (r, 4.0f);
-
-    const int active = (int) std::lround (numSteps->convertFrom0to1 (numSteps->getValue()));
-    const bool on = gateOn->getValue() > 0.5f;
-    const float w = r.getWidth() / (float) dsp::kGateMaxSteps;
-
-    for (int i = 0; i < dsp::kGateMaxSteps; ++i)
-    {
-        auto cell = juce::Rectangle<float> (r.getX() + w * (float) i, r.getY(), w, r.getHeight()).reduced (2.0f, 3.0f);
-        const float level = steps[(size_t) i]->getValue();
-        const bool inRange = i < active;
-
-        g.setColour (Colours::panelEdge.withAlpha (inRange ? 0.7f : 0.25f));
-        g.fillRoundedRectangle (cell, 2.0f);
-
-        auto bar = cell.withTrimmedTop (cell.getHeight() * (1.0f - level));
-        juce::Colour c = (i % 4 == 0) ? Colours::copper : Colours::amber;
-        if (! inRange || ! on) c = c.withSaturation (0.2f).withAlpha (0.5f);
-        if (i == playingStep && on) c = Colours::cream;
-        g.setColour (c);
-        g.fillRoundedRectangle (bar, 2.0f);
-    }
-}
-
-void GateGrid::edit (juce::Point<float> pos)
-{
-    const float w = (float) getWidth() / (float) dsp::kGateMaxSteps;
-    const int i = juce::jlimit (0, dsp::kGateMaxSteps - 1, (int) (pos.x / w));
-    const float level = juce::jlimit (0.0f, 1.0f, 1.0f - pos.y / (float) getHeight());
-    if (! inGesture[(size_t) i]) { steps[(size_t) i]->beginChangeGesture(); inGesture[(size_t) i] = true; }
-    steps[(size_t) i]->setValueNotifyingHost (level);
-    repaint();
-}
-
-void GateGrid::mouseDown (const juce::MouseEvent& e) { edit (e.position); }
-void GateGrid::mouseDrag (const juce::MouseEvent& e) { edit (e.position); }
-void GateGrid::mouseUp (const juce::MouseEvent&)
-{
-    for (int i = 0; i < dsp::kGateMaxSteps; ++i)
-        if (inGesture[(size_t) i]) { steps[(size_t) i]->endChangeGesture(); inGesture[(size_t) i] = false; }
-}
-
-//==============================================================================
-ModSlotRow::ModSlotRow (APVTS& s, int i) : index (i)
-{
-    for (auto* b : { &src, &dst })
-    {
-        styleCombo (*b);
-        addAndMakeVisible (*b);
-    }
-    for (auto* n : dsp::kModSourceNames) src.addItem (n, src.getNumItems() + 1);
-    for (auto* n : dsp::kModDestNames)   dst.addItem (n, dst.getNumItems() + 1);
-
-    amount.setSliderStyle (juce::Slider::LinearBar);
-    amount.setTextBoxStyle (juce::Slider::NoTextBox, true, 0, 0);
-    amount.setColour (juce::Slider::trackColourId, Colours::amber.withAlpha (0.7f));
-    amount.setColour (juce::Slider::backgroundColourId, Colours::background);
-    amount.setDoubleClickReturnValue (true, 0.0);
-    amount.setTooltip ("Modulation amount (double-click for 0)");
-    addAndMakeVisible (amount);
-
-    srcAtt = std::make_unique<APVTS::ComboBoxAttachment> (s, ParamIDs::modSrc (i), src);
-    dstAtt = std::make_unique<APVTS::ComboBoxAttachment> (s, ParamIDs::modDst (i), dst);
-    amtAtt = std::make_unique<APVTS::SliderAttachment>   (s, ParamIDs::modAmt (i), amount);
-}
-
-void ModSlotRow::resized()
-{
-    auto r = getLocalBounds().reduced (0, 1);
-    r.removeFromLeft (16);
-    const int w = (r.getWidth() - 8) * 36 / 100;
-    src.setBounds (r.removeFromLeft (w));
-    r.removeFromLeft (4);
-    dst.setBounds (r.removeFromLeft (w));
-    r.removeFromLeft (4);
-    amount.setBounds (r.reduced (0, 2));
-}
-
-void ModSlotRow::paint (juce::Graphics& g)
-{
-    g.setColour (Colours::dimText);
-    g.setFont (captionFont (10.5f));
-    g.drawText (juce::String (index + 1), getLocalBounds().removeFromLeft (14), juce::Justification::centred);
-}
-
-//==============================================================================
 JousimiesEditor::JousimiesEditor (JousimiesProcessor& p)
     : AudioProcessorEditor (p), processor (p), state (p.getState())
 {
-    setLookAndFeel (&lnf);
+    if (openWindows++ == 0)   // the first open window: menus, tool tips and dialogs use the same look
+        juce::LookAndFeel::setDefaultLookAndFeel (&lnf.get());
+    setLookAndFeel (&lnf.get());
     addAndMakeVisible (canvas);
-    using namespace ParamIDs;
 
-    canvas.addAndMakeVisible (synthPage);
-    synthPage.setInterceptsMouseClicks (false, true);
-    fxPage  = std::make_unique<FxPage> (processor);
-    bowPage = std::make_unique<BowshotsPage> (processor);
-    canvas.addChildComponent (*fxPage);
-    canvas.addChildComponent (*bowPage);
+    pcNote.fill (-1);
+    pcKeyboard = processor.isStandalone();
+    if (pcKeyboard) setWantsKeyboardFocus (true);
 
-    // ---- Hero knobs (the eight moves from the brief) ------------------------------
-    const std::pair<const char*, const char*> heroes[] = {
-        { ampAttack, "Attack" }, { ampRelease, "Release" }, { cutoff, "Cutoff" }, { ensMix, "Ensemble" },
-        { granMix, "Granular" }, { drift, "Drift" }, { vowelMorph, "Vowel Morph" }, { saturation, "Saturation" }
-    };
-    for (auto& [id, name] : heroes)
-    {
-        heroKnobs.push_back (std::make_unique<Knob> (state, id, name, true));
-        synthPage.addAndMakeVisible (*heroKnobs.back());
-    }
-
-    auto knobs = [this] (Panel& panel, std::initializer_list<std::pair<juce::String, const char*>> items)
-    {
-        for (auto& [id, name] : items)
-            rows[&panel].push_back (&panel.add<Knob> (state, id, name, false));
-    };
-
-    // ---- Row A: XY pad, choir, granular --------------------------------------------
-    xyPanel = &makePanel ("XY Pad");
-    xyPad = &xyPanel->add<XYPad> (state);
-
-    choirPanel = &makePanel ("Choir  (Engine C - formant)");
-    rows[choirPanel].push_back (&choirPanel->add<Toggle> (state, choirOn, "CHOIR ON"));
-    rows[choirPanel].push_back (&choirPanel->add<ChoiceBox> (state, vowelA, "Vowel A"));
-    rows[choirPanel].push_back (&choirPanel->add<ChoiceBox> (state, vowelB, "Vowel B"));
-    knobs (*choirPanel, { { vowelLfoRate, "Vowel LFO" }, { vowelLfoDepth, "LFO Depth" }, { choirVibrato, "Vibrato" },
-                          { choirAir, "Air" }, { choirTone, "Tone" } });
-
-    granPanel = &makePanel ("Granular  (Engine C - pad send)");
-    knobs (*granPanel, { { grainSize, "Grain" }, { granPitch, "Pitch" }, { granDensity, "Density" }, { granSpread, "Drift" } });
-
-    // ---- Row B: string engine + expression + master --------------------------------
-    auto& osc = makePanel ("Oscillators");
-    knobs (osc, { { detune, "Detune" }, { subLevel, "Sub" }, { sawLevel, "Saws" }, { velSens, "Velocity" } });
-    auto& flt = makePanel ("Filter");
-    knobs (flt, { { resonance, "Reso" }, { keyTrack, "Key Trk" }, { filterEnvAmt, "Env Amt" } });
-    auto& fenv = makePanel ("Filter Env");
-    knobs (fenv, { { fAttack, "A" }, { fDecay, "D" }, { fSustain, "S" }, { fRelease, "R" } });
-    auto& amp = makePanel ("Amp");
-    knobs (amp, { { ampDecay, "Decay" }, { ampSustain, "Sustain" } });
-    auto& ens = makePanel ("Ensemble");
-    knobs (ens, { { ensRate, "Rate" }, { ensDepth, "Depth" } });
-    auto& expr = makePanel ("Per-Note Expression");
-    knobs (expr, { { bendRange, "Bend" }, { atCutoff, "AT>Cut" }, { atVibrato, "AT>Vib" }, { timbreCutoff, "Slide>Cut" }, { vibratoRate, "Vib Rate" } });
-    auto& master = makePanel ("Master");
-    knobs (master, { { spread, "Spread" }, { outputGain, "Output" } });
-    rowB = { &osc, &flt, &fenv, &amp, &ens, &expr, &master };
-
-    // ---- Row C: modulation, gate, Bowshots -----------------------------------------
-    for (int i = 0; i < 2; ++i)
-    {
-        lfoPanel[i] = &makePanel ("LFO " + juce::String (i + 1));
-        auto& pnl = *lfoPanel[i];
-        rows[&pnl].push_back (&pnl.add<ChoiceBox> (state, lfoShape (i), "Shape"));
-        rows[&pnl].push_back (&pnl.add<Toggle> (state, lfoSync (i), "SYNC"));
-        rows[&pnl].push_back (&pnl.add<ChoiceBox> (state, lfoDiv (i), "Sync Rate"));
-        rows[&pnl].push_back (&pnl.add<Knob> (state, lfoRate (i), "Rate", false));
-    }
-
-    auto& modEnv = makePanel ("Mod Env");
-    knobs (modEnv, { { modEnvA, "A" }, { modEnvD, "D" }, { modEnvS, "S" }, { modEnvR, "R" } });
-
-    matrixPanel = &makePanel ("Mod Matrix  -  source / destination / amount");
-    for (int i = 0; i < dsp::kNumModSlots; ++i)
-        rows[matrixPanel].push_back (&matrixPanel->add<ModSlotRow> (state, i));
-
-    gatePanel = &makePanel ("Trance Gate");
-    rows[gatePanel].push_back (&gatePanel->add<Toggle> (state, gateOn, "GATE ON"));
-    rows[gatePanel].push_back (&gatePanel->add<ChoiceBox> (state, gateDiv, ""));
-    gatePatternBox = &gatePanel->add<juce::ComboBox>();
-    styleCombo (*gatePatternBox);
-    for (int i = 0; i < dsp::kNumGatePatterns; ++i)
-        gatePatternBox->addItem (dsp::kGatePatterns[i].name, i + 1);
-    gatePatternBox->addSeparator();
-    gatePatternBox->addItem ("Randomise", dsp::kNumGatePatterns + 1);
-    gatePatternBox->setTextWhenNothingSelected ("Pattern...");
-    gatePatternBox->setTooltip ("Load a gate pattern into the steps (then edit it freely)");
-    gatePatternBox->onChange = [this]
-    {
-        const int id = gatePatternBox->getSelectedId();
-        if (id > 0) applyGatePattern (id - 1);
-        gatePatternBox->setSelectedId (0, juce::dontSendNotification);
-    };
-    gateGrid = &gatePanel->add<GateGrid> (state);
-    knobs (*gatePanel, { { gateSteps, "Steps" }, { gateLength, "Length" }, { gateSwing, "Swing" },
-                         { gateDepth, "Depth" }, { gateAttack, "Attack" }, { gateRelease, "Release" } });
-
-    bowPanel = &makePanel ("Bowshots");
-    rows[bowPanel].push_back (&bowPanel->add<Toggle> (state, bowOn, "ON"));
-    rows[bowPanel].push_back (&bowPanel->add<Toggle> (state, bowLatch, "HOLD"));
-    rows[bowPanel].push_back (&bowPanel->add<ChoiceBox> (state, bowPhrase, "Phrase"));
-    rows[bowPanel].push_back (&bowPanel->add<ChoiceBox> (state, bowRate, "Speed"));
-    knobs (*bowPanel, { { bowSwell, "Swell" }, { bowLegato, "Length" }, { bowOctave, "Octave" } });
-
-    rowC = { lfoPanel[0], lfoPanel[1], &modEnv, matrixPanel, gatePanel, bowPanel };
-
-    // ---- Header -------------------------------------------------------------------
-    canvas.addAndMakeVisible (presetBox);
-    presetBox.setJustificationType (juce::Justification::centred);
-    presetBox.onChange = [this]
-    {
-        const int idx = presetBox.getSelectedId() - 1;
-        if (idx >= 0 && idx != processor.getPresetManager().getCurrentIndex())
-            processor.getPresetManager().loadPreset (idx);
-    };
-
-    for (auto* b : { &prevButton, &nextButton, &saveButton, &panicButton })
-        canvas.addAndMakeVisible (*b);
-
-    prevButton.onClick  = [this] { stepPreset (-1); };
-    nextButton.onClick  = [this] { stepPreset (+1); };
-    saveButton.onClick  = [this] { savePresetDialog(); };
-    panicButton.onClick = [this] { processor.requestPanic(); };
-    panicButton.setTooltip ("Stop all sound immediately");
-
-    canvas.addAndMakeVisible (mpeToggle);
-    mpeToggle.setTooltip ("MPE: per-note pitch bend (+/-48 st), pressure and slide on channels 2-16");
-    mpeAttachment = std::make_unique<APVTS::ButtonAttachment> (state, mpeEnabled, mpeToggle);
-
-    canvas.addAndMakeVisible (voiceLabel);
-    voiceLabel.setJustificationType (juce::Justification::centredRight);
-    voiceLabel.setColour (juce::Label::textColourId, Colours::dimText);
-
-    refreshPresetList();
-
-    // ---- Page tabs ----------------------------------------------------------------
-    for (auto* t : { &tabSynth, &tabFx, &tabBow })
-    {
-        canvas.addAndMakeVisible (*t);
-        t->setClickingTogglesState (true);
-        t->setRadioGroupId (0x7AB5);
-    }
-    tabSynth.setTooltip ("Strings, choir, granular, modulation, trance gate");
-    tabFx.setTooltip ("Distortion, phaser, chorus, delay, reverb, EQ and compressor, in any order");
-    tabBow.setTooltip ("Bowshots: swells, progressions and harmonic sequences that play from the key you hold, in time with the song");
-    tabSynth.onClick = [this] { showPage (0); };
-    tabFx.onClick    = [this] { showPage (1); };
-    tabBow.onClick   = [this] { showPage (2); };
-    showPage (0);
-
-    // ---- Resizing -----------------------------------------------------------------
+    build();
     setResizable (true, true);
-    setResizeLimits (kDesignWidth / 2, kDesignHeight / 2, kDesignWidth * 2, kDesignHeight * 2);
-    if (auto* c = getConstrainer())
-        c->setFixedAspectRatio ((double) kDesignWidth / (double) kDesignHeight);
-    setSize (kDesignWidth * 3 / 4, kDesignHeight * 3 / 4);
+    setSize (kDesignWidth * 9 / 10, kDesignHeight * 9 / 10);
+    showKeyboard (processor.isKeyboardShown());
 
-    startTimerHz (15);
+    timerCallback();
+    startTimerHz (30);
+    looks->addChangeListener (this);
+}
+
+void JousimiesEditor::build()
+{
+    // (in this order: what points at a page goes before it)
+    presetTitle = nullptr; meter = nullptr; keysLabel = nullptr; keyboardLamp = nullptr; controllers = nullptr; lookButton = nullptr; presetsPage = nullptr; tabs.fill (nullptr);
+    about.reset(); keyboard.reset(); header.reset();
+    for (auto& page : pages) page.reset();
+
+    auto browser = std::make_unique<PresetsPage> (processor);
+    presetsPage = browser.get();
+    pages[synth]    = std::make_unique<SynthPage> (processor);
+    pages[fx]       = std::make_unique<FxPage> (processor);
+    pages[bowshots] = std::make_unique<BowshotsPage> (processor);
+    pages[presets]  = std::move (browser);
+    for (auto& page : pages) { page->setBounds (kWindow); canvas.addChildComponent (*page); }
+
+    keyboard = std::make_unique<KeyboardView> (processor);
+    keyboard->setBounds (0, kDesignHeight, kDesignWidth, KeyboardView::height);
+    canvas.addChildComponent (*keyboard);
+    if (pcKeyboard) keyboard->setLetters (12 * (pcOctave + 1));
+
+    header = std::make_unique<Page>();
+    canvas.addAndMakeVisible (*header);
+    header->setBounds (kWindow.withHeight (Grid::header));
+    buildHeader();
+    about = std::make_unique<About> ([this] { showAbout (false); });
+    about->setBounds (kWindow.withTrimmedTop (Grid::header + 1));
+    canvas.addChildComponent (*about);
+    showPage (processor.getWindowPage());
+}
+
+void JousimiesEditor::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    releasePcKeys();
+    lnf->takeColours();
+    const bool withKeyboard = keyboard->isVisible();
+    build();
+    keyboard->setVisible (withKeyboard);
+    keyboardLamp->setToggleState (withKeyboard, juce::dontSendNotification);
+    sendLookAndFeelChange();
+    timerCallback();
+    repaint();
+}
+
+void JousimiesEditor::showLooks()
+{
+    juce::PopupMenu menu;
+    static const char* const about[] = { "Scene: a workshop in a winter night", "Dark: plain and clear", "Light: plain and clear" };
+    for (int i = 0; i < 3; ++i) menu.addItem (about[i], true, (int) Looks::now() == i, [i] { juce::SharedResourcePointer<Looks>()->set ((Look) i); });
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (lookButton));
+}
+
+void JousimiesEditor::buildHeader()
+{
+    auto& name = header->add<NameButton> ({ 40, 12, 212, 44 });
+    name.setTooltip ("About Jousimies, and how its controls work");
+    name.onClick = [this] { showAbout (! about->isVisible()); };
+
+    keyboardLamp = &header->add<Lamp> ({ 276, pcKeyboard ? 12 : 22, 10, 28 }, "Keyboard");
+    keyboardLamp->setSize (keyboardLamp->bestWidth(), 28);
+    keyboardLamp->setTooltip ("Shows a keyboard under the pages, to play with the mouse: the lower on a key, the harder. Keys that sound are gold");
+    keyboardLamp->onClick = [this] { showKeyboard (keyboardLamp->getToggleState()); };
+    lookButton = &header->add<LookButton> ({ 384, pcKeyboard ? 12 : 22, 76, 28 });
+    lookButton->setTooltip ("How the window looks: the workshop, or plain and clear, dark or light. It goes for every window and is no part of a preset");
+    lookButton->onClick = [this] { showLooks(); };
+    if (pcKeyboard) controllers = &header->add<Controllers> ({ 274, 40, 190, 24 }, processor);
+
+    auto& before = header->add<StepButton> ({ 472, 16, 36, 40 }, "Previous preset", Towards::left);
+    auto& after  = header->add<StepButton> ({ 508, 16, 36, 40 }, "Next preset", Towards::right);
+    before.setTooltip ("The preset before this one, in the list of the Browser");
+    after.setTooltip ("The next preset, in the list of the Browser");
+    before.onClick = [this] { presetsPage->step (-1); };
+    after.onClick  = [this] { presetsPage->step (+1); };
+    presetTitle = &header->add<PresetTitle> ({ 544, 4, 520, 66 });
+    presetTitle->setTooltip ("The preset that is loaded. A click opens the Browser");
+    presetTitle->onClick = [this] { showPage (presets); };
+
+    auto& save = header->add<WordButton> ({ 1068, 18, 62, 36 }, "Save", WordButton::Kind::plain);
+    save.setTooltip ("Saves the sound as a preset of your own");
+    save.onClick = [this] { showPage (presets); presetsPage->startSaving(); };
+
+    const std::pair<const char*, const char*> words[] = {
+        { "Synth",    "The sound: instrument, tone, envelopes and what moves them" },
+        { "FX",       "Distortion, phaser, chorus, delay, reverb, equaliser and compressor, in any order" },
+        { "Bowshots", "Phrases in the key you hold, in time with the song" },
+        { "Browser",  "Every preset: find one, hear it, load it, and save your own" } };
+    int x = 1172;
+    for (const int i : { (int) presets, (int) synth, (int) fx, (int) bowshots })          // (the Browser stands first, where the work begins)
+    {
+        auto& tab = header->add<WordButton> ({ x, 18, 10, 36 }, words[i].first, WordButton::Kind::page, Size::title);
+        tab.setSize (tab.bestWidth(), 36);
+        tab.setTooltip (words[i].second);
+        tab.setRadioGroupId (0x7AB5);
+        tab.onClick = [this, i] { if (tabs[(size_t) i]->getToggleState()) showPage (i); };
+        x += tab.getWidth() + 4;
+        tabs[(size_t) i] = &tab;
+    }
+
+    meter = &header->add<OutputMeter> ({ 1560, 8, 160, 60 });
+    auto& panic = header->add<WordButton> ({ 1750, 18, 62, 36 }, "Panic", WordButton::Kind::careful);
+    panic.setTooltip ("Stops all sound at once");
+    panic.onClick = [this] { processor.requestPanic(); };
+
+    if (pcKeyboard)
+    {
+        keysLabel = &header->add<juce::Label> ({ 1690, 46, 110, 20 });
+        keysLabel->setFont (letters (Size::small));
+        keysLabel->setColour (juce::Label::textColourId, Colours::soft);
+        keysLabel->setJustificationType (juce::Justification::centredRight);
+        keysLabel->setBorderSize ({});
+        keysLabel->setText ("Keys from C" + juce::String (pcOctave), juce::dontSendNotification);
+        keysLabel->setTooltip ("The computer keyboard plays: Z to M and Q to P are the white keys, the row above them the black ones. Page Up and Page Down move it by an octave");
+    }
+}
+
+//==============================================================================
+// The computer keyboard (standalone app).
+// (No ; and / as in FL Studio: on a Finnish or German keyboard they are Shift + another note key.)
+const std::array<JousimiesEditor::PcKey, 32> JousimiesEditor::kPcKeys = { {
+    { 'Z', 0 }, { 'S', 1 }, { 'X', 2 }, { 'D', 3 }, { 'C', 4 }, { 'V', 5 }, { 'G', 6 }, { 'B', 7 }, { 'H', 8 }, { 'N', 9 }, { 'J', 10 }, { 'M', 11 },
+    { ',', 12 }, { 'L', 13 }, { '.', 14 },
+    { 'Q', 12 }, { '2', 13 }, { 'W', 14 }, { '3', 15 }, { 'E', 16 }, { 'R', 17 }, { '5', 18 }, { 'T', 19 }, { '6', 20 }, { 'Y', 21 }, { '7', 22 }, { 'U', 23 },
+    { 'I', 24 }, { '9', 25 }, { 'O', 26 }, { '0', 27 }, { 'P', 28 }
+} };
+
+bool JousimiesEditor::keyPressed (const juce::KeyPress& key)
+{
+    if (! pcKeyboard) return false;
+    if (key == juce::KeyPress::pageUpKey || key == juce::KeyPress::pageDownKey)
+    {
+        releasePcKeys();
+        pcOctave = juce::jlimit (0, 7, pcOctave + (key == juce::KeyPress::pageUpKey ? 1 : -1));
+        keysLabel->setText ("Keys from C" + juce::String (pcOctave), juce::dontSendNotification);
+        keyboard->setLetters (12 * (pcOctave + 1));
+        return true;
+    }
+    const auto mods = key.getModifiers();
+    if (mods.isCommandDown() || mods.isCtrlDown() || mods.isAltDown()) return false;
+    for (auto& k : kPcKeys)
+        if (key.getKeyCode() == k.keyCode || key.getKeyCode() == juce::CharacterFunctions::toLowerCase ((juce::juce_wchar) k.keyCode))
+            return true;   // a note key: keyStateChanged plays it, and nothing else should act on it
+    return false;
+}
+
+bool JousimiesEditor::keyStateChanged (bool)
+{
+    if (! pcKeyboard) return false;
+    const auto mods = juce::ModifierKeys::getCurrentModifiers();
+    const bool blocked = mods.isCommandDown() || mods.isCtrlDown() || mods.isAltDown();
+    bool used = false;
+    for (size_t i = 0; i < kPcKeys.size(); ++i)
+    {
+        const bool down = ! blocked && juce::KeyPress::isKeyCurrentlyDown (kPcKeys[i].keyCode);
+        if (down == (pcNote[i] >= 0)) continue;
+        used = true;
+        if (down)
+        {
+            const int note = 12 * (pcOctave + 1) + kPcKeys[i].semitone;
+            if (note > 127) continue;
+            pcNote[i] = note;
+            processor.pressKey (note, 0.8f);
+        }
+        else
+        {
+            processor.releaseKey (pcNote[i]);
+            pcNote[i] = -1;
+        }
+    }
+    return used;
+}
+
+void JousimiesEditor::releasePcKeys()
+{
+    for (auto& n : pcNote)
+        if (n >= 0) { processor.releaseKey (n); n = -1; }
+}
+
+void JousimiesEditor::focusOfChildComponentChanged (FocusChangeType)
+{
+    if (pcKeyboard && ! hasKeyboardFocus (true)) releasePcKeys();   // no note hangs when the window loses the keyboard
+}
+
+void JousimiesEditor::visibilityChanged()
+{
+    if (pcKeyboard && isShowing()) grabKeyboardFocus();
 }
 
 JousimiesEditor::~JousimiesEditor()
 {
+    looks->removeChangeListener (this);
+    releasePcKeys();
+    keyboard.reset();
     setLookAndFeel (nullptr);
+    if (--openWindows == 0)   // the last window closes
+        juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
 }
 
-Panel& JousimiesEditor::makePanel (const juce::String& title)
-{
-    panels.push_back (std::make_unique<Panel> (title));
-    synthPage.addAndMakeVisible (*panels.back());
-    return *panels.back();
-}
-
+//==============================================================================
 void JousimiesEditor::showPage (int page)
 {
-    synthPage.setVisible (page == 0);
-    fxPage->setVisible (page == 1);
-    bowPage->setVisible (page == 2);
-    tabSynth.setToggleState (page == 0, juce::dontSendNotification);
-    tabFx.setToggleState (page == 1, juce::dontSendNotification);
-    tabBow.setToggleState (page == 2, juce::dontSendNotification);
+    showAbout (false);
+    canvas.page = page;
+    processor.setWindowPage (page);
+    if (scenic()) canvas.repaint();
+    for (int i = 0; i < numPages; ++i)
+    {
+        pages[(size_t) i]->setVisible (i == page);
+        tabs[(size_t) i]->setToggleState (i == page, juce::dontSendNotification);
+    }
 }
 
-void JousimiesEditor::paint (juce::Graphics& g)
+void JousimiesEditor::showAbout (bool shouldBeShown)
 {
-    g.fillAll (Colours::background);
+    about->setVisible (shouldBeShown);
+    if (shouldBeShown) about->grabKeyboardFocus();
 }
+
+int JousimiesEditor::designHeight() const noexcept      { return kDesignHeight + (keyboard->isVisible() ? KeyboardView::height : 0); }
+
+/** The keyboard makes the window higher, which a small screen may have no room for. */
+float JousimiesEditor::scaleThatFits (float wanted) const
+{
+    const auto& displays = juce::Desktop::getInstance().getDisplays();
+    const auto* display = isShowing() ? displays.getDisplayForRect (getScreenBounds()) : displays.getPrimaryDisplay();
+    if (display == nullptr) return wanted;
+    constexpr int frame = 80;                                   // what a host has round it
+    return juce::jlimit (0.5f, wanted, (float) (display->userArea.getHeight() - frame) / (float) designHeight());
+}
+
+void JousimiesEditor::showKeyboard (bool shouldBeShown)
+{
+    const float wide = (float) getWidth() / (float) kDesignWidth, tall = (float) getHeight() / (float) designHeight();
+    const float scale = std::abs (wide - tall) < 0.003f ? wide : juce::jmin (wide, tall);       // (the height is rounded: the width says it better)
+    keyboard->setVisible (shouldBeShown);
+    keyboardLamp->setToggleState (shouldBeShown, juce::dontSendNotification);
+    processor.setKeyboardShown (shouldBeShown);
+
+    const int high = designHeight();
+    auto* limits = getConstrainer();
+    if (limits != nullptr) limits->setFixedAspectRatio (0.0);
+    setResizeLimits (kDesignWidth / 2, high / 2, kDesignWidth * 2, high * 2);
+    if (limits != nullptr) limits->setFixedAspectRatio ((double) kDesignWidth / (double) high);
+
+    float next = scale;
+    if (shouldBeShown)
+    {
+        next = scaleThatFits (scale);
+        scaleBefore = scale;
+        scaleSince = next;
+    }
+    else if (std::abs (scale - scaleSince) < 0.005f) next = scaleBefore;        // (nobody has changed the size since)
+    setSize (juce::roundToInt (next * (float) kDesignWidth), juce::roundToInt (next * (float) high));
+    resized();                                                  // (a host may keep the window as it is)
+
+    if (! pcKeyboard || ! isShowing()) return;                  // the app's own window: not below the edge of the screen
+    if (auto* window = getTopLevelComponent())
+        if (const auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect (window->getScreenBounds()))
+            window->setTopLeftPosition (window->getX(), juce::jmax (display->userArea.getY(), juce::jmin (window->getY(), display->userArea.getBottom() - window->getHeight())));
+}
+
+void JousimiesEditor::paint (juce::Graphics& g) { g.fillAll (Colours::panel); }
 
 void JousimiesEditor::resized()
 {
-    const float scale = juce::jmin ((float) getWidth() / (float) kDesignWidth, (float) getHeight() / (float) kDesignHeight);
-    canvas.setBounds (0, 0, kDesignWidth, kDesignHeight);
+    const float scale = juce::jmin ((float) getWidth() / (float) kDesignWidth, (float) getHeight() / (float) designHeight());
+    canvas.setBounds (0, 0, kDesignWidth, designHeight());
     canvas.setTransform (juce::AffineTransform::scale (scale));
 }
 
-//==============================================================================
-void JousimiesEditor::paintCanvas (juce::Graphics& g)
-{
-    g.fillAll (Colours::background);
-
-    // ---- Logo: a bow drawn over strings ("jousi" = bow, "jousimies" = archer) ----
-    const float x0 = 28.0f, x1 = 250.0f, yStr = 56.0f;
-    g.setColour (Colours::panelEdge);
-    for (int i = 0; i < 4; ++i)
-        g.drawLine (x0, yStr + (float) i * 3.0f, x1 + 20.0f, yStr + (float) i * 3.0f, 0.8f);
-
-    juce::Path bow;
-    bow.startNewSubPath (x0 + 4.0f, yStr + 2.0f);
-    bow.quadraticTo ((x0 + x1) * 0.5f, yStr - 14.0f, x1, yStr + 6.0f);
-    g.setColour (Colours::copper);
-    g.strokePath (bow, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    g.setColour (Colours::cream.withAlpha (0.6f));
-    g.drawLine (x0 + 4.0f, yStr + 2.0f, x1, yStr + 6.0f, 0.8f);
-
-    g.setColour (Colours::cream);
-    g.setFont (juce::Font (juce::FontOptions (30.0f, juce::Font::bold)).withExtraKerningFactor (0.32f));
-    g.drawText ("JOUSIMIES", juce::Rectangle<int> (28, 8, 300, 38), juce::Justification::centredLeft);
-
-    g.setColour (Colours::dimText);
-    g.setFont (juce::Font (juce::FontOptions (11.0f)).withExtraKerningFactor (0.15f));
-    g.drawText ("ANALOG STRINGS / PADS / CHOIR", juce::Rectangle<int> (300, 16, 250, 16), juce::Justification::centredLeft);
-    g.drawText (juce::String ("FREEWARE  -  V") + JousimiesProcessor::kVersionString, juce::Rectangle<int> (300, 34, 250, 16), juce::Justification::centredLeft);
-
-    g.setColour (Colours::panelEdge);
-    g.drawLine (20.0f, 80.0f, (float) kDesignWidth - 20.0f, 80.0f, 1.0f);
-}
-
-void JousimiesEditor::layoutCanvas()
-{
-    const int W = kDesignWidth, margin = 20, gap = 10;
-
-    // ---- Header -------------------------------------------------------------------
-    prevButton .setBounds (W - 600, 20, 26, 30);
-    presetBox  .setBounds (W - 572, 20, 300, 30);
-    nextButton .setBounds (W - 270, 20, 26, 30);
-    saveButton .setBounds (W - 236, 20, 66, 30);
-    panicButton.setBounds (W - 160, 20, 140, 30);
-    mpeToggle  .setBounds (W - 600, 52, 80, 22);
-    voiceLabel .setBounds (W - 260, 52, 240, 22);
-    tabSynth   .setBounds (560, 20, 80, 30);
-    tabFx      .setBounds (644, 20, 60, 30);
-    tabBow     .setBounds (708, 20, 112, 30);
-
-    synthPage.setBounds (0, 0, W, kDesignHeight);
-    fxPage->setBounds (0, 0, W, kDesignHeight);
-    bowPage->setBounds (0, 0, W, kDesignHeight);
-
-    auto rowOfWidgets = [] (std::vector<juce::Component*>& items, size_t from, size_t to, juce::Rectangle<int> r)
-    {
-        if (to <= from) return;
-        const int w = r.getWidth() / (int) (to - from);
-        for (size_t i = from; i < to; ++i)
-            items[i]->setBounds (r.removeFromLeft (w));
-    };
-
-    // ---- Row A --------------------------------------------------------------------
-    const int rowAY = 92;
-    xyPanel->setBounds (margin, rowAY, 330, 330);
-    xyPad->setBounds (xyPanel->content());
-
-    {
-        auto r = juce::Rectangle<int> (margin + 330 + gap, rowAY, W - margin * 2 - 330 - gap, 170);
-        const int w = r.getWidth() / (int) heroKnobs.size();
-        for (auto& k : heroKnobs)
-            k->setBounds (r.removeFromLeft (w).reduced (10, 0));
-    }
-
-    const int stripY = rowAY + 180, stripH = 150, stripX = margin + 330 + gap;
-    const int choirW = 680;
-    choirPanel->setBounds (stripX, stripY, choirW, stripH);
-    {
-        auto c = choirPanel->content();
-        auto col = c.removeFromLeft (120).reduced (0, 4);
-        auto& items = rows[choirPanel];
-        items[0]->setBounds (col.removeFromTop (24));
-        col.removeFromTop (6);
-        items[1]->setBounds (col.removeFromTop (40));
-        col.removeFromTop (6);
-        items[2]->setBounds (col.removeFromTop (40));
-        c.removeFromLeft (10);
-        rowOfWidgets (items, 3, items.size(), c);
-    }
-    granPanel->setBounds (stripX + choirW + gap, stripY, W - margin - (stripX + choirW + gap), stripH);
-    rowOfWidgets (rows[granPanel], 0, rows[granPanel].size(), granPanel->content());
-
-    // ---- Row B --------------------------------------------------------------------
-    {
-        const int y = rowAY + 330 + gap, h = 150;
-        int total = 0;
-        for (auto* pnl : rowB) total += (int) rows[pnl].size();
-        const int width = W - margin * 2 - gap * ((int) rowB.size() - 1);
-        int x = margin;
-        for (auto* pnl : rowB)
-        {
-            const int w = width * (int) rows[pnl].size() / total;
-            pnl->setBounds (x, y, w, h);
-            rowOfWidgets (rows[pnl], 0, rows[pnl].size(), pnl->content());
-            x += w + gap;
-        }
-    }
-
-    // ---- Row C --------------------------------------------------------------------
-    {
-        const int y = rowAY + 330 + gap + 150 + gap, h = kDesignHeight - y - 16;
-        const int widths[] = { 140, 140, 150, 340, 340, 0 };
-        int x = margin;
-        for (size_t i = 0; i < rowC.size(); ++i)
-        {
-            const int w = widths[i] > 0 ? widths[i] : (W - margin - x);
-            rowC[i]->setBounds (x, y, w, h);
-            x += w + gap;
-        }
-
-        for (auto* lp : lfoPanel)
-        {
-            auto c = lp->content();
-            auto& it = rows[lp];
-            it[0]->setBounds (c.removeFromTop (40));
-            c.removeFromTop (6);
-            it[1]->setBounds (c.removeFromTop (22));
-            c.removeFromTop (4);
-            it[2]->setBounds (c.removeFromTop (40));
-            c.removeFromTop (4);
-            it[3]->setBounds (c);
-        }
-
-        {   // Mod env as a 2 x 2 grid
-            auto* me = rowC[2];
-            auto c = me->content();
-            auto& it = rows[me];
-            auto top = c.removeFromTop (c.getHeight() / 2);
-            it[0]->setBounds (top.removeFromLeft (top.getWidth() / 2));
-            it[1]->setBounds (top);
-            it[2]->setBounds (c.removeFromLeft (c.getWidth() / 2));
-            it[3]->setBounds (c);
-        }
-
-        {
-            auto c = matrixPanel->content().withTrimmedTop (4);
-            const int rh = c.getHeight() / dsp::kNumModSlots;
-            for (auto* row : rows[matrixPanel])
-                row->setBounds (c.removeFromTop (rh));
-        }
-
-        {
-            auto c = gatePanel->content();
-            auto& it = rows[gatePanel];
-            auto top = c.removeFromTop (26);
-            it[0]->setBounds (top.removeFromLeft (96));
-            it[1]->setBounds (top.removeFromRight (84));
-            top.removeFromRight (6);
-            gatePatternBox->setBounds (top);
-            c.removeFromTop (6);
-            gateGrid->setBounds (c.removeFromTop (100));
-            c.removeFromTop (6);
-            rowOfWidgets (it, 2, it.size(), c);
-        }
-
-        {
-            auto c = bowPanel->content();
-            auto& it = rows[bowPanel];
-            auto top = c.removeFromTop (24);
-            it[0]->setBounds (top.removeFromLeft (top.getWidth() / 2));
-            it[1]->setBounds (top);
-            c.removeFromTop (4);
-            it[2]->setBounds (c.removeFromTop (40));
-            c.removeFromTop (4);
-            it[3]->setBounds (c.removeFromTop (40));
-            c.removeFromTop (4);
-            rowOfWidgets (it, 4, it.size(), c);
-        }
-    }
-}
-
-//==============================================================================
 void JousimiesEditor::timerCallback()
 {
-    juce::String status = "VOICES " + juce::String (processor.getNumActiveVoices()) + " / 16";
-    const float bow = processor.getBowshotsPosition();
-    if (bow >= 0.0f) status = "BOWSHOTS BAR " + juce::String ((int) (bow / 4.0f) + 1) + "   " + status;
-    voiceLabel.setText (status, juce::dontSendNotification);
-
-    gateGrid->setPlayingStep (processor.getNumActiveVoices() > 0 ? processor.getGateStep() : -1);
-
-    const int current = processor.getPresetManager().getCurrentIndex();
-    if (presetBox.getSelectedId() != current + 1)
-        presetBox.setSelectedId (current + 1, juce::dontSendNotification);
-}
-
-void JousimiesEditor::applyGatePattern (int index)
-{
-    juce::Random rng;
-    for (int i = 0; i < dsp::kGateMaxSteps; ++i)
-    {
-        auto* p = state.getParameter (ParamIDs::gateStep (i));
-        float level;
-        if (index < dsp::kNumGatePatterns)
-            level = dsp::kGatePatterns[index].levels[i];
-        else   // random, but musical: downbeats always on, levels in quarter steps
-            level = (i % 4 == 0) ? 1.0f : (rng.nextFloat() < 0.55f ? (float) (1 + rng.nextInt (4)) * 0.25f : 0.0f);
-
-        p->beginChangeGesture();
-        p->setValueNotifyingHost (p->convertTo0to1 (level));
-        p->endChangeGesture();
-    }
-    gateGrid->repaint();
-}
-
-void JousimiesEditor::refreshPresetList()
-{
-    auto& pm = processor.getPresetManager();
-    presetBox.clear (juce::dontSendNotification);
-
-    juce::String lastCategory;
-    const auto& presets = pm.getPresets();
-    for (int i = 0; i < presets.size(); ++i)
-    {
-        if (presets[i].category != lastCategory)
-        {
-            presetBox.addSectionHeading (presets[i].category);
-            lastCategory = presets[i].category;
-        }
-        presetBox.addItem (presets[i].name, i + 1);
-    }
-
-    presetBox.setTextWhenNothingSelected ("Init");
-    presetBox.setSelectedId (pm.getCurrentIndex() + 1, juce::dontSendNotification);
-}
-
-void JousimiesEditor::stepPreset (int delta)
-{
-    auto& pm = processor.getPresetManager();
-    const int n = pm.getPresets().size();
-    if (n == 0) return;
-    const int next = ((pm.getCurrentIndex() + delta) % n + n) % n;
-    pm.loadPreset (next);
-    presetBox.setSelectedId (next + 1, juce::dontSendNotification);
-}
-
-void JousimiesEditor::savePresetDialog()
-{
-    saveDialog = std::make_unique<juce::AlertWindow> ("Save Preset", "Name your preset:", juce::MessageBoxIconType::NoIcon, this);
-    saveDialog->addTextEditor ("name", processor.getPresetManager().getCurrentName());
-    saveDialog->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey));
-    saveDialog->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
-    saveDialog->setLookAndFeel (&lnf);
-
-    saveDialog->enterModalState (true, juce::ModalCallbackFunction::create ([this] (int result)
-    {
-        if (result == 1 && saveDialog != nullptr)
-        {
-            const auto name = saveDialog->getTextEditorContents ("name");
-            if (processor.getPresetManager().saveUserPreset (name))
-                refreshPresetList();
-        }
-        saveDialog.reset();
-    }), false);
+    const auto info = processor.getPresetManager().getCurrentInfo();
+    juce::StringArray tags { info.category };
+    for (auto& t : { info.genre, info.character }) tags.add (t.toLowerCase());
+    tags.removeEmptyStrings();
+    presetTitle->set (processor.getPresetManager().getCurrentName(), tags.joinIntoString (", "));
+    meter->tick (processor.takeOutputPeak(), processor.getEngine().getModView().limiter.load (std::memory_order_relaxed), processor.getNumActiveVoices());
+    if (processor.isKeyboardShown() != keyboard->isVisible()) showKeyboard (processor.isKeyboardShown());      // (another project has been loaded into this one)
+    if (keyboard->isVisible()) keyboard->tick();
+    if (controllers != nullptr) controllers->tick();
 }
 
 } // namespace jousimies

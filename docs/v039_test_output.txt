@@ -1,0 +1,217 @@
+Jousimies render tests (Stage 1 + 2)
+
+1) Solina chord render
+  [PASS] chord render has signal and respects -0.1 dBFS (peak -7.788018 dBFS)
+  [PASS] ensemble produces mono-compatible stereo width (L/R correlation 0.333634)
+
+1b) Vapor Strings + per-note pressure swell (listening examples)
+  [PASS] Vapor Strings renders (peak -9.379660 dBFS)
+
+2) Per-note pitch bend independence (FL-style slide on one chord note)
+  [PASS] C4 and G4 did not move while E4 slid (max deviation 0.000000 st)
+  [PASS] E4 reached +12 st (11.999992)
+
+3) +/-48 semitone per-note range, measured from audio
+  [PASS] bend +48.0 st ->  4186.01 Hz (expected  4186.01 Hz, -0.00 cents)
+  [PASS] bend +24.0 st ->  1046.50 Hz (expected  1046.50 Hz, +0.00 cents)
+  [PASS] bend  +7.0 st ->   392.00 Hz (expected   392.00 Hz, -0.00 cents)
+  [PASS] bend -12.0 st ->   130.81 Hz (expected   130.81 Hz, -0.01 cents)
+  [PASS] bend -36.0 st ->    32.70 Hz (expected    32.70 Hz, +0.03 cents)
+  [PASS] bend -48.0 st ->    16.35 Hz (expected    16.35 Hz, -0.03 cents)
+  [PASS] two voices on the same key bend in opposite directions simultaneously
+
+4) Analog drift: per-voice random walk
+  [PASS] drift at full reaches past +/-4 cents and stays within +/-12 (max 8.908563)
+  [PASS] two voices drift apart (max difference 11.821119 cents)
+  [PASS] voice drifts are uncorrelated - not a shared LFO (corr 0.264627)
+
+5) Voice allocation & stealing
+  [PASS] polyphony capped at 32 voices (32)
+  [PASS] the 32 newest notes are the ones sounding (last-note priority)
+  [PASS] no hard discontinuities while stealing (max step 0.212989)
+
+6) Limiter ceiling under abuse
+  [PASS] peak -0.230344 dBFS <= -0.1 dBFS
+
+7) CPU: 16 voices + ensemble + master
+  20 s of audio rendered in 0.877 s -> 4.38% of one core
+  [PASS] 16 voices under 15% of one core on this machine
+
+8) Granular layer: grains transposed -12 st
+  [PASS] 440 Hz in -> 220.043702 Hz out (expected 220 Hz)
+
+9) Formant choir: vowel A is brighter than vowel U
+  [PASS] energy above 1.2 kHz: A 0.031185 vs U 0.007617
+
+9b) Choir level: against the strings, from vowel to vowel and along the keyboard
+  [PASS] a chord on the choir is as loud as on the strings, whichever of the 10 vowels (1.832170 to 2.848472 dB against the strings)
+  [PASS] single notes from C2 to C6 stay within 9.181631 dB of each other on A, I and MM (0.3.1: about 20 dB)
+
+10) Choir vibrato: silent for 300 ms, then about +/-8 cents
+  [PASS] no vibrato in the first 280 ms (max 0.000000 cents)
+  [PASS] full vibrato after 1 s: 16.000439 cents peak to peak (expected ~16)
+
+11) Trance gate: alternating 1/16 steps
+  [PASS] open steps are 57.519320 dB louder than closed steps
+  [PASS] 16 ready-made gate patterns
+
+12) Bowshots
+  [PASS] On with no key held: nothing plays
+  [PASS] On: holding C3 plays the phrase's first chord in C at once, without Play (4 notes)
+  [PASS] the held key itself stays silent (Bowshots plays instead)
+  [PASS] a per-note bend on the held key moves all 4 phrase notes by +2 st
+  [PASS] letting go of the key stops the phrase
+  [PASS] the next key (D3) starts the phrase again from its first chord, in D
+  [PASS] after the last key everything dies away (no stuck notes)
+  [PASS] C + E held: the chord turns major (E4 instead of Eb4)
+  [PASS] a bend on a higher held key does not move the phrase (the lowest key leads)
+  [PASS] with Hold the phrase keeps playing after the key is released (now at beat 5.199333)
+  [PASS] with Hold the released key is handed back to the host (Bowshots keeps the chord, not the key)
+  [PASS] Pause silences it with the chord held, and keeps the place (beat 5.200000)
+  [PASS] while paused nothing plays and the place stays
+  [PASS] Play goes on from where Pause left it (beat 5.299333, 4 notes)
+  [PASS] Stop ends it, and lets go of the chord Hold kept
+  [PASS] after Stop, Play starts again from the first chord, in the last chord played (C)
+  [PASS] paused again: silent
+  [PASS] a key pressed while paused plays at once (F3: the phrase from its first chord, in F)
+  [PASS] the song playing does not start Bowshots by itself
+  [PASS] with the song at beat 5, a key joins the chord under way (bar 2) at once, in time
+  [PASS] Play with no key held plays the phrase in A
+  [PASS] Stop ends it
+  [PASS] Off: a key plays its own note and no phrase
+  [PASS] Off: Play tries the phrase out, in the last key played (D)
+  [PASS] Off: keys keep playing the synth while the phrase is tried out
+  [PASS] Off: Pause keeps the place
+  [PASS] Off: Stop ends it
+  [PASS] switching Off with a key down: the phrase stops and the key plays its own note
+  [PASS] switching On with a key down: the key leads a phrase again
+  [PASS] and letting go ends everything
+  [PASS] Save as MIDI: a valid file with 98 notes over 4 passes (Flair on)
+  [PASS] Flair is repeatable: the same seed plays the same notes
+  [PASS] TEST Bowshots Melancholy renders (peak -6.920848 dBFS)
+  [PASS] TEST Bowshots Dark Pulse renders (peak -7.054203 dBFS)
+
+13) FX suite
+  [PASS] Distortion: active (difference 16.400015 dB re dry), finite, under the ceiling
+  [PASS] Phaser: active (difference -2.565066 dB re dry), finite, under the ceiling
+  [PASS] Chorus: active (difference 3.311805 dB re dry), finite, under the ceiling
+  [PASS] Delay: active (difference -9.195927 dB re dry), finite, under the ceiling
+  [PASS] Delay leaves a tail after the notes end
+  [PASS] Reverb: active (difference -0.081373 dB re dry), finite, under the ceiling
+  [PASS] Reverb leaves a tail after the notes end
+  [PASS] Compressor: active (difference 5.474626 dB re dry), finite, under the ceiling
+  [PASS] EQ: active (difference 4.014922 dB re dry), finite, under the ceiling
+  [PASS] changing the effect order 5 times while playing: no clicks (max step 0.071484)
+
+14) Mod matrix: LFO 1 -> pitch
+  [PASS] pitch sweeps 240.000175 cents peak to peak (expected 240)
+
+15) CPU: 16 voices + choir + granular + gate + all 7 effects
+  20 s of audio rendered in 1.587 s -> 7.94% of one core
+  [PASS] everything on, 16 voices: under 20% of one core on this machine
+
+6b) Safety net: a sample that is not a number
+  [PASS] a healthy run never trips the safety net
+  [PASS] a not-a-number in the chain never reaches the output (the engine started clean 1 time)
+  [PASS] and the next note plays as usual: no reload needed
+
+16) Every factory preset: the same 4-chord phrase (Cm Ab Eb Bb, 2 s each, then 4 s of tail)
+  [PASS] all 23 factory presets are clean XML with a name, category and order
+  preset                        peak dB   rms dB  tail dB bright Hz   corr
+  Analog Brass Swell               -4.3    -18.7   -123.5       560   0.93
+  [PASS] Analog Brass Swell: clean and in level (peak -4 dB, rms -19 dB)
+  Analog Choir Pad                 -7.6    -21.6    -83.5       522  -0.05
+  [PASS] Analog Choir Pad: clean and in level (peak -8 dB, rms -22 dB)
+  Angel Choir                      -8.2    -22.1    -59.1       661   0.14
+  [PASS] Angel Choir: clean and in level (peak -8 dB, rms -22 dB)
+  Cello Section                    -5.7    -19.6    -86.4       382   0.76
+  [PASS] Cello Section: clean and in level (peak -6 dB, rms -20 dB)
+  Dark Choir                       -8.8    -22.3    -70.1       434   0.28
+  [PASS] Dark Choir: clean and in level (peak -9 dB, rms -22 dB)
+  Expressive Lead                  -6.3    -18.8    -71.8       522   0.86
+  [PASS] Expressive Lead: clean and in level (peak -6 dB, rms -19 dB)
+  Frozen Cathedral                 -4.8    -18.6    -35.5       679   0.69
+  [PASS] Frozen Cathedral: clean and in level (peak -5 dB, rms -19 dB)
+  Glass Pad                        -6.1    -19.3    -53.4       964   0.77
+  [PASS] Glass Pad: clean and in level (peak -6 dB, rms -19 dB)
+  Monk Drone                       -6.6    -20.4    -45.9       376   0.61
+  [PASS] Monk Drone: clean and in level (peak -7 dB, rms -20 dB)
+  Omni Strings 79                  -7.5    -20.7   -106.5       839   0.06
+  [PASS] Omni Strings 79: clean and in level (peak -7 dB, rms -21 dB)
+  Phased Strings 76                -8.2    -21.5    -86.7       760   0.28
+  [PASS] Phased Strings 76: clean and in level (peak -8 dB, rms -22 dB)
+  Pizzicato Machine                -9.6    -26.6   -180.0       688   0.88
+  [PASS] Pizzicato Machine: clean and in level (peak -10 dB, rms -27 dB)
+  Pumping Pad                      -5.5    -19.3   -113.3       576   0.57
+  [PASS] Pumping Pad: clean and in level (peak -6 dB, rms -19 dB)
+  Solina Strings 77               -10.5    -23.0   -180.0       831   0.41
+  [PASS] Solina Strings 77: clean and in level (peak -11 dB, rms -23 dB)
+  Synthex Silk                     -7.2    -22.0    -78.5       713   0.20
+  [PASS] Synthex Silk: clean and in level (peak -7 dB, rms -22 dB)
+  TEST Bowshots Dark Pulse         -6.7    -18.0   -111.6       523   0.71
+  [PASS] TEST Bowshots Dark Pulse: clean and in level (peak -7 dB, rms -18 dB)
+  TEST Bowshots Melancholy         -6.9    -20.8    -71.4       612   0.20
+  [PASS] TEST Bowshots Melancholy: clean and in level (peak -7 dB, rms -21 dB)
+  TEST FX Chain                    -6.5    -19.0    -76.0       723   0.64
+  [PASS] TEST FX Chain: clean and in level (peak -7 dB, rms -19 dB)
+  TEST Mod Matrix Motion           -9.0    -22.3   -122.7       516   0.75
+  [PASS] TEST Mod Matrix Motion: clean and in level (peak -9 dB, rms -22 dB)
+  TEST Trance Gate Strings        -10.0    -26.9   -102.7       687   0.55
+  [PASS] TEST Trance Gate Strings: clean and in level (peak -10 dB, rms -27 dB)
+  TEST Vowel Envelope              -8.2    -20.8    -93.3       524   0.21
+  [PASS] TEST Vowel Envelope: clean and in level (peak -8 dB, rms -21 dB)
+  Vapor Strings                    -8.8    -23.1    -90.0       602   0.50
+  [PASS] Vapor Strings: clean and in level (peak -9 dB, rms -23 dB)
+  Worn Tape Pad                    -5.3    -20.5    -98.3       470   0.33
+  [PASS] Worn Tape Pad: clean and in level (peak -5 dB, rms -20 dB)
+
+17) Chords stay clean: intermodulation in the stages every note passes through
+  intermodulation: ensemble -66.2 dB, tape (2.5 dB drive) -60.3 dB, both -64.5 dB
+  [PASS] a loud chord stays clean through the ensemble and the tape stage (0.3.1: about -30 dB)
+
+ALL TESTS PASSED (0 failures)
+
+==== FL stand-in host test (Linux build) ====
+PASS  plugin created as an FL generator called Jousimies
+      228 parameters
+PASS  parameters exposed to FL
+PASS  parameters set by FL read back
+      Cutoff at half way reads "1.50 kHz"
+PASS  FL gets parameter values as text
+PASS  values FL itself sets are not echoed back to it
+      440 Hz 0.1060, a semitone up 0.00006
+PASS  an FL note A4 plays at 440 Hz
+PASS  a released note is handed back to FL when it has rung out
+      after the slide: C4 0.0368, E4 0.00000, E5 0.1020
+PASS  an FL slide moves its note an octave up
+PASS  the other note of the chord stays where it was
+      left 304.660, right 0.00000
+PASS  a note panned left in the piano roll plays on the left
+      16 of 48 notes handed back while held (stolen by newer ones)
+PASS  the oldest notes make room for new ones (32 voices)
+PASS  all 48 notes are handed back in the end
+      Bowshots energy 1842.9930
+PASS  holding a key with Bowshots on plays the phrase
+PASS  the held key is not handed back while Bowshots uses it
+PASS  letting go hands the key back
+PASS  and the phrase stops
+PASS  with Hold the released key still goes back to FL
+PASS  with Hold the phrase plays on after the key
+PASS  switching Bowshots off ends it
+PASS  so far no safety net was needed (no engine restart, no note slot taken back)
+      new note after 150 unanswered ones: handle given, energy 868.7935, 150 slots taken back
+PASS  notes still play after 150 notes the host never let go of
+      10 minutes of playing in 32.1 s (5.3% of one core): 4111 notes, 0 refused, peak -0.10 dB, 0 of 1200 steps silent with keys down, 0 notes not handed back; cost last quarter / first quarter 0.79
+PASS  soak: the output stays finite and under full scale for the whole time
+PASS  soak: FL is never refused a note
+PASS  soak: it never goes quiet while keys are down
+PASS  soak: every note is handed back to FL in the end (nothing hangs)
+PASS  soak: the last minutes cost no more than the first (nothing piles up)
+PASS  soak: no safety net was needed (no engine restart, no note slot taken back)
+      Cutoff saved 16384, after restore 16384
+PASS  FL's saved state brings the sound back
+PASS  FL shows a hint for a parameter
+PASS  a second instance loads and unloads
+PASS  the plugin unloads cleanly
+
+ALL FL HOST CHECKS PASSED
