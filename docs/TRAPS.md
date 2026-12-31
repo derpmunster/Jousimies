@@ -46,7 +46,7 @@ What went wrong before, or would, how it shows, and what to do instead. Search i
 
 ## Tools and tests
 
-**T15. `tools/port_fx.py` stops with an AssertionError.** TapparSAW's `engine/Effects.h` has moved on. With its tag `v1.11.0`, or the older commit `51cb43b`, the result is exactly today's `FxSuite.h` (tried on 2026-12-31); with `v1.12.0` it differs. Carry a fix over by hand into the script's replacements, and compare all presets.
+**T15. `tools/port_fx.py` stops with an AssertionError.** TapparSAW's `engine/Effects.h` has moved on. With its tags `v1.10.2` to `v1.11.1` the result is exactly today's `FxSuite.h`, with `v1.12.0` to `v1.15.0` it differs, from `v1.16.0` on it stops (tried on 2026-12-31). Carry a fix over by hand into the script's replacements, and compare all presets.
 
 **T16. Load reads many times too high.** A plain program leaves denormal numbers on. Measure with `load.cpp`, or the modes `cpu` and `blow` of the bench ([measure](playbooks/measure.md)).
 

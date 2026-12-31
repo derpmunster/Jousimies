@@ -18,6 +18,8 @@ cd <checkout of the other product> && patch -p1 --dry-run < /tmp/fix.patch
 
 **Fixes to the effects themselves** may belong in TapparSAW, where they come from. Its MIT notice stays in `LICENSE.txt`.
 
+**NiilBongo has a copy of the choir:** thirteen headers of our v1.2.0 in its `niilbongo/engine/choir/`, one line changed for GCC. Mend a fault here first, then name it for NiilBongo, whose released words (made sounds 117 to 123) may change with it. `ChantMouth.h` and `Voices.h` have moved on here since. What is there: `AnalogDrift`, `Chant*`, `Chants`, `DspUtils`, `Formant`, `Four`, `StagePlaces`, `Voices`, `VoicesChoir`.
+
 ## Who has what
 
 The same table stands in all three repositories: change it in all of them, or name the change in your report. Compared on 2026-12-31.
