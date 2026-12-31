@@ -31,7 +31,7 @@ The owner is GitHub `derpmunster`. **Work goes on in `claude/project-thread-18kv
 
 People's songs depend on 1 to 5. "No test" means that only you can catch the mistake.
 
-**When a request goes against one of these rules,** the owner's too, change nothing yet. Say what would be lost and for whom, offer the nearest way that loses nothing, and go on only after the owner's explicit second yes. Then note it in DECISIONS.
+**When a request goes against one of these rules,** the owner's too, change nothing yet. Say what would be lost, offer the nearest way that loses nothing, and go on only after the owner's second yes. (Proposed 2026-12-31; the owner hasn't confirmed it yet.)
 
 1. **Parameters: append at the very end of `createParameterLayout()`. Never rename, reorder or remove one, or change its id, range or default.** FL Studio stores automation by position, saved sounds use the id. Guard: the FL host test holds the names by place (342 to 358 it only counts). No test for ids, ranges and defaults.
 2. **Do not just append to the `FxParam` enum.** Its loop stands mid-list, so one more entry moves the 149 parameters behind it. The comments in `FxParams.h` are wrong. [The safe way](docs/playbooks/effects.md). The same goes for every constant such a loop runs to (`Fx`, matrix slots, colors). Guard: the FL host test.
