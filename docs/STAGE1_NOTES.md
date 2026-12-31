@@ -1,5 +1,7 @@
 # Stage 1 notes: what was built, what was verified, what is next
 
+> **Read this first.** Old notes (0.1 to 0.2). Superseded since: 16 voices are 32, and the native FL Studio plugin, Windows and Mac builds exist. What holds now: [ARCHITECTURE.md](ARCHITECTURE.md). Still worth reading: the finding about FL Studio.
+
 ## Built
 
 - **Engine A**

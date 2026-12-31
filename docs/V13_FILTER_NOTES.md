@@ -1,5 +1,7 @@
 # Cutoff on everybody, and the filter types
 
+> **Read this first.** "At the end" was true when written: parameters have been added behind the filter type since. New kinds shift old automation: [parameters](playbooks/parameters.md#add-a-choice-to-a-list).
+
 `Source/DSP/ToneFilter.h`; render test 40, MIDI test 12.
 
 **What was wrong.** Up to 1.2.0 the singers of the Voices engine never got Cutoff, Resonance, Key follow or the filter envelope: `PerNoteVoice::sing` handed them only what pressure, brightness and the matrix add to the cutoff, and that makes them sing louder. 302 factory presets sing that way. They were made and approved like that, with cutoffs from 1.8 to 12.9 kHz that nobody heard.

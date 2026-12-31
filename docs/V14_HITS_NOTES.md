@@ -1,5 +1,7 @@
 # Cinematic hits
 
+> **Read this first.** "The last three parameters" was true when written: the eleven of the cries stand behind them now. New chords shift old automation once 1.4.0 is released: [parameters](playbooks/parameters.md#add-a-choice-to-a-list).
+
 `Source/DSP/Hits.h`; render test 41. Vaskikas has the same three controls, and the hit of the full orchestra.
 
 **Three controls,** the last three parameters, on the tab Hits of the envelopes.

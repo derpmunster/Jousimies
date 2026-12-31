@@ -1,5 +1,7 @@
 # Stage 2 notes: what was built, what was verified, what is next
 
+> **Read this first.** Old notes (0.3.0). Superseded since: Bowshots plays from a held key ([D5](DECISIONS.md)), the presets and phrases are others, installers and native builds exist, and `port_fx.py` cannot take today's TapparSAW ([T15](TRAPS.md)). What holds now: [ENGINES.md](ENGINES.md).
+
 Version 0.3.0. Stage 2 adds Engine C (granular pad send and formant choir), the
 modulation system, the trance gate, the FX suite and Bowshots. Presets and
 Bowshots phrases are deliberately test material only: the real library comes
