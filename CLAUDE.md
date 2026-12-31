@@ -10,7 +10,9 @@ The owner is GitHub `derpmunster`. **Work goes on in `claude/project-thread-18kv
 | --- | --- |
 | Find your way in the code: parts, signal path, threads, saved state, generated files | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Change how something sounds, or add a stroke, word, voice or engine | [docs/playbooks/sound.md](docs/playbooks/sound.md), then the engine's own section in [docs/ENGINES.md](docs/ENGINES.md) |
-| Add or change a parameter, a choice in a list, an effect knob or effect type | [docs/playbooks/parameters.md](docs/playbooks/parameters.md) |
+| Add or change a parameter, an effect knob or effect type | [docs/playbooks/parameters.md](docs/playbooks/parameters.md) |
+| Add an entry to a menu | [docs/playbooks/choice-lists.md](docs/playbooks/choice-lists.md) |
+| Anything about Cutoff, its home or the filters | [docs/ENGINES.md](docs/ENGINES.md#cutoff-and-filter-types) |
 | Add or change a preset or a Bowshots phrase | [docs/playbooks/presets.md](docs/playbooks/presets.md) |
 | Change the window, its colors or its texts | [docs/playbooks/window.md](docs/playbooks/window.md) |
 | Prove that sounds are unchanged; measure load | [docs/playbooks/measure.md](docs/playbooks/measure.md) |
@@ -24,21 +26,21 @@ The owner is GitHub `derpmunster`. **Work goes on in `claude/project-thread-18kv
 
 People's songs depend on 1 to 5. "No test" means that only you can catch the mistake.
 
-1. **Parameters: append at the very end of `createParameterLayout()`. Never rename, reorder or remove one, or change its id or range.** FL Studio stores automation by position, saved sounds use the id. Guard: the FL host test holds the first 309 by a hash and the later ones by name, but for 342 to 358 (Bowshots Automation), which it only counts. No test holds an id or a range.
+1. **Parameters: append at the very end of `createParameterLayout()`. Never rename, reorder or remove one, or change its id, range or default.** FL Studio stores automation by position, saved sounds use the id. Guard: the FL host test holds the first 309 by a hash and the later ones by name, but for 342 to 358 (Bowshots Automation), which it only counts. No test compares ids or ranges.
 2. **Do not just append to the `FxParam` enum.** Its loop stands in the middle of the list, so one more entry moves the 149 parameters behind it. The comments in `FxParams.h` say otherwise and are wrong. The [parameter playbook](docs/playbooks/parameters.md) has the safe way. Guard: the FL host test.
-3. **Choice lists: never insert or reorder. Append freely only where the list has spare places** (strokes of a color, Auto Short Notes, phrases). Hosts store automation as a fraction of the list's length, so growing any other list, chants and filter types too, shifts old automation. That needs the owner's yes. No test.
+3. **Choice lists: never insert or reorder. Append freely only where the list has spare places** (strokes of a color, Auto Short Notes, phrases). Hosts store automation as a fraction of the list's length, so growing any other list shifts old automation and needs the owner's yes. No test.
 4. **Presets keep name, place and sound; phrases keep their number.** Favorites go by name, hosts by place, songs by number. A new row lands in the middle of the bank unless it gets a higher `late`. **Never run `tools/make_presets.py --level` without `--last N`:** it levels the whole bank again. Guards: render test 25 for 943 presets of 0.6.0, `hash_presets` for the others.
-5. **What the owner approved by ear keeps every sample.** Every new control leaves no trace at its default. Guard: `hash_presets` before and after ([measure](docs/playbooks/measure.md)); no test does it for you.
-6. **One draw of chance to a statement, and a generator of its own for every new kind of chance.** Compilers order two draws in one expression differently, so Windows would play another take; one more draw from an old generator changes everybody after it. Guards: `python3 tools/bench/draws.py`, render test 41.
+5. **What the owner approved by ear keeps every sample.** Every new control leaves no trace at its default. Guard: `hash_presets` before and after ([measure](docs/playbooks/measure.md)), which hears one chord with every knob at home; no test does it for you.
+6. **One draw of chance to a statement, and a generator of its own for every new kind of chance.** Compilers order two draws in one expression differently, so Windows would play another take; one more draw from an old generator changes everybody after it. Guards: `python3 tools/bench/draws.py` for two in one expression, `hash_presets` for one more; render test 41 for three cries.
 7. **Identity never changes:** `Jous`, `Jsm1`, `fi.jousimies.synth`, FL magic `JSMI`, file name `Jousimies_x64`, installer id `Jousimies`. Hosts, projects and installers know the plugin by them. No test.
-8. **No NaN or infinity into a parameter or the engine.** It stays in filters and delays, and the synth is silent until it is loaded again. Text goes through `typedNumber`; a new way in needs the same guard. Guards: MIDI test 6, render test 6b.
+8. **No NaN or infinity into a parameter or the engine.** It stays in filters and delays; the engine then starts itself clean, which cuts every note (`recover`). Text goes through `typedNumber`; so must every new way in. Guards: MIDI test 6, render test 6b.
 9. **Every note is addressed by its own `NoteKey`; there is no global pitch-bend path.** Per-note slides are why the native FL version exists. Guards: render tests 2 and 3, MIDI test 1, FL host test 2.
-10. **Audio thread:** no allocation after `prepare()`, no locks, no files. The window talks to it through atomics only. No test finds a breach.
-11. **`Source/DSP/` stays free of JUCE,** so that every wrapper and the headless tests can use it. Guard: the engine-only build.
-12. **Generated files are never edited by hand** (list in [ARCHITECTURE](docs/ARCHITECTURE.md#generated-files)). `Tests/TestPresets.jbank` is left alone, so that voicing never moves a test.
+10. **Audio thread:** no allocation after `prepare()`, no locks in the engine, no files. The window talks to it through atomics only. (The FL wrapper has one lock of its own.) No test finds a breach.
+11. **`Source/DSP/` stays free of JUCE,** for the headless tests. Guard: the engine-only build.
+12. **Generated files are never edited by hand** (list in [ARCHITECTURE](docs/ARCHITECTURE.md#generated-files)). `Tests/TestPresets.jbank` is left alone: tests measure on it.
 13. **Licenses:** MIT, BSD or JUCE-compatible code only, fonts SIL OFL, third parties listed in `LICENSE.txt`. The FL SDK headers are fetched, never committed. Recordings are measured, never committed.
 14. **The repository is public:** no secrets, private links or personal details.
-15. **Users read US English, and are sent to eetusalin.fi, not to GitHub** (owner, 2026-12-26 and 12-29). Direct download links are fine. Existing names of presets and parameters keep their British spelling ("Colour"): favorites and songs find them by it.
+15. **Users read US English, and are sent to eetusalin.fi, not to GitHub** (owner, 2026-12-26 and 12-29). Direct download links are fine. Existing names of presets and parameters keep their spelling ("Colour").
 16. **Nothing is released without the owner's yes, and only the owner's ears approve a sound.** Passing tests do not.
 
 ## Build and test (Linux)
@@ -50,7 +52,7 @@ cmake --build build                          # about 5 minutes, one very large f
 ./build/JousimiesRenderTests /tmp/renders 2 3 25    # only these sections, 1 to 3 minutes; ends with "THE CHOSEN SECTIONS PASSED (0 failures)"
 ./build/JousimiesRenderTests /tmp/renders    # everything: 8 to 12 minutes on GitHub, longer here; "ALL TESTS PASSED (0 failures)"
 
-# Everything, in a folder of its own (JUCE 8.0.10 is downloaded unless you give -DJUCE_DIR=...)
+# Everything (JUCE 8.0.10 is downloaded unless you give -DJUCE_DIR=...)
 cmake -S . -B build-all -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-all                      # 15 to 35 minutes on two cores
 ./build-all/JousimiesMidiTest                # seconds; "ALL MIDI CHECKS PASSED"
@@ -76,7 +78,7 @@ Then run `python3 tools/check_docs.py`: dead paths, missing symbols, versions an
 
 Code is shared by copying. A fix to shared code is carried over by hand, in both directions (owner, 2026-12-31). What you fix here, name in your report to the owner with the products it may concern.
 
-- **Vaskikas** (brass and woodwinds) began as a copy of Jousimies, **Pelimanni** as a copy of Vaskikas. Effects, hits, filters, phrases, Browser, FL wrapper, installers and tools have counterparts there.
+- **Vaskikas** (brass and woodwinds) began as a copy of Jousimies, **Pelimanni** as a copy of Vaskikas. Effects, hits, phrases, Browser, FL wrapper, installers and tools have counterparts there.
 - **TapparSAW**: the effects (`Source/DSP/FxSuite.h`), the origin of Bowshots, and the design of the Browser.
 
 Which files are still the same: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#shared-code).

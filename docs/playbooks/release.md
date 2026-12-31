@@ -13,7 +13,7 @@ Read this to prepare a version, to bring `main` up to it, or to update the guide
 3. **Texts users get:** release notes (a new section on top of the older ones), WHAT IS NEW in `docs/INSTALL.txt`, counts of presets and phrases, the guide. All send people to eetusalin.fi/projects/jousimies, never to GitHub; the link on the About page is `kWebsite` beside `kVersionString`.
 4. **Push without `[skip ci]`** and wait until Windows and Mac are green: 15 to 40 minutes. No free Apple Silicon machine: start the workflow by hand with `mac` = `macos-26-intel`; the packages are for both kinds either way.
 5. **Ask the owner,** with the build's packages and what changed in the sound. Every build they get has Windows, Mac and the app, and an installer for both systems.
-6. **After the yes:** the owner publishes a release with the tag `v<version>` on GitHub's page, or you push that tag if they said so. A tag with a hyphen (`v1.5.0-test`) becomes a pre-release. The tagged commit must not have `[skip ci]` in its message, or no workflow starts (inferred from GitHub's rule).
+6. **After the yes:** the owner publishes a release with the tag `v<version>` on GitHub's page, or you push that tag if they said so. A tag with a hyphen (`v1.5.0-test`) becomes a pre-release. The packages are named by `CMakeLists.txt`, not by the tag: they must agree, and nothing checks it. A tag pushed again **replaces the files** of its release. The tagged commit must not have `[skip ci]` in its message, or no workflow starts (inferred from GitHub's rule).
 7. **Check:** `gh api repos/derpmunster/Jousimies/releases/latest --jq '.assets[].name'` lists seven files: two installers, two zips, the reel as MP3 and MP4, its timings.
 8. **`main`:** the next section.
 9. The website is outside this repository: tell the owner what its page needs (names, sizes, pictures, reel).
@@ -50,3 +50,12 @@ The music is written in `tools/make_reel.py`, with approved presets only. The vi
 ## Installers
 
 `installer/Jousimies.iss` (Windows, Inno Setup) puts the plugin into every FL Studio it finds, with the VST3 and the app. It never closes FL Studio and leaves the user's own presets alone. `installer/mac/build.sh` packs VST3, Audio Unit, app and guide into one .pkg, without scripts in it and not signed. Neither can be tried here: `installer/test.ps1` and `installer/mac/test.sh` run on GitHub's machines with every push. Add new files to them.
+
+## A complete answer or change also covers
+
+- The owner's yes for this version, and for every new sound and the reel in it.
+- "Songs and presets sound as they did": true? Say what does not. Cutoff that stands below its home in sounds with bows beside the machine or singers is louder in 1.4.0.
+- Every promise in the notes, INSTALL texts and guide tried in the build, for Windows and Mac.
+- A package tried by hand where a test cannot: FL Studio, the installers, a song of the version before.
+- `main`, STATUS, website text, version hints ([parameters](parameters.md#add-a-parameter)).
+- Fixes in it that relatives need too.

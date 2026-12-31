@@ -70,7 +70,7 @@ Forty sounds that read their notes, each made for one job (`PERFORMANCE` in `too
 101 of them in `Source/DSP/Chants.h`: 48 Latin words, 48 Elvish (a language of our own), five held vowels, each with what the mouth does and when (`ChantPlan`). Notes: [V08_CHANT_NOTES](V08_CHANT_NOTES.md).
 
 - `ChantDirections.h`: stress, pace and color of every word. `ChantMouth.h`: lungs, throat, tongue, lips and nose as pipes; its shapes are generated: seven throats fitted to professionals, three between each and the next. `ChantSingers.h`: seven voice types, equally loud, and the registers. `ChantRobot.h`: the machine that says the same words, the same every time.
-- New chants, paces, key modes and ways of choosing (`WordsBy`) only at the end of their lists, **which are full** ([parameters](playbooks/parameters.md#add-a-choice-to-a-list)).
+- New chants, paces, key modes and ways of choosing (`WordsBy`) only at the end of their lists, **which are full** ([choice-lists](playbooks/choice-lists.md)).
 - `ChantTrims.h` keeps them equally loud and is generated: [trims](playbooks/sound.md#trims). A new chant needs a row first (`--new`), or nothing builds.
 - **Words by note color:** a sound has sixteen words in numbered places (`ChantVerse`). Which of them a note sings is settled in turn, by its color, or by sixteen low keys. `ChantTurns` and `settleLines` in `JousimiesEngine.h` keep every color a part of its own. `ChantScore.h` holds the four bars that To piano roll writes.
 
@@ -91,10 +91,23 @@ Forty sounds that read their notes, each made for one job (`PERFORMANCE` in `too
 
 ## Cutoff and filter types
 
-`Source/DSP/ToneFilter.h`: the filter types (`filterType`; Low-pass 24 dB is the ladder as it was) and the filter of a note that is sung or bowed. Notes: [V13_FILTER_NOTES](V13_FILTER_NOTES.md).
+`Source/DSP/ToneFilter.h` (`filterType`; Low-pass 24 dB is the ladder as it was). Notes: [V13_FILTER_NOTES](V13_FILTER_NOTES.md). Rendered 2026-12-31:
 
-- **Singers have a low-pass only once Cutoff has left its home,** the place where the preset has it (`cutoffHome`, kept with projects and presets, taken from the stored Cutoff where it is missing). At home no trace. Without it 302 approved presets would have changed.
-- As Cutoff closes, bows beside a synth or singers are lifted, or they would vanish (`Source/DSP/PerNoteVoice.h:kStaysHeard`; test 40 d).
+| | A low-pass, with Cutoff | Resonance, envelope, key follow, velocity |
+| --- | --- | --- |
+| String machine, and the grains cut from it | filters always, never below the note | always heard |
+| Classic choir | a gentle low-pass that follows Cutoff | all but Resonance |
+| Players alone | how bright the bow may get; no home; both low-passes alike | all but Resonance |
+| Players beside the machine or singers | the same; below home they keep their lowest overtones and are lifted (`Source/DSP/PerNoteVoice.h:kStaysHeard`; test 40 d) | all but Resonance |
+| Singers of both choirs, chants, robot, cries | **rests at home.** Below it closes to 40 Hz, above it the top comes up, 9 dB at most | only below home, the last three fully an octave down |
+
+Band-pass, high-pass and notch work on all of them, without a home.
+
+**Home** (`cutoffHome`) is where the loaded preset has Cutoff: a property of project and preset file, never a parameter. Without it the stored Cutoff counts, so every preset stores one. Reason: [D18](DECISIONS.md).
+
+- Pressure, Mod X, matrix and Bowshots lanes move no singer's filter at home. Choir and chants sing louder for it; cries ignore it, so the mod wheel of 40 presets is silent.
+- `cutoff` in a singing preset's row only moves its home, unheard. Darker voices: Effort or the EQ.
+- `hash_presets` plays at home. After a change here: bench with `cutoff=300 cutoffHome=12000`, and test 40.
 
 ## Bowshots
 

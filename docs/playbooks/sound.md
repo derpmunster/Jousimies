@@ -19,9 +19,9 @@ Read this before you touch `Source/DSP/`. Then read the engine's own section in 
 
 ## Add an engine, a stroke, a word, a voice
 
-1. A new model in a header of its own, off by default, chosen by a parameter at the end ([parameters](parameters.md)). It never replaces the old one ([D2](../DECISIONS.md)).
-2. A new entry of a list goes to the end of it. Has the list spare places? `StrokeLane` and `ShortPlays` have; chants, articulations, frills, cries and chords have not, and one more shifts old automation ([lists](parameters.md#add-a-choice-to-a-list)).
-3. **A new chant,** besides its row in `kChants` (`Source/DSP/Chants.h`) needs its directions in `ChantDirections.h` and a row of noughts in `ChantTrims.h`: `python3 tools/bench/chant_trims.py --new`, or nothing builds. Then the trims below.
+1. A new model in a header of its own, off by default, chosen by a **new** parameter at the end ([parameters](parameters.md)), not by a third entry in String Engine or Choir Engine. It never replaces the old one ([D2](../DECISIONS.md)).
+2. A new entry of a list goes to the end of it. Has the list spare places? `StrokeLane` and `ShortPlays` have; chants, articulations, frills, cries and chords have not, and one more shifts old automation ([lists](choice-lists.md)).
+3. **A new chant,** besides its row in `kChants` (`Source/DSP/Chants.h`) needs its directions in `ChantDirections.h` and a row of noughts in `ChantTrims.h`: `python3 tools/bench/chant_trims.py --new`, or nothing builds. The script wants a finished `build/bench`, so build that **before** you add the chant. Then the trims below. At the end of the list it stands behind the held vowels, so the menu shows it under Held vowels until `kChantKinds` and `addChants` (`Source/Plugin/ChantView.cpp`) say otherwise; `RANGES` for `voiceChant` and the counts in test 31 (48, 48 and five) change too.
 4. Sound examples to the owner before it enters the bank. The first shouting engine passed its tests and was turned down.
 5. A section or checks in `Tests/RenderTests.cpp`: it does what it says, at nothing it leaves no trace, at 44.1 to 192 kHz it sounds the same, and what it costs.
 6. The measurements in a notes file, with a line in [HISTORY](../HISTORY.md); what it promises in [ENGINES](../ENGINES.md).
@@ -46,4 +46,14 @@ JOUSIMIES_BENCH=build/bench python3 tools/bench/stroke_trims.py            # onc
 python3 tools/bench/draws.py             # says nothing where all is well, exit code 0
 ```
 
-Then the hashes: nothing, or only the lines you meant to change. The render tests of the engine (table in [ENGINES](../ENGINES.md)), then all of them. The hashes once more with `-ftrivial-auto-var-init=pattern`: the same. Load, old and new in turn ([measure](measure.md#measure-load)). After the push, Windows and Mac: they have found takes that differ there. Then the owner's ears.
+Then the hashes, also with `phrases` and `keys`: nothing, or only the lines you meant to change. They hear no knob that is turned: render what you changed with the bench, off home too. The render tests of the engine (table in [ENGINES](../ENGINES.md)), then all of them. The hashes once more with `-ftrivial-auto-var-init=pattern`: the same. Load, old and new in turn ([measure](measure.md#measure-load)). After the push, Windows and Mac: they have found takes that differ there. Then the owner's ears.
+
+## A complete answer or change also covers
+
+- Every way to play: soft and hard, low and high, one key and a chord, repeated keys, a bend, a key let go at once, stop of the song.
+- Every quality, 44.1 to 192 kHz, blocks of any length (test 39), 32 voices, the voice that is stolen.
+- Cutoff at home, closed and open, and the other filter types ([ENGINES](../ENGINES.md#cutoff-and-filter-types)).
+- What the matrix, pressure, Mod X and Mod Y do to it, and what they silently do not.
+- The choir of 0.6.0 (`Voices.h`), string machine and players: untouched, shown by hashes.
+- Load of a silent instance and at the blow of a hit.
+- Presets, their level, guide, release note; relatives; the owner's ears.

@@ -6,7 +6,7 @@ What went wrong before, or would, how it shows, and what to do instead. Search i
 
 **T1. An effect parameter was appended, and the automation of other controls moves.** The loop over the later `FxParam` entries stands in the middle of the host's list, so the 149 parameters behind it shift by one. The comments in `Source/DSP/FxParams.h` promise the opposite. Do it as in [parameters](playbooks/parameters.md#add-an-effect-parameter). Shown by: FL host test, "the first 309 are where they were".
 
-**T2. A choice was appended to a full list, or a range grew, and old automation lands elsewhere.** Hosts store automation as a fraction of the range. It has happened here: automation of 0.3.1 for Ensemble Rate, the vowels and the mod matrix moved in 0.3.9 ([V04_NOTES](V04_NOTES.md), "For projects made with 0.3.1"). See [the table of lists](playbooks/parameters.md#add-a-choice-to-a-list). "New ones only at the end" in old notes and comments is right for saved sounds and says nothing of automation. No test.
+**T2. A choice was appended to a full list, or a range grew, and old automation lands elsewhere.** Hosts store automation as a fraction of the range. It has happened here: automation of 0.3.1 for Ensemble Rate, the vowels and the mod matrix moved in 0.3.9 ([V04_NOTES](V04_NOTES.md), "For projects made with 0.3.1"). See [the table of lists](playbooks/choice-lists.md). "New ones only at the end" in old notes and comments is right for saved sounds and says nothing of automation. No test.
 
 **T3. In Logic or GarageBand, automation is on another parameter after an update.** JUCE sorts the Audio Unit's list by version hint, then by a hash of the id. All parameters have hint 1, whenever they were added. Do not raise the hint of a released one: it would move them again. Give new ones a higher hint. Verified in JUCE's source, not in a host. No test.
 
@@ -35,6 +35,10 @@ What went wrong before, or would, how it shows, and what to do instead. Search i
 **T13. The synth is silent until it is loaded again.** A value that is no number got into a filter or delay; JUCE reads "nan" and "inf" as numbers (`00947f3`). `recover()` catches it now: `getRecoveryCount()` must be 0 in a healthy run. Look for the way in that lacks `typedNumber` or a guard.
 
 **T14. Results change from one build to the next.** A figure that is never set is 0 here and anything elsewhere (`f17754b`). Build `hash_presets` a second time with `-ftrivial-auto-var-init=pattern`: the hashes must be the same.
+
+**T27. Cutoff, Resonance or the mod wheel does nothing on a voice.** A singer's low-pass rests while Cutoff stands where the preset has it ([ENGINES](ENGINES.md#cutoff-and-filter-types)). If it never closes, the preset stores no Cutoff and has no home. Vaskikas and Pelimanni have that fault (2026-12-31); all factory presets here store one.
+
+**T28. A menu chooses the wrong entry.** Its rows stand in another order than the list: JUCE's `ComboBoxAttachment` goes by the row ([choice-lists](playbooks/choice-lists.md)).
 
 ## Tools and tests
 

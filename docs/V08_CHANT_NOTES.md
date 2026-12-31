@@ -1,6 +1,6 @@
 # The chants of the choir (0.8.0)
 
-> **Read this first.** "At the end of the list" and "the last parameter" were true when written. New chants go to the end of a list that is full: [parameters](playbooks/parameters.md#add-a-choice-to-a-list).
+> **Read this first.** "At the end of the list" and "the last parameter" were true when written. New chants go to the end of a list that is full: [parameters](playbooks/choice-lists.md).
 
 A key can sing a word: one of 96 short chants of one or two syllables, 48 in Latin and 48 in Elvish, sung by one trained
 singer or by the whole choir of 0.7.0 ([V07_CHOIR_NOTES.md](V07_CHOIR_NOTES.md)) and over by itself a moment later. Or it holds

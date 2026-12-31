@@ -10,8 +10,8 @@ Released so far: the first 1,275. The 64 Cinematic Hits behind them come with 1.
 
 ## Add a preset
 
-1. Add its row to the group it belongs to in `tools/make_presets.py` (`VOICE_HITS`, `STRING_HITS`, `PERFORMANCE`, the choirs ...). Copy a neighbor and write what differs. Descriptions in US English, one or two short phrases.
-2. **Give it a `late` above the highest one there is** (`grep -n "late" tools/make_presets.py`; 8 is the highest in 1.4.0, so 9 next, one number for each release). The bank is sorted by `late`, then category, then name (`in_the_bank`). A row at the end of a group, without that, lands in the middle of the bank and moves the program number of every preset behind it. In `build_hits` for instance: `s.late = 9 if name in NEW else 8`.
+1. Add its row to the group it belongs to in `tools/make_presets.py` (`VOICE_HITS`, `STRING_HITS`, `PERFORMANCE`, the choirs ...). Copy a neighbor and write what differs. An unknown id stops the script; a value out of range is clamped **without a word**. For a voice `cutoff` is unheard ([ENGINES](../ENGINES.md#cutoff-and-filter-types)). Descriptions in US English, one or two short phrases.
+2. **Give it a `late` above the highest one there is** (`grep -n "late" tools/make_presets.py`; 8 is the highest in 1.4.0, so 9 next, one number for each release). The bank is sorted by `late`, then category, then name (`in_the_bank`). A row at the end of a group, without that, lands in the middle of the bank and moves the program number of every preset behind it. In `build_hits` for instance: `s.late = 9 if name in NEW else 8`, with a set `NEW` of your own. A new category also needs its place in `in_the_bank` and in `valuesOf` (`Source/Plugin/PresetManager.cpp`).
 3. Write and level it:
 
    ```sh
@@ -49,11 +49,20 @@ Only if the owner asks for that preset. Another row in `ANEW` needs that yes as 
 
 1. Append it at the **end** of `tools/bowshots_parts.py` with `players (...)` or `singers (...)`: a phrase is stored by its number. The notation is explained at the top of that file. A bar line `|` is checked against the count.
 2. `python3 tools/make_bowshots.py`, then `python3 tools/make_presets.py Presets`. Each takes about a second.
-3. The second step ties the phrase to the preset it names as its sound, with Bowshots off. Where two phrases name one preset the first wins, so appending cannot take a released preset's phrase away. **But naming a preset that has none adds settings to it**, a released one too: name a new preset, or one that has a phrase.
-4. Automation (`auto=`) only where the phrase gains from it ([D16](../DECISIONS.md)). Played, not read out: leave `as_written` alone.
-5. Limits: 512 notes in one pass (`kBowMost`), 4,096 phrases (`kBowPhraseSlots`).
+3. The second step ties the phrase to the preset it names as its sound, with Bowshots off. Where two phrases name one preset the first wins, so appending cannot take a released preset's phrase away. **But naming a preset that has none adds settings to it**, a released one too. And it must be a sound that reads its notes or has its words by color: test 37 fails for any other.
+4. Automation (`auto=`) only where the phrase gains from it ([D16](../DECISIONS.md)); test 38 allows it in one phrase of fifty. Played, not read out: leave `as_written` alone.
+5. Limits: under 512 notes in one pass, Flair included (`kBowMost`), 4,096 phrases (`kBowPhraseSlots`). Notes stay on the piano in every key (test 12b).
 6. The number of phrases in `README.md`, the release notes and the guide.
 
 **Never replace, reorder or rewrite a released phrase.**
 
 **Check:** `git diff Source/DSP/BowshotsLibraryData.h` shows additions at the end of its lists and a new count, nothing else. Render tests 12, 12b, 37 and 38 pass. Tried on 2026-12-31: the new phrase is number 1,273 and the bank is unchanged.
+
+## A complete answer or change also covers
+
+- Name free (the script stops at a taken one), short enough for the Browser, no brand; category, genre and character that exist already.
+- Alive, Detail, a phrase and the level may be added by the script: read the row in the bank, not in the script.
+- Every older preset unchanged, shown by `git diff` and the hashes.
+- Soft and hard, low and high, one key and a chord; load, for a hit at the blow.
+- Test counts, `README.md`, `docs/PRESETS.md`, `docs/INSTALL.txt`, guide, release note, website text.
+- The owner's ears, before it is released: afterward it stays as it is.

@@ -19,4 +19,12 @@ cd <checkout of the other product> && patch -p1 --dry-run < /tmp/fix.patch
 
 **Not carried over yet:** `tools/bench/draws.py`, which finds two draws of chance in one expression. Vaskikas and Pelimanni have no such check. Run over their `Source/DSP` on 2026-12-31 it found nothing.
 
-**Different on purpose:** a phrase's notes that leave the piano are clamped here and folded back in Vaskikas. Phrases are called Bowshots here, Forgeruns in Vaskikas; ids and classes (`bow*`) are the same in both.
+**Different on purpose:** a phrase's notes are clamped to MIDI 12 to 120 here and folded back onto the piano in Vaskikas. Singers have a home for Cutoff here, the players only beside others: compare the rules before you carry a fix to the filters. Phrases are called Bowshots here, Forgeruns in Vaskikas; ids and classes (`bow*`) are the same in both.
+
+## A complete answer or change also covers
+
+- Both directions, and both relatives: a copy of a copy may have the fault twice.
+- Parameters and lists there have other places and other spare rooms: never carry a layout or a test's numbers.
+- The other product's rules, tests, hashes, release note and version. A released sound there needs the owner's yes too.
+- Their documents, if the fix changes what they say.
+- What was not carried, and why, in your report.

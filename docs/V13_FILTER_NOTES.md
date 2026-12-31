@@ -1,6 +1,6 @@
 # Cutoff on everybody, and the filter types
 
-> **Read this first.** "At the end" was true when written: parameters have been added behind the filter type since. New kinds shift old automation: [parameters](playbooks/parameters.md#add-a-choice-to-a-list).
+> **Read this first.** "At the end" was true when written: parameters have been added behind the filter type since. New kinds shift old automation: [parameters](playbooks/choice-lists.md).
 
 `Source/DSP/ToneFilter.h`; render test 40, MIDI test 12.
 
