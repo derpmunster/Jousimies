@@ -96,13 +96,21 @@ WHAT IS NEW IN 1.4.0
 --------------------
   Cinematic hits
     - 23 string hits in a category of their own: one key, one blow.
+    - 41 hits with voices: men and women who belt, scream, growl, shriek
+      or gasp, alone or in a crowd. They stay on the note of the key, so
+      you can play melodies and chords with them.
     - Hits, a tab beside the envelopes, works for every sound. One key
       strikes puts a chord on each key, One shot makes the sound end by
-      itself, and Tail is a hall behind it.
+      itself, and Tail is a hall behind it. Voices that cry out puts
+      such voices into any sound of the Voices.
   Changes
+    - In FL Studio, To piano roll writes notes you can hear. Their volume
+      could be at nothing before.
     - Cutoff no longer lets the bows vanish under the synth or the singers
       in sounds that mix them.
-  Songs made with 1.3.0 open as they were.
+  Songs made with 1.3.0 sound as they did, with one exception: where bows
+  play beside the string machine or singers and Cutoff is turned down, the
+  bows can be up to 5 dB louder.
 
 
 WHAT IS NEW IN 1.3.0

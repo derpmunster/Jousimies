@@ -11,7 +11,7 @@ What hosts keep: FL Studio stores automation by a parameter's **position** and a
    - push it as the **last** entry of `createParameterLayout`, after `voiceCryDiction` and whatever came later. Not beside its relatives, and not by making a constant larger that one of the loops runs to ([sound](sound.md#parts-every-sound-goes-through));
    - `get (...)` in the constructor of `ParameterReader`;
    - copy it in `ParameterReader::read`, a choice with a clamp.
-3. **Version hint:** the number after the id in `juce::ParameterID { id, 1 }`. Everything so far has 1. Give new ones a higher one (2 next). `addFloat` and `addChoice` have 1 built in: give them an argument for it, or push the parameter without them. JUCE sorts the Audio Unit's list by hint, then by a hash of the id, so a new parameter with hint 1 lands in the middle (verified in JUCE 8.0.10, `GetParameterList`; not tried in Logic). FL Studio and VST3 do not use it. For the parameters of 1.4.0 this is OPEN (Q3).
+3. **Version hint:** the number after the id in `juce::ParameterID`. Parameters up to 1.3.0 have 1, those of 1.4.0 have 2. For a later version set `since` in `createParameterLayout` one higher before the first new one, and use `since` in all of them; `addFloat` does it by itself. JUCE sorts the Audio Unit's list by hint, then by a hash of the id, so a new parameter with an old hint lands in the middle (verified in JUCE 8.0.10, `GetParameterList`; not tried in Logic). FL Studio and VST3 do not use it. Guard: MIDI test 13.
 4. Its field in the engine's struct (`LayerParams` and its neighbors in `Source/DSP/JousimiesEngine.h`), **with a default that changes nothing**: older songs lack the value and get the default. Continuous values that reach the sound need smoothing, or they click: a `LinearSmoother` beside `sCutoff` in `JousimiesEngine.h`, in both of its lists there: `prepare` and `applyTargets`. A value of a part that all notes share can have its own beside that part, outside the lists, as `sTail` for the hall of a hit: prepared and reset in `prepare`, `setTarget` where the part is played.
 5. **`Tests/PresetLoader.h:parametersFromValues`: the same mapping again.** Without it render tests, bench, reel and preset leveling ignore the parameter without a word.
 6. `RANGES` at the top of `tools/make_presets.py`, if presets may use it. The script stops at an id it does not know, but a value outside the range is clamped **without a word**.
@@ -20,7 +20,7 @@ What hosts keep: FL Studio stores automation by a parameter's **position** and a
 9. A section or a check in `Tests/RenderTests.cpp`: it does what it says, and at its default nothing changes.
 10. The table of places in [ARCHITECTURE](../ARCHITECTURE.md#from-a-parameter-to-the-sound), the release notes, and the guide: its words **and a new picture of the page** ([window](window.md#check)).
 
-`384ccb2` (Diction) is a complete example, except for the version hint.
+`384ccb2` (Diction) is a complete example, but for the version hint, which came later.
 
 **Check:** `hash_presets` prints the same before and after ([measure](measure.md)); render tests pass; the FL host test prints one parameter more than before.
 

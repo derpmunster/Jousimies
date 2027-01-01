@@ -21,7 +21,7 @@ The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL
 - **To piano roll writes notes you can hear.** In FL Studio the notes could arrive with their volume at nothing. They now come with the loudness they are drawn with.
 - **Players no longer vanish under the synth when Cutoff closes.** In sounds that mix them with the string machine or with singers, the bows fell much more than the rest did. With Cutoff where the preset has it, everything sounds as before.
 
-Songs and presets made with 1.3.0 sound as they did.
+Songs and presets made with 1.3.0 sound as they did, with one exception: where bows play beside the string machine or singers and Cutoff is turned down, the bows can be up to 5 dB louder.
 
 ## New in 1.3.0
 

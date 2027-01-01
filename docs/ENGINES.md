@@ -79,8 +79,7 @@ Forty sounds that read their notes, each made for one job (`PERFORMANCE` in `too
 
 `Source/DSP/Cries.h`: voices that belt, scream, growl, shriek and gasp on the note of the key. Notes, and how they are judged: [V15_CRIES_NOTES](V15_CRIES_NOTES.md). Read "What the tests had missed" before you touch a figure.
 
-- **Eight are approved and keep every sample** (people in brackets): Leading Man Belt (3), Hero's Call (3), Trailer Crowd Hit (12), Strike Hah (3), Raid Horde (16), Startled Gasp (1), Lone Woman Cries (2), Death Growl (6). Test 41 holds level and peak of Strike Hah, Leading Man Belt and Lone Woman Cries, none of them a crowd; `hash_presets` with the word `keys` is the proof for all.
-- **The others:** seven were sent back and reworked ([STATUS](STATUS.md), Q1). On the remaining 26 no word of the owner is written down: neither approved nor turned down. All are fixed once 1.4.0 is out.
+- **All 41 are approved (owner, 2027-01-01) and keep every sample,** each of them heard alone and with a band. Test 41 holds level and peak of Strike Hah, Leading Man Belt and Lone Woman Cries, none of them a crowd; `hash_presets` with the word `keys` is the proof for all.
 - **Grit** tears a voice. **Fierce** (`bite` in the code) makes it angrier, never torn. **Steady** holds the pitch and gives the vibrato to the loudness. **Diction** speaks the start of the word. No trace at nothing.
 - No noise is added beside a voice (heard as hiss), no steady tone under it (heard as a drone), and no preset of theirs has an instrument under it (owner: "remove from all"; test 41). Strike and Shout is one of the string hits and keeps its strings.
 - Figures (`set`) are settled against many recorded people together, men and women apart, belts and growls apart from the rest. Change them only by measurement against many people (`tools/bench/cries/`), then by the owner's ear.

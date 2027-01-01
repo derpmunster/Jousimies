@@ -131,9 +131,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     using namespace ParamIDs;
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
 
-    auto addFloat = [&p] (const juce::String& id, const juce::String& name, Range range, float def, Attr attr)
+    int since = 1;   // JUCE's version hint: Logic lists the parameters by it, so later ones stand behind the released. 1 up to 1.3.0, 2 for 1.4.0. Never change that of a released one
+    auto addFloat = [&p, &since] (const juce::String& id, const juce::String& name, Range range, float def, Attr attr)
     {
-        p.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id, 1 }, name, range, def, std::move (attr)));
+        p.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id, since }, name, range, def, std::move (attr)));
     };
 
     // ---- Engine A: oscillators ----------------------------------------------------
@@ -558,12 +559,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { filterType, 1 }, "Filter Type", kinds, 0));
     }
 
+    since = 2;
+
     // What makes a hit of one key (Hits.h)
     {
         juce::StringArray chords;
         for (auto* n : dsp::kHitChordNames) chords.add (n);
-        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { hitChord, 1 }, "Chord on a Key", chords, 0));
-        p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { hitOneShot, 1 }, "One Shot", false));
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { hitChord, since }, "Chord on a Key", chords, 0));
+        p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { hitOneShot, since }, "One Shot", false));
         addFloat (hitTail, "Tail", Range (0.0f, 1.0f), 0.0f, percent());
     }
 
@@ -572,14 +575,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         juce::StringArray kinds, says;
         for (auto* n : dsp::kCryKindNames) kinds.add (n);
         for (auto* n : dsp::kCrySaysNames) says.add (n);
-        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { voiceCry, 1 }, "Cry", kinds, 0));
-        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { voiceCrySays, 1 }, "Cry Says", says, 0));
-        p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { voiceCryPeople, 1 }, "Cry People", 1, dsp::CryNote::kMost, 1));
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { voiceCry, since }, "Cry", kinds, 0));
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { voiceCrySays, since }, "Cry Says", says, 0));
+        p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { voiceCryPeople, since }, "Cry People", 1, dsp::CryNote::kMost, 1));
         addFloat (voiceCryWomen, "Cry Women", Range (0.0f, 1.0f), 0.0f, percent());
         addFloat (voiceCryGrit, "Cry Grit", Range (0.0f, 1.0f), 0.0f, percent());
         addFloat (voiceCryScoop, "Cry Scoop", Range (0.0f, 1.0f), 0.15f, percent());
         addFloat (voiceCryFall, "Cry Fall", Range (0.0f, 1.0f), 0.15f, percent());
-        p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { voiceCrySinger, 1 }, "Cry Singer", 1, 64, 1));
+        p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { voiceCrySinger, since }, "Cry Singer", 1, 64, 1));
         addFloat (voiceCryFierce, "Cry Fierce", Range (0.0f, 1.0f), 0.0f, percent());
         addFloat (voiceCrySteady, "Cry Steady", Range (0.0f, 1.0f), 0.0f, percent());
         addFloat (voiceCryDiction, "Cry Diction", Range (0.0f, 1.0f), 0.0f, percent());

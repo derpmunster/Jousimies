@@ -114,8 +114,8 @@ Status: holds.
 Status: Superseded by D20.
 
 ### D20. Cries: the approved singers at full force, nothing added
-29 December, `00cba35`, `18d5b01`, `f17754b`. No noise beside the voice, no tone under it, no instrument with it. Only Grit tears a voice, Fierce never does. Eight are approved. Supersedes D19.
-Status: holds. The owner has not yet said what they think of round 6: OPEN (Q1).
+29 December, `00cba35`, `18d5b01`, `f17754b`. No noise beside the voice, no tone under it, no instrument with it. Only Grit tears a voice, Fierce never does. Supersedes D19.
+Status: holds. The owner approved all 41 on 1 January 2027.
 
 ### D21. Keys struck within 60 ms are one blow
 29 December, `6b18e07`. The first key has all its players, the others share: about 40 % less load, as loud within 1 dB. One key alone is sample for sample what was approved.

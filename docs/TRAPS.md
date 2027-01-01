@@ -8,7 +8,7 @@ What went wrong before, or would, how it shows, and what to do instead. Search i
 
 **T2. A choice was appended to a full list, or a range grew, and old automation lands elsewhere.** Hosts store automation as a fraction of the range. It has happened here: automation of 0.3.1 for Ensemble Rate, the vowels and the mod matrix moved in 0.3.9 ([V04_NOTES](V04_NOTES.md), "For projects made with 0.3.1"). See [the table of lists](playbooks/choice-lists.md). "New ones only at the end" in old notes and comments is right for saved sounds and says nothing of automation. No test.
 
-**T3. In Logic or GarageBand, automation is on another parameter after an update.** JUCE sorts the Audio Unit's list by version hint, then by a hash of the id. All parameters have hint 1, whenever they were added. Do not raise the hint of a released one: it would move them again. Give new ones a higher hint. Verified in JUCE's source, not in a host. No test.
+**T3. In Logic or GarageBand, automation is on another parameter after an update.** JUCE sorts the Audio Unit's list by version hint, then by a hash of the id. Parameters up to 1.3.0 have hint 1, whenever they were added, and those of 1.4.0 have 2. Do not change the hint of a released one: it would move them again. Give new ones a higher hint. Verified in JUCE's source, not in a host. Guard: MIDI test 13.
 
 **T4. A new preset stands in the middle of the bank.** The script sorts by `late`, category and name, not by row. Hosts count programs by place. Give it a `late` above the highest ([presets](playbooks/presets.md#add-a-preset)). Tried on 2026-12-31: a row at the end of `VOICE_HITS` came out 41 places before the end. Test 41 notices other categories among the hits, but not this.
 

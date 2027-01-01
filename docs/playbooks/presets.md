@@ -6,7 +6,7 @@ Read this before you touch `tools/make_presets.py`, `tools/bowshots_parts.py` or
 
 Its name is in users' favorites (`Factory/<name>` in `Favourites.txt`), its place is a program number in the host (`getNumPrograms`), and its sound is in people's songs. So name, place and sound stay, British spelling in names too ([D6](../DECISIONS.md)). Edit the script, never the bank.
 
-Released so far: the first 1,275. The 64 Cinematic Hits behind them come with 1.4.0; the eight approved cries among them are fixed already, and all are as soon as it is out.
+Released so far: the first 1,275. The 64 Cinematic Hits behind them come with 1.4.0; all of them are approved and fixed already.
 
 ## Add a preset
 
