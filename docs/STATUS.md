@@ -4,8 +4,8 @@ As of 2026-12-31.
 
 ## Branches and releases
 
-- **Latest release:** `gh api repos/derpmunster/Jousimies/releases/latest --jq .tag_name`.
-- **Work goes on in `claude/project-thread-18kv97`** (owner, 2026-12-31: the release line and the work after it). It contains the newest tag and has the highest number in `project (Jousimies VERSION ...)` in `CMakeLists.txt`.
+- **Latest release:** 1.3.0 (29 December 2026). Newer? `gh api repos/derpmunster/Jousimies/releases/latest --jq .tag_name`.
+- **Work goes on in `claude/project-thread-18kv97`** (owner, 2026-12-31). Clones open on `main`: switch.
 - **`main` follows releases,** by a pull request after each. Does it have the latest one?
 
   ```sh
@@ -13,25 +13,25 @@ As of 2026-12-31.
   git merge-base --is-ancestor $T origin/main && echo "main has $T" || echo "main is behind $T"
   ```
 
-  While it is behind, do not work from it. [How to bring it up](playbooks/release.md#bring-main-up-to-the-release).
-- **Not released yet:** `git log $T..origin/claude/project-thread-18kv97`.
+  [How to bring it up](playbooks/release.md#bring-main-up-to-the-release).
 - **Open pull requests:** `gh api repos/derpmunster/Jousimies/pulls --jq '.[]|"\(.number) \(.title) -> \(.base.ref)"'`. Changes for the next version go against the working branch, not `main`.
-- The other `claude/*` branches hold nothing that is missing here. Deleting them is the owner's decision.
+- The other `claude/*` branches are superseded. Three have old commits of their own: `project-thread-9ufkyp` (test version number), `project-thread-kwb7sb` (earlier reel), `release-files-check` (script trials). Deleting: the owner decides.
 
 ## Being prepared: 1.4.0
 
-Cinematic Hits, the tab Hits, bows that stay when Cutoff closes, audible notes from To piano roll ([RELEASE_NOTES](RELEASE_NOTES.md)). GitHub's tests passed on Windows and Mac at `f12cd19`. Before it goes out:
+Cinematic Hits, the tab Hits, bows that stay when Cutoff closes, audible notes from To piano roll ([RELEASE_NOTES](RELEASE_NOTES.md)). Tests passed on Windows and Mac at `77efc60`; newer: `gh run list --branch claude/project-thread-18kv97 --status success --limit 1`. Before it goes out:
 
 - the owner's yes (Q1);
 - `docs/INSTALL.txt`, WHAT IS NEW IN 1.4.0, leaves out the 41 hits with voices. Mending it needs a new build;
 - the notes promise that songs of 1.3.0 sound as they did. False where bows play beside machine or singers with Cutoff below home: up to 5 dB louder;
-- a decision on version hints (Q3).
+- a decision on version hints (Q3);
+- `Source/DSP/Cries.h`: crowd places `(n * 7) % people` give 14 people (Room That Gasps) only two places. Read in the code, not heard. Owner decides.
 
 ## Waits for the owner
 
 | | Question | Recommendation | Blocks |
 | --- | --- | --- | --- |
-| Q1 | Are the crying voices of round 6 (`384ccb2`) approved, and may 1.4.0 be released? Seven sounds were reworked in it, with others of their kind | Listen to the seven, then release | The release |
+| Q1 | Are the crying voices of round 6 (`384ccb2`) approved, and may 1.4.0 be released? Seven sent back were reworked: Metal Scream (also Woman), Black Shriek, Battle Line, Showstopper Ensemble, Leading Lady Belt, Lady with an Edge | Listen to them, then release | The release |
 | Q2 | A renamed preset loses its star in Favorites, as Boundless Pizzicato Loop did in 1.0. Should old names be found? | Yes, later. Until then rename nothing | A small task |
 | Q3 | Give the 14 parameters new in 1.4.0 a higher version hint before it is out? Afterward that would move them again | Yes: FL Studio and VST3 do not use it, and Logic keeps the order of 1.3.0 | 1.4.0 |
 
@@ -46,6 +46,5 @@ Cinematic Hits, the tab Hits, bows that stay when Cutoff closes, audible notes f
 ## Known faults, not fixed
 
 - `PresetManager::valuesOf` does not know Cinematic Hits, so the Browser lists that category after Rhythmic, with those of packs.
-- **After a song is opened again the window names the first preset,** not the one saved: `presetName` is written and never read. The relatives too.
-- British spelling in texts users read: "licence" (both installers), "favourites" (Windows), "equaliser" (tool tip of FX).
+- **A reopened song shows the first preset's name,** not the one saved: `presetName` is never read. The relatives too.
 - No test compares the two mappings from parameters to the engine (`ParameterReader::read` and `Tests/PresetLoader.h`).

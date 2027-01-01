@@ -31,15 +31,15 @@ The owner is GitHub `derpmunster`. **Work goes on in `claude/project-thread-18kv
 
 People's songs depend on 1 to 5. "No test" means that only you can catch the mistake.
 
-**When a request goes against one of these rules,** the owner's too, change nothing yet. Say what would be lost, offer the nearest way that loses nothing, and go on only after the owner's second yes. (Owner, 2026-12-31.)
+**When a request goes against one of these rules,** even the owner's, change nothing yet. Say what would be lost, offer the nearest way that loses nothing, and go on only after the owner's second yes. (Owner, 2026-12-31.)
 
-1. **Parameters: append at the very end of `createParameterLayout()`. Never rename, reorder or remove one, or change its id, range or default.** FL Studio stores automation by position, saved sounds use the id. Guard: the FL host test holds the names by place (342 to 358 it only counts). No test for ids, ranges and defaults.
-2. **Do not just append to the `FxParam` enum.** Its loop stands mid-list, so one more entry moves the 149 parameters behind it. The comments in `FxParams.h` are wrong. [The safe way](docs/playbooks/effects.md). The same goes for every constant such a loop runs to (`Fx`, matrix slots, colors). Guard: the FL host test.
+1. **Parameters: append at the very end of `createParameterLayout()`. Never rename, reorder or remove one, or change its id, range or default.** FL Studio stores automation by position, saved sounds use the id. Guard: the FL host test: names by place (342 to 358 only counted), defaults of 255 to 305, 309 to 341, 359 to 374. No test for the rest.
+2. **Do not just append to the `FxParam` enum.** Its loop stands mid-list, so one more entry moves the 149 parameters behind it. [The safe way](docs/playbooks/effects.md). The same goes for every constant such a loop runs to (`Fx`, matrix slots, colors). Guard: the FL host test.
 3. **Choice lists: never insert or reorder. Append freely only where the list has spare places** (strokes of a color, Auto Short Notes, phrases). Hosts store automation as a fraction of the list's length, so growing any other list shifts old automation and needs the owner's yes. No test.
-4. **Presets keep name, place and sound; phrases keep their number.** Favorites go by name, hosts by place, songs by number. A new row lands in the middle of the bank unless it gets a higher `late`. **Never run `tools/make_presets.py --level` without `--last N`:** it levels the whole bank again. Guards: render test 25 for 943 presets of 0.6.0, `hash_presets` for the others.
+4. **Presets keep name, place and sound; phrases keep their number.** Favorites go by name, hosts by place, songs by number. A new row lands in the middle of the bank unless it gets a higher `late`. **Never run `tools/make_presets.py --level` without `--last N`:** it levels the whole bank again. Guards: render test 25 (stored values, not the sound) for 943 presets of 0.6.0, `hash_presets` for the others.
 5. **What the owner approved by ear keeps every sample.** Every new control leaves no trace at its default. Guard: `hash_presets` before and after ([measure](docs/playbooks/measure.md)), which hears one chord with every knob at home.
 6. **One draw of chance to a statement, and a generator of its own for every new kind of chance.** Else Windows plays another take, or everybody after the new draw changes. Guards: `python3 tools/bench/draws.py`, `hash_presets`.
-7. **Identity never changes:** `Jous`, `Jsm1`, `fi.jousimies.synth`, FL magic `JSMI`, file name `Jousimies_x64`, installer id `Jousimies`. Hosts, projects and installers know it by them. No test.
+7. **Identity never changes:** `Jous`, `Jsm1`, `fi.jousimies.synth`, FL magic `JSMI`, file name `Jousimies_x64`, installer id `Jousimies`. Hosts, projects and installers know it by them. Guards on GitHub: `auval` (`Jsm1`, `Jous`), `installer/test.ps1` (file name). Others: none.
 8. **No NaN or infinity into a parameter or the engine.** The engine then starts itself clean, which cuts every note (`recover`). Text goes through `typedNumber`; so must every new way in. Compiler flags that relax floating point remove the guards. Guards: MIDI test 6, render test 6b.
 9. **Every note is addressed by its own `NoteKey`; there is no global pitch-bend path.** Guards: render tests 2 and 3, MIDI test 1, FL host test 2.
 10. **Audio thread:** no allocation after `prepare()`, no locks (the FL wrapper has one of its own), no files. The window talks to it through atomics only. No test.
@@ -59,14 +59,14 @@ cmake --build build                          # about 5 minutes, one very large f
 ./build/JousimiesRenderTests /tmp/renders 2 3 25    # only these sections, 1 to 3 minutes; ends with "THE CHOSEN SECTIONS PASSED (0 failures)"
 ./build/JousimiesRenderTests /tmp/renders    # everything: 8 to 12 minutes on GitHub, longer here; "ALL TESTS PASSED (0 failures)"
 
-# Everything (JUCE 8.0.10 is downloaded unless you give -DJUCE_DIR=...)
+# Everything (downloads JUCE unless you give -DJUCE_DIR=...)
 cmake -S . -B build-all -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-all                      # 15 to 35 minutes on two cores
 ./build-all/JousimiesMidiTest                # seconds; "ALL MIDI CHECKS PASSED"
 JOUSIMIES_SOAK_MINUTES=1 xvfb-run -a ./build-all/JousimiesFLHostTest build-all/fl/Jousimies/Jousimies_x64.so   # seconds; "ALL FL HOST CHECKS PASSED"
 ```
 
-All three exit with 0 when everything passes. A section number no test has runs nothing and passes too: look for PASS lines. Which section covers what: [ENGINES](docs/ENGINES.md). Every push builds and tests on GitHub (Windows and Mac) unless the message has `[skip ci]`; use that for documentation only. Commit as `derpmunster <44649858+derpmunster@users.noreply.github.com>`.
+All three exit with 0 when everything passes. A section number no test has runs nothing and passes too: look for PASS lines. Which section covers what: [ENGINES](docs/ENGINES.md). Every push builds and tests on GitHub unless the message has `[skip ci]` (documentation only). Commit as `derpmunster <44649858+derpmunster@users.noreply.github.com>`.
 
 ## Update with your change, in the same commit
 
