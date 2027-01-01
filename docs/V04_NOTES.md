@@ -1,5 +1,7 @@
 # Towards 0.4.0
 
+> **Read this first.** Old notes (0.3.9 to 0.7.1), in the order in which things were built. What holds now: [ENGINES.md](ENGINES.md).
+
 0.4.0 is built from the owner's test notes on 0.3.1 (sound, features, window). It comes in three steps.
 Each step is a Windows build to try.
 

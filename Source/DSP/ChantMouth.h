@@ -195,7 +195,7 @@ struct ChantMouth
     /** Whose mouth it is. kind: as above. off: how far each of the first five resonances is from the rule (0.05: five in a hundred
         higher). second: one of the shorter ones of this row. opens: how far the mouth opens for a note that lies above the
         first resonance of its vowel, for either vowel: 0 .. 1 as for an A. */
-    struct Person { float kind = 0.0f, size = 1.0f, off[3][5] = {}, opens[3] = { 0, 0, 0 }; int vowel[3] = { 0, 0, 0 }; bool second = false; };
+    struct Person { float kind = 0.0f, size = 1.0f, off[3][5] = {}, opens[3] = { 0, 0, 0 }, fronts[3] = { 0, 0, 0 }; int vowel[3] = { 0, 0, 0 }; bool second = false; };
 
     void shapeFor (int who, const Person& p) noexcept
     {
@@ -226,6 +226,7 @@ struct ChantMouth
                 const int v = p.vowel[ab];
                 float area = row (v, x), bend = 0.0f;
                 if (p.opens[ab] > 0.0f) area += (row (0, x) - area) * p.opens[ab];
+                if (p.fronts[ab] > 0.0f) area += (row (5, x) - area) * p.fronts[ab];
                 for (int w = 0; w < 5; ++w) bend -= p.off[ab][w] * c[w];
                 wide[ab][i][who] = std::sqrt (area) * std::max (0.4f, 1.0f + bend);
             }
@@ -350,7 +351,7 @@ struct ChantMouth
     //==============================================================================
     /** How much of a steady tone gets out of the mouths (its power, against what the folds send up) as they stand for this vowel (0 or 1)
         with nothing in the way. Worked out backwards: from one tone at the lips, piece by piece, to what the folds have to send for it. */
-    Four passes (int vowel, float hz, float sampleRate) const noexcept
+    Four passes (int vowel, float hz, float sampleRate, const Four* sway = nullptr) const noexcept
     {
         struct Tone { Four re, im; };
         const float turn = kPi * hz * (float) every / sampleRate, c = std::cos (turn), s = std::sin (turn), c2 = c * c - s * s, s2 = 2.0f * c * s;
@@ -361,7 +362,7 @@ struct ChantMouth
             const Four a = 1.0f - keeps * c2, b = keeps * s2, all = (1.0f - keeps) / (a * a + b * b);
             return Tone { (x.re * a + x.im * b) * all, (x.im * a - x.re * b) * all };
         };
-        const auto area   = [&] (int i) { const Four w = Four::from (wide[vowel][i]); return w * w; };
+        const auto area   = [&] (int i) { Four w = Four::from (wide[vowel][i]); if (sway != nullptr) w = greater (0.05f, w * (1.0f + sway[0] * Four::from (wave[0][i]) + sway[1] * Four::from (wave[1][i]))); return w * w; };
         const auto needed = [&] (Tone up, Tone down)
         {
             const Tone sent = sooner (up), back = dull (down, kFoldsHigh);

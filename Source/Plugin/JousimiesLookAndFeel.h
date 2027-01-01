@@ -550,7 +550,7 @@ public:
             }
             const int type;
         };
-        return new WindowButton (type == juce::DocumentWindow::closeButton ? "Close" : type == juce::DocumentWindow::minimiseButton ? "Minimise" : "Maximise", type);
+        return new WindowButton (type == juce::DocumentWindow::closeButton ? "Close" : type == juce::DocumentWindow::minimiseButton ? "Minimize" : "Maximize", type);
     }
 
 private:

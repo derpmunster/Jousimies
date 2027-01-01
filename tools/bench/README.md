@@ -13,9 +13,10 @@ g++ -std=c++20 -O2 -I. tools/bench/load.cpp -o build/load -lpthread
 
 | | |
 |---|---|
-| `bench.cpp` | Plays notes through a factory preset with any control changed (a WAV), or prints levels along the keyboard, or the load. The scripts below all go through it. |
+| `bench.cpp` | Plays notes through a factory preset with any control changed (a WAV), or prints levels along the keyboard, or the load (`cpu` of held notes, `blow` of a hit, half a second at a time). The scripts below all go through it. |
 | `benchlib.py` | What they share: `play()`, `DRY` (everything after the strings off), `ACOUSTIC` and `CHOIR` (their controls in the middle), `CHANTS`, spectrum, loudness, noise under a tone. |
 | `hash_presets.cpp` | One hash for each preset of a bank. Equal before and after a change: not one sample is different. |
+| `draws.py` | Expressions that draw two random numbers from one generator: their order is the compiler's, and Windows plays another take than this machine. Says nothing where all is well: run it after a change to an engine. |
 | `diff_presets.cpp` | Two engines, preset by preset: how far apart they are, in dB, where the hashes differ. |
 | `compare.py` | Two benches, old and new, note for note: the same samples, a rounding, or a real difference. |
 | `noise.py` | The hiss of the bow under one steady player, for every instrument. |
@@ -27,6 +28,7 @@ g++ -std=c++20 -O2 -I. tools/bench/load.cpp -o build/load -lpthread
 | `load.cpp` | What every preset of a bank costs the processor, played as the plugin plays it: before a note, with eight keys held, with the same keys struck twice a second, and in its costliest block. Says if a preset ever makes the engine start itself clean. |
 | `likeness.py` | The pairs of Acoustic Strings presets that sound most alike. `--short` for short bows and plucks, `--choirs` for the choirs of the Voices engine that hold their notes (`--last 30`: only pairs with one of the last thirty of the bank). |
 | `weakest.py` | The weakest of the first 900 presets, those of the string machine without the choirs and the Bowshots phrases: uneven in loudness along the keyboard, thin, or too much like another one, each against the others of its recipe. `--bank FILE` measures another bank, `--keep FILE` remembers what was played, `--names FILE` prints the figures of those presets. |
+| `cries/` | The voices that cry out (`Source/DSP/Cries.h`) against recorded people: `measure.py` the figures of a held note, `near.py` how often a program tells ours from theirs (belts), `rough.py` the same for torn voices, `gate.py` tuning and clicks, `cry.cpp` plays them. `docs/V15_CRIES_NOTES.md` has the limits. |
 | `scores/players/` | A piece as recorded players played it: where every note of the score begins and ends on a player's own track, how loud it is, and the dynamics line that makes the plugin's part as loud as the player (`docs/V10_STRING_NOTES.md`). Writes `Tests/PerformancePlayed.h`. `shifts.py` measures the slides between the written notes of one player. |
 | `backing.py` | Drums, bass and keys computed around a rendered string part, to judge its loudness in a mix. `python3 -I tools/bench/backing.py strings.wav out.wav [dB]` |
 | `as_played.py` | Every Acoustic Strings preset in the kind of phrase it is made for: loudness, peaks, brightness, tail. |

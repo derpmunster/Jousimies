@@ -2,16 +2,26 @@ Jousimies is a freeware synthesizer for strings, pads and choirs: the sound of t
 
 ## Download and install
 
-- **Windows, the quick way:** `Jousimies-1.3.0-Windows-Installer.exe`. It finds your FL Studio and puts in the FL Studio plugin, the VST3 plugin and the standalone app, whichever you want. Close FL Studio first. Jousimies is not signed by a company, so Windows may show a blue box the first time: click More info, then Run anyway.
-- **Windows, by hand:** `Jousimies-1.3.0-Windows.zip`. Nothing has to be installed and the app runs from anywhere, also from a USB stick.
-- **Mac, the quick way:** `Jousimies-1.3.0-Mac-Installer.pkg`, for Intel and Apple Silicon: the VST3 plugin, the Audio Unit and the standalone app, whichever you want, for everybody on the Mac or only for you. macOS stops it the first time, because Jousimies is not sold through Apple: click Done, open System Settings > Privacy & Security, scroll down and click Open Anyway. What it has put in opens without a question.
-- **Mac, by hand:** `Jousimies-1.3.0-Mac.zip`, with the same three.
+- **Windows, the quick way:** `Jousimies-1.4.0-Windows-Installer.exe`. It finds your FL Studio and puts in the FL Studio plugin, the VST3 plugin and the standalone app, whichever you want. Close FL Studio first. Jousimies is not signed by a company, so Windows may show a blue box the first time: click More info, then Run anyway.
+- **Windows, by hand:** `Jousimies-1.4.0-Windows.zip`. Nothing has to be installed and the app runs from anywhere, also from a USB stick.
+- **Mac, the quick way:** `Jousimies-1.4.0-Mac-Installer.pkg`, for Intel and Apple Silicon: the VST3 plugin, the Audio Unit and the standalone app, whichever you want, for everybody on the Mac or only for you. macOS stops it the first time, because Jousimies is not sold through Apple: click Done, open System Settings > Privacy & Security, scroll down and click Open Anyway. What it has put in opens without a question.
+- **Mac, by hand:** `Jousimies-1.4.0-Mac.zip`, with the same three.
 
 The user's guide, `Jousimies Users Guide.pdf`, comes with all four, and `INSTALL.txt` in the zips has the steps. On Windows by hand, in short:
 
 - **FL Studio (recommended there):** copy the folder `FL Studio\Jousimies` into `...\Image-Line\FL Studio <version>\Plugins\Fruity\Generators\`, then scan for plugins. Only this native version gets FL Studio's slide notes and per-note pitch, pan, volume, Mod X and Mod Y.
 - **VST3:** copy `VST3\Jousimies.vst3` to `C:\Program Files\Common Files\VST3\`.
 - **Standalone:** run `Standalone\Jousimies.exe`. It can be played from the computer keyboard.
+
+## New in 1.4.0
+
+- **Cinematic Hits,** a new category with 23 string hits and 41 with voices. The strings: one key, one blow. Hammers in minor and major, open fifths, clusters, snapped and wooden strings, a tremolo that grows, hits with a choir behind them, and last chords. Hard keys are played differently from soft ones, and no two strikes are the same.
+- **A tab Hits** beside the envelopes on the Synth page, for every sound: **One key strikes** puts octaves, a fifth, a minor or major chord or a cluster on each key, and all of its notes follow the bend of the key. **One shot** makes the sound end by itself, after Attack and Decay. **Tail** is a hall of its own behind the hit.
+- **Voices that cry out:** men and women who belt, scream, growl, shriek or gasp on the note of the key, alone or in a crowd of 24. They stay in tune, so they can be played as melodies and chords, and every note is a performance: it is reached from below, swells, shakes and falls away. Forty presets for film, games, musicals and metal use them, voices alone. Add the strings yourself and a lone singer keeps the note of the key while they strike the chord. **Voices that cry out** in the tab Hits puts them into any sound of the Voices. **Grit** goes from a clean belt to a scream, **Fierce** makes the same voice angrier, sharper and harder from its first moment, without a scratch in it, **Steady** holds the pitch still: the vibrato goes over into the loudness, and a crowd sings closer together. **Diction** makes the word clear: a spoken Yah or Yeah, an H with breath behind it, however short the key.
+- **To piano roll writes notes you can hear.** In FL Studio the notes could arrive with their volume at nothing. They now come with the loudness they are drawn with.
+- **Players no longer vanish under the synth when Cutoff closes.** In sounds that mix them with the string machine or with singers, the bows fell much more than the rest did. With Cutoff where the preset has it, everything sounds as before.
+
+Songs and presets made with 1.3.0 sound as they did, with one exception: where bows play beside the string machine or singers and Cutoff is turned down, the bows can be up to 5 dB louder.
 
 ## New in 1.3.0
 

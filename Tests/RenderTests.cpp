@@ -4772,7 +4772,7 @@ int main (int argc, char** argv)
             for (size_t i = 0; i < bank.size(); ++i)
             {
                 const auto l = presets::parametersFrom (bank[i].text).layers;
-                if (l.choirEngine == 1 && l.voiceModel == 1) ours.push_back (i);
+                if (l.choirEngine == 1 && l.voiceModel == 1 && bank[i].category != "Cinematic Hits") ours.push_back (i);          // (those have section 41)
                 if (i >= 1080 && i < 1120) { ++late; ++genres[bank[i].genre]; all = all && bank[i].category == "Choirs" && l.voiceChant == 0 && ! ours.empty() && ours.back() == i; }
             }
             check (all && late == 40 && genres["Trance"] == 8 && genres["House"] == 8 && genres["Ambient"] == 8 && genres["Cinematic"] == 8 && genres["Pop"] == 8, "forty more choirs after the Acoustic Strings, eight for each genre");
@@ -7790,9 +7790,9 @@ int main (int argc, char** argv)
                 if (! (p.layers.acIntelligent && rest)) std::printf ("      %s is not made as the others\n", b.name.c_str());
                 genres.insert (b.genre);
             }
-            inOrder = inOrder && std::string (jousimies::phrases::kJobs[jobs - 1].preset) == "Intelligent Strings" && bank.size() == 1234 + jobs && found.size() + 1 == jobs;
+            inOrder = inOrder && std::string (jousimies::phrases::kJobs[jobs - 1].preset) == "Intelligent Strings" && bank.size() >= 1234 + jobs && found.size() + 1 == jobs;
             std::printf ("  %d sounds for %d genres; the most colours one of them names besides the first: %d\n", (int) jobs - 1, (int) genres.size(), most);
-            check (inOrder && jobs == 41, "The bank ends with forty Performance Strings, one for every job, and each has a phrase");
+            check (inOrder && jobs == 41, "Forty Performance Strings stand together, one for every job, and each has a phrase");
             check (made && most <= 3 && genres.size() == 7, "each reads its notes, plays a key at 78 % plainly, names at most three more colours and gives the rest to the first");
         }
 
@@ -9287,6 +9287,393 @@ int main (int argc, char** argv)
             }
         }
         check (quiet, "Filter types: Cutoff and Type can be turned while a chord sounds, without a click");
+
+        // d) players over the string machine stay in the sound when Cutoff closes (the machine silent here, to hear them alone).
+        //    Where they play alone, Cutoff takes them down as it always did.
+        for (const char* name : { "Strokes over Pad", "Violins over Machine", "Machine-Room Strings" })
+        {
+            const auto at = [&] (float hz, bool over) { std::map<std::string, float> v { { "sawLevel", 0.0f }, { "subLevel", 0.0f }, { "granMix", 0.0f }, { "cutoffHome", 3000.0f }, { "cutoff", hz } }; if (! over) v["acMachine"] = 0.0f; return v; };
+            const auto lost = [&] (bool over) { return split (play (name, at (3000.0f, over)), 20000.0, false, 2) - split (play (name, at (40.0f, over)), 20000.0, false, 2); };
+            const double over = lost (true), alone = lost (false);
+            const auto turned = play (name, at (3000.0f, true), [] (EngineParameters& p) { p.engineA.cutoffHz = 200.0f; });
+            std::printf ("  the players of %-22s with Cutoff at 40 Hz: %.1f dB softer over the machine, %.1f alone\n", name, over, alone);
+            check (over < 16.0 && alone > over + 4.0, std::string ("Filter: the players of ") + name + " are not lost under the machine");
+            check (well (turned) && step (turned) <= 1.6f * step (play (name, at (3000.0f, true))), std::string ("Filter: and Cutoff closes on ") + name + " without a click");
+        }
+    }
+
+    // 41) Cinematic hits: what makes a hit of one key (Hits.h)
+    if (section ("41", "Cinematic hits: a chord on a key, one shot and the tail"))
+    {
+        const auto& bank = factoryBank();
+        constexpr size_t kBefore = 1275, kHits = 64;
+        struct Struck { std::vector<float> l, r; int voices = 0, most = 0, restarts = 0, players = 0; };
+        struct Event { double at; int what; int key; float value; };          // what: 0 up, 1 down, 2 bend
+        const auto valuesFor = [&] (const std::string& name) { for (const auto& b : bank) if (b.name == name) return std::make_pair (presets::valuesOf (b.text), presets::fxOrderOf (b.text)); return decltype (std::make_pair (presets::valuesOf (bank[0].text), presets::fxOrderOf (bank[0].text))) {}; };
+        const auto strike = [&] (const std::string& name, std::map<std::string, float> sets, const std::vector<Event>& events, double seconds, int block = 480)
+        {
+            auto [v, order] = valuesFor (name);
+            for (const auto& [id, to] : sets) v[id] = to;
+            auto e = std::make_unique<JousimiesEngine>();
+            e->prepare (kSampleRate); e->setParameters (presets::parametersFromValues (v, order), true);
+            Struck t; const int total = (int) (seconds * kSampleRate);
+            t.l.assign ((size_t) total, 0.0f); t.r = t.l;
+            size_t next = 0;
+            for (int pos = 0; pos < total;)
+            {
+                while (next < events.size() && events[next].at * kSampleRate <= pos + 0.5)
+                {
+                    const auto& x = events[next++];
+                    if (x.what == 1) e->noteOn ((NoteKey) x.key, x.key, x.value); else if (x.what == 0) e->noteOff ((NoteKey) x.key); else e->setNotePitchBend ((NoteKey) x.key, x.value);
+                }
+                int n = std::min (block, total - pos);
+                if (next < events.size()) n = std::max (1, std::min (n, (int) std::lround (events[next].at * kSampleRate) - pos));
+                e->render (t.l.data() + pos, t.r.data() + pos, n);
+                t.most = std::max (t.most, e->getNumActiveVoices()); t.players = std::max (t.players, e->countPlayers());
+                pos += n;
+            }
+            t.voices = e->getNumActiveVoices(); t.restarts = e->getRecoveryCount();
+            return t;
+        };
+        const auto db = [] (const Struck& t, double from, double to)
+        {
+            double sum = 0.0; size_t a = (size_t) (from * kSampleRate), b = std::min (t.l.size(), (size_t) (to * kSampleRate));
+            for (size_t i = a; i < b; ++i) sum += 0.5 * ((double) t.l[i] * t.l[i] + (double) t.r[i] * t.r[i]);
+            return 10.0 * std::log10 (sum / (double) (b - a) + 1e-18);
+        };
+        const auto apart = [&] (const Struck& a, const Struck& b, double to)                // how far the difference lies under the sound, in dB
+        {
+            double sum = 0.0, all = 0.0;
+            for (size_t i = 0; i < (size_t) (to * kSampleRate); ++i) { const double d = (double) a.l[i] - b.l[i]; sum += d * d; all += (double) a.l[i] * a.l[i]; }
+            return 10.0 * std::log10 (sum / (all + 1e-18) + 1e-18);
+        };
+        const auto whole = [] (const Struck& t) { for (size_t i = 0; i < t.l.size(); ++i) if (! std::isfinite (t.l[i]) || ! std::isfinite (t.r[i]) || std::abs (t.l[i]) > 1.0f || std::abs (t.r[i]) > 1.0f) return false; return t.restarts == 0; };
+        const auto at = [] (const Struck& t, double from, double seconds, double hz)
+        {
+            double re = 0.0, im = 0.0; const size_t a = (size_t) (from * kSampleRate), n = (size_t) (seconds * kSampleRate);
+            for (size_t i = 0; i < n; ++i)
+            {
+                const double w = 0.5 - 0.5 * std::cos (kTwoPi * (double) i / (double) n), x = w * (t.l[a + i] + t.r[a + i]), ph = kTwoPi * hz * (double) i / kSampleRate;
+                re += x * std::cos (ph); im += x * std::sin (ph);
+            }
+            return 10.0 * std::log10 ((re * re + im * im) / (double) (n * n) + 1e-18);
+        };
+
+        // a) the presets: all there, behind what was there, level, and every one of them comes to its end
+        {
+            std::vector<size_t> ours;
+            bool last = bank.size() >= kBefore + kHits;
+            for (size_t i = 0; i < bank.size(); ++i) if (bank[i].category == "Cinematic Hits") { ours.push_back (i); last = last && i >= kBefore; }
+            check (last && ours.size() == kHits, "Hits: 64 Cinematic Hits stand behind the 1,275 presets before them");
+            check (inLevel (ours) == (int) ours.size(), "Hits: one hard key on each of them is as loud as on the others, and clips nowhere");
+
+            // What three approved voices measure where they were approved: another system that draws its chances in another order sings other takes of them.
+            struct Heard { const char* name; double loud, peak; };
+            bool same = true;
+            for (const Heard& h : { Heard { "Strike Hah", -20.00, -3.39 }, Heard { "Leading Man Belt", -20.00, -5.42 }, Heard { "Lone Woman Cries", -20.00, -10.22 } })
+                for (const size_t i : ours)
+                    if (bank[i].name == h.name)
+                    {
+                        const auto st = presets::measure (bank[i]);
+                        const bool ok = std::abs (st.loudDb - h.loud) < 0.08 && std::abs (st.peakDb - h.peak) < 0.25;
+                        if (! ok) std::printf ("  !! %s: %.2f dB loud, peak %.2f dB, and it was %.2f and %.2f\n", h.name, st.loudDb, st.peakDb, h.loud, h.peak);
+                        same = same && ok;
+                    }
+            check (same, "Cries: every system sings the takes that were heard and approved");
+            std::atomic<size_t> next { 0 }; std::vector<char> ends (ours.size(), 0); std::vector<std::thread> pool;
+            for (unsigned i = 0; i < std::max (1u, std::thread::hardware_concurrency()); ++i) pool.emplace_back ([&] { for (size_t j = next++; j < ours.size(); j = next++)
+            {
+                const auto t = strike (bank[ours[j]].name, {}, { { 0.0, 1, 55, 1.0f }, { 0.4, 0, 55, 0.0f }, { 0.5, 1, 55, 0.2f }, { 0.55, 1, 62, 1.0f }, { 0.6, 0, 55, 0.0f }, { 0.65, 0, 62, 0.0f } }, 8.0);
+                ends[j] = whole (t) && t.voices == 0 && db (t, 7.5, 8.0) < -90.0;
+                if (! ends[j]) std::printf ("  !! %s: %d notes left, %.1f dB at the end, %d restarts\n", bank[ours[j]].name.c_str(), t.voices, db (t, 7.5, 8.0), t.restarts);
+            } });
+            for (auto& x : pool) x.join();
+            check (std::all_of (ends.begin(), ends.end(), [] (char c) { return c != 0; }), "Hits: each of them comes to its end, struck soft and hard and over itself, and leaves no note behind");
+        }
+        // b) a chord on a key: so many notes, all of them follow the bend of their key, and all of them go with it
+        {
+            const std::map<std::string, float> plain { { "drift", 0.0f }, { "ensembleMix", 0.0f }, { "sectionMix", 0.0f }, { "fxRvOn", 0.0f }, { "fxDlOn", 0.0f }, { "ampAttack", 0.01f }, { "ampRelease", 0.1f }, { "ampSustain", 1.0f } };
+            const int many[] = { 1, 3, 4, 5, 5, 6 };
+            bool counted = true;
+            for (int c = 0; c < (int) HitChord::count; ++c)
+            {
+                auto sets = plain; sets["hitChord"] = (float) c;
+                const auto t = strike ("Solina Strings 77", sets, { { 0.0, 1, 60, 0.8f }, { 0.5, 0, 60, 0.0f } }, 2.5);
+                counted = counted && t.most == many[c] && t.voices == 0 && whole (t);
+            }
+            check (counted, "Chord on a Key: it strikes as many notes as the chord has, and they all go when the key does");
+            auto sets = plain; sets["hitChord"] = (float) HitChord::fifth;
+            const auto still = strike ("Solina Strings 77", sets, { { 0.0, 1, 60, 0.8f } }, 1.5), bent = strike ("Solina Strings 77", sets, { { 0.0, 1, 60, 0.8f }, { 0.1, 2, 60, 3.0f } }, 1.5);
+            bool follows = true;
+            for (int semis : { -12, 0, 7, 12 })
+            {
+                const double hz = 440.0 * std::exp2 ((60 + semis - 69) / 12.0), up = hz * std::exp2 (3.0 / 12.0);
+                const auto near = [&] (const Struck& t, double f) { double m = -200.0; for (double x = 0.985; x < 1.015; x += 0.0025) m = std::max (m, at (t, 0.6, 0.8, f * x)); return m; };
+                const double before = near (still, hz) - near (still, up), after = near (bent, up) - near (bent, hz);
+                std::printf ("  the note at %+d: %.1f dB over where it would be bent to, and bent %.1f dB over where it was\n", semis, before, after);
+                follows = follows && before > 10.0 && after > 10.0;
+            }
+            check (follows, "Chord on a Key: the bend of the key moves every note of its chord");
+        }
+        // c) one shot: the key only strikes
+        {
+            const std::vector<Event> tapped { { 0.0, 1, 50, 0.9f }, { 0.03, 0, 50, 0.0f } }, held { { 0.0, 1, 50, 0.9f }, { 3.5, 0, 50, 0.0f } };
+            bool same = true, over = true;
+            for (const char* name : { "Fifth Hammer", "Long Iron Chord", "Minor Hammer", "Last Chord" })
+            {
+                const auto a = strike (name, {}, tapped, 7.0), b = strike (name, {}, held, 7.0);
+                const double off = apart (a, b, 3.4);
+                std::printf ("  %-18s tapped and held: %.0f dB apart; after 4.5 s %.1f dB\n", name, off, db (b, 4.5, 5.0));
+                same = same && off < -60.0; over = over && b.voices == 0;
+            }
+            check (same, "One Shot: a key that is tapped and one that is held play the same hit");
+            check (over, "One Shot: it ends by itself, whether the key is up or not");
+            const auto brief = strike ("Hammer and Hold", {}, { { 0.0, 1, 55, 0.9f }, { 0.4, 0, 55, 0.0f } }, 5.0), longer = strike ("Hammer and Hold", {}, { { 0.0, 1, 55, 0.9f }, { 2.5, 0, 55, 0.0f } }, 5.0);
+            check (db (longer, 1.8, 2.4) > db (brief, 1.8, 2.4) + 15.0, "One Shot off: a hit lasts for as long as its key");
+        }
+        // d) the tail: at nothing dry, and longer the further it is turned; it goes silent for good
+        {
+            double level[3] = {}; int i = 0; bool fine = true;
+            for (float tail : { 0.0f, 0.4f, 0.8f })
+            {
+                const auto t = strike ("Minor Hammer", { { "hitTail", tail }, { "fxRvOn", 0.0f }, { "fxDlOn", 0.0f } }, { { 0.0, 1, 48, 0.9f }, { 0.1, 0, 48, 0.0f } }, 4.0);
+                level[i++] = db (t, 1.2, 1.4); fine = fine && whole (t);
+            }
+            std::printf ("  1.2 s after a short hit: %.1f dB dry, %.1f with Tail at 40 %%, %.1f at 80 %%\n", level[0], level[1], level[2]);
+            check (fine && level[0] < -90.0 && level[1] > level[0] + 20.0 && level[2] > level[1] + 8.0, "Tail: none at nothing, and the hall rings longer the further it is turned");
+        }
+        // e) no two strikes are one take, a hard one is more than a loud soft one, and the short ones land together
+        {
+            const auto land = [&] (const Struck& t, double from)
+            {
+                const int step = (int) (0.002 * kSampleRate); double best = 0.0, when = 0.0;
+                for (double s = from; s < from + 0.25; s += 0.002) { double sum = 0.0; for (int i = 0; i < step * 5; ++i) { const auto j = (size_t) (s * kSampleRate) + (size_t) i; sum += (double) t.l[j] * t.l[j] + (double) t.r[j] * t.r[j]; } if (sum > best) best = sum; }
+                for (double s = from; s < from + 0.25; s += 0.002) { double sum = 0.0; for (int i = 0; i < step * 5; ++i) { const auto j = (size_t) (s * kSampleRate) + (size_t) i; sum += (double) t.l[j] * t.l[j] + (double) t.r[j] * t.r[j]; } if (sum > best * 0.5) { when = s - from; break; } }
+                return 1000.0 * when;
+            };
+            double first = 1e9, lastOne = 0.0; bool differ = true;
+            for (const char* name : { "Section Strike", "Fifth Hammer", "Minor Hammer", "Major Flash", "Low Strings Punch", "Snapped Strings", "Pizzicato Thump", "Low Cluster Blow" })
+            {
+                const auto t = strike (name, { { "hitTail", 0.0f }, { "fxRvOn", 0.0f } }, { { 0.0, 1, 48, 0.9f }, { 0.1, 0, 48, 0.0f }, { 2.0, 1, 48, 0.9f }, { 2.1, 0, 48, 0.0f } }, 3.0);
+                double sum = 0.0, all = 0.0; for (size_t i = 0; i < (size_t) (0.4 * kSampleRate); ++i) { const double d = (double) t.l[i] - t.l[i + (size_t) (2.0 * kSampleRate)]; sum += d * d; all += (double) t.l[i] * t.l[i]; }
+                differ = differ && sum > 0.02 * all;
+                const double ms = land (t, 0.0); first = std::min (first, ms); lastOne = std::max (lastOne, ms);
+            }
+            std::printf ("  the short string hits land %.0f to %.0f ms after the key\n", first, lastOne);
+            check (differ, "Hits: no two strikes are the same take");
+            check (lastOne - first <= 12.0, "Hits: the short string hits land together");
+        }
+        // f) voices that cry out (Cries.h): the key is the note, for as long as it is down, and its bend moves them
+        {
+            const std::map<std::string, float> dry { { "hitTail", 0.0f }, { "fxRvOn", 0.0f }, { "fxDlOn", 0.0f }, { "choirVibrato", 0.0f } };
+            bool onKey = true, bends = true, lasts = true, fine = true; double worst = 1e9;
+            const auto comb = [&] (const Struck& t, double from, double seconds, double hz) { double sum = 0.0; for (int h = 1; h * hz < 2400.0; ++h) { double m = -200.0; for (double x = 0.992; x < 1.0085; x += 0.002) m = std::max (m, at (t, from, seconds, hz * h * x)); sum += std::pow (10.0, 0.1 * m); } return 10.0 * std::log10 (sum); };
+            for (const auto& [name, key] : std::vector<std::pair<const char*, int>> { { "Leading Man Belt", 57 }, { "Leading Lady Belt", 67 }, { "Lady with an Edge", 67 }, { "Metal Scream", 60 }, { "Metal Scream, Woman", 69 }, { "Black Shriek", 67 }, { "Death Growl", 45 }, { "Showstopper Ensemble", 60 }, { "Battle Line", 52 } })
+            {
+                const auto hold = strike (name, dry, { { 0.0, 1, key, 1.0f }, { 1.5, 0, key, 0.0f } }, 3.0), bent = strike (name, dry, { { 0.0, 1, key, 1.0f }, { 0.1, 2, key, 3.0f }, { 1.5, 0, key, 0.0f } }, 3.0);
+                const double hz = 440.0 * std::exp2 ((key - 69) / 12.0), up = hz * std::exp2 (0.25), over = comb (hold, 0.4, 1.0, hz) - comb (hold, 0.4, 1.0, up), after = comb (bent, 0.4, 1.0, up) - comb (bent, 0.4, 1.0, hz);
+                std::printf ("  %-22s the key stands %5.1f dB over the note three semitones up, and bent there %5.1f dB the other way; held %.1f dB, let go %.1f dB\n", name, over, after, db (hold, 1.2, 1.4), db (hold, 2.4, 3.0));
+                worst = std::min (worst, std::min (over, after)); onKey = onKey && over > 2.0; bends = bends && after > 2.0;
+                lasts = lasts && db (hold, 1.2, 1.4) > db (hold, 0.3, 0.6) - 6.0 && db (hold, 2.4, 3.0) < -90.0; fine = fine && whole (hold) && whole (bent);
+            }
+            check (onKey, "Cries: belts, screams, shrieks and growls are on the note of the key");
+            check (bends, "Cries: and follow its bend");
+            check (lasts && fine, "Cries: they last for as long as the key, and no longer");
+            const auto two = strike ("Metal Scream", dry, { { 0.0, 1, 60, 1.0f }, { 1.0, 0, 60, 0.0f }, { 2.0, 1, 60, 1.0f }, { 3.0, 0, 60, 0.0f } }, 4.0);
+            double off = 0.0, all = 0.0; for (size_t i = 0; i < (size_t) (0.8 * kSampleRate); ++i) { const double d = (double) two.l[i] - two.l[i + (size_t) (2.0 * kSampleRate)]; off += d * d; all += (double) two.l[i] * two.l[i]; }
+            const auto shut = strike ("Metal Scream", [&] { auto x = dry; x["cutoff"] = 300.0f; x["cutoffHome"] = 12000.0f; return x; } (), { { 0.0, 1, 60, 1.0f }, { 1.5, 0, 60, 0.0f } }, 2.0), open = strike ("Metal Scream", dry, { { 0.0, 1, 60, 1.0f }, { 1.5, 0, 60, 0.0f } }, 2.0);
+            check (off > 0.02 * all, "Cries: no two are the same take");
+            check (db (shut, 0.5, 1.4) < db (open, 0.5, 1.4) - 3.0, "Cries: Cutoff closes on them too");
+            // How much of the sound lies between two heights, in dB
+            const auto between = [&] (const Struck& t, double from, double to, double low, double high)
+            {
+                const auto a = (size_t) ((from - 0.02) * kSampleRate), n = (size_t) (to * kSampleRate) - a; std::vector<double> x (n); double all = 0.0, there = 0.0;
+                for (size_t i = 0; i < n; ++i) { x[i] = 0.5 * ((double) t.l[a + i] + t.r[a + i]); if (i >= n / 20) all += x[i] * x[i]; }
+                for (int pass = 0; pass < 4; ++pass)                                                    // (twice from below and twice from above, 12 dB an octave each)
+                {
+                    const double g = std::tan (kPi * (pass < 2 ? low : high) / kSampleRate), k = std::sqrt (2.0), h = 1.0 / (1.0 + g * (g + k)); double s1 = 0.0, s2 = 0.0;
+                    for (auto& v : x) { const double up = (v - (g + k) * s1 - s2) * h, band = g * up + s1, down = g * band + s2; s1 = g * up + band; s2 = g * band + down; v = pass < 2 ? up : down; }
+                }
+                for (size_t i = n / 20; i < n; ++i) there += x[i] * x[i];
+                return 10.0 * std::log10 (there / (all + 1e-18) + 1e-18);
+            };
+            // Fierce: the same voice with the same power, sharper and harder from its first moment, and still on its key (belts that are clean stand at the edge already: them it changes most at the start)
+            {
+                const auto sharp = [&] (const Struck& t, double from, double to) { return between (t, from, to, 2000.0, 5000.0); };          // how much of the sound lies between 2 and 5 kHz, in dB
+                bool sharper = true, harder = true, inTune = true, even = true;
+                struct Who { const char* name; int key; double more; };
+                for (const auto& [name, key, more] : std::vector<Who> { { "Leading Man Belt", 57, 0.2 }, { "Leading Lady Belt", 67, 0.2 }, { "Battle Line", 52, 1.5 }, { "Metal Scream", 60, 2.0 }, { "Black Shriek", 67, 0.6 }, { "Death Growl", 43, 1.0 } })
+                {
+                    Struck t[2]; double start[2], top[2], loud[2];
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        auto x = dry; x["voiceCryFierce"] = (float) i; x["outputGain"] = -20.0f;
+                        t[i] = strike (name, x, { { 0.0, 1, key, 1.0f }, { 1.5, 0, key, 0.0f } }, 2.0);
+                        loud[i] = db (t[i], 0.4, 1.4); top[i] = sharp (t[i], 0.4, 1.4); start[i] = db (t[i], 0.01, 0.06) - loud[i];
+                    }
+                    const double hz = 440.0 * std::exp2 ((key - 69) / 12.0), over = comb (t[1], 0.4, 1.0, hz) - comb (t[1], 0.4, 1.0, hz * std::exp2 (0.25));
+                    std::printf ("  Fierce on %-18s between 2 and 5 kHz %+.1f dB, its start %+.1f dB, as loud within %.1f dB; the key stands %.1f dB over the note three semitones up\n", name, top[1] - top[0], start[1] - start[0], loud[1] - loud[0], over);
+                    sharper = sharper && top[1] - top[0] > more; harder = harder && start[1] > start[0] + 0.5; inTune = inTune && over > 2.0; even = even && std::abs (loud[1] - loud[0]) < 3.0 && whole (t[1]);
+                }
+                check (sharper, "Fierce: the same voice is sharper");
+                check (harder, "Fierce: and harder from its first moment");
+                check (inTune && even, "Fierce: it stays on its key, and is no louder than it was");
+                // what tears a voice is Grit alone: however fierce, the whole of it trembles no more than it did (16 to 128 times a second is what is heard as grain; one voice, since two that are not quite on one note beat)
+                const auto trembles = [&] (const Struck& t, double from, double to)
+                {
+                    const auto a = (size_t) (from * kSampleRate), n = (size_t) ((to - from) * kSampleRate); std::vector<double> e (n / 32); double mean = 0.0, sum = 0.0;
+                    for (size_t i = 0; i < e.size(); ++i) { for (size_t j = 0; j < 32; ++j) { const double x = 0.5 * ((double) t.l[a + 32 * i + j] + t.r[a + 32 * i + j]); e[i] += x * x; } mean += e[i]; }
+                    mean /= (double) e.size();
+                    for (double hz = 16.0; hz < 128.0; hz += 1.0) { double re = 0.0, im = 0.0; for (size_t i = 0; i < e.size(); ++i) { const double w = kTwoPi * hz * 32.0 / kSampleRate * (double) i, v = e[i] / mean - 1.0; re += v * std::cos (w); im += v * std::sin (w); } sum += re * re + im * im; }
+                    return 100.0 * std::sqrt (sum) / (double) e.size();
+                };
+                bool clean = true; double grown = 0.0, less = 1.0;
+                for (const auto& [name, key] : std::vector<std::pair<const char*, int>> { { "Metal Scream", 64 }, { "Metal Scream, Woman", 69 }, { "Black Shriek", 67 }, { "Battle Line", 60 }, { "Lady with an Edge", 62 } })
+                {
+                    double much[3] = {};
+                    for (int i = 0; i < 3; ++i)               // as it was before anybody was fierce, as fierce as can be, and the same without Grit
+                    {
+                        auto x = dry; x["voiceCryPeople"] = 1.0f; x["voiceCryFierce"] = i > 0 ? 1.0f : 0.0f; x["voiceCryGrit"] = i < 2 ? 0.5f : 0.0f;
+                        for (int k : { 0, 3 }) much[i] += 0.5 * trembles (strike (name, x, { { 0.0, 1, key + k, 1.0f }, { 1.5, 0, key + k, 0.0f } }, 1.6), 0.4, 1.4);
+                    }
+                    std::printf ("  %-20s trembles by %.1f %%, by %.1f %% when it is fierce, and by %.1f %% without Grit\n", name, much[0], much[1], much[2]);
+                    grown = std::max (grown, much[1] / much[0]); less = std::min (less, much[2] / much[1]); clean = clean && much[2] < 14.0;
+                }
+                check (grown < 1.25, "Fierce: a fierce voice is not a torn one");
+                // What people add when they get angry lies between 2 and 5 kHz, and above that they are no louder than before (a voice that is was heard as "granular", and the note it holds as machine-made)
+                double above = -200.0;
+                for (const auto& [name, key] : std::vector<std::pair<const char*, int>> { { "Metal Scream", 64 }, { "Black Shriek", 67 }, { "Battle Line", 60 }, { "Lady with an Edge", 62 }, { "Leading Lady Belt", 67 } })
+                {
+                    double top[2] = {};
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        auto x = dry; x["voiceCryPeople"] = 1.0f; x["voiceCryGrit"] = 0.0f; x["voiceCryFierce"] = (float) i; x["outputGain"] = -20.0f;
+                        top[i] = between (strike (name, x, { { 0.0, 1, key, 1.0f }, { 1.5, 0, key, 0.0f } }, 1.6), 0.5, 1.4, 6500.0, 10000.0);
+                    }
+                    std::printf ("  %-20s above 6.5 kHz lies %.1f dB of it, and %.1f dB when it is fierce\n", name, top[0], top[1]);
+                    above = std::max (above, top[1] - top[0]);
+                }
+                check (above < 2.5, "Fierce: and in its uppermost it is no louder than it was");
+                check (clean && less < 0.6, "Grit: at nothing a voice is clean while it holds its note, however fierce");
+            }
+            // Steady: what the pitch gives up the loudness takes, and a crowd comes closer together
+            {
+                const auto moves = [&] (const Struck& t, double hz, double from, double to)            // how far one voice goes from its middle: cents, and dB
+                {
+                    const auto step = (size_t) (0.005 * kSampleRate), wide = (size_t) (0.024 * kSampleRate); std::vector<double> cents, loud; double before = 0.0; bool has = false;
+                    for (size_t a = (size_t) (from * kSampleRate); a + wide < (size_t) (to * kSampleRate); a += step)
+                    {
+                        double re = 0.0, im = 0.0;
+                        for (size_t i = 0; i < wide; ++i) { const double x = (0.5 - 0.5 * std::cos (kTwoPi * (double) i / (double) wide)) * ((double) t.l[a + i] + t.r[a + i]), w = kTwoPi * std::fmod (hz * (double) (a + i) / kSampleRate, 1.0); re += x * std::cos (w); im -= x * std::sin (w); }
+                        const double phase = std::atan2 (im, re), turned = phase - before;
+                        if (has) { cents.push_back (1200.0 * std::log2 (1.0 + (turned / kTwoPi - std::round (turned / kTwoPi)) * kSampleRate / ((double) step * hz))); loud.push_back (10.0 * std::log10 (re * re + im * im + 1e-18)); }
+                        before = phase; has = true;
+                    }
+                    const auto far = [] (const std::vector<double>& v) { double m = 0.0, q = 0.0; for (double x : v) m += x; m /= (double) v.size(); for (double x : v) q += (x - m) * (x - m); return std::sqrt (q / (double) v.size()); };
+                    return std::pair<double, double> { far (cents), far (loud) };
+                };
+                const auto wide = [&] (const Struck& t, double hz)                                      // how far the overtones of a crowd are spread, in cents
+                {
+                    double sum = 0.0, all = 0.0;
+                    for (int h = 2; h <= 5; ++h) for (double c = -70.0; c <= 70.0; c += 3.5) { const double p = std::pow (10.0, 0.1 * at (t, 0.4, 1.0, hz * h * std::exp2 (c / 1200.0))); sum += p * c * c; all += p; }
+                    return std::sqrt (sum / all);
+                };
+                double cents[2] = {}, loud[2] = {}, spread[2] = {}, level[2] = {};
+                for (int i = 0; i < 2; ++i)
+                {
+                    auto x = dry; x["voiceCrySteady"] = (float) i; x["choirVibrato"] = 8.0f; auto one = x; one["voiceCryPeople"] = 1.0f;
+                    for (int key : { 60, 64, 67, 71 })
+                    {
+                        const auto t = strike ("Leading Lady Belt", one, { { 0.0, 1, key, 1.0f }, { 2.4, 0, key, 0.0f } }, 2.5); const auto m = moves (t, 440.0 * std::exp2 ((key - 69) / 12.0), 1.0, 2.3);
+                        cents[i] += 0.25 * m.first; loud[i] += 0.25 * m.second;
+                    }
+                    for (int key : { 52, 57, 62 }) { const auto t = strike ("Showstopper Ensemble", x, { { 0.0, 1, key, 1.0f }, { 1.5, 0, key, 0.0f } }, 1.6); spread[i] += wide (t, 440.0 * std::exp2 ((key - 69) / 12.0)) / 3.0; level[i] += db (t, 0.4, 1.4) / 3.0; }
+                }
+                std::printf ("  Steady: one voice goes %.1f cents and %.1f dB from its middle, and all the way up %.1f cents and %.1f dB; a crowd is spread by %.1f cents, and by %.1f (%+.1f dB)\n", cents[0], loud[0], cents[1], loud[1], spread[0], spread[1], level[1] - level[0]);
+                check (cents[1] < 0.75 * cents[0] && loud[1] > loud[0] + 0.5, "Steady: the pitch is held, and the loudness takes what the vibrato gives up");
+                check (spread[1] < 0.7 * spread[0] && std::abs (level[1] - level[0]) < 1.5, "Steady: a crowd comes closer together, as loud as it was");
+            }
+            // Diction: a Y is spoken before the vowel opens, an H is a longer and louder breath, and a word is said however short the key
+            {
+                bool spoken = true, said = true, breathed = true;
+                for (const auto& [name, key] : std::vector<std::pair<const char*, int>> { { "Metal Scream", 60 }, { "Metal Scream, Woman", 69 }, { "Black Shriek", 67 }, { "Battle Line", 52 }, { "Leading Lady Belt", 67 } })
+                {
+                    double opens[2] = {}, stays[2] = {};
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        auto x = dry; x["voiceCryDiction"] = (float) i; x["voiceCrySays"] = (float) CrySays::yah; x["outputGain"] = -20.0f;
+                        const auto held = strike (name, x, { { 0.0, 1, key, 1.0f }, { 1.0, 0, key, 0.0f } }, 1.2), tapped = strike (name, x, { { 0.0, 1, key, 1.0f }, { 0.03, 0, key, 0.0f } }, 1.2);
+                        const auto there = [&] (double from, double to) { return between (held, from, to, 800.0, 1700.0) + db (held, from, to); };
+                        opens[i] = there (0.2, 0.3) - there (0.03, 0.08); stays[i] = db (tapped, 0.12, 0.17) - db (held, 0.12, 0.17);
+                    }
+                    std::printf ("  Diction on %-20s the vowel opens by %.1f dB, spoken clearly by %.1f dB; a key of 30 ms has %.1f dB of the word at 0.15 s, and %.1f dB\n", name, opens[0], opens[1], stays[0], stays[1]);
+                    spoken = spoken && opens[1] > opens[0] + 3.0; said = said && stays[1] > -4.0;
+                }
+                for (const auto& [name, key] : std::vector<std::pair<const char*, int>> { { "Strike Hah", 57 }, { "Trailer Crowd Hit", 57 }, { "Black Shriek", 67 } })
+                {
+                    double comes[2] = {}; const double hz = 440.0 * std::exp2 ((key - 69) / 12.0);
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        auto x = dry; x["voiceCryDiction"] = (float) i; x["voiceCrySays"] = (float) CrySays::hah; x["voiceCryScoop"] = 0.0f; x["hitOneShot"] = 0.0f; x["outputGain"] = -20.0f;
+                        for (int take = 0; take < 4; ++take)                  // when the voice itself is there: its first two overtones have half of the power they have later
+                        {
+                            const auto t = strike (name, x, { { 0.0, 1, key - take, 1.0f }, { 1.0, 0, key - take, 0.0f } }, 1.2); const double down = std::exp2 (-take / 12.0);
+                            const auto voice = [&] (double from, double seconds) { double sum = 0.0; for (int h = 1; h < 3; ++h) { double m = -200.0; for (double by = 0.97; by < 1.031; by += 0.01) m = std::max (m, at (t, from, seconds, hz * down * h * by)); sum += std::pow (10.0, 0.1 * m); } return 10.0 * std::log10 (sum); };
+                            const double all = voice (0.3, 0.4);
+                            for (double from = 0.0; from < 0.2; from += 0.004) if (voice (from, 0.02) > all - 6.0) { comes[i] += 0.25 * (from + 0.01); break; }
+                        }
+                    }
+                    std::printf ("  Diction on %-20s the voice comes %.0f ms after its H began, spoken clearly %.0f ms\n", name, 1000.0 * comes[0], 1000.0 * comes[1]);
+                    breathed = breathed && comes[1] > comes[0] + 0.012;
+                }
+                check (spoken, "Diction: the mouth stays with the Y before the vowel opens");
+                check (said, "Diction: however short the key, the word is said");
+                check (breathed, "Diction: an H is a longer push of breath");
+            }
+            // Up to four of them stand over the chord of the strings on the note of the key alone; a crowd sings the chord with them
+            const auto beside = [&] (float people)
+            {
+                auto x = dry; x["voiceCryPeople"] = people; x["outputGain"] = -20.0f; x["hitOneShot"] = 0.0f; x["hitChord"] = (float) HitChord::fifth;
+                const auto t = strike ("Strike and Shout", x, { { 0.0, 1, 57, 1.0f }, { 2.2, 0, 57, 0.0f } }, 2.5);
+                double most = -200.0, key = -200.0;
+                for (double by = 0.985; by < 1.015; by += 0.0025) { key = std::max (key, at (t, 1.2, 0.9, 220.0 * by)); most = std::max (most, std::max (at (t, 1.2, 0.9, 110.0 * by), at (t, 1.2, 0.9, 329.63 * by))); }
+                return most - key;
+            };
+            const double lone = beside (3.0f), crowd = beside (8.0f);
+            std::printf ("  the other notes of the chord, against the key: %.1f dB with three takes of one voice, %.1f dB with eight people\n", lone, crowd);
+            check (lone < crowd - 12.0, "Cries: a lone voice sings the key, and leaves the chord to the strings");
+            // Nothing but voices is in the sounds that are made of voices: the pad stands all the way on their side, with neither sub nor grains (one says in its name that it has strings)
+            int voiced = 0, alone = 0;
+            for (const auto& b : bank)
+            {
+                auto v = presets::valuesOf (b.text);
+                if (b.category != "Cinematic Hits" || v["voiceCry"] < 0.5f) continue;
+                ++voiced; alone += b.name == "Strike and Shout" || (v["xyY"] >= 1.0f && v["subLevel"] <= 0.0f && v["granMix"] <= 0.0f);
+            }
+            check (voiced == 41 && alone == voiced, "Cries: no instrument hides under the voices");
+        }
+        // g) keys struck together are one blow: the first has all of its players and the others share, as loud as if they did not. A key that comes later has all of them again.
+        {
+            const int keys[] = { 48, 51, 55, 60 }; double worst = 0.0; bool fewer = true, later = true;
+            for (const char* name : { "Last Chord", "Long Iron Chord", "Hammer and Hold", "Dread That Grows", "Strike and Swell" })
+            {
+                std::map<std::string, float> quiet { { "hitTail", 0.0f }, { "fxRvOn", 0.0f }, { "fxDlOn", 0.0f }, { "outputGain", -30.0f } };       // (far under the limiter)
+                std::vector<Event> down, up; double sum = 0.0; int one = 0;
+                for (const int k : keys)
+                {
+                    down.push_back ({ 0.0, 1, k, 0.7f }); up.push_back ({ 1.0, 0, k, 0.0f });
+                    const auto t = strike (name, quiet, { { 0.0, 1, k, 0.7f }, { 1.0, 0, k, 0.0f } }, 2.0); sum += std::pow (10.0, 0.1 * db (t, 0.0, 1.2)); one = std::max (one, t.players);
+                }
+                down.insert (down.end(), up.begin(), up.end());
+                const auto t = strike (name, quiet, down, 2.0);
+                const auto two = strike (name, quiet, { { 0.0, 1, 48, 0.7f }, { 0.2, 0, 48, 0.0f }, { 6.0, 1, 55, 0.7f }, { 6.2, 0, 55, 0.0f } }, 7.0), alone = strike (name, quiet, { { 0.0, 1, 55, 0.7f }, { 0.2, 0, 55, 0.0f } }, 1.0);
+                const double off = db (t, 0.0, 1.2) - 10.0 * std::log10 (sum); worst = std::max (worst, std::abs (off)); fewer = fewer && t.players <= (int) (2.6 * one) && t.players > one && whole (t);
+                later = later && two.players == alone.players;
+                std::printf ("  four keys of %-18s %d players, one key has %d; %+.1f dB against four that were struck alone\n", name, t.players, one, off);
+            }
+            check (fewer && worst < 3.0, "Hits: keys struck together share the players, and are as loud as four");
+            check (later, "Hits: a key that comes later has all of its players");
+        }
     }
 
     std::printf ("\n%s (%d failure%s)\n", failures > 0 ? "TESTS FAILED" : chosen.empty() ? "ALL TESTS PASSED" : "THE CHOSEN SECTIONS PASSED", failures, failures == 1 ? "" : "s");

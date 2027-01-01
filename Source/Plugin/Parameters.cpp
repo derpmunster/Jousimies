@@ -131,9 +131,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     using namespace ParamIDs;
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
 
-    auto addFloat = [&p] (const juce::String& id, const juce::String& name, Range range, float def, Attr attr)
+    int since = 1;   // JUCE's version hint: Logic lists the parameters by it, so later ones stand behind the released. 1 up to 1.3.0, 2 for 1.4.0. Never change that of a released one
+    auto addFloat = [&p, &since] (const juce::String& id, const juce::String& name, Range range, float def, Attr attr)
     {
-        p.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id, 1 }, name, range, def, std::move (attr)));
+        p.push_back (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id, since }, name, range, def, std::move (attr)));
     };
 
     // ---- Engine A: oscillators ----------------------------------------------------
@@ -558,6 +559,35 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { filterType, 1 }, "Filter Type", kinds, 0));
     }
 
+    since = 2;
+
+    // What makes a hit of one key (Hits.h)
+    {
+        juce::StringArray chords;
+        for (auto* n : dsp::kHitChordNames) chords.add (n);
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { hitChord, since }, "Chord on a Key", chords, 0));
+        p.push_back (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { hitOneShot, since }, "One Shot", false));
+        addFloat (hitTail, "Tail", Range (0.0f, 1.0f), 0.0f, percent());
+    }
+
+    // Who cries out in place of the singers (Cries.h)
+    {
+        juce::StringArray kinds, says;
+        for (auto* n : dsp::kCryKindNames) kinds.add (n);
+        for (auto* n : dsp::kCrySaysNames) says.add (n);
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { voiceCry, since }, "Cry", kinds, 0));
+        p.push_back (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { voiceCrySays, since }, "Cry Says", says, 0));
+        p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { voiceCryPeople, since }, "Cry People", 1, dsp::CryNote::kMost, 1));
+        addFloat (voiceCryWomen, "Cry Women", Range (0.0f, 1.0f), 0.0f, percent());
+        addFloat (voiceCryGrit, "Cry Grit", Range (0.0f, 1.0f), 0.0f, percent());
+        addFloat (voiceCryScoop, "Cry Scoop", Range (0.0f, 1.0f), 0.15f, percent());
+        addFloat (voiceCryFall, "Cry Fall", Range (0.0f, 1.0f), 0.15f, percent());
+        p.push_back (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { voiceCrySinger, since }, "Cry Singer", 1, 64, 1));
+        addFloat (voiceCryFierce, "Cry Fierce", Range (0.0f, 1.0f), 0.0f, percent());
+        addFloat (voiceCrySteady, "Cry Steady", Range (0.0f, 1.0f), 0.0f, percent());
+        addFloat (voiceCryDiction, "Cry Diction", Range (0.0f, 1.0f), 0.0f, percent());
+    }
+
     return { p.begin(), p.end() };
 }
 
@@ -617,6 +647,20 @@ ParameterReader::ParameterReader (juce::AudioProcessorValueTreeState& s)
     acFrillSpeed = get (s, ParamIDs::acFrillSpeed);     voiceAlive = get (s, ParamIDs::voiceAlive);
     voiceVibSpeed = get (s, ParamIDs::voiceVibSpeed);   voiceVibBuild = get (s, ParamIDs::voiceVibBuild);
     voiceDetail = get (s, ParamIDs::voiceDetail);   filterType = get (s, ParamIDs::filterType);
+    hitChord = get (s, ParamIDs::hitChord);
+    hitOneShot = get (s, ParamIDs::hitOneShot);
+    hitTail = get (s, ParamIDs::hitTail);
+    voiceCry = get (s, ParamIDs::voiceCry);
+    voiceCrySays = get (s, ParamIDs::voiceCrySays);
+    voiceCryPeople = get (s, ParamIDs::voiceCryPeople);
+    voiceCryWomen = get (s, ParamIDs::voiceCryWomen);
+    voiceCryGrit = get (s, ParamIDs::voiceCryGrit);
+    voiceCryScoop = get (s, ParamIDs::voiceCryScoop);
+    voiceCryFall = get (s, ParamIDs::voiceCryFall);
+    voiceCrySinger = get (s, ParamIDs::voiceCrySinger);
+    voiceCryFierce = get (s, ParamIDs::voiceCryFierce);
+    voiceCrySteady = get (s, ParamIDs::voiceCrySteady);
+    voiceCryDiction = get (s, ParamIDs::voiceCryDiction);
     for (size_t i = 0; i < acLane.size(); ++i) acLane[i] = get (s, ParamIDs::acLaneAt ((int) i));
     acLength = get (s, ParamIDs::acLength);             acKnock = get (s, ParamIDs::acKnock);
     acSection = get (s, ParamIDs::acSection);           acStage = get (s, ParamIDs::acStage);
@@ -826,6 +870,20 @@ void ParameterReader::read (dsp::EngineParameters& out) const noexcept
     L.voiceVibSpeed   = std::abs (voiceVibSpeed->load() - 1.0f) < 1.0e-3f ? 1.0f : voiceVibSpeed->load();      // (the way through the host rounds it)
     L.voiceVibBuild   = voiceVibBuild->load();
     L.voiceDetail     = voiceDetail->load();
+    out.hits.chord    = juce::jlimit (0, (int) dsp::HitChord::count - 1, choice (hitChord));
+    out.hits.oneShot  = hitOneShot->load() > 0.5f;
+    out.hits.tail     = hitTail->load();
+    L.voiceCry        = juce::jlimit (0, (int) dsp::CryKind::count - 1, choice (voiceCry));
+    L.voiceCrySays    = juce::jlimit (0, (int) dsp::CrySays::count - 1, choice (voiceCrySays));
+    L.voiceCryPeople  = juce::jlimit (1, dsp::CryNote::kMost, choice (voiceCryPeople));
+    L.voiceCrySinger  = juce::jlimit (1, 64, choice (voiceCrySinger));
+    L.voiceCryWomen   = voiceCryWomen->load();
+    L.voiceCryGrit    = voiceCryGrit->load();
+    L.voiceCryScoop   = voiceCryScoop->load();
+    L.voiceCryFall    = voiceCryFall->load();
+    L.voiceCryFierce  = voiceCryFierce->load();
+    L.voiceCrySteady  = voiceCrySteady->load();
+    L.voiceCryDiction = voiceCryDiction->load();
     L.acLength        = acLength->load();
     L.acKnock         = acKnock->load();
     L.acSection       = juce::jlimit (0, dsp::SectionPlayers::kMost, choice (acSection));

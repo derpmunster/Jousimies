@@ -46,6 +46,7 @@ static double songAt = 0;       // where the song is, in beats; it moves while s
 static bool songRuns = false;
 static bool deafHost = false;   // a host that is told a note is over and never answers
 static std::vector<intptr_t> killedTags;
+static float volumeOf (const TNoteParams& n) { float v; std::memcpy (&v, &n.Vol, sizeof v); return v; }   // as FL Studio reads it: a float from 0 to 1, whatever the header calls it
 static std::vector<TNoteParams> written; static bool emptiesFirst = false;   // what the plugin has put into the piano roll last, and whether it wanted it empty first
 static int colourOf[512] = {}, ticksOf[512] = {}, namesAsked = 0;   // what FL knows of a note: its colour in the piano roll, how long it will be (0: it does not say); and which names it was told have changed (a bit each)
 static std::vector<TVoiceHandle> handles (512, 0);
@@ -299,7 +300,7 @@ int main (int argc, char** argv)
     // go at the end. The number stands for the names of the first 309, in their order, as they are in
     // 0.8.0 (FNV-1a over the names, one per line).
     {
-        const int kCount = 361, kSettled = 309;
+        const int kCount = 375, kSettled = 309;
         const uint64_t kNames = 0xb285e0f3f5c59fedull;
         uint64_t h = 14695981039346656037ull;
         for (int i = 0; i < std::min (kSettled, plug->Info->NumParams); ++i)
@@ -310,7 +311,7 @@ int main (int argc, char** argv)
             h = (h ^ (uint8_t) '\n') * 1099511628211ull;
         }
         std::printf ("      the first %d parameters stand for %016llx\n", kSettled, (unsigned long long) h);
-        check (plug->Info->NumParams == kCount && h == kNames, "all 361 parameters are there, and the first 309 are where they were");
+        check (plug->Info->NumParams == kCount && h == kNames, "all 375 parameters are there, and the first 309 are where they were");
     }
     // The Acoustic engine is off when the plugin opens, and its controls start at the sound it was tuned at. The choir's
     // start at nothing: a song that knows nothing of them keeps its singers.
@@ -377,7 +378,19 @@ int main (int argc, char** argv)
             if (i >= 0) plug->GetName (FPN_ParamValue, i, plug->ProcessParam (i, 0, REC_GetValue), text);
             if (i != 309 + (int) std::size (reading) + 18 || std::strcmp (text, "Low-pass 24 dB") != 0) { right = false; std::printf ("      Filter Type is number %d and reads \"%s\"\n", i, text); }
         }
-        check (right && plug->Info->NumParams == 309 + (int) std::size (reading) + 19, "the thirty-three, of the strings that read their notes and of the singers, start where they should");
+        // (what makes a hit of one key, and who cries out: nothing of it)
+        {
+            static const char* const hits[][2] = { { "Chord on a Key", "One note" }, { "One Shot", "Off" }, { "Tail", "0 %" },
+                                                   { "Cry", "Off" }, { "Cry Says", "Ah" }, { "Cry People", "1" }, { "Cry Women", "0 %" }, { "Cry Grit", "0 %" }, { "Cry Scoop", "15 %" }, { "Cry Fall", "15 %" }, { "Cry Singer", "1" }, { "Cry Fierce", "0 %" }, { "Cry Steady", "0 %" }, { "Cry Diction", "0 %" } };
+            for (int k = 0; k < (int) std::size (hits); ++k)
+            {
+                char text[300] = {};
+                const int i = param (hits[k][0]);
+                if (i >= 0) plug->GetName (FPN_ParamValue, i, plug->ProcessParam (i, 0, REC_GetValue), text);
+                if (i != 309 + (int) std::size (reading) + 19 + k || std::strcmp (text, hits[k][1]) != 0) { right = false; std::printf ("      %s is number %d and reads \"%s\"\n", hits[k][0], i, text); }
+            }
+        }
+        check (right && plug->Info->NumParams == 309 + (int) std::size (reading) + 33, "the forty-four, of the strings that read their notes and of the singers, start where they should");
         // FL shows these texts in its hint bar: a value names its unit once, whatever else it says.
         int twice = 0;
         for (int i = 0; i < plug->Info->NumParams; ++i)
@@ -553,7 +566,7 @@ int main (int argc, char** argv)
         plug->Idle_Public(); namesAsked = 0;
         const bool unnamed = nameOf (FPN_VoiceColor, 0).empty();
         choice ("Choir Engine", "Voices"); setp ("XY Strings-Choir", 1); setp ("Voices Model", 1);
-        choice ("Voices Word 1", "Ah"); choice ("Voices Word 2", "Ee"); choice ("Voices Word 3", "Oo"); choice ("Voices Words By", "Note colour");
+        choice ("Voices Word 1", "Ah"); choice ("Voices Word 2", "Ee"); choice ("Voices Word 3", "Oo"); choice ("Voices Words By", "Note color");
         plug->Idle_Public();
         std::printf ("      FL calls the second colour \"%s\" and the eighth \"%s\"\n", nameOf (FPN_VoiceColor, 1).c_str(), nameOf (FPN_VoiceColor, 7).c_str());
         check (unnamed && nameOf (FPN_VoiceColor, 1) == "2 Ee" && nameOf (FPN_VoiceColor, 7) == "8 Ah" && (namesAsked >> FPN_VoiceColor & 1) != 0, "the note colours carry the names of their words, and FL is told when they change");
@@ -611,7 +624,7 @@ int main (int argc, char** argv)
         written.clear();
         {
             const bool done = writeFourBars (plug); std::set<int> used; int last = 0; bool sensible = true;
-            for (const auto& n : written) { used.insert (n.Color); last = std::max (last, n.Position + n.Length); sensible = sensible && n.Position % 96 == 0 && n.Length >= 96 && n.Vol >= 64 && n.Vol <= 128 && n.Note >= 40 && n.Note <= 74; }
+            for (const auto& n : written) { used.insert (n.Color); last = std::max (last, n.Position + n.Length); sensible = sensible && n.Position % 96 == 0 && n.Length >= 96 && volumeOf (n) >= 0.5f && volumeOf (n) <= 1.0f && n.Note >= 40 && n.Note <= 74; }
             std::printf ("      %d notes, %.2f bars, in %d colours\n", (int) written.size(), last / 384.0, (int) used.size());
             check (done && written.size() == 15 && used == std::set<int> { 0, 1, 2, 7, 12, 15 } && last == 1488 && sensible && ! emptiesFirst, "four bars for four voices go to the piano roll, each word in its colour");
         }

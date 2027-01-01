@@ -96,6 +96,8 @@ public:
         singersTone.prepare (sr);
         playersTone.prepare (sr);
         robot.prepare (sr);
+        crying.prepare (sr, index);
+        byCry = false;
         choirSings = byRobot = false;
         players.prepare (sr, index);
         playersEnv.prepare (sr);
@@ -142,6 +144,10 @@ public:
         startAge   = age;
         held       = true;
         hasPending = false;
+        strikes    = -1.0f;
+        share      = 1.0f;
+        few        = false;
+        leads = onlyPlays = false;
         handedOn   = false;
         bowTurned  = false;
         sungOn     = false;
@@ -222,7 +228,7 @@ public:
     void hardReset() noexcept
     {
         held = false; hasPending = false;
-        engine.hardReset(); singers.hardReset(); choir.hardReset(); robot.hardReset(); players.hardReset();
+        engine.hardReset(); singers.hardReset(); choir.hardReset(); robot.hardReset(); crying.stop(); players.hardReset();
         playersEnv.reset(); playersOut = false;
         chantEnv.reset(); chantOut = false;
         key = kInvalidNoteKey;
@@ -338,10 +344,10 @@ public:
     /** Its key has gone down, and who sings it is not settled yet (see JousimiesEngine::settleLines). */
     bool waitsForSingers() const noexcept { return choirStarts && ! hasPending && chantCall.chant > 0; }
     /** The people who sing this note can go on to another one, of that word. */
-    bool canHandOver (const ChantCall& next) noexcept { return chantOut && ! hasPending && ! byRobot && choir.canHandOver (next, held); }
+    bool canHandOver (const ChantCall& next) noexcept { return chantOut && ! hasPending && ! byRobot && ! byCry && choir.canHandOver (next, held); }
     bool reaches (int midiNote) const noexcept { return choir.reaches (midiNote); }
     /** It is known that its key stays down for a while yet. */
-    bool holdsOn() const noexcept { return held && chantOut && ! byRobot && choir.holdsOn(); }
+    bool holdsOn() const noexcept { return held && chantOut && ! byRobot && ! byCry && choir.holdsOn(); }
     /** The people of that note go on to this one, on the same breath and with the same mouths. That one is over. */
     void takeOver (PerNoteVoice& before) noexcept
     {
@@ -368,13 +374,25 @@ public:
     /** Another word begins: this note goes over into it, or sings its own to the end, but does not breathe in for the next one any more. */
     void nextWordComes (const ChantCall& next) noexcept
     {
-        if (chantOut && ! hasPending && (byRobot ? robot.nextWordComes (held) : choir.nextWordComes (held, next))) chantEnv.stopWithin (0.03f);
+        if (chantOut && ! hasPending && ! byCry && (byRobot ? robot.nextWordComes (held) : choir.nextWordComes (held, next))) chantEnv.stopWithin (0.03f);
     }
     /** This note is one that goes over into that word. */
-    bool isBefore (const ChantCall& next) const noexcept { return chantOut && ! hasPending && ! byRobot && choir.isBefore (next); }
+    bool isBefore (const ChantCall& next) const noexcept { return chantOut && ! hasPending && ! byRobot && ! byCry && choir.isBefore (next); }
+
+    /** A key that strikes (Hits.h): it goes on by itself for so many seconds, whatever the key does. And how loud it is among the notes of its chord. */
+    void strike (float seconds, float level) noexcept { strikes = seconds; share = level; }
+    /** A note of a hit that was struck together with another key: fewer play and sing it, as loud as all of them. */
+    void shareChairs() noexcept { few = true; }
+    /** Somebody cries out alone over a chord of the strings: the voice is on the note of the key, and the chord belongs to the strings. */
+    void leadChord() noexcept   { leads = true; }
+    void onlyPlay() noexcept    { onlyPlays = true; }
+    bool playsByItself() const noexcept { return strikes > 0.0f && held && ! hasPending; }
+    bool isCrying() const noexcept    { return chantOut && byCry && ! hasPending; }
+    /** The key that struck it may strike again: this one goes on without a key. */
+    void loseKey() noexcept { key = kInvalidNoteKey; }
 
     /** It is in the middle of a word, and no word is cut off. */
-    bool isInAWord() const noexcept { return chantOut && ! hasPending && (byRobot ? robot.isInAWord() : choir.isInAWord()); }
+    bool isInAWord() const noexcept { return chantOut && ! hasPending && ! byCry && (byRobot ? robot.isInAWord() : choir.isInAWord()); }
     /** Its key belongs to another voice from now on: this one is let go, and goes on to the end of its word. */
     void leaveKey() noexcept
     {
@@ -385,7 +403,7 @@ public:
     bool isChanting() const noexcept        { return chantOut ? getSyllable() >= 0 : choirStarts && engine.isActive(); }
     void tuneTo (float cents) noexcept      { choir.tuneTo (cents); }
     /** The syllable of its chant that this note speaks now, or -1; and which word of the verse that is. */
-    int getSyllable() const noexcept { return ! chantOut ? -1 : byRobot ? robot.syllableNow() : choir.syllableNow(); }
+    int getSyllable() const noexcept { return ! chantOut || byCry ? -1 : byRobot ? robot.syllableNow() : choir.syllableNow(); }
     int getTurn() const noexcept     { return chantCall.turn; }
 
     //==============================================================================
@@ -449,6 +467,7 @@ public:
 
         const float dt = (float) n / sr;
         noteSeconds += dt;
+        if (strikes > 0.0f && held && noteSeconds >= strikes) release();
         if (! held) sinceUp += dt;
         else if (besideNext >= 0.0f) besideNext += dt;
 
@@ -585,7 +604,7 @@ public:
         const int   asked = ap == nullptr ? articulation : reading.reads ? reading.stroke : ap->articulation;      // (how the note is to be played: as the panel says, or as it was read)
         const int   how   = settled || ap == nullptr ? articulation : asked;
         float aside = ap != nullptr && ! hasItsString (how) ? (1.0f - ap->stage) * (1.0f - ap->alone()) : 1.0f;
-        if (vp != nullptr && vp->asChoir) aside *= vp->sharesOneBreath() || (vp->chants && vp->robot) ? 0.0f : 1.0f - vp->stage;      // (the same for singers; the robot stands in the middle)
+        if (vp != nullptr && vp->asChoir) aside *= vp->cries() || vp->sharesOneBreath() || (vp->chants && vp->robot) ? 0.0f : 1.0f - vp->stage;      // (the same for singers; the robot stands in the middle)
         // (The same people sing every word of a verse: the first note of a chord, and whoever sings a line alone, stands in the
         // middle, and the others stand at their sides, always in the same places.)
         constexpr float places[] = { 0.0f, -0.7f, 0.7f, -1.0f, 1.0f, -0.35f, 0.35f, -0.85f, 0.85f };
@@ -593,6 +612,7 @@ public:
         equalPowerPan (pan + side * ep.voiceSpread * 0.35f * aside + mod[(size_t) ModDest::pan], gl, gr);
         m.gainL = gl * velGain * volume * modVol;
         m.gainR = gr * velGain * volume * modVol;
+        if (share != 1.0f) { m.gainL *= share; m.gainR *= share; }
         if (readLevel != 1.0f) { m.gainL *= readLevel; m.gainR *= readLevel; }
 
         EngineAParams a = p;
@@ -613,7 +633,23 @@ public:
                                                              + velocity * a.velocityToCutoff * a.velocitySens
                                                              + m.cutoffOctaves);
             // (A low-pass is the bow itself. The other kinds of filter stand behind a bow that is as bright as it gets.)
-            const float brightHz   = isLowpass (a.filterType) ? cutoffNow : 16000.0f;
+            float brightHz = isLowpass (a.filterType) ? cutoffNow : 16000.0f;
+            // With the string machine under them the players have to stay in the sound when Cutoff closes. The machine's filter
+            // never closes below the note and comes up as it gets darker (see EngineA.h), while a bow that may not be bright at
+            // all is hardly heard. So below its home Cutoff leaves them their lowest overtones, and they come up as well.
+            // At home, and where players play alone, nothing of this happens.
+            const float beside = sung ? 1.0f : clampf (classicGain * 8.0f, 0.0f, 1.0f);
+            if (beside > 0.001f && a.cutoffHomeHz > 0.0f && isLowpass (a.filterType))
+            {
+                const float under = std::log2 (a.cutoffHomeHz / std::max (10.0f, a.cutoffHz)) - NoteFilter::kStill;
+                const float in = clampf (under, 0.0f, 1.0f) * beside;
+                if (in > 0.0f)
+                {
+                    const float least = kStaysHeard * in * midiNoteToHz (plainPitch);
+                    brightHz = std::sqrt (brightHz * brightHz + least * least);
+                    acousticGain *= dbToGain (in * kStaysLifted * clampf (under, 0.0f, 3.0f));
+                }
+            }
             // How long the note rings when the bow has left is its string's doing: Release is the
             // ring of an even string, and the players say how this note's compares (with a core
             // chosen a note high up its string rings shorter, the open bottom string and steel
@@ -673,13 +709,20 @@ public:
             {
                 const float envNow = vowelEnvSource == 1 ? engine.getFilterEnvLevel() : vowelEnvSource == 2 ? engine.getLevel()
                                    : vowelEnvSource == 3 ? sources[(size_t) ModSource::modEnv] : 0.0f;
-                sing (*vp, a, m, vowelEnvAmount * envNow, choirL, choirR, cb, n);
+                if (few) { VoicesParams less = *vp; less.singers = std::min (less.singers, 2); less.section = std::min (less.section, 2); less.cry.people = std::min (less.cry.people, CryNote::kFour); sing (less, a, m, vowelEnvAmount * envNow, choirL, choirR, cb, n); }
+                else sing (*vp, a, m, vowelEnvAmount * envNow, choirL, choirR, cb, n);
             }
             // Bow Pressure and Bow Position of the mod matrix move this note's own bow (an arm has
             // weight: a step in the matrix takes it a hundredth of a second).
             const float pressBy = mod[(size_t) ModDest::bowPressure], placeBy = mod[(size_t) ModDest::bowPosition];
             if (bowFresh) { bowPressSmoother.reset (pressBy); bowPlaceSmoother.reset (placeBy); bowFresh = false; }
             AcousticParams own = *ap;
+            if (few)                                         // (and none of them is more of a soloist for it)
+            {
+                const float alone = own.alone();
+                own.players = std::min (own.players, 2); own.section = std::min (own.section, 4);
+                if (own.players == 2) own.solo = 2.0f * alone;
+            }
             own.swellsIn = engine.isSwellingIn() ? swellsIn : 0.0f;
             own.bow      = clampf (own.bow      + bowPressSmoother.process (pressBy), 0.0f, 1.0f);
             own.position = clampf (own.position + bowPlaceSmoother.process (placeBy), 0.0f, 1.0f);
@@ -881,7 +924,15 @@ private:
             chantOut    = choirSings && vp.chants && chantCall.chant > 0;
             chants      = chantOut;
             byRobot     = chants && vp.robot;
-            if (choirSings)
+            byCry     = vp.cries() && bus != nullptr;
+            if (byCry)
+            {
+                choirSings = chants = true;
+                chantOut = ! onlyPlays;
+                if (chantOut) crying.start (vp.cry, exactPitch, velocity);
+                cryOn = exactPitch;
+            }
+            if (choirSings && ! byCry)
             {
                 ChantCall call = chantCall;
                 if (! chants) call.chant = 0;
@@ -904,6 +955,16 @@ private:
             // sound has been spoken. (Only with Length at its top does the last vowel wait for the key.)
             if (! chantOut || bus == nullptr) return;
             chantEnv.setParameters (p.ampAttack, p.ampDecay, p.ampSustain, p.ampRelease, p.ampCurveA, p.ampCurveD, p.ampCurveR);
+            if (byCry)
+            {
+                // (they hold the note as long as the key is down)
+                if (! held) crying.letGo();
+                for (int i = 0; i < n; ++i) chantEnv.process();
+                const float loud = chantEnv.getLevel() * (leads ? 1.0f / share : 1.0f);
+                crying.render (exactPitch - cryOn, loud * m.gainL, loud * m.gainR, outL, outR, n);
+                chantOut = chantEnv.isActive() && ! crying.finished();
+                return;
+            }
             if (! held) { if (byRobot) robot.keyIsUp(); else choir.keyIsUp(); }
             for (int i = 0; i < n; ++i) chantEnv.process();
             if (byRobot) robot.render (vp, exactPitch, chantEnv.getLevel(), velocity, m.cutoffOctaves, m.gainL, m.gainR, outL, outR, *bus, n);
@@ -917,6 +978,10 @@ private:
     EngineAVoice engine;
     VoicesNote singers;
     ChoirNote choir;
+    CryNote crying;                // who cries out in place of the choir (Cries.h)
+    bool  byCry = false;
+    bool  few = false, leads = false, onlyPlays = false;     // (see shareChairs and leadChord)
+    float cryOn = 60.0f, strikes = -1.0f, share = 1.0f;      // the note that began with; and see strike
     RobotNote robot;                   // speaks a chant in place of the choir
     bool  choirSings = false, choirStarts = true, choirFresh = true;     // (see sing)
     AdsrEnvelope chantEnv;             // the volume of a note that chants (Chants.h), see sing
@@ -932,6 +997,9 @@ private:
     bool  playersOut = false;          // such a note is still sounding, whatever the string voice does
     // One line of a soloist: how long a note whose players have gone on takes to end (seconds), whether they have,
     // how far the string machine under a note that goes on from another has faded in, and how long the key has been up
+    // Players over the string machine, with Cutoff below its home: how many of their overtones they always keep, and how many
+    // dB an octave they come up, over three octaves (measured on the factory's eighteen such sounds, docs/V13_FILTER_NOTES.md).
+    static constexpr float kStaysHeard = 1.2f, kStaysLifted = 0.5f;
     static constexpr float kHandedOn = 0.045f;
     static constexpr float kBowTurned = 0.01f;      // (alive, and the bow turned: it stops before it turns, see AcousticNote::kAliveTurn)
     bool  bowTurned = false, handedOn = false, sungOn = false;

@@ -20,6 +20,8 @@
       level    the level of four chords, in dB
       cpu      what NOTES held notes cost, in per cent of real time, with denormal numbers off as in the plugin
                (DENORMALS=1 leaves them on, as the other modes play: see Tests/DenormalsOff.h)
+      blow     what one key and NOTES keys (4) at full force cost while they sound, half a second at a time, the least of GOES (4) goes:
+               a hit is over after a second, and the ten seconds of cpu make it look five times lighter than it is
 
     Environment for every mode: SR=48000, BPM=120; for keys, level and cpu: VEL=0.75.
     The Python scripts beside it use it through benchlib.py.
@@ -78,7 +80,7 @@ namespace
 
 int main (int argc, char** argv)
 {
-    if (argc < 5) { std::fprintf (stderr, "usage: bench <bank.jbank> <phrase|keys|level|cpu> \"<preset>\" <out.wav> [id=value ...]\n"); return 2; }
+    if (argc < 5) { std::fprintf (stderr, "usage: bench <bank.jbank> <phrase|keys|level|cpu|blow> \"<preset>\" <out.wav> [id=value ...]\n"); return 2; }
     const std::string mode = argv[2], name = argv[3];
     const double sampleRate = number ("SR", 48000.0), bpm = number ("BPM", 120.0);
     const float  velocity   = (float) number ("VEL", 0.75);
@@ -232,6 +234,29 @@ int main (int argc, char** argv)
         const auto start = std::chrono::steady_clock::now();
         hold ({ chord }, 10.0, 0.0);
         std::printf ("%.2f %% of real time, %d notes\n", 10.0 * std::chrono::duration<double> (std::chrono::steady_clock::now() - start).count(), notes);
+    }
+    else if (mode == "blow")
+    {
+        jousimies::DenormalsOff asThePlugin;
+        const int goes = (int) number ("GOES", 4), many = std::clamp ((int) number ("NOTES", 4), 1, 8), parts = (int) std::ceil (2.0 * number ("SECS", 2)), block = 256, blocks = (int) (0.5 * sampleRate / block);
+        const int chord[] = { 48, 51, 55, 60, 63, 67, 72, 75 };
+        for (const int keys : { 1, many })
+        {
+            std::vector<double> least ((size_t) parts, 1.0e9); std::vector<float> l ((size_t) block), r ((size_t) block);
+            for (int go = 0; go < goes; ++go)
+            {
+                auto e = newEngine();
+                for (int k = 0; k < keys; ++k) e->noteOn ((NoteKey) (k + 1), keys == 1 ? 50 : chord[k], 1.0f);
+                for (int part = 0; part < parts; ++part)
+                {
+                    const auto start = std::chrono::steady_clock::now();
+                    for (int b = 0; b < blocks; ++b) { e->render (l.data(), r.data(), block);  }
+                    least[(size_t) part] = std::min (least[(size_t) part], 100.0 * std::chrono::duration<double> (std::chrono::steady_clock::now() - start).count() * sampleRate / (block * blocks));
+                }
+                complain (*e);
+            }
+            std::printf ("%d key%s, %% of a core in each half second:", keys, keys == 1 ? " " : "s"); for (const double v : least) std::printf (" %5.1f", v); std::printf ("\n");
+        }
     }
     else { std::fprintf (stderr, "no mode %s\n", mode.c_str()); return 2; }
     return 0;

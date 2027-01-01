@@ -676,6 +676,15 @@ int main()
         file.deleteFile();
     }
 
+    // 13) Logic lists the parameters by version hint: what 1.3.0 had keeps its 1 and its order, and what came later stands behind it
+    {
+        Player p;
+        const auto& params = p.get().getParameters();
+        bool right = params.size() >= 375;
+        for (int i = 0; i < params.size(); ++i) right = right && (i < 361 ? params[i]->getVersionHint() == 1 : params[i]->getVersionHint() >= params[i - 1]->getVersionHint() && params[i]->getVersionHint() >= 2);
+        check (right, "the 361 parameters of 1.3.0 have version hint 1, and every later one a higher one");
+    }
+
     std::printf ("\n%s\n", bad == 0 ? "ALL MIDI CHECKS PASSED" : "SOME MIDI CHECKS FAILED");
     return bad == 0 ? 0 : 1;
 }
