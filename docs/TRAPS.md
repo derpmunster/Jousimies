@@ -52,7 +52,7 @@ What went wrong before, or would, how it shows, and what to do instead. Search i
 
 **T17. A hit looks five times too light.** `cpu` averages ten seconds of silence. Use `blow`.
 
-**T18. A load test fails after something else was made cheaper.** It is a ratio, and its reference moved. Check the ratio before the code (`f9f30c5`, `ccb900e`, `d8f8c56`). On a busy machine run the section alone.
+**T18. A load test fails after something else was made cheaper.** It is a ratio, and its reference moved (`f9f30c5`, `ccb900e`, `d8f8c56`). Often only one system fails: the ratio differs by compiler and processor, and one that stands near its limit tips there first. Print the ratio before you look at the code. References, figures and how to set a limit: [measure](playbooks/measure.md#load-limits-in-the-render-tests).
 
 **T19. The tests die on Windows before the first line.** An engine is megabytes large: keep it on the heap, never as a local of `main()` (`6a1726f`).
 
