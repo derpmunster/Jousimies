@@ -60,7 +60,7 @@ Places in the list, counted from 0 (375 parameters, read out of the built plugin
 - **FL Studio:** `Gen_Render` drives the engine directly, in chunks of 256 samples, under its own recursive mutex. FL's own calls (`Voice_Kill`, the mix lock) are made outside that lock, because FL calls back. `Idle_Public` runs on the window's thread and tells FL which parameters moved.
 - **Window to audio:** atomics only (`windowKeys`, `tryRequest`, `panicRequested`, `bowDeckRequest`).
 - **The engine** has no lock. Call it from the audio thread, or under the lock in FL.
-- Wrappers switch denormal numbers off (`ScopedNoDenormals`); a program of your own has to do it itself ([TRAPS](TRAPS.md), T13).
+- Wrappers switch denormal numbers off (`ScopedNoDenormals`); a program of your own has to do it itself ([TRAPS](TRAPS.md), T16).
 
 ## Notes and keys
 

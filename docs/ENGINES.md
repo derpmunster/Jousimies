@@ -18,7 +18,7 @@ One section for each part that makes sound: where it is, what must stay, how it 
 
 ## String machine and classic choir
 
-`EngineA.h`, `Ensemble.h`, `StringBody.h`, `Formant.h`, `Granular.h`. The sound of 900 presets, 943 with those of 0.6.0 that do not sing with the new choir: they stay value for value (test 25). Test 33 watches what every instance costs all the time.
+`EngineA.h`, `Ensemble.h`, `StringBody.h`, `Formant.h`, `Granular.h`. The sound of 900 presets, 943 with those of 0.6.0 that do not sing with the new choir: they stay value for value (test 25, which compares stored values: that the engine still plays them alike, only `hash_presets` shows). Test 33 watches what every instance costs all the time.
 
 ## Players (the Acoustic engine)
 
@@ -59,11 +59,12 @@ Forty sounds that read their notes, each made for one job (`PERFORMANCE` in `too
 ## Singers
 
 - **`Source/DSP/Voices.h` is the choir of songs up to 0.6.0. It must play them sample for sample:** `hash_presets` on the bank of tag `v0.6.0` proves it.
-- `Source/DSP/VoicesChoir.h` is the choir since 0.7.0 (`voiceModel` 1, or any of Section, Stage and Nose above nothing): four kinds of voices, up to 16 more singers a note, places on a stage (`StagePlaces.h`, shared with the strings), a nose, solo lines on one breath. The choirs approved for 0.7.0 keep rendering as they were. Notes: [V07_CHOIR_NOTES](V07_CHOIR_NOTES.md).
+- **Which of the two sings** (`singsAsChoir` in `JousimiesEngine.h`): the newer one with `voiceModel` 1, a chant, a cry, or Section, Stage or Nose above nothing. Older songs lack `voiceModel` and get its default, 0. The lamp Voices sets it to 1 when it is switched on (with Section 8 and Stage 90 % if both were at nothing), unless this sound's singers were switched off by hand just before: then they come back as they were. Eleven factory presets lack it and sing with `Voices.h`: the vocoder, robot, talking and speaking choirs of Choirs, and Stratos Mouth Choir.
+- `Source/DSP/VoicesChoir.h` is the choir since 0.7.0. It includes `Voices.h`, so a change there can reach both: four kinds of voices, up to 16 more singers a note, places on a stage (`StagePlaces.h`, shared with the strings), a nose, solo lines on one breath. The choirs approved for 0.7.0 keep rendering as they were. Notes: [V07_CHOIR_NOTES](V07_CHOIR_NOTES.md).
 - **The throats are fitted to recorded singers: change them by measurement only.** Moving a formant by ear or eye was tried and moved it away.
 - A chant sung by one to three on a note has air under the voice (`kBlows`), fitted overtone by overtone. Four or more have none of it and keep every sample.
 - `ChantLife.h`: what no two notes of a singer have in common (`voiceAlive`, `voiceVibSpeed`, `voiceVibBuild`, `voiceDetail`). At nothing, and speed at 1, no trace. It also shuts the mouth of a lone singer at a D, B or G, and keeps a quick run on one vowel (test 36). Measured with `tools/bench/singers/`. `bring_alive` in `tools/make_presets.py` says which presets have it; the nine in `HEARD_ALIVE` are approved as they are.
-- To measure the engine with a factory preset, clear the mod matrix and set Drift to zero first, or the string machine is taken for noise. All presets of Choirs and Chants use this engine.
+- To measure the engine with a factory preset, clear the mod matrix and set Drift to zero first, or the string machine is taken for noise. All presets of Choirs and Chants have `choirEngine` 1.
 
 ## Chants
 
@@ -78,16 +79,17 @@ Forty sounds that read their notes, each made for one job (`PERFORMANCE` in `too
 
 `Source/DSP/Cries.h`: voices that belt, scream, growl, shriek and gasp on the note of the key. Notes, and how they are judged: [V15_CRIES_NOTES](V15_CRIES_NOTES.md). Read "What the tests had missed" before you touch a figure.
 
-- **Eight are approved and keep every sample:** Leading Man Belt, Hero's Call, Trailer Crowd Hit, Strike Hah, Raid Horde, Startled Gasp, Lone Woman Cries, Death Growl. Test 41 measures the level of three of them; `hash_presets` with the word `keys` is the proof.
+- **Eight are approved and keep every sample** (people in brackets): Leading Man Belt (3), Hero's Call (3), Trailer Crowd Hit (12), Strike Hah (3), Raid Horde (16), Startled Gasp (1), Lone Woman Cries (2), Death Growl (6). Test 41 holds level and peak of Strike Hah, Leading Man Belt and Lone Woman Cries, none of them a crowd; `hash_presets` with the word `keys` is the proof for all.
+- **The others:** seven were sent back and reworked ([STATUS](STATUS.md), Q1). On the remaining 26 no word of the owner is written down: neither approved nor turned down. All are fixed once 1.4.0 is out.
 - **Grit** tears a voice. **Fierce** (`bite` in the code) makes it angrier, never torn. **Steady** holds the pitch and gives the vibrato to the loudness. **Diction** speaks the start of the word. No trace at nothing.
 - No noise is added beside a voice (heard as hiss), no steady tone under it (heard as a drone), and no preset of theirs has an instrument under it (owner: "remove from all"; test 41). Strike and Shout is one of the string hits and keeps its strings.
-- Figures (`set`) are settled against many recorded people together, men and women apart, belts and growls apart from the rest. Change them by measurement only (`tools/bench/cries/`).
+- Figures (`set`) are settled against many recorded people together, men and women apart, belts and growls apart from the rest. Change them only by measurement against many people (`tools/bench/cries/`), then by the owner's ear.
 - What the owner calls **granular** is the whole voice trembling 16 to 128 times a second, or overtones above 5 kHz that are louder than anybody's and the same at every swing.
 - Where strings strike a chord with them, up to four people are one voice that sings the key alone (`CryNote::kTakes`, `strikeKey`).
 
 ## Hits
 
-`Source/DSP/Hits.h`: a chord on a key, one shot, tail, on the tab Hits for every sound. Keys struck within 60 ms are one blow: the first has all its players, the others share (`strikeKey`, `shareChairs`). One key at a time is what it was. New chords only at the end of `HitChord`, a full list. Measure load with `blow`, never `cpu`. Notes: [V14_HITS_NOTES](V14_HITS_NOTES.md).
+`Source/DSP/Hits.h`: a chord on a key, one shot, tail, on the tab Hits for every sound. Keys struck within 60 ms are one blow: the first has all its players, the others share (`strikeKey`, `shareChairs`). One key at a time is what it was. Tail sets loudness, length and treble of its hall together (`HitHall`); hosts are told a fixed 8 seconds (`getTailLengthSeconds`), whatever it is at. New chords only at the end of `HitChord`, a full list. Measure load with `blow`, never `cpu`. Notes: [V14_HITS_NOTES](V14_HITS_NOTES.md).
 
 ## Cutoff and filter types
 
