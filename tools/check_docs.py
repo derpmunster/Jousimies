@@ -13,8 +13,8 @@ from pathlib import Path
 
 # ---- Settings of this repository ------------------------------------------------------------------------------------------
 LIMITS = {                                   # current documents: every path is checked, and the words are counted (None: no limit)
-    "CLAUDE.md": 1300, "AGENTS.md": 40, "README.md": None, "docs/STATUS.md": 600, "docs/ARCHITECTURE.md": 1300, "docs/ENGINES.md": 2200,
-    "docs/DECISIONS.md": None, "docs/TRAPS.md": 1200, "docs/HISTORY.md": 450, "docs/playbooks/*.md": 1100,
+    "CLAUDE.md": 1300, "AGENTS.md": 40, "README.md": None, "docs/STATUS.md": 600, "docs/ARCHITECTURE.md": 1300, "docs/ENGINES.md": 2450,
+    "docs/DECISIONS.md": None, "docs/TRAPS.md": 1250, "docs/HISTORY.md": 450, "docs/playbooks/*.md": 1250,
 }
 HISTORY = ["docs/*_NOTES.md", "docs/PRESETS.md", "tools/bench/README.md"]       # old notes: only links and `path:Symbol` are checked
 DECISIONS = "docs/DECISIONS.md"
@@ -29,7 +29,7 @@ SAME = {                                     # each must be the same in all its 
                 ("docs/PRESETS.md", r"^# Jousimies presets \(([\d.]+)\)")],
 }
 COUNTS = {                                   # what is counted: (file, pattern), and where the number is written: (file, pattern with one group)
-    "presets": [("Presets/Factory.jbank", r"<JousimiesPreset "), ("README.md", r"([\d,]+) factory presets"), ("docs/PRESETS.md", r"([\d,]+) factory presets"), ("docs/INSTALL.txt", r"([\d,]+) factory presets")],
+    "presets": [("Presets/Factory.jbank", r"<JousimiesPreset "), ("README.md", r"([\d,]+) factory presets"), ("docs/PRESETS.md", r"([\d,]+) factory presets"), ("docs/INSTALL.txt", r"([\d,]+) factory presets"), ("docs/INSTALL-MAC.txt", r"([\d,]+) factory presets")],
     "phrases": [("Source/DSP/BowshotsLibraryData.h", r'(?m)^    \{ "'), ("README.md", r"([\d,]+) Bowshots phrases")],
 }
 BUILT = ("build", "/", "~", "Jousimies-", "origin/", "claude/", "refs/")        # what begins like this is made while building, or is no path

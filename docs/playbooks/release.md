@@ -4,6 +4,8 @@ Read this to prepare a version, to bring `main` up to it, or to update the guide
 
 ## Steps
 
+No work where it is so already: the version number (1.4.0 stands everywhere, in the guide too), the guide if nothing in it changed since its export, the approved reel, which goes on by itself.
+
 1. **Settle what is in it:** `git log $(git describe --tags --abbrev=0)..HEAD` on the working branch, and "Being prepared" in [STATUS](../STATUS.md).
 2. **The version number,** in all of these. `tools/check_docs.py` checks that they agree, but for the guide; no test does:
    - `CMakeLists.txt` (names the packages) and `kVersionString` in `Source/Plugin/PluginProcessor.h` (About page, saved state);
@@ -13,7 +15,11 @@ Read this to prepare a version, to bring `main` up to it, or to update the guide
 3. **Texts users get:** release notes (a new section on top of the older ones), WHAT IS NEW in `docs/INSTALL.txt`, counts of presets and phrases, the guide. All send people to eetusalin.fi/projects/jousimies, never to GitHub; the link on the About page is `kWebsite` beside `kVersionString`.
 4. **Push without `[skip ci]`** and wait until Windows and Mac are green: 15 to 40 minutes. No free Apple Silicon machine: start the workflow by hand with `mac` = `macos-26-intel`; the packages are for both kinds either way.
 5. **Ask the owner,** with the build's packages and what changed in the sound. Every build they get has Windows, Mac and the app, and an installer for both systems.
-6. **After the yes:** the owner publishes a release with the tag `v<version>` on GitHub's page, or you push that tag if they said so. A tag with a hyphen (`v1.5.0-test`) becomes a pre-release. The packages are named by `CMakeLists.txt`, not by the tag: they must agree, and nothing checks it. A tag pushed again **replaces the files** of its release. The tagged commit must not have `[skip ci]` in its message, or no workflow starts (inferred from GitHub's rule).
+6. **After the yes:** the owner publishes a release with the tag `v<version>` on GitHub's page, or you push that tag if they said so. **On the page, Target has to be set by hand** to the working branch, or to the approved commit under Recent Commits: GitHub offers `main`, which still holds the version before. Published from there, the tag stands on the old code and the release gets the old version's packages. Give the owner branch and commit by name.
+   - Before: `git fetch && git log -1 origin/claude/project-thread-18kv97` is the commit whose build was approved, or one after it that changes only what `tools/release.sh` ignores.
+   - After: `git fetch --tags && git rev-parse "v<version>^{commit}"` prints that commit. If not, tell the owner at once: release and tag have to be deleted and made again, which needs their yes.
+
+   A tag with a hyphen (`v1.5.0-test`) becomes a pre-release. The packages are named by `CMakeLists.txt`, not by the tag: they must agree, and nothing checks it. A tag pushed again **replaces the files** of its release. The tagged commit must not have `[skip ci]` in its message, or no workflow starts (inferred from GitHub's rule).
 7. **Check:** `gh api repos/derpmunster/Jousimies/releases/latest --jq '.assets[].name'` lists seven files: two installers, two zips, the reel as MP3 and MP4, its timings.
 8. **`main`:** the next section.
 9. The website is outside this repository: tell the owner what its page needs (names, sizes, pictures, reel).

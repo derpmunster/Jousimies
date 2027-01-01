@@ -212,10 +212,9 @@ that would tell a voice from an organ pipe, only how it wanders and how far the 
 
 ## Levels
 
-`tools/preset_stats.cpp` plays a C minor chord through every preset and measures it;
-`python3 tools/make_presets.py Presets --level /tmp/preset_stats` trims each preset's Output so
-that the loudest 0.2 s sits at -20 dB, and keeps the trims in `tools/preset_trims.json`. Add
-`--only "Acoustic Strings"` to level one category and leave the rest alone, or `--last 30` for the last thirty of the bank.
+Each preset's Output is trimmed so that its loudest 0.2 s sits at -20 dB; the trims are in `tools/preset_trims.json`.
+How to level new presets, how chords and hits are measured, and which command changes released ones:
+[presets playbook](playbooks/presets.md#level).
 
 Output ends at +6 dB, which is not enough for a pluck that is over in a moment. Short bows, plucks and
 col legno therefore go through one gentle compressor, and its Output takes the trim (`struck()`).
