@@ -4,7 +4,7 @@ Read this to prepare a version, to bring `main` up to it, or to update the guide
 
 ## Steps
 
-No work where it is so already: the version number (1.4.0 stands everywhere, in the guide too), the guide if nothing in it changed since its export, the approved reel, which goes on by itself.
+No work where it is so already: the guide if nothing in it changed since its export, the approved reel, which goes on by itself.
 
 1. **Settle what is in it:** `git log $(git describe --tags --abbrev=0)..HEAD` on the working branch, and "Being prepared" in [STATUS](../STATUS.md).
 2. **The version number,** in all of these. `tools/check_docs.py` checks that they agree, but for the guide; no test does:

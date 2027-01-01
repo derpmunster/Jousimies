@@ -4,7 +4,7 @@ As of 2027-01-01.
 
 ## Branches and releases
 
-- **Latest release:** 1.3.0 (29 December 2026). Newer? `gh api repos/derpmunster/Jousimies/releases/latest --jq .tag_name`.
+- **Latest release:** 1.4.0 (1 January 2027, tag at `d6c7f4d`). Newer? `gh api repos/derpmunster/Jousimies/releases/latest --jq .tag_name`.
 - **Work goes on in `claude/project-thread-18kv97`** (owner, 2026-12-31). Clones open on `main`: switch.
 - **`main` follows releases,** by a pull request after each. Does it have the latest one?
 
@@ -17,19 +17,14 @@ As of 2027-01-01.
 - **Open pull requests:** `gh api repos/derpmunster/Jousimies/pulls --jq '.[]|"\(.number) \(.title) -> \(.base.ref)"'`. Changes for the next version go against the working branch, not `main`.
 - The other `claude/*` branches are superseded. Three have old commits of their own: `project-thread-9ufkyp` (test version number), `project-thread-kwb7sb` (earlier reel), `release-files-check` (script trials). Deleting: the owner decides.
 
-## Being prepared: 1.4.0
+## Being prepared: the next version
 
-Cinematic Hits, the tab Hits, bows that stay when Cutoff closes, audible notes from To piano roll ([RELEASE_NOTES](RELEASE_NOTES.md)). Tests passed on Windows and Mac at `77efc60`; newer: `gh run list --branch claude/project-thread-18kv97 --status success --limit 1`. Before it goes out:
-
-- a green build of the last commit that is no more than documents, and the owner's yes (Q1).
-
-The owner approved all 41 voices on 2027-01-01, as they are. That includes Room That Gasps, whose fourteen people stand in two places only (`(n * 7) % people` in `Source/DSP/Cries.h`): leave it.
+Nothing yet. What is approved and may not change: all 64 Cinematic Hits of 1.4.0, as they are. That includes Room That Gasps, whose fourteen people stand in two places only (`(n * 7) % people` in `Source/DSP/Cries.h`): leave it.
 
 ## Waits for the owner
 
 | | Question | Recommendation | Blocks |
 | --- | --- | --- | --- |
-| Q1 | May 1.4.0 be released? Every sound in it is approved | Yes, once its build is green | The release |
 | Q2 | A renamed preset loses its star in Favorites, as Boundless Pizzicato Loop did in 1.0. Should old names be found? | Yes, later. Until then rename nothing | A small task |
 
 ## Known limits
